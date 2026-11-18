@@ -84,6 +84,8 @@ spec:
 
 Update the configuration in the [DorisCluster resource](install-doris-cluster.md#prepare-doriscluster) to be deployed.
 
+Starting with Doris Operator 26.1.0, new clusters with `feSpec.limits.memory` set default to 80% of the container limit for both the initial and maximum FE JVM heap. For configuration precedence and how to opt in after an upgrade, see [FE JVM heap and Pod memory](../separating-storage-compute/config-fe.md#fe-jvm-memory).
+
 **BE Compute Resource Settings**
 
 For example, to set the BE compute resources to 16c 32Gi, configure it as follows:
@@ -102,13 +104,13 @@ spec:
 Update the configuration in the [DorisCluster resource](install-doris-cluster.md#prepare-doriscluster) to be deployed.
 
 :::tip Tip
-- Doris Operator does not adjust the FE JVM heap based on the memory `limits`. The default maximum heap of the FE image is 8 GB (`-Xmx8192m -Xms8192m`), so the FE memory `limits` must be higher than 8Gi and leave room for non-heap memory such as Metaspace and thread stacks. If you need a smaller memory quota, reduce both `-Xmx` and `-Xms` through the [FE customized startup configuration](#fe-customized-startup-configuration).
+- On Doris Operator 26.0.1 and earlier (and on existing clusters upgraded to 26.1.0 or later with the default `legacy` policy), the Operator does not adjust the FE JVM heap based on the memory `limits`. Because the default maximum heap of the FE image is 8 GB (`-Xmx8192m -Xms8192m`), set the FE memory `limits` higher than 8Gi to leave room for non-heap memory such as Metaspace and thread stacks, or reduce both `-Xmx` and `-Xms` through the [FE customized startup configuration](#fe-customized-startup-configuration). For automatic heap sizing on new clusters starting in Operator 26.1.0, see [FE JVM heap and Pod memory](../separating-storage-compute/config-fe.md#fe-jvm-memory).
 - In the quick-start example, `requests` are smaller than `limits` so that the cluster can be scheduled in test environments with limited resources. For production, set `requests` and `limits` to the same values and plan resources based on your workload.
 :::
 
 ## Customized Startup Configuration
 
-In Kubernetes, Doris uses `ConfigMap` to separate configuration files from services. By default, services use the default configuration in the image as startup parameters. According to the [FE configuration document](../../../admin-manual/config/fe-config) and the [BE configuration document](../../../admin-manual/config/be-config), prepare the customized startup parameters in a specific `ConfigMap` in advance. Once configured, deploy it to the namespace where the target [`DorisCluster` resource](install-doris-cluster.md#prepare-doriscluster) is located.
+In Kubernetes, Doris uses `ConfigMap` to separate configuration files from services. By default, services load their startup configuration from the image. On Operator 26.1.0 and later, the Operator adjusts the image's default heap settings when the FE cluster uses the automatic sizing policy and has a memory limit. According to the [FE configuration document](../../../admin-manual/config/fe-config) and the [BE configuration document](../../../admin-manual/config/be-config), prepare the customized startup parameters in a specific `ConfigMap` in advance. Once configured, deploy it to the namespace where the target [`DorisCluster` resource](install-doris-cluster.md#prepare-doriscluster) is located.
 
 ### FE Customized Startup Configuration
 
@@ -172,6 +174,10 @@ data:
     # qe_slow_log_ms = 5000
     enable_fqdn_mode = true
 ```
+
+:::note Note
+The example `fe.conf` above explicitly sets `JAVA_OPTS_FOR_JDK_17` (fixing the heap at 8 GiB), which takes precedence over and disables the Operator's automatic FE JVM heap sizing on Operator 26.1.0 and later. To keep automatic heap sizing, omit `JAVA_OPTS_FOR_JDK_17` from the ConfigMap. See [FE JVM heap and Pod memory](../separating-storage-compute/config-fe.md#fe-jvm-memory).
+:::
 
 When using a ConfigMap to mount FE startup configuration, the key for the configuration must be `fe.conf`. After preparing the configuration file, deploy it to the namespace where the `DorisCluster` resource will be deployed using the following command.
 

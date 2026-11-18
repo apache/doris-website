@@ -73,7 +73,7 @@ Key fields:
 | `metadata.namespace` | `doris` | The same namespace as the Operator. All subsequent commands on this page use `-n doris` |
 | `feSpec.image`, `beSpec.image` | `apache/doris:fe-4.1.5`, `apache/doris:be-4.1.5` | FE and BE must use the same version. The images are available for both amd64 and arm64 |
 | `replicas` | 1 FE and 1 BE | A functional test size. With only one BE, tables must be created with `"replication_num" = "1"` |
-| `requests` / `limits` | FE: 2 CPU / 4Gi, up to 4 CPU / 10Gi<br />BE: 2 CPU / 4Gi, up to 4 CPU / 8Gi | `requests` are used for scheduling, and `limits` cap the resources that a container can use. The default maximum JVM heap of the FE image is 8 GB (`-Xmx8192m`), so the FE memory limit is set to 10Gi to leave room for non-heap memory |
+| `requests` / `limits` | FE: 2 CPU / 4Gi, up to 4 CPU / 10Gi<br />BE: 2 CPU / 4Gi, up to 4 CPU / 8Gi | `requests` are used for scheduling, and `limits` cap the resources that a container can use. On Doris Operator 26.0.1 and earlier, the default maximum JVM heap of the FE image is 8 GB (`-Xmx8192m`), so the FE memory limit is set to 10Gi to leave room for non-heap memory. Starting in Operator 26.1.0, new clusters default to 80% of the FE memory limit (about 8 GiB for a 10Gi limit); see [FE JVM heap and Pod memory](../separating-storage-compute/config-fe.md#fe-jvm-memory) |
 | `persistentVolumes` | 10Gi for FE metadata, 20Gi for BE data | The Operator creates PVCs for the FE metadata directory and the BE data directory. Without `storageClassName`, the default StorageClass is used |
 
 :::caution Data lifecycle
