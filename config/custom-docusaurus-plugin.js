@@ -40,7 +40,9 @@ module.exports = function (context, options) {
             const assetOrigin = getAssetOrigin();
             const generated = config.resolve?.alias?.['@generated'] ?? context.generatedFilesDir;
             const registry = typeof generated === 'string' ? path.join(generated, 'registry.js') : null;
-            const rules = [];
+            const link = require.resolve('@docusaurus/core/lib/client/exports/Link.js');
+            const rules = [{enforce: 'pre', test: file => path.resolve(file) === link,
+                use: [{loader: require.resolve('../scripts/publish/link-preload-loader.cjs')}]}];
             if (config.mode === 'production' && registry) rules.push({
                 enforce: 'pre',
                 test: file => path.resolve(file) === registry,
@@ -54,7 +56,7 @@ module.exports = function (context, options) {
             }
 
             return {
-                ...(rules.length ? {module: {rules}} : {}),
+                module: {rules},
                 ...(!isServer && config.mode === 'production' ? {
                     mergeStrategy: {'optimization.minimizer': 'replace'},
                     optimization: {minimizer: clientMinimizers(config)},
