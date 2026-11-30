@@ -9,7 +9,7 @@ import { usePluralForm } from "@docusaurus/theme-common";
 import { useAllDocsData } from "@docusaurus/plugin-content-docs/client";
 import clsx from "clsx";
 import useSearchQuery from "../../hooks/use-search-query";
-import { fetchIndexesByWorker, searchByWorker } from '@yang1666204/docusaurus-search-local/dist/client/client/theme/searchByWorker'
+import { searchByWorker } from '@yang1666204/docusaurus-search-local/dist/client/client/theme/searchByWorker'
 import { SearchDocumentType, } from "../../../shared/interfaces";
 import { highlight } from "../../utils/highlight";
 import { highlightStemmed } from "../../utils/highlightStemmed";
@@ -21,7 +21,7 @@ import { searchResultLimits } from "../../utils/proxiedGeneratedConstants";
 import styles from "./SearchPage.module.css";
 import { normalizeContextByPath } from "../../utils/normalizeContextByPath";
 import {searchWithLocaleFallback} from "../../utils/searchInput";
-import {fetchContextIndexes, searchAcrossContexts} from "../../utils/searchContexts";
+import {searchAcrossContexts} from "../../utils/searchContexts";
 import {isTranslatedLocale} from "../../utils/localization";
 import {searchIndexBaseUrl} from "../../utils/searchVersion";
 import {searchMessages} from "../../utils/searchMessages";
@@ -88,14 +88,9 @@ function SearchPageContent() {
         setSearchResults(undefined);
         async function doFetchIndexes() {
             try {
-                if(sourceOnlyVersion) {if(active)setSearchWorkerReady(true);return;}
-                if (!Array.isArray(searchContextByPaths) ||
-                    searchContext ||
-                    useAllContextsWithNoSearchContext) {
-                    await fetchContextIndexes(fetchIndexesByWorker, versionUrl, searchContext);
-                }
-                if (searchQuery) {
-                    const results = await searchWithLocaleFallback(searchContextsByWorker, versionUrl, searchContext, searchQuery, searchResultLimits);
+                const query = searchQuery?.trim();
+                if (!sourceOnlyVersion && query) {
+                    const results = await searchWithLocaleFallback(searchContextsByWorker, versionUrl, searchContext, query, searchResultLimits);
                     if (active) setSearchResults(results);
                 }
                 if (active) setSearchWorkerReady(true);
@@ -103,8 +98,6 @@ function SearchPageContent() {
                 if (active) setLoadError(true);
             }
         }
-        // The context comes from the query string, which is only read in the
-        // browser; before that an empty one would load every context index.
         if (isBrowser) {
             doFetchIndexes();
         }

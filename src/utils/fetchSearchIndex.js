@@ -1,3 +1,20 @@
+async function fetchJson(url, fetchImpl, signal) {
+    const response = await fetchImpl(url.href, {signal});
+    if (!response.ok) throw new Error(`Search index HTTP ${response.status}`);
+    return response.json();
+}
+
+async function resolveIndex(candidate, fetchImpl, signal) {
+    if (candidate.searchParams.get('manifest') !== '1') return candidate;
+    const match = candidate.pathname.match(/\/(search-index(?:-[a-z0-9.-]+)?)-([a-f0-9]{16})\.json$/);
+    if (!match) throw new Error('Invalid search index build key');
+    const [, stem, buildKey] = match;
+    const manifest = await fetchJson(new URL(`search-manifest-${buildKey}.json`, candidate), fetchImpl, signal);
+    const hash = manifest?.[stem];
+    if (typeof hash !== 'string' || !/^[a-f0-9]{16}$/.test(hash)) throw new Error('Invalid search manifest entry');
+    return new URL(`${stem}-${hash}.json`, candidate);
+}
+
 // Only production pages use the configured asset CDN. Local previews and
 // alternate hosts read their own index, just like their own same-origin worker.
 export async function fetchSearchIndex(url, {
@@ -19,9 +36,8 @@ export async function fetchSearchIndex(url, {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
         try {
-            const response = await fetchImpl(candidate.href, {signal: controller.signal});
-            if (!response.ok) throw new Error(`Search index HTTP ${response.status}`);
-            const data = await response.json();
+            const index = await resolveIndex(candidate, fetchImpl, controller.signal);
+            const data = await fetchJson(index, fetchImpl, controller.signal);
             if (!Array.isArray(data)) throw new Error('Invalid search index');
             return data;
         } catch (error) {

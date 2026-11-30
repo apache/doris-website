@@ -6,7 +6,7 @@ const os = require('node:os');
 const ts = require('typescript');
 const lunr = require('lunr');
 const {adaptSearchWorker} = require('../search-worker-loader.cjs');
-const {targetFingerprint} = require('../search-plugin.cjs');
+const {contentAddressSearchIndexes, targetFingerprint} = require('../search-plugin.cjs');
 const root = path.resolve(__dirname, '../../..');
 function compile(source, imports = {}) {
     const {outputText} = ts.transpileModule(source, {compilerOptions: {
@@ -52,6 +52,48 @@ test('prefixed CDN failures fall back to the page origin without the CDN directo
         'https://assets-cdn.selectdb.com/site/zh-CN/search-index-docs-aabb.json',
         'https://doris.apache.org/zh-CN/search-index-docs-aabb.json',
     ]);
+});
+
+test('build manifests resolve to the same index URL for unchanged index bytes', t => {
+    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'doris-search-addressing-'));
+    t.after(() => fs.rmSync(fixture, {recursive:true, force:true}));
+    const version = path.join(fixture, 'docs', '4.x');
+    fs.mkdirSync(version, {recursive:true});
+    const put = (revision, contents) => {
+        fs.writeFileSync(path.join(version, `search-index-docs-${revision}.json`), contents);
+        contentAddressSearchIndexes(fixture, revision);
+        return JSON.parse(fs.readFileSync(path.join(version, `search-manifest-${revision}.json`)))['search-index-docs'];
+    };
+    const first = put('a'.repeat(16), '[]');
+    const second = put('b'.repeat(16), '[]');
+    const third = put('c'.repeat(16), '[{}]');
+    assert.equal(first, second);
+    assert.notEqual(second, third);
+    assert.deepEqual(fs.readdirSync(version).filter(name => name.startsWith('search-index')).sort(),
+        [first, third].map(hash => `search-index-docs-${hash}.json`).sort());
+});
+
+test('content-addressed indexes resolve on the CDN and retry the whole lookup at the page origin', async () => {
+    const requests = [], assetOrigin = 'https://assets-cdn.selectdb.com/site';
+    const revision = 'a'.repeat(16), hash = 'b'.repeat(16);
+    await fetchSearchIndex(`/zh-CN/docs/4.x/search-index-docs-${revision}.json?manifest=1`, {...base, assetOrigin,
+        fetchImpl: async url => {
+            requests.push(url);
+            if (url.includes('search-manifest')) {
+                return {ok:true, json:async () => ({'search-index-docs': hash})};
+            }
+            return url.startsWith(assetOrigin) ? {ok:false, status:404} : {ok:true, json:async () => []};
+        }});
+    const manifest = `search-manifest-${revision}.json`;
+    const data = `search-index-docs-${hash}.json`;
+    assert.deepEqual(requests, [assetOrigin, base.origin].flatMap(origin =>
+        [manifest, data].map(file => `${origin}/zh-CN/docs/4.x/${file}`)));
+});
+
+test('a search manifest cannot select a different path or origin', async () => {
+    await assert.rejects(fetchSearchIndex(`/search-index-docs-${'a'.repeat(16)}.json?manifest=1`, {
+        ...base, assetOrigin:'', fetchImpl:async () => ({ok:true, json:async () => ({'search-index-docs':'../other.json'})}),
+    }), /Invalid search manifest entry/);
 });
 
 test('CDN HTTP, JSON and network failures fall back to the same-origin index', async () => {

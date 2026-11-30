@@ -94,6 +94,28 @@ function indexFilename(context) {
     if (!/^search-index\{dir\}(?:-[a-f0-9]+)?\.json$/.test(value)) throw new Error('Unexpected search index filename');
     return value;
 }
+
+// The browser bundle is emitted before the indexes. A build-specific lookup
+// connects it to the actual index bytes, independently of other site changes.
+function contentAddressSearchIndexes(directory, revision) {
+    const suffix = `-${revision}.json`;
+    const indexes = {};
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+        const file = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+            contentAddressSearchIndexes(file, revision);
+        } else if (entry.isFile() && entry.name.startsWith('search-index') && entry.name.endsWith(suffix)) {
+            const stem = entry.name.slice(0, -suffix.length);
+            const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
+            fs.renameSync(file, path.join(directory, `${stem}-${hash}.json`));
+            indexes[stem] = hash;
+        }
+    }
+    if (Object.keys(indexes).length) {
+        fs.writeFileSync(path.join(directory, `search-manifest-${revision}.json`), JSON.stringify(indexes));
+    }
+}
+
 function localizedPages(plugins, locale, contextNames = contexts) {
     const selected = new Map();
     for (const plugin of plugins.filter(item => item.name === 'docusaurus-plugin-content-docs')) {
@@ -146,21 +168,19 @@ function searchPlugin(context, options) {
     const generated = fs.readFileSync(constants,'utf8');
     const fingerprint = targetFingerprint(context.siteDir, locale, {allVersions: !managed});
     const revision = sourceSha(context.siteDir);
-    let filename;
+    let filename, buildKey;
     const updated = generated.replace(/(export const searchIndexUrl = )("[^"\n]+")/,
         (_,prefix,value) => {
             const url = JSON.parse(value);
-            // A source-derived filename prevents a CDN from reusing an older
-            // index at the same path, even when it ignores query parameters.
-            const contentKey = createHash('sha256').update(url).update(fingerprint).update(revision).digest('hex').slice(0,16);
-            filename = config.hashed ? `search-index{dir}-${contentKey}.json` : url.split('?')[0];
-            return prefix + JSON.stringify(config.hashed ? filename
+            buildKey = createHash('sha256').update(url).update(fingerprint).update(revision).digest('hex').slice(0,16);
+            filename = config.hashed ? `search-index{dir}-${buildKey}.json` : url.split('?')[0];
+            return prefix + JSON.stringify(config.hashed ? `${filename}?manifest=1`
                 : `${url}${url.includes('?') ? '&' : '?'}${locale}=${fingerprint}`);
         });
     if (updated === generated) throw new Error('Could not fingerprint the localized search index');
     fs.writeFileSync(constants,updated);
     if (indexFilename(context) !== filename) throw new Error('Search index filename differs from its browser URL');
-    return {...plugin, postBuild: managed
+    const buildIndexes = managed
         ? buildData => buildLocalizedIndex(buildData,config,filename,locale,contextNames)
         : buildData => {
             const hidden = new Set((buildData.plugins ?? []).flatMap(plugin=>plugin.content?.contentIdentity?.entries ?? [])
@@ -170,7 +190,11 @@ function searchPlugin(context, options) {
             // but cannot advertise English fallbacks as Chinese translations.
             return postBuildFactory(config,filename)({...buildData,
                 routesPaths:buildData.routesPaths.filter(route=>!hidden.has(normalize(route)))});
-        }};
+        };
+    return {...plugin, async postBuild(buildData) {
+        await buildIndexes(buildData);
+        if (config.hashed) contentAddressSearchIndexes(buildData.outDir, buildKey);
+    }};
 }
 module.exports = searchPlugin;
 module.exports.validateOptions = nativeModule.validateOptions;
@@ -184,3 +208,4 @@ module.exports.buildLocalizedIndex = buildLocalizedIndex;
 
 module.exports.buildLocalizedIndexes = buildLocalizedIndexes;
 module.exports.targetFingerprint = targetFingerprint;
+module.exports.contentAddressSearchIndexes = contentAddressSearchIndexes;
