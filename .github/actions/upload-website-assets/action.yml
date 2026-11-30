@@ -8,6 +8,7 @@ runs:
       run: |
         python3 .github/scripts/website_oss_publish.py prepare \
           --destination "$RUNNER_TEMP/website-public" \
+          --immutable-destination "$RUNNER_TEMP/website-immutable" \
           --manifest "$RUNNER_TEMP/website-public-manifest.json"
 
     - name: Install pinned ossutil
@@ -42,12 +43,16 @@ runs:
         OSS_SESSION_TOKEN: ${{ steps.aliyun.outputs.aliyun-security-token }}
       run: |
         set -euo pipefail
-        ossutil cp "$RUNNER_TEMP/website-public/" "oss://$WEBSITE_OSS_BUCKET/site/" \
-          --recursive --force --mode StsToken --config-file /dev/null \
-          --region "$WEBSITE_OSS_REGION" --endpoint "$WEBSITE_OSS_ENDPOINT" \
-          --cache-control 'public,max-age=3600' \
-          --retry-times 3 --read-timeout 120 --connect-timeout 30 \
-          --job 16 --parallel 4 --checkpoint-dir "$RUNNER_TEMP/website-oss-checkpoints"
+        upload() {
+          ossutil cp "$RUNNER_TEMP/$1/" "oss://$WEBSITE_OSS_BUCKET/site/" \
+            --recursive --force --mode StsToken --config-file /dev/null \
+            --region "$WEBSITE_OSS_REGION" --endpoint "$WEBSITE_OSS_ENDPOINT" \
+            --cache-control "$2" \
+            --retry-times 3 --read-timeout 120 --connect-timeout 30 \
+            --job 16 --parallel 4 --checkpoint-dir "$RUNNER_TEMP/$1-checkpoints"
+        }
+        upload website-immutable 'public,max-age=31536000,immutable'
+        upload website-public 'public,max-age=3600'
 
     - name: Verify CDN delivery before publishing HTML
       shell: bash

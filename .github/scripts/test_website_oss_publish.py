@@ -54,6 +54,34 @@ class PublishTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'complete optimized'):
                     publish.prepare(source, root / 'public', '123', '1', 'a' * 40)
 
+    def test_only_content_addressed_assets_receive_the_long_cache_policy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _ = self.artifact(root)
+            digest = hashlib.sha256(b'[]').hexdigest()[:16]
+            long_cache = ['assets/js/entry.1234abcd.js', 'assets/css/style.abcdef01.css',
+                          'assets/shared/' + 'a' * 32 + '.woff2', f'ja/search-index-docs-4.x-{digest}.json']
+            short_cache = ['index.html', 'assets/js/main.js', 'ja/search-index-docs-' + 'a' * 16 + '.json',
+                           'ja/search-manifest-' + 'a' * 16 + '.json']
+            for key in [*long_cache, *short_cache[1:]]:
+                (source / key).parent.mkdir(parents=True, exist_ok=True)
+                (source / key).write_text('[]')
+            public, immutable = root / 'public', root / 'immutable'
+            manifest = publish.prepare(source, public, '123', '1', 'a' * 40)
+            publish.partition_immutable_assets(public, immutable, manifest)
+            for key in long_cache:
+                self.assertTrue((immutable / key).is_file())
+                self.assertFalse((public / key).exists())
+                self.assertTrue((source / key).is_file())
+            for key in short_cache:
+                self.assertTrue((public / key).is_file())
+                self.assertFalse((immutable / key).exists())
+            self.assertIn(short_cache[-1], manifest['checks'])
+            self.assertTrue((immutable / manifest['probe']).is_file())
+            self.assertEqual(manifest['checks'][manifest['probe']]['cacheControl'], publish.IMMUTABLE_CACHE)
+            self.assertTrue(publish.cache_control_matches({'cache-control': 'public, max-age=31536000, immutable'}, publish.IMMUTABLE_CACHE))
+            self.assertFalse(publish.cache_control_matches({'cache-control': 'public,max-age=3600'}, publish.IMMUTABLE_CACHE))
+
     def test_custom_redirect_pages_do_not_need_docusaurus_client_assets(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
