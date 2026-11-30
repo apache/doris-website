@@ -37,10 +37,18 @@ module.exports = function translationStatusPlugin(context, {browserData = true} 
             // Keep translated groups and source routes that prefix replacement
             // cannot infer, including groups whose targets all fall back.
             const alternates = {};
+            const alternateGroups = [];
+            const groupIndexes = new Map();
             for (const page of allPages) {
                 const sourceRoutesDiffer = page.alternates['zh-CN']?.replace('/zh-CN/', '/') !== page.englishPermalink;
                 if (sourceRoutesDiffer || Object.keys(page.alternates).some(lang => !['en', 'zh-CN'].includes(lang))) {
-                    for (const permalink of [page.permalink, ...Object.values(page.alternates)]) alternates[permalink] = page.alternates;
+                    // mergeAlternates shares one group object per native document.
+                    if (!groupIndexes.has(page.alternates)) {
+                        groupIndexes.set(page.alternates, alternateGroups.length);
+                        alternateGroups.push(page.alternates);
+                    }
+                    const group = groupIndexes.get(page.alternates);
+                    for (const permalink of [page.permalink, ...Object.values(page.alternates)]) alternates[permalink] = group;
                 }
             }
             // The manifest describes one locale, so it carries only its pages.
@@ -51,7 +59,7 @@ module.exports = function translationStatusPlugin(context, {browserData = true} 
             // localized documentation, search, or other plugin-owned UI.
             const pageRoutes = [...new Set(Object.values(allContent['docusaurus-plugin-content-pages'] ?? {})
                 .flatMap(content => content ?? []).map(page => page.permalink.replace(/\/$/, '') + '/'))];
-            if (browserData) actions.setGlobalData({alternates, prefixes, locales, pageRoutes});
+            if (browserData) actions.setGlobalData({alternates, alternateGroups, prefixes, locales, pageRoutes});
             const inputs = Object.values(allContent).flatMap(instances => Object.values(instances))
                 .map(content => content?.contentIdentity).filter(Boolean);
             if (inputs.length) {

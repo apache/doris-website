@@ -14,6 +14,11 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 BASE_URL = 'https://assets-cdn.selectdb.com/site'
+IMMUTABLE_CACHE = 'public,max-age=31536000,immutable'
+IMMUTABLE_ASSET = re.compile(r'assets/(?:js/(?:[^/]+/)*[^/]+\.[a-f0-9]{8,32}\.js'
+                             r'|css/[^/]+\.[a-f0-9]{8,32}\.css|shared/[a-f0-9]{32}\.[^/]+)')
+INDEX_HASH = re.compile(r'search-index(?:-[a-z0-9.-]+)?-([a-f0-9]{16})\.json')
+SEARCH_MANIFEST = re.compile(r'search-manifest-[a-f0-9]{16}\.json')
 PRIVATE = {'.git', '.publish', '.htaccess', '.asf.yaml', '.actioninfo', '.dummy',
            '.ci-validation.json', '.ossutilconfig', 'auth.json', 'credentials.json'}
 
@@ -93,12 +98,15 @@ def prepare(source, destination, run_id, attempt, source_sha, locales=('en',)):
         if not parser.files:
             raise ValueError('Website entry is missing its CDN assets')
         checks.update(parser.files)
-    # Include an index from each language/context in the delivery check.
+    # Check a data file from each index directory and all lookup manifests.
     indexes = {}
     for file in sorted(destination.rglob('search-index*.json')):
         key = file.relative_to(destination).as_posix()
         indexes.setdefault(file.parent.relative_to(destination).as_posix(), key)
     checks.update(indexes.values())
+    for file in destination.rglob('search-manifest-*.json'):
+        if SEARCH_MANIFEST.fullmatch(file.name):
+            checks.add(file.relative_to(destination).as_posix())
     probe = f'rebuild-probes/publish-{run_id}-{attempt}-{source_sha[:12]}.txt'
     (destination / probe).parent.mkdir(parents=True, exist_ok=True)
     (destination / probe).write_text(f'{source_sha}\n{run_id}-{attempt}\n')
@@ -114,7 +122,31 @@ def prepare(source, destination, run_id, attempt, source_sha, locales=('en',)):
             raise ValueError('Referenced entry asset is absent from the public copy: ' + key)
     return {'schemaVersion': 1, 'assetBaseUrl': BASE_URL, 'sourceSha': source_sha, 'locales': list(locales),
             'uploadedFileCount': count + 1, 'files': records,
-            'checks': {key: records[key] for key in sorted(checks)}}
+            'checks': {key: records[key] for key in sorted(checks)}, 'probe': probe}
+
+
+def partition_immutable_assets(destination, immutable, manifest):
+    """Route only content-addressed assets to the long-cache upload tree."""
+    if immutable.exists():
+        raise ValueError('Immutable staging directory must be new')
+    immutable.mkdir()
+    for key, entry in manifest['files'].items():
+        index = INDEX_HASH.fullmatch(Path(key).name)
+        if (IMMUTABLE_ASSET.fullmatch(key) or
+                (index and entry['sha256'].startswith(index[1])) or key == manifest['probe']):
+            target = immutable / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            (destination / key).rename(target)
+    # Releases can reuse existing paths whose CDN headers still have the old
+    # TTL. Check the new policy on a unique path created for this upload.
+    manifest['checks'][manifest['probe']]['cacheControl'] = IMMUTABLE_CACHE
+
+
+def cache_control_matches(headers, expected):
+    def directives(value):
+        return {item.strip().lower() for item in value.split(',')}
+
+    return directives(headers.get('cache-control', '')) == directives(expected)
 
 
 def verify(manifest, fetch=urlopen, pause=time.sleep):
@@ -131,12 +163,13 @@ def verify(manifest, fetch=urlopen, pause=time.sleep):
                     if (response.status == 200 and response.url == BASE_URL + '/' + key
                             and len(data) == expected['bytes']
                             and hashlib.sha256(data).hexdigest() == expected['sha256']
-                            and headers.get('access-control-allow-origin') == 'https://doris.apache.org'):
+                            and headers.get('access-control-allow-origin') == 'https://doris.apache.org'
+                            and ('cacheControl' not in expected or cache_control_matches(headers, expected['cacheControl']))):
                         break
             except (HTTPError, URLError, TimeoutError, OSError):
                 pass
             if attempt == 5:
-                raise ValueError('CDN content or CORS verification failed: ' + key)
+                raise ValueError('CDN content, CORS or cache policy verification failed: ' + key)
             pause(5)
         print('Verified CDN asset: ' + key, flush=True)
 
@@ -146,6 +179,7 @@ def main():
     parser.add_argument('operation', choices=['prepare', 'verify'])
     parser.add_argument('--manifest', required=True)
     parser.add_argument('--destination')
+    parser.add_argument('--immutable-destination')
     args = parser.parse_args()
     for name, expected in [('GITHUB_REPOSITORY', 'apache/doris-website'), ('GITHUB_REF', 'refs/heads/master'),
                            ('WEBSITE_ASSET_BASE_URL', BASE_URL), ('WEBSITE_OSS_BUCKET', 'doris-website-assets-prod-bj'),
@@ -154,10 +188,13 @@ def main():
             raise ValueError('Invalid publishing configuration: ' + name)
     if args.operation == 'prepare':
         target = Path(args.destination).resolve()
-        if target.parent != Path(os.environ['RUNNER_TEMP']).resolve():
+        immutable = Path(args.immutable_destination).resolve()
+        runner_temp = Path(os.environ['RUNNER_TEMP']).resolve()
+        if target.parent != runner_temp or immutable.parent != runner_temp or target == immutable:
             raise ValueError('Public staging must stay in the runner temporary directory')
         manifest = prepare('build', target, os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'],
                            os.environ['DORIS_COMMIT'], os.environ.get('WEBSITE_PUBLISH_LOCALES', '').split(','))
+        partition_immutable_assets(target, immutable, manifest)
         Path(args.manifest).write_text(json.dumps(manifest, indent=2) + '\n')
         print(f"Prepared {manifest['uploadedFileCount']} public files; original ASF artifact preserved")
     else:

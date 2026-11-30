@@ -89,9 +89,9 @@ test('native doc metadata, browser groups and per-locale manifests agree, across
                 if (mask === 0) {assert.deepEqual(pages, []); assert.deepEqual(data.alternates, {}); continue;}
                 const shared = pages.find(page => page.docId === 'shared' && page.version === 'current' && page.pluginId === 'default');
                 assert.deepEqual(Object.keys(shared.alternates), locales);
-                for (const permalink of Object.values(shared.alternates)) assert.deepEqual(data.alternates[permalink], shared.alternates);
+                for (const permalink of Object.values(shared.alternates)) assert.deepEqual(data.alternateGroups[data.alternates[permalink]], shared.alternates);
                 for (const page of pages) {
-                    if (data.alternates[page.permalink]) assert.deepEqual(data.alternates[page.permalink], page.alternates);
+                    if (Object.hasOwn(data.alternates, page.permalink)) assert.deepEqual(data.alternateGroups[data.alternates[page.permalink]], page.alternates);
                     else for (const [lang, permalink] of Object.entries(page.alternates)) {
                         assert.equal(permalink, `${lang === 'en' ? '' : '/' + lang}${page.englishPermalink}`,
                             'An omitted compatibility group must be inferable without changing a slug');

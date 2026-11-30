@@ -54,10 +54,12 @@ for (const isServer of [true, false]) test(`production ${isServer ? 'SSR' : 'cli
         optimization:{minimize:!isServer,minimizer:[new rspack.SwcJsMinimizerRspackPlugin()]}};
     const plugin = createPlugin({siteDir:root,generatedFilesDir:generated,siteConfig:{baseUrl:'/'}});
     const changes = plugin.configureWebpack(base,isServer);
-    assert.equal(changes.module.rules.filter(rule => rule.test(path.join(generated,'registry.js'))).length,1);
-    assert(changes.module.rules[0].test(path.join(generated,'registry.js')));
-    assert(!changes.module.rules[0].test(path.join(root,'registry.js')));
-    assert.equal(plugin.configureWebpack({...base,mode:'development'},isServer).module,undefined);
+    const registryFile = path.join(generated, 'registry.js');
+    const matched = changes.module.rules.filter(rule => rule.test(registryFile));
+    assert.equal(matched.length, 1);
+    assert.equal(matched[0].use[0].loader, require.resolve('../registry-loader.cjs'));
+    assert(!matched[0].test(path.join(root, 'registry.js')));
+    assert(!plugin.configureWebpack({...base, mode:'development'}, isServer).module.rules.some(rule => rule.test(registryFile)));
     const compiler = rspack({...base,module:{rules:[...base.module.rules,...changes.module.rules]},
         optimization:changes.optimization??base.optimization});
     const stats = await new Promise((resolve,reject)=>compiler.run((error,result)=>error?reject(error):resolve(result)));

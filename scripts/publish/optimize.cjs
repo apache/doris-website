@@ -54,7 +54,7 @@ function optimize({site, locales, reportFile}) {
     // Cached clients may still request the old query-versioned index URL.
     // Preserve it with a temporary alias, without duplicating the large JSON.
     for (const item of before) {
-        if (!/(?:^|\/)search-index(?:-[a-z0-9-]+)?-[a-f0-9]{16}\.json$/.test(item.relative)) continue;
+        if (!/(?:^|\/)search-index(?:-[a-z0-9.-]+)?-[a-f0-9]{16}\.json$/.test(item.relative)) continue;
         const legacy = item.relative.replace(/-[a-f0-9]{16}\.json$/, '.json');
         add(url(legacy), url(item.relative), true, 302);
     }

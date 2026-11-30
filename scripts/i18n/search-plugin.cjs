@@ -17,6 +17,7 @@ const {loadConfig, managedLocales} = require('./state.cjs');
 const {normalizeRussianSearch} = require('../../src/utils/searchNormalization.js');
 const {fallbackOnly} = require('./docs-language-policy.cjs');
 const {sourceSha} = require('./content-manifest.cjs');
+const stableSearchDocuments = require('./search-document-ids.cjs');
 
 function contextsFor(root) {
     const versions = JSON.parse(fs.readFileSync(path.join(root, 'versions.json'), 'utf8'));
@@ -60,6 +61,7 @@ function targetFingerprint(root, locale, {allVersions = false} = {}) {
     // The shared normalizer also changes indexed tokens independently of this file.
     digester.update(fs.readFileSync(require.resolve('../../src/utils/searchNormalization.js')));
     digester.update(fs.readFileSync(require.resolve('./docs-language-policy.cjs')));
+    digester.update(fs.readFileSync(require.resolve('./search-document-ids.cjs')));
     function scan(dir) {
         if (!fs.existsSync(dir)) return;
         for (const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b) => a.name.localeCompare(b.name))) {
@@ -94,6 +96,28 @@ function indexFilename(context) {
     if (!/^search-index\{dir\}(?:-[a-f0-9]+)?\.json$/.test(value)) throw new Error('Unexpected search index filename');
     return value;
 }
+
+// The browser bundle is emitted before the indexes. A build-specific lookup
+// connects it to the actual index bytes, independently of other site changes.
+function contentAddressSearchIndexes(directory, revision) {
+    const suffix = `-${revision}.json`;
+    const indexes = {};
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+        const file = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+            contentAddressSearchIndexes(file, revision);
+        } else if (entry.isFile() && entry.name.startsWith('search-index') && entry.name.endsWith(suffix)) {
+            const stem = entry.name.slice(0, -suffix.length);
+            const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
+            fs.renameSync(file, path.join(directory, `${stem}-${hash}.json`));
+            indexes[stem] = hash;
+        }
+    }
+    if (Object.keys(indexes).length) {
+        fs.writeFileSync(path.join(directory, `search-manifest-${revision}.json`), JSON.stringify(indexes));
+    }
+}
+
 function localizedPages(plugins, locale, contextNames = contexts) {
     const selected = new Map();
     for (const plugin of plugins.filter(item => item.name === 'docusaurus-plugin-content-docs')) {
@@ -116,7 +140,7 @@ function buildLocalizedIndexes(documents, config) {
             ? normalizeRussianSearch(value) : value.replace(/[()\[\]{},"';`]/g, ' ')) : value, metadata), original);
     try {
         lunr.tokenizer = tokenizer;
-        return buildNativeIndex(documents, config);
+        return buildNativeIndex(stableSearchDocuments(documents), config);
     } finally {lunr.tokenizer = original;}
 }
 
@@ -146,21 +170,19 @@ function searchPlugin(context, options) {
     const generated = fs.readFileSync(constants,'utf8');
     const fingerprint = targetFingerprint(context.siteDir, locale, {allVersions: !managed});
     const revision = sourceSha(context.siteDir);
-    let filename;
+    let filename, buildKey;
     const updated = generated.replace(/(export const searchIndexUrl = )("[^"\n]+")/,
         (_,prefix,value) => {
             const url = JSON.parse(value);
-            // A source-derived filename prevents a CDN from reusing an older
-            // index at the same path, even when it ignores query parameters.
-            const contentKey = createHash('sha256').update(url).update(fingerprint).update(revision).digest('hex').slice(0,16);
-            filename = config.hashed ? `search-index{dir}-${contentKey}.json` : url.split('?')[0];
-            return prefix + JSON.stringify(config.hashed ? filename
+            buildKey = createHash('sha256').update(url).update(fingerprint).update(revision).digest('hex').slice(0,16);
+            filename = config.hashed ? `search-index{dir}-${buildKey}.json` : url.split('?')[0];
+            return prefix + JSON.stringify(config.hashed ? `${filename}?manifest=1`
                 : `${url}${url.includes('?') ? '&' : '?'}${locale}=${fingerprint}`);
         });
     if (updated === generated) throw new Error('Could not fingerprint the localized search index');
     fs.writeFileSync(constants,updated);
     if (indexFilename(context) !== filename) throw new Error('Search index filename differs from its browser URL');
-    return {...plugin, postBuild: managed
+    const buildIndexes = managed
         ? buildData => buildLocalizedIndex(buildData,config,filename,locale,contextNames)
         : buildData => {
             const hidden = new Set((buildData.plugins ?? []).flatMap(plugin=>plugin.content?.contentIdentity?.entries ?? [])
@@ -168,9 +190,13 @@ function searchPlugin(context, options) {
                 .map(page=>normalize(page.route)));
             // Native source-language indexing keeps its version/context layout,
             // but cannot advertise English fallbacks as Chinese translations.
-            return postBuildFactory(config,filename)({...buildData,
+            return postBuildFactory({...config, normalizeDocuments:stableSearchDocuments}, filename)({...buildData,
                 routesPaths:buildData.routesPaths.filter(route=>!hidden.has(normalize(route)))});
-        }};
+        };
+    return {...plugin, async postBuild(buildData) {
+        await buildIndexes(buildData);
+        if (config.hashed) contentAddressSearchIndexes(buildData.outDir, buildKey);
+    }};
 }
 module.exports = searchPlugin;
 module.exports.validateOptions = nativeModule.validateOptions;
@@ -184,3 +210,4 @@ module.exports.buildLocalizedIndex = buildLocalizedIndex;
 
 module.exports.buildLocalizedIndexes = buildLocalizedIndexes;
 module.exports.targetFingerprint = targetFingerprint;
+module.exports.contentAddressSearchIndexes = contentAddressSearchIndexes;

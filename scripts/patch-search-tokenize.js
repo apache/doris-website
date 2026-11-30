@@ -142,6 +142,15 @@ function patchPostBuildFactoryContent(content) {
   return content.replace(needle1, replacement1).replace(needle2, replacement2);
 }
 
+function patchStableSearchDocuments(content) {
+  if (content.includes('PATCH(stable-search-document-ids)')) return content;
+  const target = 'const searchIndex = (0, buildIndex_1.buildIndex)(allDocs, config);';
+  if (content.split(target).length !== 2) throw new Error('Unexpected search post-build factory');
+  return content.replace(target,
+    '// PATCH(stable-search-document-ids): normalize each context before indexing.\n' +
+    '                    const searchIndex = (0, buildIndex_1.buildIndex)(config.normalizeDocuments?.(allDocs) ?? allDocs, config);');
+}
+
 // The search worker fetches `${versionUrl}search-index-*.json`. `versionUrl`
 // defaults to `siteConfig.baseUrl` (= "/"), which is locale-agnostic, so on
 // /zh-CN/* pages the worker still hits the default-locale index files at the
@@ -245,6 +254,7 @@ function main() {
     patchPostBuildFactoryContent,
     "server-postBuildFactory-locale"
   );
+  patchOneFile(targetPostBuildFactoryFile, patchStableSearchDocuments, 'server-stable-search-document-ids');
   patchOneFile(
     targetSearchBarFile,
     patchSearchBarVersionUrlContent,
