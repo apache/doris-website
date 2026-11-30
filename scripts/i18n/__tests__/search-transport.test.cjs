@@ -7,6 +7,7 @@ const ts = require('typescript');
 const lunr = require('lunr');
 const {adaptSearchWorker} = require('../search-worker-loader.cjs');
 const {contentAddressSearchIndexes, targetFingerprint} = require('../search-plugin.cjs');
+const stableSearchDocuments = require('../search-document-ids.cjs');
 const root = path.resolve(__dirname, '../../..');
 function compile(source, imports = {}) {
     const {outputText} = ts.transpileModule(source, {compilerOptions: {
@@ -71,6 +72,21 @@ test('build manifests resolve to the same index URL for unchanged index bytes', 
     assert.notEqual(second, third);
     assert.deepEqual(fs.readdirSync(version).filter(name => name.startsWith('search-index')).sort(),
         [first, third].map(hash => `search-index-docs-${hash}.json`).sort());
+});
+
+test('parallel scan order and IDs from preceding contexts do not change an index', () => {
+    const doc = (i, u, t, p) => ({i, u, t, ...(p === undefined ? {} : {p})});
+    const alphaFirst = [[doc(1, '/alpha/', 'Alpha'), doc(4, '/beta/', 'Beta')],
+        [doc(2, '/alpha/', 'Second', 1), doc(3, '/alpha/', 'First', 1), doc(5, '/beta/', 'Usage', 4)],
+        [doc(1, '/alpha/', 'Description', 1)]];
+    const betaFirst = [[doc(31, '/beta/', 'Beta'), doc(37, '/alpha/', 'Alpha')],
+        [doc(32, '/beta/', 'Usage', 31), doc(38, '/alpha/', 'Second', 37), doc(39, '/alpha/', 'First', 37)],
+        [doc(37, '/alpha/', 'Description', 37)]];
+    const normalized = stableSearchDocuments(alphaFirst);
+    assert.deepEqual(stableSearchDocuments(betaFirst), normalized);
+    assert.deepEqual(normalized[1].map(item => item.t), ['Second', 'First', 'Usage']);
+    assert.deepEqual(normalized[1].map(item => item.p), [1, 1, 2]);
+    assert.equal(normalized[2][0].i, normalized[0][0].i);
 });
 
 test('content-addressed indexes resolve on the CDN and retry the whole lookup at the page origin', async () => {

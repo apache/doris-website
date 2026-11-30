@@ -17,6 +17,7 @@ const {loadConfig, managedLocales} = require('./state.cjs');
 const {normalizeRussianSearch} = require('../../src/utils/searchNormalization.js');
 const {fallbackOnly} = require('./docs-language-policy.cjs');
 const {sourceSha} = require('./content-manifest.cjs');
+const stableSearchDocuments = require('./search-document-ids.cjs');
 
 function contextsFor(root) {
     const versions = JSON.parse(fs.readFileSync(path.join(root, 'versions.json'), 'utf8'));
@@ -60,6 +61,7 @@ function targetFingerprint(root, locale, {allVersions = false} = {}) {
     // The shared normalizer also changes indexed tokens independently of this file.
     digester.update(fs.readFileSync(require.resolve('../../src/utils/searchNormalization.js')));
     digester.update(fs.readFileSync(require.resolve('./docs-language-policy.cjs')));
+    digester.update(fs.readFileSync(require.resolve('./search-document-ids.cjs')));
     function scan(dir) {
         if (!fs.existsSync(dir)) return;
         for (const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b) => a.name.localeCompare(b.name))) {
@@ -138,7 +140,7 @@ function buildLocalizedIndexes(documents, config) {
             ? normalizeRussianSearch(value) : value.replace(/[()\[\]{},"';`]/g, ' ')) : value, metadata), original);
     try {
         lunr.tokenizer = tokenizer;
-        return buildNativeIndex(documents, config);
+        return buildNativeIndex(stableSearchDocuments(documents), config);
     } finally {lunr.tokenizer = original;}
 }
 
@@ -188,7 +190,7 @@ function searchPlugin(context, options) {
                 .map(page=>normalize(page.route)));
             // Native source-language indexing keeps its version/context layout,
             // but cannot advertise English fallbacks as Chinese translations.
-            return postBuildFactory(config,filename)({...buildData,
+            return postBuildFactory({...config, normalizeDocuments:stableSearchDocuments}, filename)({...buildData,
                 routesPaths:buildData.routesPaths.filter(route=>!hidden.has(normalize(route)))});
         };
     return {...plugin, async postBuild(buildData) {
