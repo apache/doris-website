@@ -23,10 +23,30 @@ export function docTranslation(metadata: unknown): TranslationState | undefined 
     return (metadata as {translation?: TranslationState}).translation;
 }
 
-type StatusData = {alternates: Record<string, Record<string, string>>; prefixes: string[]; locales?: string[]; pageRoutes?: string[]};
+type StatusData = {
+    alternates: Record<string, number>;
+    alternateGroups: Record<string, string>[];
+    prefixes: string[];
+    locales?: string[];
+    pageRoutes?: string[];
+};
+
+function useTranslationStatusData() {
+    return useGlobalData()['doris-translation-status']?.default as StatusData | undefined;
+}
+
+function alternatesForRoute(data: StatusData | undefined, route: string) {
+    const index = data?.alternates[route];
+    return index === undefined ? undefined : data?.alternateGroups[index];
+}
+
+export function useRouteAlternates(route: string) {
+    return alternatesForRoute(useTranslationStatusData(), route);
+}
+
 export function useTranslationRoutes() {
     const content = useContentRouteData();
-    const data = useGlobalData()['doris-translation-status']?.default as StatusData | undefined;
+    const data = useTranslationStatusData();
     const {pathname} = useLocation();
     const route = pathname.replace(/\/$/, '') + '/';
     const pagePath = normalizePathname(pathname, i18n.locales).replace(/\/+$/, '');
@@ -48,7 +68,7 @@ export function useTranslationRoutes() {
             pageFallback,
         };
     }
-    return {group: data?.alternates[route],
+    return {group: alternatesForRoute(data, route),
         // Locales with translation state. A page outside a translated route
         // group must not offer them as an alternate, because the target page
         // would only repeat the default locale's content.

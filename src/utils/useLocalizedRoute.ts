@@ -1,8 +1,8 @@
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {useLocation} from '@docusaurus/router';
-import useGlobalData from '@docusaurus/useGlobalData';
 import {useContentRouteData, useNavigationRoutes} from './contentRoute';
 import {resolveLocalizedRoute, rootBaseUrl, localePath, routeForLocale, type RouteRequest, type RouteGroup} from './localizedRoute';
+import {useRouteAlternates} from './translation';
 
 export function useLocalizedRoute() {
     const {siteConfig, i18n} = useDocusaurusContext();
@@ -15,10 +15,7 @@ export function useLocalizedRoute() {
     // Retain the existing exact-route compatibility reader there; never copy
     // the build registry into another client global. Missing managed targets
     // have native English fallback routes in the same plugin/version.
-    const legacy = useGlobalData()['doris-translation-status']?.default as {
-        alternates?: Record<string, Record<string, string>>;
-    } | undefined;
-    const alternate = legacy?.alternates?.[pathname.replace(/\/+$/, '') + '/'];
+    const alternate = useRouteAlternates(pathname.replace(/\/+$/, '') + '/');
     const source = alternate?.[i18n.defaultLocale];
     const sourceInfo = source && localePath(source, options);
     const compatibility: RouteGroup[] = !page && alternate && sourceInfo ? [{contentId: 'native-doc:current',
