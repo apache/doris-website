@@ -318,7 +318,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. The BE config `inverted_index_skip_norms_for_variant` disables norms for all VARIANT paths. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
+Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. For the BE config `inverted_index_skip_norms_for_variant` (default `false`, changeable at runtime): On versions without [the precedence change](https://github.com/apache/doris/pull/71163), setting the BE config to `true` overrides even an explicit `"norms" = "true"`. In versions containing that change, explicit index properties take precedence and the BE config applies only when `norms` is absent. Do not assume that an older 4.x release includes this change. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
 
 ### When indexes don’t work
 

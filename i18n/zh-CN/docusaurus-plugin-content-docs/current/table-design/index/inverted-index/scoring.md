@@ -195,9 +195,11 @@ avgdl = total_terms / total_rows
 INDEX idx_content(content) USING INVERTED PROPERTIES("parser" = "english", "norms" = "false")
 ```
 
-VARIANT 子路径继承索引的 `norms` 属性，空间开销为 `行数 × 路径数` 字节。BE 配置项 `inverted_index_skip_norms_for_variant`（默认 `false`，可动态修改）设为 `true` 时，所有 VARIANT 路径索引都不写 norms，优先于索引属性。
+VARIANT 子路径继承索引的 `norms` 属性，空间开销为 `行数 × 路径数` 字节。显式 `norms` 属性优先：`"norms" = "true"` 保留 norms，`"norms" = "false"` 省略 norms，不受 BE 配置影响。仅当未指定 `norms` 时，`inverted_index_skip_norms_for_variant`（默认 `false`，可动态修改）才决定 VARIANT 路径索引的默认行为：`true` 省略 norms，`false` 写入 norms。普通列索引不受此配置影响。
 
-关闭 norms 不影响 `MATCH_*` 过滤，但 `score()` 读到任一缺少 norms 的段时会报错。该属性和配置项只影响新写入的段；已有段在 compaction 重写前保持不变。修改前须将所有 BE 升级到支持它们的版本。
+在不包含[优先级调整](https://github.com/apache/doris/pull/71163)的版本中，BE 配置设为 `true` 会覆盖显式 `"norms" = "true"`。包含该调整的版本优先采用显式索引属性，仅在未指定 `norms` 时使用 BE 配置。不能据此认为旧版 4.x 已包含该调整。
+
+关闭 norms 不影响 `MATCH_*` 过滤，但 `score()` 读到任一缺少 norms 的段时会报错。这些设置影响新写入的段。修改配置或索引元数据不会补齐已有段缺失的 norms；对整个集合评分前，需要重建或重写受影响的索引。修改设置前，应将所有 BE 升级到支持目标优先级的版本。
 
 ## 结果解读
 

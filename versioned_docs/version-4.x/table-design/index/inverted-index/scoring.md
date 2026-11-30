@@ -184,9 +184,9 @@ The `norms` index property and the `inverted_index_skip_norms_for_variant` BE co
 INDEX idx_content(content) USING INVERTED PROPERTIES("parser" = "english", "norms" = "false")
 ```
 
-VARIANT subpaths inherit the index's `norms` property, costing `rows × paths` bytes. Setting the BE config `inverted_index_skip_norms_for_variant` (default `false`, changeable at runtime) to `true` disables norms for all VARIANT path indexes, overriding the index property.
+VARIANT subpaths inherit the index's `norms` property, costing `rows × paths` bytes. For the BE config `inverted_index_skip_norms_for_variant` (default `false`, changeable at runtime): On versions without [the precedence change](https://github.com/apache/doris/pull/71163), setting the BE config to `true` overrides even an explicit `"norms" = "true"`. In versions containing that change, explicit index properties take precedence and the BE config applies only when `norms` is absent. Do not assume that an older 4.x release includes this change.
 
-Disabling norms does not affect `MATCH_*` filtering, but `score()` returns an error if it reads any segment without norms. These settings affect newly written segments; existing segments remain unchanged until compaction rewrites them. Upgrade all BEs to a version supporting these settings before changing them.
+Disabling norms does not affect `MATCH_*` filtering, but `score()` returns an error if it reads any segment without norms. These settings affect newly written segments. Changing the configuration or index metadata does not restore missing norms in existing segments; rebuild or rewrite the affected indexes before scoring the whole collection. Upgrade all BEs to a version supporting the desired precedence before changing these settings.
 
 ## Interpreting the Results
 

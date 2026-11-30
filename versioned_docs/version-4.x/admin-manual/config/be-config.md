@@ -1050,7 +1050,7 @@ This is the source-code default; the effective value depends on the deployment c
 #### `inverted_index_skip_norms_for_variant`
 
 * Type: bool
-* Description: Supported since version 4.1.5. Supports dynamic configuration. When `true`, inverted indexes on VARIANT subpaths omit Norms regardless of the index's `norms` property. This reduces index storage for multiple subpaths, but those indexes can no longer support BM25 `score()` calculations that require Norms. Norms are retained by default. See [Relevance Scoring](../../table-design/index/inverted-index/scoring.md).
+* Description: Supported since version 4.1.5. Supports dynamic configuration. On versions without [the precedence change](https://github.com/apache/doris/pull/71163), setting the BE config to `true` overrides even an explicit `"norms" = "true"`. In versions containing that change, explicit index properties take precedence and the BE config applies only when `norms` is absent. Do not assume that an older 4.x release includes this change. Omitting Norms saves space but prevents BM25 `score()` calculations that require them. See [Relevance Scoring](../../table-design/index/inverted-index/scoring.md).
 * Default value: false
 
 #### `default_num_rows_per_column_file_block`
