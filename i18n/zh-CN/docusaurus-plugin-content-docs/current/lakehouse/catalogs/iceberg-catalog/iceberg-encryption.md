@@ -2,30 +2,36 @@
 {
     "title": "Iceberg 加密读取（PME）",
     "language": "zh-CN",
-    "description": "了解 Apache Doris 5.0 通过 HMS 或 REST Catalog 读取 Iceberg v3 加密 Parquet 表的支持范围、KMS、私有双向 TLS、配置与限制。"
+    "description": "配置 Iceberg v3/v4 加密读取，了解 KMS、私有双向 TLS、Parquet 列密钥、Puffin 删除向量和元数据表的支持范围。",
+    "keywords": ["Iceberg 加密读取", "Parquet Modular Encryption", "PME", "Puffin 删除向量", "KMS", "双向 TLS"]
 }
 ---
 
 ## 概述
 
-Iceberg 加密读取计划自 Apache Doris **5.0.0** 起支持。Doris 通过 **Hive Metastore（HMS）或 REST Catalog** 读取 Iceberg v3 表，使用 Iceberg 标准加密管理器和原生 Parquet Modular Encryption（PME），支持算法为 `AES_GCM_V1`。
+Iceberg 加密读取计划自 Apache Doris **5.0.0** 起支持。Doris 通过 **Hive Metastore（HMS）或 REST Catalog** 读取 Iceberg v3 和 v4 表，使用 Iceberg 标准加密管理器和原生 Parquet Modular Encryption（PME）。
 
 Doris 读取已经存在的加密表，不负责生成加密数据文件。该能力默认关闭，需要匹配的 FE、BE 和连接器插件、已配置的 KMS，以及 Doris 节点间经过认证的私有 RPC。
 
 | 组件或操作 | 支持范围 |
 | --- | --- |
-| Catalog 与表版本 | HMS 或 REST；Iceberg v3 |
-| 加密数据文件 | 原生 Parquet `AES_GCM_V1` |
+| Catalog 与表版本 | HMS 或 REST；Iceberg v3 和 v4 |
+| 加密 Parquet 文件 | `AES_GCM_V1` 或 `AES_GCM_CTR_V1`，支持加密页脚与带签名的明文页脚 |
 | 加密 delete 文件 | Parquet position delete 和 equality delete，各自使用独立密钥 |
-| Manifest 与 manifest list | 通过 Iceberg SDK 解密 |
-| 混合文件 | 明文与加密的 Parquet data/delete 文件可以共存，各文件保留自己的加密元数据 |
+| Parquet 独立列密钥 | 需要运维人员安装与生产端不透明密钥元数据约定匹配的 provider |
+| 加密删除向量 | SDK 加密的 Puffin 文件，支持一个文件包含多个 DV |
+| Manifest 与 manifest list | SDK 加密的 Avro/Parquet manifest 和 Avro manifest list；V4 相对路径描述符及混合版本历史保留密钥链 |
+| 混合文件 | 明文/加密 Parquet data/delete 文件共存；明文 ORC 数据配合加密 Parquet delete 或 Puffin DV |
 | 查询 | 投影、过滤、聚合、JOIN、时间旅行和物理 COUNT |
 | 原生 position-delete 元数据 | 通过原生 `$position_deletes` 路径读取 |
+| 其他元数据表 | 在 FE 完成认证读取，移除文件密钥元数据后，向 JNI 读取器发送有界的独立行批次 |
 | 加密写入与维护 | 不支持 |
-| 加密 Iceberg v4、ORC 或 Puffin 文件 | 不支持 |
-| JNI 元数据表与 SQL 结果缓存 | 参见[使用限制](#使用限制) |
+| 加密 Avro 或 ORC 数据文件 | 不支持 |
+| SQL 结果缓存 | 加密结果不进入缓存，也不重放缓存结果 |
 
 FE 从可信 Catalog 加载元数据，调用 KMS，并准备每个文件的密钥和 AAD。BE 通过受保护的私有 RPC 接收这些信息，解密 data 和 delete 文件。数据文件、position-delete 文件和 equality-delete 文件不会隐式继承彼此的密钥。
+
+`AES_GCM_CTR_V1` 会认证元数据，但不会认证页的数据内容。需要校验页数据完整性时，应在外部写入端选择 `AES_GCM_V1`。详见 [Parquet 加密规范](https://github.com/apache/parquet-format/blob/master/Encryption.md)。
 
 Iceberg 方案加密 data/delete 文件、manifest 和 manifest list，但不加密 metadata JSON；部署仍需保护 Catalog 和元数据的完整性。在外部创建加密表的方法见 [Iceberg 加密指南](https://github.com/apache/iceberg/blob/apache-iceberg-1.12.0/docs/docs/encryption.md)。
 
@@ -35,7 +41,7 @@ Iceberg 方案加密 data/delete 文件、manifest 和 manifest list，但不加
 
 查询前准备以下条件：
 
-- 由外部写入引擎创建的 Iceberg v3 表，使用 SDK 标准加密管理器、已配置的 KMS 和 `encryption.key-id`。仅设置属性不会转换已有明文文件。保留表的加密元数据和历史密钥。
+- 由外部写入引擎创建的 Iceberg v3 或 v4 表，使用 SDK 标准加密管理器、已配置的 KMS 和 `encryption.key-id`。仅设置属性不会转换已有明文文件。保留表的加密元数据和历史密钥。
 - FE 能访问 Catalog、KMS 和对象存储，BE 能访问物理 data/delete 对象。读取需要解包相应表密钥的权限，例如 AWS KMS `Decrypt` 权限。
 - 匹配的 Doris 5.0 FE、BE 和 Iceberg 连接器包，包含原生加密 Parquet reader 和私有 RPC provider。
 - 集群 CA，以及每个节点独立的证书和私钥。节点证书必须受配置的集群 CA 信任。
@@ -160,6 +166,7 @@ ORDER BY id;
 | 参数 | 位置与类型 | 默认值 / 是否必需 | 作用 |
 | --- | --- | --- | --- |
 | `enable_encryption_read` | FE Iceberg 插件；布尔值 | `false`；加密读取必需 | 表达启用意图，需要重启 FE，不跳过执行检查 |
+| `parquet_column_key_provider_class` | FE Iceberg 插件；类名 | 默认未设置；仅独立列密钥场景需要 | 使用运维人员安装的 `IcebergParquetColumnKeyProvider`；Catalog/表属性不能指定此类 |
 | `enable_tls` | FE 和 BE；布尔值 | `false`；此场景必需 | 启用已配置的 TLS provider |
 | `tls_verify_mode` | FE 和 BE；字符串 | 设置为 `verify_fail_if_no_peer_cert` | 私有 RPC 要求受信任的对端证书 |
 | `tls_certificate_path`、`tls_private_key_path`、`tls_ca_certificate_path` | 节点配置；路径 | 此场景必需 | 节点身份、私钥与集群信任，每个节点使用独立身份 |
@@ -201,7 +208,7 @@ FOR VERSION AS OF <snapshot-id>
 ORDER BY id;
 ```
 
-从外部 Catalog 或 Iceberg 客户端获取快照 ID；加密 JNI `$snapshots` 查询尚不可用。结果为该快照可见的行。FE 必须能解包快照所需的所有密钥；当前写入端改用其他密钥后，保留的旧密钥仍可能需要使用。
+从 `$snapshots`、外部 Catalog 或 Iceberg 客户端获取快照 ID。结果为该快照可见的行。FE 必须能解包快照所需的所有密钥；当前写入端改用其他密钥后，保留的旧密钥仍可能需要使用。
 
 ### Position-delete 行
 
@@ -210,7 +217,22 @@ SELECT file_path, pos
 FROM encrypted_lake.analytics.`encrypted_events$position_deletes`;
 ```
 
-结果为与该表关联的 position-delete 记录。该查询使用原生 reader，不代表 `$files` 等 JNI 元数据表支持加密读取。
+结果为与该表关联的 position-delete 记录，包括加密 Puffin DV 中的位置。该路径使用原生 reader。
+
+### 元数据表
+
+```sql
+SELECT SUM(record_count)
+FROM encrypted_lake.analytics.`encrypted_events$files`;
+```
+
+```text
+4
+```
+
+此示例假定没有 delete，因此物理文件的记录数也是 4。`$files` 同时包含数据文件和 delete 文件。若只需数据文件的记录数，使用 `$data_files`；这些计数仍可能大于应用 delete 后查询可见的行数。
+
+元数据表在 FE 解密输入。JNI 读取器接收独立行数据，不接收加密管理器、KMS 凭据或文件密钥。`$files` 中及 `$entries.data_file` 嵌套结构中的 `key_metadata` 字段返回 NULL；`lower_bounds` 等普通二进制统计信息仍可读取。
 
 ### 查询用户权限
 
@@ -221,6 +243,22 @@ GRANT SELECT_PRIV ON encrypted_lake.analytics.* TO pme_reader;
 
 该用户查询时，部署仍需具备 Catalog、KMS 和存储访问权限。Doris 表权限不授予 KMS 权限，KMS 权限也不授予 Doris 表权限。
 
+## Parquet 独立列密钥
+
+生产端为物理列配置了与页脚密钥不同的密钥时，使用此选项。Parquet 列密钥元数据采用生产端自己的约定，Iceberg 文件密钥不能单独标识这些列密钥。
+
+在每个 FE 的 Iceberg 插件本地 `lib/` 目录安装可信的 `org.apache.doris.connector.iceberg.IcebergParquetColumnKeyProvider` 实现，在 `iceberg.conf` 配置其完整类名后重启 FE：
+
+```properties
+parquet_column_key_provider_class=com.example.iceberg.CustomColumnKeyProvider
+```
+
+将示例类名替换为实际安装的实现，并确保实现匹配生产端的元数据约定。Catalog 属性、表属性和 REST 下发配置不能选择类或下载代码。
+
+Provider 接收文件位置、由路径段列表表示的物理列路径、可选的不透明元数据字节，以及受限的 KMS 解包回调。带点号的物理字段名是一个路径段，与嵌套路径不同；不存在的元数据与空字节数组也不同。Provider 返回 16、24 或 32 字节 AES 密钥，并负责遵循生产端的授权规则。
+
+Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数据及路径。Provider 及其创建的 KMS 客户端在使用后关闭。相同引用可以在一条语句内合并解析，不会据此跳过后续语句的密钥授权。缺少或错误的独立列密钥会明确报错，不会改用页脚密钥。
+
 ## 错误处理
 
 | 错误分类 | 处理方式 |
@@ -228,10 +266,11 @@ GRANT SELECT_PRIV ON encrypted_lake.analytics.* TO pme_reader;
 | `READ_DISABLED` | 在所有 FE 的插件部署配置中启用开关并重启 |
 | `BACKEND_CAPABILITY_UNAVAILABLE` | 检查包版本、私有双向 TLS、FE split 监听器，以及选定计算组内 BE 的新鲜能力证明 |
 | `UNSUPPORTED_CATALOG` | 此读取路径使用 HMS 或 REST |
-| `UNSUPPORTED_TABLE_FORMAT` | 使用加密 Iceberg v3 表，V4 加密不属于此能力 |
+| `UNSUPPORTED_TABLE_FORMAT` | 使用加密 Iceberg v3 或 v4 表 |
 | `UNSUPPORTED_ENCRYPTION_MANAGER` | 检查是否使用 SDK 标准加密方案 |
 | `UNSUPPORTED_FILE_FORMAT` | 检查实际加密 data/delete 文件；修改默认写入格式不会转换已有文件 |
-| `UNSUPPORTED_METADATA_TABLE` | 使用已支持的原生查询，加密 JNI 元数据表扫描尚不可用 |
+| `COLUMN_KEY_RESOLUTION_FAILED` | 检查已安装的 provider、生产端元数据约定、密钥访问权限和实际 Parquet 页脚 |
+| `METADATA_PLAN_TOO_LARGE` | 对较大的元数据表结果启用 `enable_external_table_batch_mode` |
 | `WRITE_UNAVAILABLE` | 使用兼容的外部写入引擎写入或维护加密表 |
 | KMS 访问或认证失败 | 修复 KMS 凭据、权限和可用性，热查询不能回退到明文读取 |
 
@@ -240,15 +279,17 @@ GRANT SELECT_PRIV ON encrypted_lake.analytics.* TO pme_reader;
 ## 使用限制
 
 - 仅支持读取。启用开关不会开放加密 `INSERT`、`INSERT OVERWRITE`、`UPDATE`、`DELETE`、`MERGE INTO` 或维护操作。
-- 加密 Iceberg v4 表、加密 ORC/Puffin 文件和其他原生加密算法不在支持范围内。
-- 加密 JNI 元数据表扫描不可用，前文所述原生 `$position_deletes` 是支持的例外路径。
+- 不支持加密 Avro 和 ORC 数据文件。明文 ORC 配合加密 delete 文件受支持，但这不代表支持 ORC 数据加密。
+- Parquet 独立列密钥需要与生产端匹配的 provider。带签名的明文页脚必须先通过认证，才能用于裁剪或 COUNT 决策。
 - 即使开启 `enable_sql_cache` 和 `enable_hive_sql_cache`，加密查询结果也不会进入 SQL 结果缓存，查询仍走物理执行。表采用加密后不能继续依赖以前的明文缓存结果。
 - 一次查询成功不代表后续查询已经获得授权。后续需要受保护密钥的语句必须重新授权，共享缓存不会跳过该检查。权限撤销不会强制取消已经取得密钥的 I/O；不需要受保护密钥的语句可能不发起 KMS 请求。
-- V3 规划仍为同步方式，修改外部批量扫描配置不会启用加密 V3 的 lazy SQL 执行。
+- 启用外部批量规划后，加密 V3/V4 只读扫描可以惰性规划；明文 V3/V4 扫描仍保留同步规划，以维护写入端的 delete 处理状态。
+- 元数据单行上限为 4 MiB，序列化批次上限为 6 MiB，同步元数据规划最多保留估算为 64 MiB 的批次。较大的元数据结果需要启用外部批量规划。
 
 ## 最佳实践
 
 - 使用专用集群 CA，并限制节点证书的签发。静态身份与信任文件需匹配 provider 配置，更换时统一协调节点。
 - 保留历史快照所需 wrapping key 的访问权限，使用同一 Catalog 和热缓存验证权限撤销与恢复。
+- 与外部写入端和表元数据协调 KMS 轮换。仅移动 KMS 别名不会重新包装已有 KEK，别名切换与 Catalog 提交也不是原子操作。保留历史密钥 ID 和属性，并在 FE 冷重启后验证旧快照。
 - 为 KMS 和对象存储请求规划容量。加密 COUNT、语句私有的元数据读取与明文元数据 COUNT 的成本不同。
 - 为实际工作负载启用前，使用独立 data/delete 密钥的代表性数据执行原生查询。SDK 兼容模拟服务的测试与目标 KMS provider 的验收应分别完成。
