@@ -215,6 +215,7 @@ const sidebars: SidebarsConfig = {
                         'connection-integration/data-integration/seatunnel',
                         'connection-integration/data-integration/smartbi',
                         'connection-integration/data-integration/spark-doris-connector',
+                        'connection-integration/data-integration/sqlglot',
                         'connection-integration/data-integration/superset',
                         'connection-integration/data-integration/tableau',
                         'connection-integration/data-integration/vector'
