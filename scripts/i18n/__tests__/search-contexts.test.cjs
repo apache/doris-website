@@ -52,19 +52,19 @@ function ranked(results) {
 const shape = results => results.map(({document, type, score, isInterOfTree, isLastOfTree}) =>
     ({id: document.i, type, score, tree: isInterOfTree ? 'inter' : isLastOfTree ? 'last' : ''}));
 
-test('a page outside every context searches each context index, not a union', async () => {
+test('an explicit everywhere search queries each context index', async () => {
     const {indexContexts, fetchContextIndexes, searchAcrossContexts} = searchContexts(japanese);
-    assert.deepEqual(indexContexts(''), ['docs/dev', 'docs/4.x', 'community']);
+    assert.deepEqual(indexContexts('all'), ['docs/dev', 'docs/4.x', 'community']);
     assert.deepEqual(indexContexts('docs/4.x'), ['docs/4.x']);
     const fetched = [];
-    await fetchContextIndexes(async (...args) => {fetched.push(args);}, '/ja/', '');
+    await fetchContextIndexes(async (...args) => {fetched.push(args);}, '/ja/', 'all');
     assert.deepEqual(fetched, [['/ja/', 'docs/dev'], ['/ja/', 'docs/4.x'], ['/ja/', 'community']]);
     const calls = [];
     const search = searchAcrossContexts(async (...args) => {calls.push(args); return [];});
     await search('/ja/', 'community', 'sql', 10);
     assert.deepEqual(calls, [['/ja/', 'community', 'sql', 10]]);
     calls.length = 0;
-    await search('/ja/', '', 'sql', 10);
+    await search('/ja/', 'all', 'sql', 10);
     assert.deepEqual(calls.map(call => call[1]), ['docs/dev', 'docs/4.x', 'community']);
 });
 

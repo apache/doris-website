@@ -5,6 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const ts = require('typescript');
 const lunr = require('lunr');
+const {createBodyHighlighter} = require('../../../src/utils/searchBodyPositions');
 const {adaptSearchWorker} = require('../search-worker-loader.cjs');
 const {contentAddressSearchIndexes, targetFingerprint} = require('../search-plugin.cjs');
 const stableSearchDocuments = require('../search-document-ids.cjs');
@@ -155,6 +156,7 @@ test('the actual worker discards rejected cache entries and reuses successful on
     let calls=0;
     const {SearchWorker}=compile(adaptSearchWorker(source,base), {
         [require.resolve('../../../src/utils/fetchSearchIndex.js')]:{fetchSearchIndex:async()=>{if(++calls===1)throw new Error('offline');return payload;}},
+        [require.resolve('../../../src/utils/searchBodyPositions.js')]:{createBodyHighlighter},
         comlink:{expose(){}},
         '../utils/proxiedGeneratedConstants':{searchIndexUrl:'search-index{dir}-aabb.json',language:['en']},
         '../utils/tokenize':{},'../utils/smartQueries':{},'../../shared/interfaces':{},
@@ -167,6 +169,25 @@ test('the actual worker discards rejected cache entries and reuses successful on
     assert.equal(calls,2);
     await assert.rejects(worker.fetchIndexes('https://example.com/','docs'),/Unexpected version url/);
     assert.throws(()=>adaptSearchWorker(source.replace('const cache = new Map();','const changed = 1;')),/Unexpected search worker/);
+});
+
+test('old positions survive and missing English positions are restored from stemmed terms', () => {
+    const restore = createBodyHighlighter(['en']);
+    const metadata = {index:{t:{}}, query:{t:{position:[[0,5]]}}};
+    restore('Query indexes and indexing.', metadata);
+    assert.deepEqual(metadata.index.t.position, [[6,7],[18,9]]);
+    assert.deepEqual(metadata.query.t.position, [[0,5]]);
+});
+
+test('the production index builder omits body positions and keeps heading positions', () => {
+    const {buildIndex} = require('@yang1666204/docusaurus-search-local/dist/server/server/utils/buildIndex');
+    const doc = {i:1, t:'Doris', u:'/docs/dev/intro/'};
+    const indexes = buildIndex([[doc], [doc], [], [], [doc]], {language:['en']});
+    assert.deepEqual(indexes[1].index.search('Doris')[0].matchData.metadata.dori.t.position, [[0,5]]);
+    const {metadata} = indexes[4].index.search('Doris')[0].matchData;
+    assert.equal(metadata.dori.t.position, undefined);
+    createBodyHighlighter(['en'])(doc.t, metadata);
+    assert.deepEqual(metadata.dori.t.position, [[0,5]]);
 });
 
 test('source-language search fingerprints include historical versions; managed fallback versions do not', t => {

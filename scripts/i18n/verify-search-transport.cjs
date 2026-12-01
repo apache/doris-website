@@ -47,6 +47,9 @@ async function build() {
     }
     write('src/theme/Root.tsx',`import React, {useEffect} from 'react';
 export default function Root({children}){useEffect(()=>{document.documentElement.dataset.hasHydrated='true';},[]);return children;}\n`);
+    write('src/pages/index.tsx',`import React from 'react';
+import Layout from '@theme/Layout';
+export default function Home(){return <Layout><main>Fixture</main></Layout>;}\n`);
     fs.appendFileSync(path.join(fixture,'docusaurus.config.js'),`
 const base = module.exports;
 module.exports = () => {const config = base();
@@ -145,6 +148,7 @@ async function verify() {
             assert(doc);await open(page,doc.route);
             await input(page).fill('Doris');
             await suggestions(page).first().waitFor();
+            await suggestions(page).locator('mark').filter({hasText:/^Doris$/}).first().waitFor();
             assert.equal(await input(page).inputValue(),'Doris');
             assert(requests.some(r=>r.origin==='https://assets-cdn.selectdb.com'));
             assert(requests.every(r=>/search-index.*-[a-f0-9]{16}\.json$/.test(new URL(r.url).pathname)));
@@ -152,6 +156,44 @@ async function verify() {
             assert.match(ax,/combobox/);
             results.push({locale,earlyQueryPreserved:true,results:await suggestions(page).count(),requests,accessibility:ax});
             await close(ctx);
+        }
+        for (const locale of ['en','zh-CN','ja','ko','ru']) {
+            const {ctx,page,requests}=await context();
+            const prefix=locale==='en'?'':'/'+locale;
+            const managed=['ja','ko','ru'].includes(locale);
+            await open(page,prefix+'/search/?q=Doris');
+            const snippet=page.locator('article p mark').filter({hasText:/^Doris$/}).first();
+            await snippet.waitFor();
+            const result={locale,bodyHighlight:true};
+            if (managed) {
+                const scope=page.locator('#context-selector');
+                assert.equal(await scope.inputValue(),'docs/4.x');
+                const indexedContexts=()=>new Set(requests.map(({url})=>
+                    new URL(url).pathname.match(/search-index-([\w.-]+)-[a-f0-9]{16}\.json$/)?.[1]));
+                assert.deepEqual([...indexedContexts()],['docs-4.x']);
+                assert(await page.locator('article h2 a').evaluateAll(links=>links.every(link=>link.pathname.includes('/docs/4.x/'))));
+                result.defaultIndexes=[...indexedContexts()];
+                await scope.selectOption('all');
+                await page.locator('article h2 a[href*="/docs/dev/"]').first().waitFor();
+                assert.equal(new URL(page.url()).searchParams.get('ctx'),'all');
+                assert.equal(await page.locator('input[name="q"]').inputValue(),'Doris');
+                assert.deepEqual([...indexedContexts()].sort(),['community','course','docs-4.x','docs-dev','releases']);
+                result.everywhereIndexes=[...indexedContexts()];
+            }
+            results.push(result);await close(ctx);
+        }
+        {
+            const {ctx,page,requests}=await context();
+            await open(page,'/ja/');
+            await input(page).fill('Doris');
+            await suggestions(page).first().waitFor();
+            assert(requests.length && requests.every(({url})=>url.includes('/ja/search-index-docs-4.x-')));
+            await input(page).fill('courseFixtureSQL');
+            const allLink=page.locator('.navbar__search a[href*="ctx=all"]').first();
+            await allLink.waitFor();
+            await allLink.click();
+            await page.locator('article h2 a[href*="/ja/course/"]').first().waitFor();
+            results.push({managedNavbarDefault:true,expandsAfterEmptyResults:true});await close(ctx);
         }
         {
             const {ctx,page,requests}=await context({failCdn:true});

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
 const {outputText}=ts.transpileModule(fs.readFileSync(path.resolve(__dirname,'../../../src/utils/searchScopes.js'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});
 const moduleValue={exports:{}};new Function('exports',outputText)(moduleValue.exports);
-const {resolveSearchScope,convertSearchParams,docSearchSourceVersion}=moduleValue.exports;
+const {resolveSearchScope,readSearchScope,convertSearchParams,docSearchSourceVersion}=moduleValue.exports;
 const {verifySourceSearchHref}=require('../verify-search.cjs');
 const versions=['dev','4.x','3.x','2.1'].map(name=>({path:'/docs/'+name,isLast:name==='4.x'}));
 const source={versions,contexts:['docs','community','course','releases'],managed:false};
@@ -61,6 +61,16 @@ test('an implicit native default stays on the stable version when switching lang
     const target=convertSearchParams(new URLSearchParams({q:'Doris'}),managed,source);
     assert.equal(target.get('ctx'),'docs/4.x');
     assert.equal(target.get('q'),'Doris');assert(!target.has('version'));
+});
+test('managed search defaults to stable and preserves explicit and bookmarked everywhere scopes',()=>{
+    assert.equal(readSearchScope(new URLSearchParams('q=Doris'),managed).context,'docs/4.x');
+    for (const search of ['q=Doris&ctx=all','q=Doris&ctx=']) {
+        const params=new URLSearchParams(search);
+        assert.equal(readSearchScope(params,managed).context,'all');
+        assert.equal(convertSearchParams(params,managed,managed).get('ctx'),'all');
+        assert.equal(convertSearchParams(params,source,managed).get('ctx'),'docs');
+    }
+    assert.equal(resolveSearchScope({},{...managed,contexts:['docs/dev','community']}).context,'docs/dev');
 });
 test('latest version and unsupported status come from native metadata and registered contexts',()=>{
     const futureVersions=[{path:'/site/ru/docs/dev'},{path:'/site/ru/docs/5.x',isLast:true},{path:'/site/ru/docs/4.x'}];
