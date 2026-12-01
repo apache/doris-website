@@ -201,10 +201,10 @@
         "message": "加入 Slack"
     },
     "homepage.slackcommunitynudge.013": {
-        "message": "10 月 21–22 日 · 线上活动"
+        "message": "大会已结束"
     },
     "homepage.slackcommunitynudge.014": {
-        "message": "查看 Summit"
+        "message": "精彩回放"
     },
     "homepage.slackcommunitynudge.015": {
         "message": "发现文档问题？"
@@ -11558,8 +11558,8 @@
         "description": "AI-assisted analysis"
     },
     "landing.ProfileAnalyzer.007": {
-        "message": "选择“执行过程可视化”，在浏览器中解析 Profile，并将执行图展示为可交互的图表。此操作不会上传文件。",
-        "description": "Visualize the Profile. Select Visualize Execution to parse the file in your browser and render its execution graph as an interactive diagram. The file is not uploaded for this action."
+        "message": "查看算子之间的依赖关系，定位最耗时的算子。文件仅在当前设备上处理。",
+        "description": "Explore operator dependencies and find the slowest operators. Your file stays on your device."
     },
     "landing.ProfileAnalyzer.008": {
         "message": "正在生成可视化…",
@@ -11793,13 +11793,17 @@
         "message": "最长等待",
         "description": "Wait max"
     },
+    "landing.ProfileVisualizer.graphTitle": {
+        "message": "执行图",
+        "description": "Execution Graph"
+    },
     "landing.ProfileUploader.001": {
         "message": "选择 Query Profile",
         "description": "Choose a Query Profile"
     },
     "landing.ProfileUploader.002": {
-        "message": "选择一个不超过 100 MiB 的 UTF-8 编码 .txt 文件。超过 10 MiB 的文件会先精简为聚合 Profile 段，再进行本地可视化或上传至 AI。",
-        "description": "Choose one UTF-8 .txt file up to 100 MiB. Files over 10 MiB are reduced to their aggregated Profile sections before local visualization or AI upload."
+        "message": "选择一个不超过 100 MiB 的 UTF-8 编码 .txt 文件。超过 10 MiB 的文件会精简为聚合 Profile 段。",
+        "description": "Choose one UTF-8 .txt file up to 100 MiB. Files over 10 MiB are reduced to their aggregated Profile sections."
     },
     "landing.ProfileUploader.003": {
         "message": "请使用 Apache Doris 4.1 或更新版本生成的 Profile。较早版本的 Profile 可能无法解析。",
@@ -11822,8 +11826,8 @@
         "description": "Profile Analysis - Apache Doris"
     },
     "landing.profileanalysis.002": {
-        "message": "通过 AI 辅助诊断流程分析 Apache Doris Query Profile。",
-        "description": "Analyze an Apache Doris Query Profile with an AI-assisted diagnostic workflow."
+        "message": "在浏览器中可视化 Apache Doris Query Profile，查看执行图并定位耗时较长的算子。",
+        "description": "Visualize an Apache Doris Query Profile in your browser to inspect the execution graph and identify slow operators."
     },
     "landing.profile.error.fileType": {
         "message": "请选择 .txt 文件，不支持其他文件类型。"
@@ -11838,7 +11842,7 @@
         "message": "移除逐实例执行 Profile 后，文件仍超过 10 MiB，请提供合并后的 Profile。"
     },
     "landing.profile.error.prepare": {
-        "message": "无法准备要上传的 Profile。"
+        "message": "无法处理此 Profile 文件。"
     },
     "landing.profile.error.storage": {
         "message": "当前浏览器无法在刷新页面后恢复本次分析。"

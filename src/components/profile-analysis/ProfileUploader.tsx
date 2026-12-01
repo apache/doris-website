@@ -5,7 +5,7 @@ import { MAX_RAW_BYTES, prepareProfileFile } from './profile-analysis.file';
 
 interface ProfileUploaderProps {
     file: File | null;
-    disabled: boolean;
+    disabled?: boolean;
     onFileChange: (file: File | null) => void;
 }
 
@@ -59,7 +59,7 @@ export function ProfileUploader({ file, disabled, onFileChange }: ProfileUploade
             setValidationError(
                 reason instanceof Error
                     ? reason.message
-                    : 'The Profile could not be prepared for upload.',
+                    : 'The Profile could not be prepared.',
             );
             onFileChange(null);
         }
@@ -87,7 +87,7 @@ export function ProfileUploader({ file, disabled, onFileChange }: ProfileUploade
         <section className="profile-analysis__uploader" aria-labelledby="profile-analysis-upload-title">
             <h2 id="profile-analysis-upload-title">{translate({id: "landing.ProfileUploader.001", message: "Choose a Query Profile"})}</h2>
             <p id="profile-analysis-file-help" className="profile-analysis__help">
-                {translate({id: "landing.ProfileUploader.002", message: "Choose one UTF-8 .txt file up to 100 MiB. Files over 10 MiB are reduced to their aggregated Profile sections before local visualization or AI upload."})}
+                {translate({id: "landing.ProfileUploader.002", message: "Choose one UTF-8 .txt file up to 100 MiB. Files over 10 MiB are reduced to their aggregated Profile sections."})}
             </p>
 
             <div className="profile-analysis__version-notice" role="note">

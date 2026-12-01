@@ -3669,10 +3669,10 @@
     "message": "Slack 참여"
   },
   "homepage.slackcommunitynudge.013": {
-    "message": "10월 21–22일 · 온라인 행사"
+    "message": "행사가 종료되었습니다"
   },
   "homepage.slackcommunitynudge.014": {
-    "message": "Summit 살펴보기"
+    "message": "다시 보기"
   },
   "homepage.slackcommunitynudge.015": {
     "message": "문서에 문제가 있나요?"
@@ -7374,7 +7374,7 @@
     "message": "인스턴스별 실행 Profile을 제거한 뒤에도 10 MiB를 초과합니다. 병합된 Profile을 제공하세요."
   },
   "landing.profile.error.prepare": {
-    "message": "Profile 업로드를 준비하지 못했습니다."
+    "message": "Profile을 처리할 수 없습니다."
   },
   "landing.profile.error.storage": {
     "message": "이 브라우저에서는 페이지 새로고침 후 분석을 복원할 수 없습니다."
@@ -7508,11 +7508,14 @@
   "landing.profile.status.queueMany": {
     "message": "대기 중 · 앞에 작업 {count}개"
   },
+  "landing.ProfileVisualizer.graphTitle": {
+    "message": "실행 그래프"
+  },
   "landing.ProfileUploader.001": {
     "message": "Query Profile 선택"
   },
   "landing.ProfileUploader.002": {
-    "message": "100 MiB 이하의 UTF-8 .txt 파일 하나를 선택하세요. 10 MiB가 넘는 파일은 로컬 시각화나 AI 업로드 전에 집계된 Profile 섹션만 남겨 크기를 줄입니다."
+    "message": "100 MiB 이하의 UTF-8 .txt 파일을 하나 선택하세요. 10 MiB를 넘는 파일은 집계된 Profile 섹션만 남깁니다."
   },
   "landing.ProfileUploader.003": {
     "message": "Apache Doris 4.1 이상에서 생성한 Profile을 사용하세요. 이전 버전의 Profile은 파싱에 실패할 수 있습니다."
@@ -7743,7 +7746,7 @@
     "message": "AI 지원 분석"
   },
   "landing.ProfileAnalyzer.007": {
-    "message": "Profile을 시각화합니다. ‘실행 시각화’를 선택하면 브라우저에서 파일을 파싱하고 실행 그래프를 상호작용 가능한 다이어그램으로 표시합니다. 이 작업에서는 파일을 업로드하지 않습니다."
+    "message": "연산자 간의 종속 관계를 살펴보고 가장 느린 연산자를 찾으세요. 파일은 기기에서만 처리됩니다."
   },
   "landing.ProfileAnalyzer.008": {
     "message": "시각화 중…"
@@ -7758,7 +7761,7 @@
     "message": "Profile 분석 - Apache Doris"
   },
   "landing.profileanalysis.002": {
-    "message": "AI 지원 진단 워크플로로 Apache Doris Query Profile을 분석합니다."
+    "message": "브라우저에서 Apache Doris Query Profile을 시각화하여 실행 그래프를 살펴보고 느린 연산자를 찾으세요."
   },
   "landing.trackB.task.B1.title": {
     "message": "전문 검색 + BM25"

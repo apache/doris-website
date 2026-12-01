@@ -3669,10 +3669,10 @@
     "message": "Telegram"
   },
   "homepage.slackcommunitynudge.013": {
-    "message": "21–22 октября · онлайн"
+    "message": "Саммит завершён"
   },
   "homepage.slackcommunitynudge.014": {
-    "message": "Подробнее о Summit"
+    "message": "Смотреть записи"
   },
   "homepage.slackcommunitynudge.015": {
     "message": "Нашли проблему в документации?"
@@ -7374,7 +7374,7 @@
     "message": "После удаления профилей выполнения отдельных экземпляров размер всё ещё превышает 10 MiB. Предоставьте объединённый Profile."
   },
   "landing.profile.error.prepare": {
-    "message": "Не удалось подготовить Profile к загрузке."
+    "message": "Не удалось подготовить Profile."
   },
   "landing.profile.error.storage": {
     "message": "В этом браузере анализ нельзя восстановить после обновления страницы."
@@ -7508,11 +7508,14 @@
   "landing.profile.status.queueMany": {
     "message": "В очереди · задач впереди: {count}"
   },
+  "landing.ProfileVisualizer.graphTitle": {
+    "message": "Граф выполнения"
+  },
   "landing.ProfileUploader.001": {
     "message": "Выберите Query Profile"
   },
   "landing.ProfileUploader.002": {
-    "message": "Выберите один UTF-8 файл .txt до 100 MiB. Файлы больше 10 MiB сокращаются до агрегированных разделов Profile перед локальной визуализацией или загрузкой в ИИ."
+    "message": "Выберите один UTF-8 файл .txt размером до 100 MiB. В файлах больше 10 MiB сохраняются только агрегированные разделы Profile."
   },
   "landing.ProfileUploader.003": {
     "message": "Используйте Profile, созданный Apache Doris 4.1 или новее. Профили предыдущих версий могут не разбираться."
@@ -7743,7 +7746,7 @@
     "message": "Анализ с помощью ИИ"
   },
   "landing.ProfileAnalyzer.007": {
-    "message": "Визуализируйте Profile. Выберите «Визуализировать выполнение», чтобы разобрать файл в браузере и показать интерактивный граф. Для этого действия файл не загружается на сервер."
+    "message": "Изучите зависимости между операторами и найдите самые медленные. Файл обрабатывается на вашем устройстве."
   },
   "landing.ProfileAnalyzer.008": {
     "message": "Визуализация…"
@@ -7758,7 +7761,7 @@
     "message": "Анализ Profile - Apache Doris"
   },
   "landing.profileanalysis.002": {
-    "message": "Анализируйте Apache Doris Query Profile с помощью диагностического процесса на основе ИИ."
+    "message": "Визуализируйте Apache Doris Query Profile в браузере, чтобы изучить граф выполнения и найти медленные операторы."
   },
   "landing.trackB.task.B1.title": {
     "message": "Полнотекстовый поиск + BM25"
