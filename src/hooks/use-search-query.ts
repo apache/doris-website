@@ -7,7 +7,7 @@
 import { useHistory, useLocation } from "@docusaurus/router";
 import useIsBrowser from "@docusaurus/useIsBrowser";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import { resolveSearchScope } from "../utils/searchScopes";
+import { readSearchScope } from "../utils/searchScopes";
 const SEARCH_PARAM_QUERY = "q";
 const SEARCH_PARAM_CONTEXT = "ctx";
 const SEARCH_PARAM_VERSION = "version";
@@ -18,8 +18,7 @@ function useSearchQuery(scopeOptions) {
     const { siteConfig: { baseUrl }, } = useDocusaurusContext();
     const params = isBrowser ? new URLSearchParams(location.search) : null;
     const searchValue = params?.get(SEARCH_PARAM_QUERY) || "";
-    const scope = resolveSearchScope({context:params?.get(SEARCH_PARAM_CONTEXT) || '',
-        version:params?.get(SEARCH_PARAM_VERSION) || ''}, scopeOptions);
+    const scope = readSearchScope(params, scopeOptions);
     const getSearchParams = (searchValue) => {
         const searchParams = new URLSearchParams(location.search);
         if (searchValue) {

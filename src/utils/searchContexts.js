@@ -2,13 +2,12 @@ import {sortSearchResults} from '@yang1666204/docusaurus-search-local/dist/clien
 import {processTreeStatusOfSearchResults} from '@yang1666204/docusaurus-search-local/dist/client/client/utils/processTreeStatusOfSearchResults';
 import {SearchDocumentType} from '../../shared/interfaces';
 import {searchContextByPaths, useAllContextsWithNoSearchContext} from './proxiedGenerated';
+import {ALL_SEARCH_CONTEXT} from './searchScopes';
 
-// With useAllContextsWithNoSearchContext, a page outside every search context
-// searches all of them. The localized build writes no union of the context
-// indexes for that (see indexGroups in scripts/i18n/search-plugin.cjs), so the
-// browser queries each context index and merges the results.
+// The localized build writes one index per context. Merge them only when the
+// user explicitly searches "Everywhere".
 export function indexContexts(searchContext) {
-    if (searchContext || !useAllContextsWithNoSearchContext || !Array.isArray(searchContextByPaths)) {
+    if (searchContext !== ALL_SEARCH_CONTEXT || !useAllContextsWithNoSearchContext || !Array.isArray(searchContextByPaths)) {
         return [searchContext];
     }
     return searchContextByPaths.map(item => (typeof item === 'string' ? item : item.path));

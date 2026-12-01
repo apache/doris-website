@@ -10,6 +10,9 @@ export function highlightStemmed(
   tokens: string[],
   maxLength = searchResultContextMaxLength
 ): string {
+  if (positions.length === 0) {
+    return highlight(content.slice(0, maxLength), tokens) + (content.length > maxLength ? "…" : "");
+  }
   const { chunkIndex, chunks } = splitIntoChunks(content, positions, tokens);
 
   const leadingChunks = chunks.slice(0, chunkIndex);

@@ -6,9 +6,7 @@ export function getStemmedPositions(
 ): MetadataPosition[] {
   const positions: MetadataPosition[] = [];
   for (const match of Object.values(metadata)) {
-    if (match[field]) {
-      positions.push(...match[field].position);
-    }
+    positions.push(...(match[field]?.position ?? []));
   }
 
   // Put positions with lower start pos before those with higher start pos.

@@ -31,7 +31,7 @@ import {fetchContextIndexes, searchAcrossContexts} from '@site/src/utils/searchC
 import {isTranslatedLocale} from '@site/src/utils/localization';
 import {searchIndexBaseUrl} from '@site/src/utils/searchVersion';
 import {searchMessages} from '@site/src/utils/searchMessages';
-import {docSearchSourceVersion} from '@site/src/utils/searchScopes';
+import {ALL_SEARCH_CONTEXT, docSearchSourceVersion, resolveSearchScope} from '@site/src/utils/searchScopes';
 
 const searchContextsByWorker = searchAcrossContexts(searchByWorker);
 
@@ -103,8 +103,10 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 return path;
             }
         }
-        return '';
-    }, [location.pathname, locales, currentLocale]);
+        return isTranslatedLocale(currentLocale) ? resolveSearchScope({}, {
+            contexts: searchContextByPaths, versions: sourceVersions, managed: true,
+        }).context : '';
+    }, [location.pathname, locales, currentLocale, sourceVersions]);
     const hidden = !!hideSearchBarWithNoSearchContext && Array.isArray(searchContextByPaths) && searchContext === '';
     const indexKey = `${versionUrl}:${searchContext}`;
 
@@ -186,12 +188,8 @@ export default function SearchBar({ handleSearchBarToggle }) {
                         message: 'See all results',
                     });
                 }
-                if (
-                    searchContext &&
-                    Array.isArray(searchContextByPaths) &&
-                    (!useAllContextsWithNoSearchContext || !isEmpty)
-                ) {
-                    params.set('ctx', searchContext);
+                if (searchContext && Array.isArray(searchContextByPaths)) {
+                    params.set('ctx', useAllContextsWithNoSearchContext && isEmpty ? ALL_SEARCH_CONTEXT : searchContext);
                 }
                 if (!isTranslatedLocale(currentLocale) && versionUrl !== baseUrl) {
                     if (!versionUrl.startsWith(baseUrl)) {

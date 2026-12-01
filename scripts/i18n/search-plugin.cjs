@@ -14,7 +14,7 @@ const {scanDocuments} = require('@yang1666204/docusaurus-search-local/dist/serve
 const {buildIndex: buildNativeIndex} = require('@yang1666204/docusaurus-search-local/dist/server/server/utils/buildIndex');
 const {postBuildFactory} = require('@yang1666204/docusaurus-search-local/dist/server/server/utils/postBuildFactory');
 const {loadConfig, managedLocales} = require('./state.cjs');
-const {normalizeRussianSearch} = require('../../src/utils/searchNormalization.js');
+const {normalizeRussianSearch, normalizeSearchDelimiters} = require('../../src/utils/searchNormalization.js');
 const {fallbackOnly} = require('./docs-language-policy.cjs');
 const {sourceSha} = require('./content-manifest.cjs');
 const stableSearchDocuments = require('./search-document-ids.cjs');
@@ -41,8 +41,8 @@ function localizedOptions(options, locale, labels, contextNames = contexts) {
         docsRouteBasePath:['docs','community','course','releases',`${locale}/docs`,`${locale}/community`,`${locale}/course`,`${locale}/releases`],
         // A locale without configured labels falls back to the context path.
         searchContextByPaths:contextNames.map(value => ({path:value,label:{[locale]:labels?.[value] ?? value}})),
-        // Outside every context, search all of them. The browser queries each
-        // context index for that (src/utils/searchContexts.js); see indexGroups.
+        // Keep the explicit "Everywhere" scope available. The browser merges
+        // its context indexes on demand (src/utils/searchContexts.js).
         useAllContextsWithNoSearchContext:true, ignoreFiles:[]};
 }
 // One index per context, plus the root index for documents outside every
@@ -62,6 +62,7 @@ function targetFingerprint(root, locale, {allVersions = false} = {}) {
     digester.update(fs.readFileSync(require.resolve('../../src/utils/searchNormalization.js')));
     digester.update(fs.readFileSync(require.resolve('./docs-language-policy.cjs')));
     digester.update(fs.readFileSync(require.resolve('./search-document-ids.cjs')));
+    digester.update(fs.readFileSync(require.resolve('../patch-search-tokenize.js')));
     function scan(dir) {
         if (!fs.existsSync(dir)) return;
         for (const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b) => a.name.localeCompare(b.name))) {
@@ -137,7 +138,7 @@ function buildLocalizedIndexes(documents, config) {
     const original = lunr.tokenizer;
     const tokenizer = Object.assign((value, metadata) => original(
         typeof value === 'string' ? (config.language.includes('ru')
-            ? normalizeRussianSearch(value) : value.replace(/[()\[\]{},"';`]/g, ' ')) : value, metadata), original);
+            ? normalizeRussianSearch(value) : normalizeSearchDelimiters(value)) : value, metadata), original);
     try {
         lunr.tokenizer = tokenizer;
         return buildNativeIndex(stableSearchDocuments(documents), config);

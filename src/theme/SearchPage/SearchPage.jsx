@@ -25,7 +25,7 @@ import {searchAcrossContexts} from "../../utils/searchContexts";
 import {isTranslatedLocale} from "../../utils/localization";
 import {searchIndexBaseUrl} from "../../utils/searchVersion";
 import {searchMessages} from "../../utils/searchMessages";
-import {convertSearchParams} from "../../utils/searchScopes";
+import {ALL_SEARCH_CONTEXT, convertSearchParams} from "../../utils/searchScopes";
 const searchContextsByWorker = searchAcrossContexts(searchByWorker);
 export default function SearchPage() {
     return (<Layout>
@@ -127,7 +127,7 @@ function SearchPageContent() {
           {Array.isArray(searchContextByPaths) ? (<div className={clsx("col", "col--3", "padding-left--none", styles.searchContextColumn)}>
               <select name="search-context" className={styles.searchContextInput} aria-label={translate({id: 'site.search.context', message: 'Search context'})} id="context-selector" value={sourceOnlyVersion?'docs/'+sourceOnlyVersion:searchContext} onChange={(e) => updateSearchContext(e.target.value)}>
                 {sourceOnlyVersion&&<option value={'docs/'+sourceOnlyVersion} disabled>{sourceOnlyVersion} · {searchMessages(currentLocale).sourceOnly}</option>}
-                {useAllContextsWithNoSearchContext && (<option value="">
+                {useAllContextsWithNoSearchContext && (<option value={ALL_SEARCH_CONTEXT}>
                     {translate({
                     id: "theme.SearchPage.searchContext.everywhere",
                     message: "Everywhere",
@@ -178,7 +178,7 @@ function SearchPageContent() {
 
         <section>
           {searchResults &&
-            searchResults.map((item) => (<SearchResultItem key={item.document.i} searchResult={item}/>))}
+            searchResults.map((item) => (<SearchResultItem key={JSON.stringify([item.document.u, item.type, item.document.i])} searchResult={item}/>))}
         </section>
       </div>
     </React.Fragment>);
