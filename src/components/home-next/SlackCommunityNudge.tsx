@@ -21,7 +21,7 @@ const localizedBenefits = [
     translate({ id: 'homepage.nudge.benefit3', message: 'Join community building, feature discussions, and PR reviews.' }),
 ];
 
-const DORIS_SUMMIT_URL = 'https://apache-doris-summit.org/';
+const DORIS_SUMMIT_REPLAYS_URL = 'https://apache-doris-summit.org/watch';
 const DOCS_FEEDBACK_URL = 'https://github.com/apache/doris-website/issues/364';
 const STORAGE_KEY = 'doris-home-slack-nudge-dismissed';
 const ECOSYSTEM_TARGET_ID = 'home-next-ecosystem';
@@ -240,8 +240,6 @@ export function SlackCommunityNudge(): JSX.Element {
     return (
         <aside
             className={`slack-community-nudge${isOpen ? ' slack-community-nudge--open' : ''}`}
-            // The prompt is English in every locale, like the footer.
-            lang="en"
             aria-label={showDocsFeedback
                 ? translate({ id: "homepage.slackcommunitynudge.004", message: "Apache Doris community, Summit, and documentation resources" })
                 : translate({ id: "homepage.slackcommunitynudge.005", message: "Apache Doris community and Summit resources" })}
@@ -290,17 +288,17 @@ export function SlackCommunityNudge(): JSX.Element {
                             Doris Summit 26
                         </p>
                         <p className="slack-community-nudge__summit-meta">
-                            {translate({ id: "homepage.slackcommunitynudge.013", message: "October 21\u201322 \u00b7 Virtual event" })}</p>
+                            {translate({ id: "homepage.slackcommunitynudge.013", message: "The event has ended" })}</p>
                     </div>
                     <a
                         className="slack-community-nudge__cta slack-community-nudge__cta--summit"
-                        href={DORIS_SUMMIT_URL}
+                        href={DORIS_SUMMIT_REPLAYS_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={dismissAutoPrompt}
                         tabIndex={isOpen ? undefined : -1}
                     >
-                        {translate({ id: "homepage.slackcommunitynudge.014", message: "Explore Summit" })}<span aria-hidden="true">↗</span>
+                        {translate({ id: "homepage.slackcommunitynudge.014", message: "Watch Replays" })}<span aria-hidden="true">↗</span>
                     </a>
                 </section>
                 {showDocsFeedback && (
