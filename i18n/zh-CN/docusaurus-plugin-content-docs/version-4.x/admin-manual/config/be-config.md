@@ -1040,7 +1040,7 @@ BaseCompaction:546859:
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool
-* 描述：自 4.1.5 版本起支持，支持动态修改。设为 `true` 时，为 VARIANT 子路径生成的倒排索引统一省略 Norms，无论索引的 `norms` 属性为何值。这可以减少多子路径索引的空间开销，但这些索引不再支持依赖 Norms 的 BM25 `score()` 评分。默认保留 Norms。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
+* 描述：自 4.1.5 版本起支持，支持动态修改。在不包含[优先级调整](https://github.com/apache/doris/pull/71163)的版本中，BE 配置设为 `true` 会覆盖显式 `"norms" = "true"`。包含该调整的版本优先采用显式索引属性，仅在未指定 `norms` 时使用 BE 配置。不能据此认为旧版 4.x 已包含该调整。省略 Norms 可以节省空间，但无法执行依赖它的 BM25 `score()` 评分。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
 * 默认值：false
 
 #### `default_num_rows_per_column_file_block`

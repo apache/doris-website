@@ -1046,7 +1046,7 @@ BaseCompaction:546859:
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool
-* 描述：自 4.1.5 版本起支持，支持动态修改。设为 `true` 时，为 VARIANT 子路径生成的倒排索引统一省略 Norms，无论索引的 `norms` 属性为何值。这可以减少多子路径索引的空间开销，但这些索引不再支持依赖 Norms 的 BM25 `score()` 评分。默认保留 Norms。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
+* 描述：自 4.1.5 版本起支持，支持动态修改。此配置仅决定未显式指定 `norms` 的 VARIANT 子路径索引的默认行为：`true` 省略 Norms，`false` 写入 Norms。显式 `"norms" = "true"` 在此配置为 `true` 时仍保留 Norms；显式 `"norms" = "false"` 始终省略 Norms。省略 Norms 可以节省空间，但无法执行依赖它的 BM25 `score()` 评分。普通列索引不受影响。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
 * 默认值：false
 
 #### `default_num_rows_per_column_file_block`
