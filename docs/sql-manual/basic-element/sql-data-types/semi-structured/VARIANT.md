@@ -307,41 +307,7 @@ After a value is stored, a `null` member of an object outside arrays is removed,
 
 ### Empty objects and empty strings
 
-Use `PARSE_TO_VARIANT('{}')` to write an empty object through `INSERT`. Inserting the SQL string literal `'{}'` also yields `{}` after `CAST(v AS STRING)`, so use `VARIANT_TYPE(v)` to tell the two values apart. An empty string has length 0 after the cast, and SQL `NULL` remains SQL `NULL`.
-
-Root empty objects read back as objects in both default storage and DOC mode, including when the same column contains strings. A root JSON `null` is normalized to an empty object on write. In a query expression, `CAST(PARSE_TO_VARIANT('null') AS STRING)` returns the four-character string `null`.
-
-```sql
-CREATE TABLE variant_empty_values (id INT, v VARIANT NULL)
-DUPLICATE KEY(id)
-DISTRIBUTED BY HASH(id) BUCKETS 1
-PROPERTIES ("replication_num" = "1");
-
-INSERT INTO variant_empty_values VALUES
-    (1, PARSE_TO_VARIANT('{}')),
-    (2, '{}'),
-    (3, PARSE_TO_VARIANT('""')),
-    (4, NULL);
-
-SELECT id,
-       VARIANT_TYPE(v) AS value_type,
-       CAST(v AS STRING) IS NULL AS cast_is_null,
-       LENGTH(CAST(v AS STRING)) AS cast_length,
-       CONCAT('[', CAST(v AS STRING), ']') AS cast_text
-FROM variant_empty_values
-ORDER BY id;
-```
-
-```text
-+------+------------+--------------+-------------+-----------+
-| id   | value_type | cast_is_null | cast_length | cast_text |
-+------+------------+--------------+-------------+-----------+
-|    1 | object     |            0 |           2 | [{}]      |
-|    2 | string     |            0 |           2 | [{}]      |
-|    3 | string     |            0 |           0 | []        |
-|    4 | NULL       |            1 |        NULL | NULL      |
-+------+------------+--------------+-------------+-----------+
-```
+For an empty object written with `PARSE_TO_VARIANT('{}')`, `CAST(v AS STRING)` returns the two-character string `'{}'`. A value written as the SQL string literal `'{}'` gives the same result, and `VARIANT_TYPE(v)` distinguishes `object` from `string`. An empty string has length 0, and SQL `NULL` remains `NULL`.
 
 ## Comparison, grouping, and ordering
 

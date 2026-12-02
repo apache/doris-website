@@ -307,41 +307,7 @@ VARIANT 中有两种 null：
 
 ### 空对象与空字符串 {#empty-objects-and-empty-strings}
 
-通过 `INSERT` 写入空对象时，使用 `PARSE_TO_VARIANT('{}')`。直接写入 SQL 字符串字面量 `'{}'`，执行 `CAST(v AS STRING)` 后也会得到 `{}`，可以用 `VARIANT_TYPE(v)` 区分这两个值。空字符串转换后的长度为 0，SQL `NULL` 转换后仍为 SQL `NULL`。
-
-在默认存储模式和 DOC 模式下，即使同一列中混有字符串，根级空对象读回时仍是对象。根级 JSON `null` 写入时会被规范化为空对象。在查询表达式中，`CAST(PARSE_TO_VARIANT('null') AS STRING)` 返回长度为 4 的字符串 `null`。
-
-```sql
-CREATE TABLE variant_empty_values (id INT, v VARIANT NULL)
-DUPLICATE KEY(id)
-DISTRIBUTED BY HASH(id) BUCKETS 1
-PROPERTIES ("replication_num" = "1");
-
-INSERT INTO variant_empty_values VALUES
-    (1, PARSE_TO_VARIANT('{}')),
-    (2, '{}'),
-    (3, PARSE_TO_VARIANT('""')),
-    (4, NULL);
-
-SELECT id,
-       VARIANT_TYPE(v) AS value_type,
-       CAST(v AS STRING) IS NULL AS cast_is_null,
-       LENGTH(CAST(v AS STRING)) AS cast_length,
-       CONCAT('[', CAST(v AS STRING), ']') AS cast_text
-FROM variant_empty_values
-ORDER BY id;
-```
-
-```text
-+------+------------+--------------+-------------+-----------+
-| id   | value_type | cast_is_null | cast_length | cast_text |
-+------+------------+--------------+-------------+-----------+
-|    1 | object     |            0 |           2 | [{}]      |
-|    2 | string     |            0 |           2 | [{}]      |
-|    3 | string     |            0 |           0 | []        |
-|    4 | NULL       |            1 |        NULL | NULL      |
-+------+------------+--------------+-------------+-----------+
-```
+用 `PARSE_TO_VARIANT('{}')` 写入空对象后，`CAST(v AS STRING)` 返回长度为 2 的字符串 `'{}'`。直接写入字符串字面量 `'{}'` 的转换结果相同，可以用 `VARIANT_TYPE(v)` 区分 `object` 和 `string`。空字符串长度为 0，SQL `NULL` 转换后仍是 `NULL`。
 
 ## 比较、分组与排序 {#comparison-grouping-and-ordering}
 
