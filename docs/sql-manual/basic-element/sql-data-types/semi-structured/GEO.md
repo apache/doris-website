@@ -305,7 +305,7 @@ select st_astext(st_circle(X,Y,R)) from simple_circle;
 
 ## Constraints
 ### Index
-Since Doris does not directly implement the Geo type but stores and converts it using WKT and WKB, query acceleration for GEO type queries through indexing technology is not possible.
+Doris does not support spatial indexes on the WKT or WKB values stored in the string columns shown here.
 
 Only 13-digit precision can be guaranteed when converting WKT to GEO output:
 

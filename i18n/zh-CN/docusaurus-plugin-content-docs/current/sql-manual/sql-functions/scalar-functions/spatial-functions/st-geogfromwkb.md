@@ -2,7 +2,7 @@
 {
     "title": "ST_GEOGFROMWKB",
     "language": "zh-CN",
-    "description": "将十六进制ISO WKB（XY、XYZ、XYM、XYZM） 构造为 GEOGRAPHY 类型值，保留原始字节并使用默认空间参数，适用于 Iceberg V3 空间列写入。支持基础几何与 EMPTY；输入为 NULL 或包含非法 WKB、不支持的 EWKB 标记或内嵌 SRID时返回 NULL。"
+    "description": "用原始 ISO WKB 字节或十六进制文本构造 GEOGRAPHY。输入为 NULL 或无效时返回 NULL。"
 }
 ---
 
@@ -27,19 +27,19 @@ under the License.
 
 ## 描述
 
-将十六进制 ISO WKB 转为 `GEOGRAPHY('OGC:CRS84', 'spherical')`。结果保留原始 WKB，可写入 Iceberg 的 geography 列。输入为 NULL 时返回 NULL。
+将 ISO WKB 转为 `GEOGRAPHY('OGC:CRS84', 'spherical')`。结果保留原始 WKB，可写入 Iceberg 的 geography 列。输入为 NULL 时返回 NULL。
 
 ## 语法
 
 ```sql
-ST_GEOGFROMWKB(<wkb_hex>)
+ST_GEOGFROMWKB(<wkb>)
 ```
 
 ## 参数
 
 | 参数 | 说明 |
 | --- | --- |
-| `<wkb_hex>` | 十六进制 ISO WKB 字符串。支持 Point、LineString、Polygon、MultiPoint、MultiLineString、MultiPolygon 和 GeometryCollection，包括 EMPTY 及 Z/M 坐标。 |
+| `<wkb>` | 原始 ISO WKB 字节用 `VARBINARY` 传入，十六进制文本用 `STRING` 或 `VARCHAR` 传入。支持 Point、LineString、Polygon、MultiPoint、MultiLineString、MultiPolygon 和 GeometryCollection，包括 EMPTY 及 Z/M 坐标。 |
 
 ## 返回值
 
@@ -47,10 +47,20 @@ ST_GEOGFROMWKB(<wkb_hex>)
 
 ## 示例
 
-将点 (1, 2) 的 WKB 转成空间值。
+用十六进制文本构造点 (1, 2)。
 
 ```sql
 SELECT ST_AsText(ST_GEOGFROMWKB('0101000000000000000000F03F0000000000000040'));
+```
+
+```text
+POINT (1 2)
+```
+
+用原始字节构造同一个点。`TO_BINARY` 将十六进制文本解码为 `VARBINARY`。
+
+```sql
+SELECT ST_AsText(ST_GEOGFROMWKB(TO_BINARY('0101000000000000000000F03F0000000000000040')));
 ```
 
 ```text

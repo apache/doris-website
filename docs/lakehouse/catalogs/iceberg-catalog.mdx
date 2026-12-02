@@ -269,10 +269,10 @@ The Geography edge algorithms are `spherical`, `vincenty`, `thomas`, `andoyer`, 
 
 #### Query an existing table {#iceberg-spatial-read}
 
-To inspect a spatial column in an existing Iceberg V3 Parquet table, use `ST_AsText` to display its value as WKT (Well-Known Text). Replace the catalog, database, table, and column names with your own.
+When using a MySQL client, select the spatial column directly to display it as WKT (Well-Known Text), including Z and M coordinates and EMPTY shapes. Replace the catalog, database, table, and column names with your own.
 
 ```sql
-SELECT id, ST_AsText(geom) AS geom_wkt
+SELECT id, geom
 FROM iceberg_catalog.spatial_db.spatial_values
 ORDER BY id
 LIMIT 10;
@@ -329,19 +329,19 @@ Doris preserves the type parameters and original WKB of nested spatial values. A
 
 #### Check types when writing
 
-- Match the source kind, CRS, and Geography algorithm to the target column, including spatial values inside containers. Use [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) and [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) to construct values with the default parameters.
-- When writing a constant array, map, or struct, you can use `NULL` for a spatial array element, map value, or struct field that Iceberg marks as optional. Writing `NULL` to a required element, value, or field fails. Map keys and other fields keep their values.
+- Match the source kind, CRS, and Geography algorithm to the target column, including spatial values inside containers. Use [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) and [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) to construct values with the default parameters. Both accept raw ISO WKB as `VARBINARY` or hexadecimal WKB as a string. Invalid WKB or SQL NULL returns NULL. Direct casts from `STRING` or `VARBINARY` to either spatial type are unsupported.
+- In an array, map, or struct constructor, an expression known to be `NULL` can supply an optional spatial element, map value, or struct field. Other fields and map keys can be computed at runtime. A required element, value, or field rejects `NULL`.
 
-  This applies to `INSERT ... SELECT`, `UPDATE`, and `MERGE`, including a `CAST` around the constructor when its result has the same container structure as the target.
-- Spatial columns in `CREATE TABLE` and `ALTER TABLE` require Iceberg V3 with Parquet. Use ordinary columns for partition keys.
+  This applies to `INSERT ... VALUES`, `INSERT ... SELECT`, `UPDATE`, and `MERGE`, including a cast around the constructor that preserves the container structure. If a subquery or CTE forwards an entire container with a runtime field and a NULL whose spatial type must be inferred, construct the container directly in the final `SELECT` instead.
+- Spatial columns in `CREATE TABLE` and `ALTER TABLE` require Iceberg V3 with Parquet. Use ordinary columns for partition keys. Columns whose CRS references a table property with `projjson:` can be read, but writes to those columns are unsupported.
 
 #### View values and use spatial functions {#iceberg-spatial-functions}
 
 `ST_AsBinary` returns the original ISO WKB bytes as `VARBINARY`. Doris preserves the seven basic WKB shapes, XY/XYZ/XYM/XYZM, mixed byte orders inside a value, and EMPTY. PostGIS EWKB dimension flags and embedded SRIDs are rejected. For Geography and Geometry with `OGC:CRS84` or `EPSG:4326`, longitude must be in `[-180, 180]` and latitude in `[-90, 90]`. Other Geometry CRS strings are retained as provided.
 
-Use `ST_AsText` to show the value as text, including Z and M ordinates. Use `ST_X` and `ST_Y` for a point's X/Y coordinates and `ST_GeometryType` for the shape name. For Arrow Flight SQL results, project a spatial column as text or bytes with `ST_AsText(geom)` or `ST_AsBinary(geom)`.
+For XY values, `ST_AsText` and `ST_AsWKT` return WKT, `ST_GeometryType` returns the shape name, and `ST_X` and `ST_Y` return the coordinates of a nonempty point. These functions reject native values with Z or M coordinates. Arrow Flight SQL clients must select `ST_AsBinary(geom)` for WKB or, for XY values, `ST_AsText(geom)` for text.
 
-The distance and relationship functions listed below accept nonempty XY Point, LineString, and Polygon values of the default type `GEOGRAPHY('OGC:CRS84', 'spherical')`. Values with other supported type parameters can be read and written.
+The distance and relationship functions listed below accept nonempty XY Point, LineString, and Polygon values of the default type `GEOGRAPHY('OGC:CRS84', 'spherical')`.
 
 - [ST_CONTAINS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md#typed-geography), [ST_WITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md#typed-geography), and [ST_TOUCHES](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md#typed-geography) check containment or boundary contact.
 - [ST_EQUALS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md) tests whether two shapes cover the same points. [ST_OVERLAPS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md) tests partial overlap between shapes of the same dimension.
@@ -355,7 +355,7 @@ Each spherical polygon ring selects the smaller region, at most a hemisphere, wi
 #### SQL and storage limits {#iceberg-spatial-limits}
 
 - Use ordinary columns for equality joins, grouping, ordering, and window partition keys. Doris rejects spatial keys, including keys with nested spatial values. This also applies to ordered aggregates and queries that sort with `LIMIT`. For example, `ORDER BY id` can return a spatial column, and `FIRST_VALUE(geom) OVER (ORDER BY id)` can return a spatial value.
-- Generic SQL comparisons and array comparisons reject spatial operands. For supported Geography values, use a spatial predicate. To group or deduplicate by exact WKB bytes, use `hex(ST_AsBinary(geom))`.
+- Generic SQL comparisons, array comparisons, and `NULLIF(a, b)` reject spatial operands. A MAP lookup such as `element_at(m, key)` also rejects spatial keys. For supported Geography values, use a spatial predicate. To group or deduplicate by exact WKB bytes, use `hex(ST_AsBinary(geom))`.
 - `DISTINCT`, set operations that compare rows (such as `UNION DISTINCT`, `INTERSECT`, and `EXCEPT`), and aggregate functions that compare or deduplicate spatial values reject spatial inputs. See the table below. `UNION ALL` can return spatial values.
 - Text and JSON casts into types containing spatial values are rejected. Ordinary Variant columns can coexist with spatial columns. A Variant object or array cannot hold a native spatial value.
 - Doris internal tables do not store native spatial columns. Spatial indexes, bounds pruning, and spatial predicate pushdown are unsupported. `ANALYZE TABLE` collects statistics for ordinary columns and skips spatial columns. GeoArrow is unsupported.

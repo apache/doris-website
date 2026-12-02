@@ -10,7 +10,9 @@
 
 Converts a geometric object into its WKT (Well-Known Text) text representation. WKT is a text-based format for representing geospatial data, widely used in Geographic Information Systems (GIS).
 
-Currently supported geometric types include: Point, LineString, Polygon, MultiPolygon, Circle.
+For legacy string-encoded shapes, supported types include Point, LineString, Polygon, MultiPolygon, and Circle.
+
+For typed `GEOMETRY` or `GEOGRAPHY`, the function accepts two-dimensional (XY) values, including collections and `EMPTY`. A value with Z or M coordinates raises an error. Use [ST_AsBinary](st-asbinary.md#typed-spatial) to retrieve its original WKB bytes.
 
 ## Aliases
 
@@ -19,18 +21,18 @@ Currently supported geometric types include: Point, LineString, Polygon, MultiPo
 ## Syntax
 
 ```sql
-ST_ASTEXT( <geo>)
+ST_ASTEXT(<geo>)
 ```
 
 ## Parameters
 
 | Parameter | Description     |
 | -- |----------|
-| `<geo>` | The geometric object to be converted to WKT format. |
+| `<geo>` | A string-encoded shape or a typed `GEOMETRY` or `GEOGRAPHY` value. |
 
 ## Return value
 
-Returns the WKT text representation of the geometric object.
+Returns the WKT representation as `VARCHAR`.
 
 ST_ASTEXT has the following edge cases:
 
@@ -105,4 +107,14 @@ mysql> SELECT ST_AsText(NULL);
 +-----------------+
 | NULL            |
 +-----------------+
+```
+
+Convert a typed empty collection with the `ST_AsWKT` alias.
+
+```sql
+SELECT ST_AsWKT(ST_GeometryFromWKBTyped('010700000000000000'));
+```
+
+```text
+GEOMETRYCOLLECTION EMPTY
 ```

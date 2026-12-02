@@ -2,7 +2,7 @@
 {
     "title": "ST_GEOMETRYFROMWKBTYPED",
     "language": "en",
-    "description": "Constructs typed GEOMETRY from hexadecimal ISO WKB for Iceberg V3 columns, preserving bytes with default parameters. NULL or invalid input returns NULL."
+    "description": "Constructs GEOMETRY from raw ISO WKB bytes or hexadecimal text. NULL or invalid input returns NULL."
 }
 ---
 
@@ -27,19 +27,19 @@ under the License.
 
 ## Description
 
-Converts hexadecimal ISO WKB to `GEOMETRY('OGC:CRS84')`. The resulting value retains the original WKB and can be written to an Iceberg geometry column. NULL input returns NULL.
+Converts ISO WKB to `GEOMETRY('OGC:CRS84')`. The resulting value retains the original WKB and can be written to an Iceberg geometry column. NULL input returns NULL.
 
 ## Syntax
 
 ```sql
-ST_GEOMETRYFROMWKBTYPED(<wkb_hex>)
+ST_GEOMETRYFROMWKBTYPED(<wkb>)
 ```
 
 ## Parameters
 
 | Parameter | Description |
 | --- | --- |
-| `<wkb_hex>` | A STRING of hexadecimal ISO WKB. Supports Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon, and GeometryCollection, including EMPTY and Z/M coordinates. |
+| `<wkb>` | Raw ISO WKB bytes in a `VARBINARY` value, or hexadecimal WKB text in a `STRING` or `VARCHAR` value. Supports Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon, and GeometryCollection, including EMPTY and Z/M coordinates. |
 
 ## Return Value
 
@@ -47,10 +47,20 @@ Returns a nullable `GEOMETRY` value. Invalid hexadecimal, invalid WKB, PostGIS E
 
 ## Example
 
-Convert the WKB for a point at (1, 2).
+Construct the point (1, 2) from hexadecimal text.
 
 ```sql
 SELECT ST_AsText(ST_GEOMETRYFROMWKBTYPED('0101000000000000000000F03F0000000000000040'));
+```
+
+```text
+POINT (1 2)
+```
+
+Pass the same point as raw bytes. `TO_BINARY` decodes the hexadecimal text into a `VARBINARY` value.
+
+```sql
+SELECT ST_AsText(ST_GEOMETRYFROMWKBTYPED(TO_BINARY('0101000000000000000000F03F0000000000000040')));
 ```
 
 ```text

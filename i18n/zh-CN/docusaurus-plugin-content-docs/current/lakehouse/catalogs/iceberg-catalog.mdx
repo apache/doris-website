@@ -285,10 +285,10 @@ GEOGRAPHY 支持保存 `spherical`、`vincenty`、`thomas`、`andoyer` 和 `karn
 
 #### 查询已有表 {#iceberg-spatial-read}
 
-查询已有的 Iceberg V3 Parquet 表时，可以用 `ST_AsText` 把空间列显示为 WKT 文本。把示例中的 Catalog、数据库、表名和列名换成实际名称。
+在 MySQL 客户端直接查询空间列即可显示 WKT 文本，包括 Z、M 坐标和 EMPTY 图形。把示例中的 Catalog、数据库、表名和列名换成实际名称。
 
 ```sql
-SELECT id, ST_AsText(geom) AS geom_wkt
+SELECT id, geom
 FROM iceberg_catalog.spatial_db.spatial_values
 ORDER BY id
 LIMIT 10;
@@ -345,19 +345,19 @@ Doris 保留嵌套空间值的类型参数和原始 WKB。NULL 容器、空容�
 
 #### 写入时的类型要求
 
-- 源值的类型、CRS 和 GEOGRAPHY 算法要与目标列匹配，容器中的空间值也要逐层匹配。需要构造默认参数的值时，使用 [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) 或 [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md)。
-- 写入常量数组、MAP 或 STRUCT 时，如果 Iceberg 允许对应的空间数组元素、MAP 值或 STRUCT 字段为空，就可以写入 `NULL`。向必填元素、值或字段写入 `NULL` 会报错。MAP 的键和其他字段保留原值。
+- 源值的类型、CRS 和 GEOGRAPHY 算法要与目标列匹配，容器中的空间值也要逐层匹配。需要构造默认参数的值时，使用 [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) 或 [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md)。两个函数都接受 `VARBINARY` 类型的原始 ISO WKB 字节或十六进制 WKB 字符串。WKB 无效或输入为 SQL NULL 时返回 NULL。`STRING` 和 `VARBINARY` 不能直接 CAST 为这两种空间类型。
+- 构造数组、MAP 或 STRUCT 时，如果对应的空间数组元素、MAP 值或 STRUCT 字段允许为空，就可以写入能确定为 `NULL` 的表达式。其他字段和 MAP 键可以在运行时计算。向必填元素、值或字段写入 `NULL` 会报错。
 
-  这条规则适用于 `INSERT ... SELECT`、`UPDATE` 和 `MERGE`。如果给构造函数加了 `CAST`，转换后的容器结构须与目标一致。
-- `CREATE TABLE` 和 `ALTER TABLE` 添加空间列需要 Iceberg V3 和 Parquet。请使用普通列作为分区键。
+  这条规则适用于 `INSERT ... VALUES`、`INSERT ... SELECT`、`UPDATE` 和 `MERGE`，也适用于在构造函数外使用保留容器结构的 CAST。如果子查询或 CTE 返回整个容器，其中既有运行时计算的字段，又有需要推断空间类型的 NULL，请在最后写入的 `SELECT` 中直接构造容器。
+- `CREATE TABLE` 和 `ALTER TABLE` 添加空间列需要 Iceberg V3 和 Parquet。请使用普通列作为分区键。如果 CRS 通过 `projjson:` 引用表属性，该空间列支持读取，暂不支持写入。
 
 #### 查看数据与空间计算 {#iceberg-spatial-functions}
 
 `ST_AsBinary` 以 `VARBINARY` 返回原始 ISO WKB。读写保留七种基础 WKB 形状、XY/XYZ/XYM/XYZM、子几何各自的字节序和 EMPTY。PostGIS EWKB 的维度标记及内嵌 SRID 会被拒绝。对于 GEOGRAPHY，以及 CRS 为 `OGC:CRS84` 或 `EPSG:4326` 的 GEOMETRY，经度范围为 `[-180, 180]`，纬度范围为 `[-90, 90]`。GEOMETRY 的其他 CRS 字符串按原样保留。
 
-`ST_AsText` 可将值显示为文本，包括 Z 和 M 坐标。用 `ST_X` 和 `ST_Y` 读取点的 X/Y 坐标，用 `ST_GeometryType` 查看形状名称。通过 Arrow Flight SQL 返回空间列时，请使用 `ST_AsText(geom)` 或 `ST_AsBinary(geom)` 转成文本或二进制。
+对于二维 XY 值，`ST_AsText` 和 `ST_AsWKT` 返回 WKT，`ST_GeometryType` 返回形状名称，`ST_X` 和 `ST_Y` 返回非空点的坐标。这些函数遇到带 Z 或 M 坐标的原生空间值会报错。通过 Arrow Flight SQL 查询时，请用 `ST_AsBinary(geom)` 返回 WKB；对于二维值，也可用 `ST_AsText(geom)` 返回文本。
 
-下列距离和关系函数支持默认 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线和多边形，图形不能为空（`EMPTY`）。其他受支持的类型参数可用于读写。
+下列距离和关系函数支持默认 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线和多边形，图形不能为空（`EMPTY`）。
 
 - [ST_CONTAINS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md#typed-geography)、[ST_WITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md#typed-geography) 和 [ST_TOUCHES](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md#typed-geography) 判断包含或边界接触。
 - [ST_EQUALS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md) 判断两个形状是否覆盖同一组点。[ST_OVERLAPS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md) 判断同维度形状是否部分重叠。
@@ -371,7 +371,7 @@ Doris 保留嵌套空间值的类型参数和原始 WKB。NULL 容器、空容�
 #### SQL 和存储限制 {#iceberg-spatial-limits}
 
 - 等值连接、分组、排序和窗口分区请使用普通键。Doris 会拒绝空间键，也会拒绝含空间值的嵌套键。这同样适用于有序聚合和带 `LIMIT` 的排序。例如，`ORDER BY id` 可以返回空间列，`FIRST_VALUE(geom) OVER (ORDER BY id)` 可以返回空间值。
-- 普通 SQL 比较和数组比较会拒绝空间参数。对于满足条件的 GEOGRAPHY，可以用空间关系函数比较。要按原始 WKB 字节分组或去重，可用 `hex(ST_AsBinary(geom))`。
+- 普通 SQL 比较、数组比较和 `NULLIF(a, b)` 都不支持比较空间值。`element_at(m, key)` 也不能用空间值作为 MAP 的查找键。对于满足条件的 GEOGRAPHY，可以用空间关系函数比较。要按原始 WKB 字节分组或去重，可用 `hex(ST_AsBinary(geom))`。
 - `DISTINCT`、需要比较行的集合运算（如 `UNION DISTINCT`、`INTERSECT`、`EXCEPT`）以及比较或去重空间值的聚合会拒绝空间输入。聚合规则见下表。`UNION ALL` 可以返回空间值。
 - 文本和 JSON 不能 CAST 为包含空间值的类型。普通 Variant 列可以与空间列共存。Variant 对象和数组不能装入原生空间值。
 - Doris 内部表暂不支持存储原生空间列。空间列暂不支持空间索引、范围裁剪和空间谓词下推。`ANALYZE TABLE` 收集普通列的统计信息时会跳过空间列。暂不支持 GeoArrow。
