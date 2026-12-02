@@ -2,13 +2,13 @@
 {
     "title": "ST_DWITHIN",
     "language": "zh-CN",
-    "description": "判断两个空间值之间的球面最短距离是否小于或等于阈值，单位米，包含等号。"
+    "description": "判断两个空间图形之间的最短球面距离是否在指定的米数以内。"
 }
 ---
 
 ## 描述
 
-判断两个 GEOGRAPHY 值的最短球面距离是否在指定米数以内。任一参数为 NULL 时返回 NULL。
+判断两个 GEOGRAPHY 图形之间的最短球面距离是否在指定的米数以内。
 
 ## 语法
 
@@ -20,14 +20,14 @@ ST_DWITHIN(<a>, <b>, <distance_meters>)
 
 | 参数 | 说明 |
 | --- | --- |
-| `<a>`, `<b>` | 默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的非空二维点、线或多边形。 |
+| `<a>`, `<b>` | 默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的点、线或多边形。坐标只含经度和纬度（XY）。传入空图形（`EMPTY`）会报错。 |
 | `<distance_meters>` | 以米为单位的有限非负数。Doris 将其转换为 DOUBLE。 |
 
 ## 返回值
 
 返回 BOOLEAN。距离小于或等于阈值时返回 `true`，超过阈值时返回 `false`。有 NULL 参数时返回 NULL。参数均非 NULL 时，负数、NaN 或无穷大的阈值会报错。
 
-涉及线或多边形时，如果距离接近零且原始坐标无法可靠判断是否相交，函数可能报精度错误。返回零距离需要确认相交。阈值为零或正数时都遵循此规则。
+如果输入包含线或多边形，且两者的距离接近零，Doris 在无法根据坐标判定它们是否相交时会报精度错误。
 
 ## 示例
 
@@ -44,16 +44,6 @@ FROM (
 
 ```text
 false  true
-```
-
-NULL 参数：
-
-```sql
-SELECT ST_DWithin(NULL, g, 0) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F0000000000000040') AS g) values_with_geography;
-```
-
-```text
-NULL
 ```
 
 相关说明：[Iceberg 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。

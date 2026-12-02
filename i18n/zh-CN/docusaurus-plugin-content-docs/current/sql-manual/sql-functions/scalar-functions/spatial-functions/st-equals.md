@@ -2,13 +2,13 @@
 {
     "title": "ST_EQUALS",
     "language": "zh-CN",
-    "description": "判断两个空间值是否具有相同维度并占据相同点集。"
+    "description": "判断两个点是否在同一位置、两条线是否沿同一路径，或两个多边形是否覆盖同一区域。"
 }
 ---
 
 ## 描述
 
-判断两个同维度的 GEOGRAPHY 值是否覆盖同一组点。WKB 字节序、线段方向、在同一测地线上增加分段，以及多边形环的起点和方向都不影响判等。任一参数为 NULL 时返回 NULL。
+比较两个点的位置、两条线经过的路径，或两个多边形覆盖的区域。把一条线反向记录，或在原来的弧段上多记一个点，仍是同一条线。改变多边形边界的起点或走向，或改变 WKB 的字节序，也不影响结果。
 
 ## 语法
 
@@ -20,11 +20,11 @@ ST_EQUALS(<a>, <b>)
 
 | 参数 | 说明 |
 | --- | --- |
-| `<a>`, `<b>` | 默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的非空二维点、线或多边形。 |
+| `<a>`, `<b>` | 默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的点、线或多边形。坐标只含经度和纬度（XY）。传入空图形（`EMPTY`）会报错。 |
 
 ## 返回值
 
-返回 BOOLEAN。覆盖同一组点时返回 `true`，点集不同或维度不同时返回 `false`。有 NULL 参数时返回 NULL。
+两个图形相等时返回 `true`，否则返回 `false`。比较不同种类的图形（例如点和线）返回 `false`。任一参数为 `NULL` 时返回 `NULL`。
 
 ## 示例
 
@@ -39,16 +39,6 @@ SELECT ST_Equals(
 
 ```text
 true
-```
-
-NULL 参数：
-
-```sql
-SELECT ST_Equals(NULL, g) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F0000000000000040') AS g) values_with_geography;
-```
-
-```text
-NULL
 ```
 
 相关说明：[Iceberg 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。

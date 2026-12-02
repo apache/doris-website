@@ -345,11 +345,17 @@ Doris 保留嵌套空间值的类型参数和原始 WKB。NULL 容器、空容�
 
 #### 写入时的类型要求
 
-- 源值的类型、CRS 和 GEOGRAPHY 算法要与目标列匹配，容器中的空间值也要逐层匹配。需要构造默认参数的值时，使用 [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) 或 [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md)。两个函数都接受 `VARBINARY` 类型的原始 ISO WKB 字节或十六进制 WKB 字符串。WKB 无效或输入为 SQL NULL 时返回 NULL。`STRING` 和 `VARBINARY` 不能直接 CAST 为这两种空间类型。
-- 构造数组、MAP 或 STRUCT 时，如果对应的空间数组元素、MAP 值或 STRUCT 字段允许为空，就可以写入能确定为 `NULL` 的表达式。其他字段和 MAP 键可以在运行时计算。向必填元素、值或字段写入 `NULL` 会报错。
+**建表或添加空间列。** 用 `CREATE TABLE` 或 `ALTER TABLE` 定义空间列时，表必须使用 Iceberg V3 和 Parquet。需要分区时，请用 `id` 等普通列作为分区键。如果某个空间列的坐标参考系统（CRS）通过 `projjson:` 引用表属性，Doris 可以读取该列，暂不支持写入。
 
-  这条规则适用于 `INSERT ... VALUES`、`INSERT ... SELECT`、`UPDATE` 和 `MERGE`，也适用于在构造函数外使用保留容器结构的 CAST。如果子查询或 CTE 返回整个容器，其中既有运行时计算的字段，又有需要推断空间类型的 NULL，请在最后写入的 `SELECT` 中直接构造容器。
-- `CREATE TABLE` 和 `ALTER TABLE` 添加空间列需要 Iceberg V3 和 Parquet。请使用普通列作为分区键。如果 CRS 通过 `projjson:` 引用表属性，该空间列支持读取，暂不支持写入。
+**写入已有的空间值。** 检查目标列的类型（`GEOMETRY` 或 `GEOGRAPHY`）和 CRS，两者都要与源值一致。写入 `GEOGRAPHY` 时，连接顶点所用的算法也要一致。数组、MAP 和 STRUCT 里的空间值也遵守这些规则。
+
+**用 WKB 构造空间值。** 使用 [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) 构造默认参数的 GEOMETRY，使用 [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) 构造默认参数的 GEOGRAPHY。原始 ISO WKB 字节用 `VARBINARY` 传入，十六进制 WKB 用字符串传入。WKB 无效或输入为 SQL `NULL` 时，两个函数都返回 `NULL`。直接用 `CAST` 把 `STRING` 或 `VARBINARY` 转成空间类型会报错。
+
+**在数组、MAP 或 STRUCT 中写入缺失的空间值。** 如果数组元素、MAP 值或 STRUCT 字段允许为空，可以写入 Doris 在写入前就能确定为 `NULL` 的表达式。例如，`named_struct('id', id, 'shape', NULL)` 可以保留每一行的 `id`，同时将允许为空的 `shape` 字段写为 `NULL`。其他字段和 MAP 键也可以逐行计算。向必填元素、值或字段写入 `NULL` 会报错。
+
+这条规则适用于 `INSERT ... VALUES`、`INSERT ... SELECT`、`UPDATE` 和 `MERGE`。如果在构造好的数组、MAP 或 STRUCT 外面加一层 `CAST`，转换后的嵌套结构要与目标一致。
+
+在 `INSERT ... SELECT` 中，如果 `id` 逐行计算，而 `NULL` 的空间类型还需要 Doris 推断，通过子查询或 `WITH` 子句传递整个 STRUCT 可能会导致写入失败。可以只传递 `id`，在最后一层 `SELECT` 中再构造 STRUCT。数组和 MAP 也适用。
 
 #### 查看数据与空间计算 {#iceberg-spatial-functions}
 

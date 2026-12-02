@@ -2,13 +2,13 @@
 {
     "title": "ST_EQUALS",
     "language": "en",
-    "description": "Tests whether two spatial values have the same dimension and occupy the same point set."
+    "description": "Tests whether two points are at the same location, two lines follow the same path, or two polygons cover the same area."
 }
 ---
 
 ## Description
 
-Tests whether two Geography values of the same dimension cover the same points. Differences in WKB byte order, line direction, subdivision along the same geodesic, and the starting point or direction of a polygon ring do not change equality. If either argument is NULL, the result is NULL.
+Compares the locations of two points, the paths of two lines, or the areas covered by two polygons. Reversing a line or adding a vertex along an existing arc preserves its path. Changing the starting vertex or direction of a polygon ring, or changing the WKB byte order, also preserves equality.
 
 ## Syntax
 
@@ -20,11 +20,11 @@ ST_EQUALS(<a>, <b>)
 
 | Parameter | Description |
 | --- | --- |
-| `<a>`, `<b>` | A nonempty XY Point, LineString, or Polygon with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. |
+| `<a>`, `<b>` | A point, line, or polygon of the default type `GEOGRAPHY('OGC:CRS84', 'spherical')`. Coordinates must contain only longitude and latitude (XY). An `EMPTY` shape raises an error. |
 
 ## Return Value
 
-Returns BOOLEAN. Equal point sets return `true`. Different point sets or different dimensions return `false`. NULL inputs return NULL.
+Returns `true` for equal shapes and `false` otherwise. Shapes of different kinds, such as a point and a line, return `false`. If either argument is `NULL`, the result is `NULL`.
 
 ## Example
 
@@ -39,16 +39,6 @@ SELECT ST_Equals(
 
 ```text
 true
-```
-
-NULL input:
-
-```sql
-SELECT ST_Equals(NULL, g) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F0000000000000040') AS g) values_with_geography;
-```
-
-```text
-NULL
 ```
 
 See also: [Iceberg spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).

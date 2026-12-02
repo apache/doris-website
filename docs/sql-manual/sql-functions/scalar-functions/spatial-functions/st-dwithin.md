@@ -8,7 +8,7 @@
 
 ## Description
 
-Tests whether the shortest spherical distance between two Geography values is at most the specified distance in metres. If any argument is NULL, the result is NULL.
+Tests whether the shortest distance between two Geography shapes on the sphere is within a given number of metres.
 
 ## Syntax
 
@@ -20,14 +20,14 @@ ST_DWITHIN(<a>, <b>, <distance_meters>)
 
 | Parameter | Description |
 | --- | --- |
-| `<a>`, `<b>` | A nonempty XY Point, LineString, or Polygon with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. |
+| `<a>`, `<b>` | A point, line, or polygon of the default type `GEOGRAPHY('OGC:CRS84', 'spherical')`. Coordinates must contain only longitude and latitude (XY). An `EMPTY` shape raises an error. |
 | `<distance_meters>` | A finite, nonnegative number in metres. Doris converts it to DOUBLE. |
 
 ## Return Value
 
 Returns BOOLEAN. A distance less than or equal to the threshold returns `true`. A larger distance returns `false`. NULL inputs return NULL. Negative, NaN, or infinite thresholds raise an error for non-NULL rows.
 
-For a line or polygon input, a near-zero distance can raise a precision error if the original coordinates do not reliably determine whether the shapes intersect. A computed zero requires confirmation of intersection. This applies to zero and positive thresholds.
+If either shape is a line or polygon and the distance is close to zero, Doris raises a precision error when it cannot tell from the coordinates whether the shapes intersect.
 
 ## Example
 
@@ -44,16 +44,6 @@ FROM (
 
 ```text
 false  true
-```
-
-NULL input:
-
-```sql
-SELECT ST_DWithin(NULL, g, 0) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F0000000000000040') AS g) values_with_geography;
-```
-
-```text
-NULL
 ```
 
 See also: [Iceberg spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).

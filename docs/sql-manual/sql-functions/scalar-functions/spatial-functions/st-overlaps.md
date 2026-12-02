@@ -2,13 +2,13 @@
 {
     "title": "ST_OVERLAPS",
     "language": "en",
-    "description": "Tests partial overlap of equal-dimensional spatial values: their interiors must intersect in that dimension, and neither value may fully cover the other."
+    "description": "Tests whether two lines share a segment or two polygons share an area, with part of each shape outside the other."
 }
 ---
 
 ## Description
 
-Tests whether two Geography values of the same dimension overlap in part. Dimension here refers to points, lines, and polygons. Their interiors must intersect in that dimension, and each value must have some points outside the other. If either argument is NULL, the result is NULL.
+Two lines overlap if they share a segment and each extends beyond the other. Two polygons overlap if they share an area and each also covers some area outside the other.
 
 ## Syntax
 
@@ -20,11 +20,11 @@ ST_OVERLAPS(<a>, <b>)
 
 | Parameter | Description |
 | --- | --- |
-| `<a>`, `<b>` | A nonempty XY Point, LineString, or Polygon with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. |
+| `<a>`, `<b>` | A point, line, or polygon of the default type `GEOGRAPHY('OGC:CRS84', 'spherical')`. Coordinates must contain only longitude and latitude (XY). An `EMPTY` shape raises an error. |
 
 ## Return Value
 
-Returns BOOLEAN. Partial overlap returns `true`. Different dimensions, identical values, full containment, and two single points return `false`. Lines that cross only at a point and polygons that share only an edge or vertex also return `false`. NULL inputs return NULL.
+Returns `true` for a partial overlap. Lines that only cross at a point, polygons that only share a boundary, and shapes where one fully covers the other all return `false`. Two single points or shapes of different kinds also return `false`. If either argument is `NULL`, the result is `NULL`.
 
 For polygons with very close boundaries, the function raises a precision error if it cannot determine whether their interiors overlap.
 
@@ -51,16 +51,6 @@ SELECT ST_Overlaps(g, g) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F
 
 ```text
 false
-```
-
-NULL input:
-
-```sql
-SELECT ST_Overlaps(NULL, g) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F0000000000000040') AS g) values_with_geography;
-```
-
-```text
-NULL
 ```
 
 See also: [Iceberg spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).

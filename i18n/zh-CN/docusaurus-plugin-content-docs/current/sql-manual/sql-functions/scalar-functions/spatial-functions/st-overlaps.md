@@ -2,13 +2,13 @@
 {
     "title": "ST_OVERLAPS",
     "language": "zh-CN",
-    "description": "判断同维度空间值是否部分重叠：内部交集必须具有相同维度，且双方都不完全覆盖对方。"
+    "description": "判断两条线是否有一段重合，或两个多边形是否有一块区域重合，同时各自都有一部分在对方之外。"
 }
 ---
 
 ## 描述
 
-判断两个同维度的 GEOGRAPHY 值是否部分重叠。这里的维度指点、线或多边形。两者的内部在该维度上相交，且两者都各有一部分落在对方之外。任一参数为 NULL 时返回 NULL。
+两条线有一段重合，或两个多边形有一块区域重合，并且两个图形各自都有一部分在对方之外，就属于部分重叠。
 
 ## 语法
 
@@ -20,11 +20,11 @@ ST_OVERLAPS(<a>, <b>)
 
 | 参数 | 说明 |
 | --- | --- |
-| `<a>`, `<b>` | 默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的非空二维点、线或多边形。 |
+| `<a>`, `<b>` | 默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的点、线或多边形。坐标只含经度和纬度（XY）。传入空图形（`EMPTY`）会报错。 |
 
 ## 返回值
 
-返回 BOOLEAN。部分重叠时返回 `true`。维度不同、两个值相同、一方完全包含另一方，或两个值都是单个点时返回 `false`。两条线仅在一个点交叉、多边形只共边或共顶点时也返回 `false`。有 NULL 参数时返回 NULL。
+部分重叠时返回 `true`，其余情况返回 `false`。例如，两条线只交于一点、两个多边形只共边或共顶点、一个图形完全包含另一个图形，都返回 `false`。两个单点或不同种类的图形也返回 `false`。任一参数为 `NULL` 时返回 `NULL`。
 
 多边形边界非常接近时，如果无法可靠判断内部是否重叠，函数会报精度错误。
 
@@ -51,16 +51,6 @@ SELECT ST_Overlaps(g, g) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F
 
 ```text
 false
-```
-
-NULL 参数：
-
-```sql
-SELECT ST_Overlaps(NULL, g) FROM (SELECT ST_GeogFromWKB('0101000000000000000000F03F0000000000000040') AS g) values_with_geography;
-```
-
-```text
-NULL
 ```
 
 相关说明：[Iceberg 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。

@@ -329,11 +329,17 @@ Doris preserves the type parameters and original WKB of nested spatial values. A
 
 #### Check types when writing
 
-- Match the source kind, CRS, and Geography algorithm to the target column, including spatial values inside containers. Use [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) and [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) to construct values with the default parameters. Both accept raw ISO WKB as `VARBINARY` or hexadecimal WKB as a string. Invalid WKB or SQL NULL returns NULL. Direct casts from `STRING` or `VARBINARY` to either spatial type are unsupported.
-- In an array, map, or struct constructor, an expression known to be `NULL` can supply an optional spatial element, map value, or struct field. Other fields and map keys can be computed at runtime. A required element, value, or field rejects `NULL`.
+**Create a table or add a spatial column.** Use Iceberg V3 and Parquet with `CREATE TABLE` or `ALTER TABLE`. For partitioning, use an ordinary column such as `id`. If a spatial column's CRS refers to a table property through `projjson:`, Doris can read that column but cannot write to it.
 
-  This applies to `INSERT ... VALUES`, `INSERT ... SELECT`, `UPDATE`, and `MERGE`, including a cast around the constructor that preserves the container structure. If a subquery or CTE forwards an entire container with a runtime field and a NULL whose spatial type must be inferred, construct the container directly in the final `SELECT` instead.
-- Spatial columns in `CREATE TABLE` and `ALTER TABLE` require Iceberg V3 with Parquet. Use ordinary columns for partition keys. Columns whose CRS references a table property with `projjson:` can be read, but writes to those columns are unsupported.
+**Write an existing spatial value.** Match the target column's type (`GEOMETRY` or `GEOGRAPHY`) and coordinate reference system (CRS). For `GEOGRAPHY`, the edge algorithm must also match. The same checks apply to spatial values in arrays, maps, and structs.
+
+**Create a spatial value from WKB.** Use [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) for default Geometry or [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) for default Geography. Pass raw ISO WKB bytes as `VARBINARY` or hexadecimal WKB as a string. Both functions return `NULL` for invalid WKB or SQL `NULL`. A direct `CAST` from `STRING` or `VARBINARY` to either spatial type fails.
+
+**Write a missing spatial value inside an array, map, or struct.** If the spatial array element, map value, or struct field is optional, Doris accepts an expression it can determine is `NULL` before the write. For example, `named_struct('id', id, 'shape', NULL)` can copy each row's `id` and set its optional `shape` to `NULL`. Other fields and map keys can also be computed per row. Writing `NULL` to a required element, value, or field fails.
+
+This rule applies to `INSERT ... VALUES`, `INSERT ... SELECT`, `UPDATE`, and `MERGE`. If you wrap the array, map, or struct in a `CAST`, the result must keep the target's nesting structure.
+
+In `INSERT ... SELECT`, passing the whole struct through a subquery or `WITH` clause can fail if `id` is computed per row and Doris still needs to infer the spatial type of `NULL`. Pass `id` through and build the struct in the final `SELECT`. The same rule applies to arrays and maps.
 
 #### View values and use spatial functions {#iceberg-spatial-functions}
 
