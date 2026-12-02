@@ -113,31 +113,24 @@ VARIANT 列在表中的使用范围：
 
 ### 解析错误 {#parse-errors}
 
-[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md)、[TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 和导入作业使用同一个 JSON 解析器。导入作业处理错误的方式与 `TRY_PARSE_TO_VARIANT` 相同：
+[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) 遇到解析错误会使查询失败。[TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 对解析失败的行返回 SQL `NULL`。下表适用于这两个 SQL 函数。导入行为参见[导入 VARIANT 数据](../../../../data-operate/import/complex-types/variant.md)。
 
-| 输入 | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` 与导入作业 |
+| 输入 | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` |
 | --- | --- | --- |
 | 合法 JSON | 解析后的值 | 解析后的值 |
-| 非法 JSON 文本，如 `hello` 或 `{"id":` | 保留为 VARIANT 字符串 | 保留为 VARIANT 字符串 |
-| 包含超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值的 JSON，如 `{"a": 1, "n": 100000000000000000000}` | 整段文本保留为 VARIANT 字符串，因此 `v['a']` 返回 `NULL` | 整段文本保留为 VARIANT 字符串 |
-| 空字符串 | 空对象 `{}` | 空对象 `{}` |
+| SQL `NULL` | SQL `NULL` | SQL `NULL` |
+| 空输入 `''` 或格式错误的 JSON，如 `'{"id":'` | 报错 | SQL `NULL` |
+| 数值超出解析器支持范围的 JSON，如 `{"a": 1, "n": 100000000000000000000}` | 报错 | SQL `NULL` |
 | 嵌套超过 128 层 | 报错 | SQL `NULL` |
 | 对象 key 超过 `variant_max_json_key_length` 字节（BE 配置，默认 255） | 报错 | SQL `NULL` |
 | 同一对象中有重复 key | 报错 | SQL `NULL` |
 | 不是合法 UTF-8 的字符串 | 报错 | SQL `NULL` |
 
-嵌套深到 JSON 解析器本身拒绝的文档（约 1000 层）属于非法 JSON，因此会保留为字符串。
-
-有两个 BE 配置会改变上述规则：
-
-- `variant_throw_exeception_on_invalid_json`（默认 `false`）：设置为 `true` 后，解析器无法接受的文本（包括含超范围数值的 JSON）不再保留为 VARIANT 字符串，而是对 `PARSE_TO_VARIANT` 报错，对 `TRY_PARSE_TO_VARIANT` 和导入作业返回 SQL `NULL`。
-- `variant_enable_duplicate_json_path_check`（默认 `false`）：设置为 `true` 后，对象中重复的 key 保留第一个值，不再报错。含 `.` 的 key 与嵌套路径重复时，写入也不再失败，只会存储其中一个值。
-
 如需让含超范围整数的文档保持结构，可以先转换为 JSON：`CAST(CAST(text AS JSON) AS VARIANT)`。不超过 38 位的整数保持为精确的数值，更大但仍在 `LARGEINT` 范围内的整数变为字符串，再大的整数变为 `DOUBLE`。`PARSE_TO_VARIANT(CAST(text AS JSON))` 无法解决这个问题，因为它会重新解析 JSON 文本。
 
 ```sql
 SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
-       VARIANT_TYPE(PARSE_TO_VARIANT('{"id":'))    AS invalid_json,  -- string
+       TRY_PARSE_TO_VARIANT('{"id":') IS NULL     AS invalid_json,  -- 1
        VARIANT_TYPE(CAST('{"id": 1}' AS VARIANT))  AS string_cast;   -- string
 ```
 
@@ -155,7 +148,7 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 | 根值为空数组 `[]` 或空对象 `{}` | 保留 |
 | 根值中的 `DATE`、`DATETIME` 值（如 `CAST(date_col AS VARIANT)`），以及所在路径上还有其他类型值的日期 | 以文本形式存储，读回时是字符串。只存日期的对象路径会保留日期类型。 |
 | 同一路径上混有布尔值和数值 | 布尔值可能读回为 `1` 或 `0`，取决于同一次写入中值的先后顺序以及 Compaction |
-| 含 `.` 的 key，如 `{"a.b": 1}` | 按嵌套路径存储：`{"a":{"b":1}}`，`v['a.b']` 和 `v['a']['b']` 都返回 `1`。如果一个文档同时包含 key `a.b` 和 `a` 下的 key `b`，整条 INSERT 或整个导入作业都会失败，除非 `variant_enable_duplicate_json_path_check` 为 `true`。 |
+| 含 `.` 的 key，如 `{"a.b": 1}` | 默认把点号当作路径分隔符，读回 `{"a":{"b":1}}`。如需保留 key 中的点号，建表时设置表属性 `"variant_escape_dots_in_keys" = "true"`。 |
 | 对象 key | 按字节序返回 |
 
 这些规则会受同一次写入的其他行以及 DOC mode 影响，因此不要依赖 `null` 值或空容器在写入后仍然保留。在 Schema Template 中声明过的路径会转换为声明的类型，参见 [Schema Template](#schema-template)。
@@ -169,7 +162,7 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 | `BIGINT` 范围内的整数 | `tinyint`、`smallint`、`int` 或 `bigint` 中能容纳该值的最小类型 |
 | 超出 `BIGINT` 范围、不超过 18446744073709551615 的整数 | `decimal` |
 | 带小数部分或指数的数值 | `double` |
-| 超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值 | 不作为数值处理：整段文本都是非法 JSON（参见[解析错误](#parse-errors)） |
+| 超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值 | SQL 解析函数按解析错误处理，参见[解析错误](#parse-errors) |
 | 字符串 | `string` |
 | `true`、`false` | `bool` |
 | `null` | `null` |
@@ -194,7 +187,7 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 
 - `v['key']` 和 `v['a']['b']` 读取对象成员；`v['arr'][1]` 读取数组元素，下标从 1 开始，`-1` 表示最后一个元素。[ELEMENT_AT](../../../sql-functions/scalar-functions/variant-functions/element-at.md) 与之等价。
 - 结果是 `VARIANT` 值。key 不存在、下标为 `0` 或越界、对数组使用字符串 key、对对象使用整数下标、对标量值使用 key，都返回 SQL `NULL`。
-- 在计算出的值中，含 `.` 的 key 是一个整体：`v['a.b']` 读取 key `a.b`，而 `v['a']['b']` 读取 `a` 下的 `b`。存储不保留这种区分，参见[写入后值的规范化](#what-storage-keeps)。
+- 对于计算出的值或启用了 `variant_escape_dots_in_keys` 的表，`v['a.b']` 读取 key `a.b`，`v['a']['b']` 读取 `a` 下的 `b`。默认存储行为参见[写入后值的规范化](#what-storage-keeps)。
 - 路径不会自动展开数组。对于 `{"a": [{"b": 1}]}`，`v['a']['b']` 返回 `NULL`，应写作 `v['a'][1]['b']`。
 
 ```sql
@@ -311,6 +304,44 @@ VARIANT 中有两种 null：
 | `CAST(v AS STRING)` | SQL `NULL` | 字符串 `null` |
 
 值写入表后，数组之外、值为 `null` 的对象成员会被移除，读取时返回 SQL `NULL`；根值 `null` 读回为 `{}`（参见[写入后值的规范化](#what-storage-keeps)）。因此对于已存储的数据，`v['a'] IS NULL` 无法区分成员不存在和成员为 `null`。
+
+### 空对象与空字符串 {#empty-objects-and-empty-strings}
+
+通过 `INSERT` 写入空对象时，使用 `PARSE_TO_VARIANT('{}')`。直接写入 SQL 字符串字面量 `'{}'`，执行 `CAST(v AS STRING)` 后也会得到 `{}`，可以用 `VARIANT_TYPE(v)` 区分这两个值。空字符串转换后的长度为 0，SQL `NULL` 转换后仍为 SQL `NULL`。
+
+在默认存储模式和 DOC 模式下，即使同一列中混有字符串，根级空对象读回时仍是对象。根级 JSON `null` 写入时会被规范化为空对象。在查询表达式中，`CAST(PARSE_TO_VARIANT('null') AS STRING)` 返回长度为 4 的字符串 `null`。
+
+```sql
+CREATE TABLE variant_empty_values (id INT, v VARIANT NULL)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO variant_empty_values VALUES
+    (1, PARSE_TO_VARIANT('{}')),
+    (2, '{}'),
+    (3, PARSE_TO_VARIANT('""')),
+    (4, NULL);
+
+SELECT id,
+       VARIANT_TYPE(v) AS value_type,
+       CAST(v AS STRING) IS NULL AS cast_is_null,
+       LENGTH(CAST(v AS STRING)) AS cast_length,
+       CONCAT('[', CAST(v AS STRING), ']') AS cast_text
+FROM variant_empty_values
+ORDER BY id;
+```
+
+```text
++------+------------+--------------+-------------+-----------+
+| id   | value_type | cast_is_null | cast_length | cast_text |
++------+------------+--------------+-------------+-----------+
+|    1 | object     |            0 |           2 | [{}]      |
+|    2 | string     |            0 |           2 | [{}]      |
+|    3 | string     |            0 |           0 | []        |
+|    4 | NULL       |            1 |        NULL | NULL      |
++------+------------+--------------+-------------+-----------+
+```
 
 ## 比较、分组与排序 {#comparison-grouping-and-ordering}
 
@@ -609,11 +640,9 @@ CREATE TABLE example_table (
 
 | 配置项 | 默认值 | 描述 |
 | --- | --- | --- |
-| `variant_max_json_key_length` | `255` | JSON 对象 key 的最大字节数，超过即为解析错误。取值范围 1 到 65535。 |
-| `variant_throw_exeception_on_invalid_json` | `false` | 为 `false` 时，JSON 解析器无法接受的文本保留为 VARIANT 字符串；为 `true` 时，按解析错误处理。 |
-| `variant_enable_duplicate_json_path_check` | `false` | 为 `false` 时，对象中重复的 key 是解析错误；为 `true` 时，保留第一个值，忽略重复出现的 key。 |
+| `variant_max_json_key_length` | `255` | `PARSE_TO_VARIANT` 或 `TRY_PARSE_TO_VARIANT` 解析 JSON 时允许的对象 key 最大字节数。超过该限制会触发解析错误，取值范围为 1 到 65535。 |
 
-这三项都支持运行时修改。解析错误的处理方式参见[解析错误](#parse-errors)。
+该配置支持运行时修改。SQL 函数如何处理解析错误，参见[解析错误](#parse-errors)。
 
 ## Variant 索引 {#variant-indexes}
 
@@ -909,8 +938,8 @@ SELECT * FROM example_table WHERE data_string LIKE '%doris%';
    - 不相同。查询中计算出的 JSON `null` 是 VARIANT `null` 值，而不存在的路径是 SQL `NULL`。值写入表后，数组之外、值为 `null` 的对象成员会被移除，读取时返回 SQL `NULL`。参见 [NULL 语义](#null-semantics)。
 2. 为什么执行 `INSERT INTO t VALUES (1, '{"a": 1}')` 后，`v['a']` 返回 `NULL`？
    - `INSERT` 会把字符串作为 VARIANT 字符串写入，不做解析；从 `s3()`、`hdfs()` 或其他字符串列执行 `INSERT INTO ... SELECT` 也是如此。请使用 `PARSE_TO_VARIANT('{"a": 1}')`，或通过 Stream Load 等导入作业导入数据。参见[写入数据](#write-data)。
-3. 为什么一整个合法的 JSON 文档被存成了字符串？
-   - 文档中可能包含超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值。解析器会拒绝这样的文档，默认情况下它会保留为字符串。参见[解析错误](#parse-errors)。
+3. 为什么 `PARSE_TO_VARIANT` 拒绝语法合法的 JSON 文档？
+   - 检查数值是否超出支持范围、对象中是否有重复 key，或 key 是否超过配置的字节上限。参见[解析错误](#parse-errors)。
 4. 为什么我的查询/索引没有生效？
    - 请检查是否把路径 CAST 为其存储类型（隐式的数值比较无法使用索引）、是否因为类型冲突被提升为 JSONB、或是否误以为给 VARIANT“整体”建的索引可用于子列。
 5. 为什么 `ORDER BY v['a']` 把 `"10"` 排在 `9` 之后，或者 `GROUP BY v['a']` 把 `1` 和 `"1"` 分成两组？
