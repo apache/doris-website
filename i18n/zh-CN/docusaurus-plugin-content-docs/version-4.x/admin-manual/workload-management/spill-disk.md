@@ -60,10 +60,10 @@ Doris 内存管理分为三个层级：**进程级别 → Workload Group 级别 
 |------|------|
 | `max_memory_percent` | 该 Workload Group 最多可占用进程内存的百分比；超过后触发落盘或 Kill Query |
 | `min_memory_percent` | 该 Workload Group 保证可用的最低内存百分比；内存不足时系统按此分配，确保其他组有足够内存 |
-| `memory_low_watermark` | 内存使用率低水位线，默认 50% |
-| `memory_high_watermark` | 内存使用率高水位线，默认 80%；超过此值时 reserve memory 失败，触发落盘 |
+| `memory_low_watermark` | 分组内存低水位，默认 75%，相对于分组内存上限；超过后查询进入低内存模式 |
+| `memory_high_watermark` | 分组内存高水位，默认 85%，相对于分组内存上限，用于内存压力控制及 Slot 内存预算 |
 
-约束：所有 Workload Group 的 `min_memory_percent` 之和不能超过 100%，且单个组的 `min_memory_percent` 不能大于 `max_memory_percent`。
+约束：同一计算组（存算一体模式下为同一资源组）内所有 Workload Group 的 `min_memory_percent` 之和不能超过 100%，且单个组的 `min_memory_percent` 不能大于 `max_memory_percent`。
 
 ### Query 级内存
 
@@ -81,7 +81,7 @@ Doris 内存管理分为三个层级：**进程级别 → Workload Group 级别 
 
 **原理：**
 
-- Workload Group 设置了 `max_memory_percent` 和 `max_concurrency`，则 BE 内存被逻辑划分为 `max_concurrency` 个 Slot，每个 Slot 内存 = `max_memory_percent × mem_limit / max_concurrency`。
+- Workload Group 的内存上限（下文记为 `group_memory_limit`）= `max_memory_percent / 100 × BE 进程内存上限`。BE 进程内存上限由 `be.conf` 中的 `mem_limit` 决定；`group_memory_limit` 是这里用于说明的计算结果，不是 Workload Group 属性。Slot 分配使用高水位内存预算 `slot_memory_budget = group_memory_limit × memory_high_watermark / 100`。设置正数 `max_concurrency` 后，固定分配策略下每个 Slot 的预算 = `slot_memory_budget / max_concurrency`。
 - 默认每条 Query 占用 1 个 Slot；若需更多内存，可修改 Session Variable `query_slot_count`。
 - 当某条 Query 占用更多 Slot 时，Workload Group 可并发运行的 Query 数量自动减少，新 Query 进入排队。
 
@@ -89,11 +89,11 @@ Doris 内存管理分为三个层级：**进程级别 → Workload Group 级别 
 
 | 值 | 说明 |
 |----|------|
-| `none` | 默认，不启用；Query 尽量使用内存，达到 Workload Group 上限后触发落盘 |
-| `fixed` | 每条 Query 可用内存 = `workload group mem_limit × query_slot_count / max_concurrency`；按并发数固定分配 |
-| `dynamic` | 每条 Query 可用内存 = `workload group mem_limit × query_slot_count / sum(running query slots)`；把空闲 Slot 内存动态分配给运行中的大查询 |
+| `none` | 默认，不按 Slot 划分查询内存；仍受 `exec_mem_limit` 和分组内存上限约束 |
+| `fixed` | 每条 Query 的 Slot 内存预算 = `slot_memory_budget × query_slot_count / max_concurrency`；按并发数固定分配 |
+| `dynamic` | 出现内存压力时，每条 Query 按 `slot_memory_budget × query_slot_count / sum(running query slots)` 分配预算（忽略字节取整）；未超过低水位且未强制收紧时，查询可使用更大的共享预算 |
 
-`fixed` 和 `dynamic` 均为硬限，超过后触发落盘或 Kill，同时覆盖静态分配的 `exec_mem_limit`。设置 `slot_memory_policy` 时，务必合理配置 `max_concurrency`，否则可能出现内存不足的问题。
+Slot 策略计算的内存预算还会受到 `exec_mem_limit` 限制，不能通过 Slot 策略突破该查询上限。超出有效预算后，支持落盘且已开启落盘的查询可触发落盘，否则可能被取消。配置 `slot_memory_policy` 时应设置合适的正数 `max_concurrency`。
 
 ## 开启查询落盘
 
