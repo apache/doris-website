@@ -512,7 +512,7 @@ For configuring MaxCompute Endpoint and Tunnel Endpoint, please refer to [Endpoi
 
 ### Resource Usage Control
 
-Users can adjust the [table-level request concurrency](https://help.aliyun.com/zh/maxcompute/user-guide/data-transfer-service-quota-manage?spm=a2c4g.11186623.help-menu-search-27797.d_2) by adjusting the two Session Variables `parallel_pipeline_task_num` and `num_scanner_threads` to control resource consumption in the data transfer service. The corresponding concurrency equals `max(parallel_pipeline_task_num * be num * num_scanner_threads)`.
+Use the session variable `parallel_pipeline_task_num` to adjust query parallelism and `max_file_scanners_concurrency` to limit external-table scan concurrency. `num_scanner_threads` is not a 4.x session variable. Actual [table-level request concurrency](https://help.aliyun.com/zh/maxcompute/user-guide/data-transfer-service-quota-manage?spm=a2c4g.11186623.help-menu-search-27797.d_2) also depends on the participating BEs, execution plan, available splits, and scan scheduling; a fixed product is not a strict upper bound on the service request quota. To control load across queries, also use [Workload Group query queuing](../../admin-manual/workload-management/concurrency-control-and-queuing).
 
 Note:
 

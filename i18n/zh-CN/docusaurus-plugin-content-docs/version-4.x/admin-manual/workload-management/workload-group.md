@@ -44,6 +44,22 @@ Workload Group 提供进程内的资源隔离能力，与 Resource Group、Compu
 - **1.2 → 2.0**：建议集群全量升级完成后再开启 Workload Group 功能。仅升级部分 follower FE 节点可能导致未升级节点缺少元数据，造成查询失败。
 - **2.0 → 2.1**：需先配置 CGroup 环境，再升级到 2.1 版本。
 
+**从 2.x / 3.x 迁移 Workload Group 属性到 4.x**：
+
+以下旧属性已不能用于 `CREATE WORKLOAD GROUP` 或 `ALTER WORKLOAD GROUP`，升级时应同步修改脚本和示例：
+
+| 旧属性 | 4.x 配置方式 |
+| --- | --- |
+| `cpu_share` | 使用 `min_cpu_percent` 设置 CPU 最低保障。相对权重不是百分比，应按负载重新选择百分比，不能直接复制旧值。 |
+| `cpu_hard_limit` | 使用 `max_cpu_percent` 设置 CPU 上限。 |
+| `memory_limit`、`enable_memory_overcommit` | 使用 `min_memory_percent`、`max_memory_percent` 设置内存保障和上限，不再使用独立的内存超售开关。 |
+| `spill_threshold_low_watermark`、`spill_threshold_high_watermark` | 使用 `memory_low_watermark`、`memory_high_watermark`。 |
+| `tag` | 使用 `FOR <compute_group>` 绑定计算组或资源组，不再在 `PROPERTIES` 中配置 `tag`。 |
+
+历史元数据会在加载时转换。特别是原先开启内存超售的分组，其 `max_memory_percent` 会转换为 `100%`，`min_memory_percent` 默认是 `0%`；旧的内存百分比不会自动变成最低保障。升级后应通过 `SHOW WORKLOAD GROUPS` 检查配置，并按负载显式设置保障、上限和水位。
+
+BE 配置 `mem_limit` 和查询会话变量 `exec_mem_limit` 仍然存在，分别控制进程内存和单条查询内存，与已移除的 Workload Group 属性 `memory_limit` 不同。
+
 ## 核心属性
 
 <!-- 知识类型: 配置参数 -->
@@ -52,10 +68,12 @@ Workload Group 提供进程内的资源隔离能力，与 Resource Group、Compu
 
 | 参数 | 取值范围 | 说明 |
 |------|----------|------|
-| `MIN_CPU_PERCENT` | [0%, 100%] | 为该 Workload Group 预留的最低 CPU 带宽。有 CPU 争用时，其他分组无法抢占此带宽；资源空闲时可超过此值使用。 |
-| `MAX_CPU_PERCENT` | [0%, 100%] | 该 Workload Group 的 CPU 带宽上限。无论当前 CPU 利用率如何，该分组的 CPU 使用率不会超过此值。 |
+| `min_cpu_percent` | [0%, 100%] | 为该 Workload Group 预留的最低 CPU 带宽。有 CPU 争用时，其他分组无法抢占此带宽；资源空闲时可超过此值使用。 |
+| `max_cpu_percent` | [1%, 100%] | 该 Workload Group 的 CPU 带宽上限。无论当前 CPU 利用率如何，该分组的 CPU 使用率不会超过此值。 |
 
-约束：所有 Workload Group 的 `MIN_CPU_PERCENT` 之和不能超过 100%，且 `MIN_CPU_PERCENT` 不能大于 `MAX_CPU_PERCENT`。
+约束：同一计算组（存算一体模式下为同一资源组）内所有 Workload Group 的 `min_cpu_percent` 之和不能超过 100%，且 `min_cpu_percent` 不能大于 `max_cpu_percent`。
+
+`min_cpu_percent` 默认为 `0%`，`max_cpu_percent` 默认为 `100%`。
 
 **场景示例**：某公司销售部门（CPU 密集型，高优先级）与市场部门（CPU 密集型，低优先级）共享同一 Doris 实例。可为销售 Workload Group 分配 40% 的 `min_cpu_percent`，为市场 Workload Group 配置 30% 的 `max_cpu_percent`，确保销售业务获得稳定的 CPU 资源。
 
@@ -63,10 +81,12 @@ Workload Group 提供进程内的资源隔离能力，与 Resource Group、Compu
 
 | 参数 | 取值范围 | 说明 |
 |------|----------|------|
-| `MIN_MEMORY_PERCENT` | [0%, 100%] | 为该 Workload Group 预留的最低内存量。内存不足时，系统按此值分配内存；必要时会 Kill 部分查询以释放内存，确保其他分组有足够可用内存。 |
-| `MAX_MEMORY_PERCENT` | [0%, 100%] | 该 Workload Group 的内存上限。查询占用的内存超过此值时，将触发落盘或被 Kill。 |
+| `min_memory_percent` | [0%, 100%] | 为该 Workload Group 预留的最低内存量。内存不足时，系统按此值分配内存；必要时会 Kill 部分查询以释放内存，确保其他分组有足够可用内存。 |
+| `max_memory_percent` | [1%, 100%] | 该 Workload Group 的内存上限。查询占用的内存超过此值时，将触发落盘或被 Kill。 |
 
-约束：所有 Workload Group 的 `MIN_MEMORY_PERCENT` 之和不能超过 100%，且 `MIN_MEMORY_PERCENT` 不能大于 `MAX_MEMORY_PERCENT`。
+约束：同一计算组（存算一体模式下为同一资源组）内所有 Workload Group 的 `min_memory_percent` 之和不能超过 100%，且 `min_memory_percent` 不能大于 `max_memory_percent`。
+
+`min_memory_percent` 默认为 `0%`，`max_memory_percent` 默认为 `100%`。两者的百分比均以 BE 进程内存上限为基数，该上限由 `be.conf` 中的 `mem_limit` 决定。各分组 `max_memory_percent` 的总和可以超过 100%，但不代表物理内存增加。
 
 ### 其他属性
 
@@ -74,12 +94,17 @@ Workload Group 提供进程内的资源隔离能力，与 Resource Group、Compu
 |----------|---------|--------|----------|------|
 | `max_concurrency` | 整型 | 2147483647 | [0, 2147483647] | 最大查询并发数，默认不限制。运行中的查询数量达到上限时，新查询进入排队逻辑。 |
 | `max_queue_size` | 整型 | 0 | [0, 2147483647] | 查询排队队列长度。默认为 0，表示不排队；队列已满时新查询直接失败。 |
-| `queue_timeout` | 整型 | 0 | [0, 2147483647] | 查询在排队队列中的最大等待时间（毫秒）。默认为 0，表示不排队，进入队列后立即返回失败。 |
-| `scan_thread_num` | 整型 | -1 | [1, 2147483647] | 当前 Workload Group 用于 scan 的线程数。为 -1 时，取 BE 配置中 `doris_scanner_thread_pool_thread_num` 的值。 |
-| `max_remote_scan_thread_num` | 整型 | -1 | [1, 2147483647] | 读外部数据源的 scan 线程池最大线程数。为 -1 时，由 BE 自行决定（通常与核数相关）。 |
-| `min_remote_scan_thread_num` | 整型 | -1 | [1, 2147483647] | 读外部数据源的 scan 线程池最小线程数。为 -1 时，由 BE 自行决定（通常与核数相关）。 |
-| `read_bytes_per_second` | 整型 | -1 | [1, 9223372036854775807] | 读 Doris 内表时的最大 IO 吞吐（字节/秒）。默认为 -1，表示不限制。该值绑定文件夹而非磁盘，落盘文件目录同样受此约束。 |
-| `remote_read_bytes_per_second` | 整型 | -1 | [1, 9223372036854775807] | 读 Doris 外表时的最大 IO 吞吐（字节/秒）。默认为 -1，表示不限制。 |
+| `queue_timeout` | 整型 | 0 | [0, 2147483647] | 排队超时时间，单位毫秒。默认为 0，表示使用查询超时时间；正数表示取该值与查询超时时间中的较小值。0 不表示禁用排队，是否允许排队由 `max_queue_size` 决定。 |
+| `scan_thread_num` | 整型 | -1 | -1 / [1, 2147483647] | 当前 Workload Group 用于 scan 的线程数。为 -1 时，使用 BE 默认扫描线程数：若 `doris_scanner_thread_pool_thread_num` 为正数则使用该值，否则由 BE 按核数决定。 |
+| `max_remote_scan_thread_num` | 整型 | -1 | -1 / [1, 2147483647] | 读外部数据源的 scan 线程池最大线程数。为 -1 时，由 BE 自行决定（通常与核数相关）。 |
+| `min_remote_scan_thread_num` | 整型 | -1 | -1 / [1, 2147483647] | 读外部数据源的 scan 线程池最小线程数。为 -1 时，由 BE 自行决定（通常与核数相关）。 |
+| `read_bytes_per_second` | 整型 | -1 | -1 / [1, 9223372036854775807] | 读 Doris 内表时的最大 IO 吞吐（字节/秒）。默认为 -1，表示不限制。该值绑定文件夹而非磁盘，落盘文件目录同样受此约束。 |
+| `remote_read_bytes_per_second` | 整型 | -1 | -1 / [1, 9223372036854775807] | 读 Doris 外表时的最大 IO 吞吐（字节/秒）。默认为 -1，表示不限制。 |
+| `memory_low_watermark` | 整型百分比 | 75% | [1%, 100%] | 分组内存低水位，相对于 `max_memory_percent` 对应的内存上限。超过后查询进入低内存模式。 |
+| `memory_high_watermark` | 整型百分比 | 85% | [1%, 100%] | 分组内存高水位，相对于分组内存上限，用于内存压力控制及查询内存分配。 |
+| `slot_memory_policy` | 字符串 | none | none / fixed / dynamic | 按 Slot 分配查询内存的策略，详见 [落盘](./spill-disk)。 |
+
+`memory_low_watermark` 不能大于 `memory_high_watermark`。远程扫描线程数必须同时设置为 -1，或同时设置为正数，且最小值不能大于最大值。
 
 ## 配置 Workload Group
 
@@ -292,109 +317,57 @@ DROP WORKLOAD GROUP g1;
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 故障排查 / 性能调优 -->
 
-以下测试均在 1 FE + 1 BE（96 核，375G 内存）的环境中进行，数据集为 ClickBench。
+以下步骤使用 ClickBench 说明验证方法。后续 CPU 和 IO 示例中的历史观测值仅用于说明效果，实际结果取决于测试环境。
 
 ### 验证内存硬限效果
 
-Adhoc 类查询输入不确定，内存用量也不确定，存在少数查询占满内存的风险。将此类负载划分到独立分组并配置内存硬限，可避免突发大查询导致 OOM 或其他查询无内存可用。当该 Workload Group 的内存使用超过硬限值时，会通过 Kill 查询的方式释放内存。
+Adhoc 类查询的内存用量不确定。可通过 `max_memory_percent` 限制此类负载在每个 BE 上计入 Workload Group 的内存。出现内存压力时，若已开启落盘且算子支持落盘，可以触发落盘；无法回收足够内存时，也可能取消查询。
 
 **未开启内存硬限时**
 
-使用 jmeter 发起 3 并发执行 q29，通过 ps 命令观察进程内存约为 7.7G：
+这里指使用默认值 `max_memory_percent = 100%`，未设置更小的分组上限；BE 进程内存限制和单条查询内存限制仍然生效。
 
-```sql
-[ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-1407481 doris_be         2.0 7896792
-[ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-1407481 doris_be         2.0 7929692
-[ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-1407481 doris_be         2.0 8101232
-```
+1. 在测试环境创建分组，并将每个压测连接绑定到该分组。以下示例使用存算一体模式的管理员账号；存算分离模式需在每条 CREATE / ALTER 语句中增加 `FOR <compute_group>`，并让压测连接使用该计算组。
 
-通过系统表查看 Workload Group 内存用量约为 5.8G（进程内存通常远大于单个 Workload Group 的用量，因元数据、Cache 等不计入 Workload Group 统计）：
+    ```sql
+    CREATE WORKLOAD GROUP g2 PROPERTIES (
+        'min_memory_percent' = '0%',
+        'max_memory_percent' = '100%'
+    );
+    SET workload_group = 'g2';
+    ```
 
-```sql
-SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-+-------------------+
-| wg_mem_used_mb    |
-+-------------------+
-| 5797.524360656738 |
-+-------------------+
-1 row in set (0.01 sec)
+2. 使用 3 个并发连接执行 ClickBench q29，每个连接均使用 `g2`，并记录各 BE 上的分组内存用量：
 
-SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-+-------------------+
-| wg_mem_used_mb    |
-+-------------------+
-| 5840.246627807617 |
-+-------------------+
-1 row in set (0.02 sec)
+    ```sql
+    SELECT u.BE_ID, u.WORKLOAD_GROUP_ID,
+           u.MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb
+    FROM information_schema.workload_group_resource_usage u
+    JOIN information_schema.workload_groups g ON u.WORKLOAD_GROUP_ID = g.ID
+    WHERE g.NAME = 'g2' AND g.COMPUTE_GROUP = 'default';
+    ```
 
-SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-+-------------------+
-| wg_mem_used_mb    |
-+-------------------+
-| 5878.394917488098 |
-+-------------------+
-1 row in set (0.02 sec)
-```
+    存算分离模式需将 `default` 替换为计算组名称。进程 RSS 通常高于单个分组的内存统计，因为还包含共享缓存、元数据和其他组件。
 
 **开启内存硬限后**
 
-1. 将内存限制设置为 1%：
+1. 将分组上限设为 BE 进程内存上限的 1%。同时将最低保障设为 0%，避免其超过新的上限：
 
     ```sql
-    ALTER WORKLOAD GROUP g2 PROPERTIES('memory_limit' = '1%');
+    ALTER WORKLOAD GROUP g2 PROPERTIES (
+        'min_memory_percent' = '0%',
+        'max_memory_percent' = '1%'
+    );
+    SHOW WORKLOAD GROUPS LIKE 'g2';
     ```
 
-2. 执行同样测试，系统表显示内存用量降至 1.5G 左右：
+2. 重复同样的压测和监控查询。分组内存上限 = `1% × BE 进程内存上限`，其中进程上限由 `be.conf` 中的 `mem_limit` 决定。例如，进程上限为 100 GiB 时，该 BE 上此分组的上限为 1 GiB。内存水位可能在达到上限前触发干预，采样与内存回收也不是瞬时完成的。
 
-    ```sql
-    SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-    +--------------------+
-    | wg_mem_used_mb     |
-    +--------------------+
-    | 1575.3877239227295 |
-    +--------------------+
-    1 row in set (0.02 sec)
-
-    SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-    +------------------+
-    | wg_mem_used_mb   |
-    +------------------+
-    | 1668.77405834198 |
-    +------------------+
-    1 row in set (0.01 sec)
-
-    SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-    +--------------------+
-    | wg_mem_used_mb     |
-    +--------------------+
-    | 499.96760272979736 |
-    +--------------------+
-    1 row in set (0.01 sec)
-    ```
-
-3. ps 命令显示进程内存降至 3.8G 左右：
-
-    ```sql
-    [ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-    1407481 doris_be         1.0 4071364
-    [ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-    1407481 doris_be         1.0 4059012
-    [ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-    1407481 doris_be         1.0 4057068
-    ```
-
-4. 客户端会观察到因内存不足导致的查询失败：
-
-    ```text
-    1724074250162,14126,1c_sql,HY000 1105,"java.sql.SQLException: errCode = 2, detailMessage = (127.0.0.1)[MEM_LIMIT_EXCEEDED]GC wg for hard limit, wg id:11201, name:g2, used:1.71 GB, limit:1.69 GB, backend:10.16.10.8. cancel top memory used tracker <Query#Id=4a0689936c444ac8-a0d01a50b944f6e7> consumption 1.71 GB. details:process memory used 3.01 GB exceed soft limit 304.41 GB or sys available memory 101.16 GB less than warning water mark 12.80 GB., Execute again after enough memory, details see be.INFO.",并发 1-3,text,false,,444,0,3,3,null,0,0,0
-    ```
+3. 观察内存用量、查询结果和 `be.INFO`。根据查询和落盘配置，可能出现落盘或内存超限报错。不要预期固定的 1.5 GB 用量或特定错误字符串，实际结果取决于 BE 内存上限、查询、并发数和版本。
 
 :::tip 使用建议
 
-内存硬限通过 Kill 查询的方式释放内存，极端情况下可能导致所有查询失败。生产环境中建议将内存硬限与查询排队功能配合使用，在控制内存用量的同时保证查询成功率。
+过低的内存上限可能导致大量查询失败。生产环境中应将合适的 `max_memory_percent` 与查询排队、落盘配合使用，在控制内存压力的同时提高查询成功率。
 
 :::
 
@@ -411,6 +384,16 @@ Doris 的典型负载分为三类，建议配置策略如下：
 当 BE 的 CPU 被打满时，集群整体可用性会明显下降（包括 RPC 组件等内部组件可用 CPU 减少）。因此，**生产环境推荐使用 CPU 硬限**，而非软限。
 
 **测试环境**：1 FE，1 BE，96 核机器；数据集为 ClickBench，测试 SQL 为 q29。
+
+若沿用上面的 `g2`，先恢复内存上限并重置 CPU 配置，避免 1% 的内存上限干扰 CPU 测试：
+
+```sql
+ALTER WORKLOAD GROUP g2 PROPERTIES (
+    'max_memory_percent' = '100%',
+    'min_cpu_percent' = '0%',
+    'max_cpu_percent' = '100%'
+);
+```
 
 1. 使用 jmeter 发起 3 并发查询，将 BE 进程 CPU 使用率压到较高水平（top 命令显示 CPU 使用率为 7600%，即约 76 个核心）：
 
@@ -440,7 +423,7 @@ Doris 的典型负载分为三类，建议配置策略如下：
 
 :::tip 注意事项
 
-1. 建议所有 Workload Group 的 CPU 累加值不要恰好等于 100%，留出一部分给其他组件使用，以保障低延迟场景的可用性。如果对延迟不敏感且追求最高资源利用率，可以将累加值配置为 100%。
+1. 建议同一计算组（存算一体模式下为同一资源组）内所有 Workload Group 的 CPU 累加值不要恰好等于 100%，留出一部分给其他组件使用，以保障低延迟场景的可用性。如果对延迟不敏感且追求最高资源利用率，可以将累加值配置为 100%。
 2. FE 向 BE 同步 Workload Group 元数据的时间间隔为 30 秒，变更后最长需等待 30 秒才能生效。
 
 :::
@@ -692,9 +675,8 @@ DESC FUNCTION s3 (
 <!-- 适用场景: 故障排查 / 性能调优 -->
 
 ### Q: 配置了 CPU 硬限但未生效
-1. **环境初始化失败**：检查 CGroup V1 路径下 `/sys/fs/cgroup/cpu/doris/query/1/tasks` 文件是否包含对应 Workload Group 的线程号（可用 `top -H -b -n 1 -p pid` 获取），以及 `cpu.cfs_quota_us` 文件的值是否为 -1（为 -1 表示硬限未生效）。
+1. **环境初始化失败**：先通过 `SHOW WORKLOAD GROUPS` 获取目标分组的 ID，再检查 CGroup V1 路径下 `/sys/fs/cgroup/cpu/doris/query/<workload_group_id>/tasks` 文件是否包含对应 Workload Group 的线程号（可用 `top -H -b -n 1 -p pid` 获取），以及 `cpu.cfs_quota_us` 文件的值是否为 -1（为 -1 表示硬限未生效）。
 2. **BE 进程 CPU 超过配置值**：Workload Group 管理的是查询线程和导入 memtable 下刷线程，BE 内的其他组件（如 Compaction）同样消耗 CPU，因此进程 CPU 使用通常高于 Workload Group 配置值。可创建测试 Workload Group，通过 `information_schema.workload_group_resource_usage` 查看 Workload Group 自身的 CPU 使用率（2.1.6 版本起支持）。
-3. **配置了 `cpu_resource_limit` 参数**：执行 `SHOW PROPERTY FOR jack LIKE 'cpu_resource_limit'` 和 `SHOW VARIABLES LIKE 'cpu_resource_limit'` 确认是否设置了该参数（默认值 -1 表示未设置）。配置该参数后，查询走独立线程池，不受 Workload Group 管理。迁移建议：分批次将用户的 `num_scanner_threads` 设为 1，指定 Workload Group，再将 `cpu_resource_limit` 改为 -1，观察稳定后继续迁移。
 
 ### Q: 默认 Workload Group 个数限制为 15 个
 Workload Group 是对单机资源的划分，分组过多会导致每个分组可用资源过少。如果业务确实需要更多分组，可以考虑将集群划分为多组不同的 BE，为每组 BE 创建不同的 Workload Group；也可以修改 FE 配置 `workload_group_max_num` 临时绕开此限制。

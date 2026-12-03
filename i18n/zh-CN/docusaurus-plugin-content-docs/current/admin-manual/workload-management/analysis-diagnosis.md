@@ -45,9 +45,9 @@
 
 | 瓶颈类型 | 降级手段 | 说明 |
 |----------|----------|------|
-| CPU | 将 CPU 改为硬限，设置较低的 `cpu_hard_limit` | 主动让出 CPU，避免影响其他 Group |
+| CPU | 调低 `max_cpu_percent`，并确保 `min_cpu_percent` 不大于新的上限 | 主动让出 CPU，避免影响其他 Group |
 | IO | 设置 `read_bytes_per_second` | 限制该 Group 的最大磁盘读取速率 |
-| 内存 | 将内存改为硬限，调低 `memory_limit` | 释放部分内存，但可能导致该 Group 大量查询失败 |
+| 内存 | 调低 `max_memory_percent`，并确保 `min_memory_percent` 不大于新的上限 | 释放部分内存，但可能导致该 Group 大量查询失败 |
 
 ### 第五步：进一步分析根因
 

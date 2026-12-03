@@ -45,9 +45,9 @@ Choose the corresponding degradation method based on the bottleneck type:
 
 | Bottleneck Type | Degradation Method | Notes |
 |----------|----------|------|
-| CPU | Change CPU to hard limit and set a lower `cpu_hard_limit` | Actively yield CPU to avoid affecting other groups |
+| CPU | Lower `max_cpu_percent`, ensuring `min_cpu_percent` does not exceed the new maximum | Actively yield CPU to avoid affecting other groups |
 | IO | Set `read_bytes_per_second` | Limit the maximum disk read rate for the group |
-| Memory | Change memory to hard limit and lower `memory_limit` | Releases part of the memory, but may cause many queries in the group to fail |
+| Memory | Lower `max_memory_percent`, ensuring `min_memory_percent` does not exceed the new maximum | Releases part of the memory, but may cause many queries in the group to fail |
 
 ### Step 5: Further Analyze the Root Cause
 

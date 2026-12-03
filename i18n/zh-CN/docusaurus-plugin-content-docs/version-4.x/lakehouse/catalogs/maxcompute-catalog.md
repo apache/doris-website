@@ -515,7 +515,7 @@ MaxCompute Endpoint 和 Tunnel Endpoint 的配置，请参见[各地域及不同
 
 ### 资源使用控制
 
-用户可以通过调整 `parallel_pipeline_task_num` 和 `num_scanner_threads` 这两个 Session Variable 来调整[表级别请求并发数量](https://help.aliyun.com/zh/maxcompute/user-guide/data-transfer-service-quota-manage?spm=a2c4g.11186623.help-menu-search-27797.d_2)，以控制数据传输服务中的资源消耗。其对应的并发数量等于 `max(parallel_pipeline_task_num * be num * num_scanner_threads)`。
+用户可通过会话变量 `parallel_pipeline_task_num` 调整查询并行度，通过 `max_file_scanners_concurrency` 限制外表扫描的最大并发。`num_scanner_threads` 不是 4.x 的会话变量。实际[表级别请求并发数量](https://help.aliyun.com/zh/maxcompute/user-guide/data-transfer-service-quota-manage?spm=a2c4g.11186623.help-menu-search-27797.d_2) 还取决于参与扫描的 BE 数量、执行计划、可用 Split 和扫描调度，不能用固定乘积视为服务端请求配额的严格上限。跨查询控制负载时，可配合 [Workload Group 查询排队](../../admin-manual/workload-management/concurrency-control-and-queuing)。
 
 需要注意：
 

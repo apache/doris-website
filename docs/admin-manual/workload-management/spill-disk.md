@@ -60,10 +60,10 @@ The `mem_limit` parameter in `be.conf` controls the upper memory limit of the en
 |------|------|
 | `max_memory_percent` | The maximum percentage of process memory this Workload Group can use. Exceeding it triggers spilling or kills queries. |
 | `min_memory_percent` | The minimum percentage of memory guaranteed to this Workload Group. When memory is tight, the system allocates by this value to ensure other groups have enough memory. |
-| `memory_low_watermark` | Low watermark of memory usage. Default is 50%. |
-| `memory_high_watermark` | High watermark of memory usage. Default is 80%. When this value is exceeded, reserve memory requests fail and spilling is triggered. |
+| `memory_low_watermark` | Low memory watermark, 75% of the group memory cap by default. Queries enter low-memory mode above it. |
+| `memory_high_watermark` | High memory watermark, 85% of the group memory cap by default, used for memory-pressure control and slot memory budgets. |
 
-Constraints: the sum of `min_memory_percent` across all Workload Groups must not exceed 100%, and a single group's `min_memory_percent` must not be greater than its `max_memory_percent`.
+Constraints: the sum of `min_memory_percent` across Workload Groups in the same compute group (resource group in non-cloud mode) must not exceed 100%, and a single group's `min_memory_percent` must not be greater than its `max_memory_percent`.
 
 ### Query-level memory
 
@@ -81,7 +81,7 @@ Under static allocation, users often cannot accurately estimate the memory a sin
 
 **How it works:**
 
-- When a Workload Group has `max_memory_percent` and `max_concurrency` set, BE memory is logically divided into `max_concurrency` slots, and each slot has memory = `max_memory_percent x mem_limit / max_concurrency`.
+- The Workload Group memory limit (called `group_memory_limit` below) is `max_memory_percent / 100 x BE process memory limit`. The BE process memory limit is determined by `mem_limit` in `be.conf`; `group_memory_limit` is a calculated value used in this explanation, not a Workload Group property. Slot allocation uses the high-watermark memory budget `slot_memory_budget = group_memory_limit x memory_high_watermark / 100`. With a positive `max_concurrency`, each slot under the fixed policy has a budget of `slot_memory_budget / max_concurrency`.
 - By default, each Query takes 1 slot. To use more memory, modify the session variable `query_slot_count`.
 - When a Query takes more slots, the number of Queries the Workload Group can run concurrently decreases automatically, and new Queries enter the queue.
 
@@ -89,11 +89,11 @@ Under static allocation, users often cannot accurately estimate the memory a sin
 
 | Value | Description |
 |----|------|
-| `none` | Default. Not enabled. A Query uses as much memory as possible, and spilling is triggered when the Workload Group limit is reached. |
-| `fixed` | Memory per Query = `workload group mem_limit x query_slot_count / max_concurrency`. Fixed allocation by concurrency. |
-| `dynamic` | Memory per Query = `workload group mem_limit x query_slot_count / sum(running query slots)`. Idle slot memory is dynamically reallocated to large running queries. |
+| `none` | Default. Does not divide query memory by slots; `exec_mem_limit` and the group memory cap still apply. |
+| `fixed` | Slot memory budget per Query = `slot_memory_budget x query_slot_count / max_concurrency`. Fixed allocation by concurrency. |
+| `dynamic` | Under memory pressure, each Query receives a budget proportional to `slot_memory_budget x query_slot_count / sum(running query slots)` (ignoring byte rounding). Below the low watermark and without forced tightening, queries may use the larger shared budget. |
 
-Both `fixed` and `dynamic` are hard limits. Exceeding them triggers spilling or kills the Query, and they also override the statically allocated `exec_mem_limit`. When setting `slot_memory_policy`, configure `max_concurrency` carefully; otherwise out-of-memory issues may occur.
+The slot-derived memory budget is also capped by `exec_mem_limit`; a slot policy cannot raise that query limit. Exceeding the effective budget can trigger spilling when enabled and supported, or query cancellation. Set an appropriate positive `max_concurrency` when configuring `slot_memory_policy`.
 
 ## Enable query spilling
 
