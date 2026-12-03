@@ -26,6 +26,7 @@ Doris decrypts existing encrypted tables; it does not create encrypted data file
 | Native position-delete metadata | Supported through the native `$position_deletes` path |
 | Other metadata tables | Authenticated on FE, with file-key metadata removed before bounded rows are sent to the JNI reader |
 | Encrypted writes and maintenance | Unsupported |
+| Native writes and manifest-writing maintenance on plaintext REST v3 tables | Existing support is preserved with encrypted reads disabled; rejected when `enable_encryption_read=true`, because REST cannot atomically fence a concurrent encryption switch |
 | Encrypted Avro or ORC data files | Unsupported |
 | SQL result caching | Encrypted results bypass admission and replay |
 
@@ -270,7 +271,8 @@ Doris authenticates the footer before invoking the provider and validates each c
 | `UNSUPPORTED_ENCRYPTION_MANAGER` | Check that the table uses the SDK standard encryption scheme |
 | `UNSUPPORTED_FILE_FORMAT` | Check the actual encrypted data/delete files; changing the default write format does not convert existing files |
 | `COLUMN_KEY_RESOLUTION_FAILED` | Check the installed provider, producer metadata convention, key access and actual Parquet footer |
-| `METADATA_PLAN_TOO_LARGE` | Enable `enable_external_table_batch_mode` for larger metadata-table results |
+| `METADATA_PLAN_TOO_LARGE` | Enable `enable_external_table_batch_mode` for larger metadata batches; this does not remove the `$partitions` aggregation limit |
+| `REST_ENCRYPTION_FENCE_UNAVAILABLE` | With `enable_encryption_read=true`, REST v3+ native writes and manifest-writing maintenance require an atomic encryption-state precondition unavailable in standard REST commits |
 | `WRITE_UNAVAILABLE` | Write or maintain encrypted tables using a compatible external writer |
 | KMS access or authentication failure | Correct KMS credentials, permissions and availability; a warm query must not provide a plaintext fallback |
 
@@ -285,6 +287,8 @@ Key metadata or ciphertext authentication failures require checking the external
 - A successful query does not authorize future queries. Later statements that need protected keys must reauthorize; shared caches do not bypass that check. Revocation does not forcibly cancel I/O that has already acquired keys; statements that need no protected keys may make no KMS request.
 - Encrypted V3/V4 read-only scans can plan lazily when external batch planning is enabled. Plaintext V3/V4 scans retain eager planning for write-side delete handling.
 - Metadata rows are limited to 4 MiB, serialized batches to 6 MiB, and synchronous metadata planning to 64 MiB of estimated retained batches. Enable external batch planning for larger metadata results.
+- Encrypted `$partitions` aggregation has a separate 64 MiB budget, checked before retaining each distinct partition. Exceeding it fails with `METADATA_PLAN_TOO_LARGE`, including in batch mode.
+- With the operator setting `enable_encryption_read=true`, native writes and `rewrite_manifests`, `rewrite_data_files`, `cherrypick_snapshot` and `publish_changes` reject REST tables at format v3 or later before staging, even while plaintext. Standard REST commit requirements cannot detect a concurrent encryption-only change. The default `false` setting preserves existing plaintext REST writes; it does not guarantee safety if another writer enables encryption concurrently. Do not enable table encryption concurrently with Doris writes while this setting is false. REST Catalogs must enforce Iceberg's requirement that `encryption.key-id` remain immutable throughout the table lifetime. Already encrypted targets remain read-only regardless of this setting. HMS and v1/v2 REST behavior is unchanged.
 
 ## Best Practices
 

@@ -2,7 +2,7 @@
 {
     "title": "Iceberg 加密读取（PME）",
     "language": "zh-CN",
-    "description": "配置 Iceberg v3/v4 加密读取，了解 KMS、私有双向 TLS、Parquet 列密钥、Puffin 删除向量和元数据表的支持范围。",
+    "description": "配置 Iceberg v3/v4 加密读取，了解 KMS、私有双向 TLS、Parquet 列密钥、Puffin 删除向量和元数据表的支持范围，以及 REST 写入约束和元数据聚合上限。",
     "keywords": ["Iceberg 加密读取", "Parquet Modular Encryption", "PME", "Puffin 删除向量", "KMS", "双向 TLS"]
 }
 ---
@@ -26,6 +26,7 @@ Doris 读取已经存在的加密表，不负责生成加密数据文件。该�
 | 原生 position-delete 元数据 | 通过原生 `$position_deletes` 路径读取 |
 | 其他元数据表 | 在 FE 完成认证读取，移除文件密钥元数据后，向 JNI 读取器发送有界的独立行批次 |
 | 加密写入与维护 | 不支持 |
+| 对明文 REST v3 表的原生写入及生成清单的维护操作 | 关闭加密读取时保留已有支持；`enable_encryption_read=true` 时拒绝执行，因为 REST 无法原子检查并发的加密状态变更 |
 | 加密 Avro 或 ORC 数据文件 | 不支持 |
 | SQL 结果缓存 | 加密结果不进入缓存，也不重放缓存结果 |
 
@@ -270,7 +271,8 @@ Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数�
 | `UNSUPPORTED_ENCRYPTION_MANAGER` | 检查是否使用 SDK 标准加密方案 |
 | `UNSUPPORTED_FILE_FORMAT` | 检查实际加密 data/delete 文件；修改默认写入格式不会转换已有文件 |
 | `COLUMN_KEY_RESOLUTION_FAILED` | 检查已安装的 provider、生产端元数据约定、密钥访问权限和实际 Parquet 页脚 |
-| `METADATA_PLAN_TOO_LARGE` | 对较大的元数据表结果启用 `enable_external_table_batch_mode` |
+| `METADATA_PLAN_TOO_LARGE` | 对较大的元数据批次启用 `enable_external_table_batch_mode`；该开关不会解除 `$partitions` 的聚合上限 |
+| `REST_ENCRYPTION_FENCE_UNAVAILABLE` | `enable_encryption_read=true` 时，REST v3+ 原生写入和生成清单的维护操作需要原子检查加密状态，标准 REST 提交条件不提供此能力 |
 | `WRITE_UNAVAILABLE` | 使用兼容的外部写入引擎写入或维护加密表 |
 | KMS 访问或认证失败 | 修复 KMS 凭据、权限和可用性，热查询不能回退到明文读取 |
 
@@ -285,6 +287,8 @@ Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数�
 - 一次查询成功不代表后续查询已经获得授权。后续需要受保护密钥的语句必须重新授权，共享缓存不会跳过该检查。权限撤销不会强制取消已经取得密钥的 I/O；不需要受保护密钥的语句可能不发起 KMS 请求。
 - 启用外部批量规划后，加密 V3/V4 只读扫描可以惰性规划；明文 V3/V4 扫描仍保留同步规划，以维护写入端的 delete 处理状态。
 - 元数据单行上限为 4 MiB，序列化批次上限为 6 MiB，同步元数据规划最多保留估算为 64 MiB 的批次。较大的元数据结果需要启用外部批量规划。
+- 加密 `$partitions` 的聚合另有 64 MiB 预算，每次保留新的分区前检查。超限时报 `METADATA_PLAN_TOO_LARGE`，批量模式也遵守该上限。
+- 当 operator 配置 `enable_encryption_read=true` 时，对格式 v3 及以上 REST 表的原生写入及 `rewrite_manifests`、`rewrite_data_files`、`cherrypick_snapshot`、`publish_changes` 会在暂存前拒绝执行，即使当前表仍为明文。标准 REST 提交条件无法识别并发发生的纯加密状态变更。默认值 `false` 保留已有明文 REST 写入行为，但不保证其他写入端并发启用加密时的安全性；此时不能在 Doris 写入期间并发启用表加密。REST Catalog 必须遵守 Iceberg 对 `encryption.key-id` 在表生命周期内保持不可变的要求。已经加密的目标无论此开关如何配置都保持只读。HMS 和 v1/v2 REST 的行为保持不变。
 
 ## 最佳实践
 
