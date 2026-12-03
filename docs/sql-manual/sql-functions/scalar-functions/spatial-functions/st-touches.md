@@ -262,7 +262,11 @@ mysql> SELECT ST_TOUCHES(  ST_Polygon("POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))")
 
 ## Typed Geography {#typed-geography}
 
-The development version of Doris accepts any combination of XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
+:::tip[Supported since]
+Doris 5.0.0 adds support for `GEOGRAPHY` arguments.
+:::
+
+The function accepts any combination of XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
 
 Returns `true` if the shapes have a point in common but their interiors do not intersect. Lines crossing in their interiors or sharing a segment return `false`. A contact at a line endpoint or along the edge of a polygon can return `true`. Two points always return `false`. A closed line has no endpoints on its boundary.
 

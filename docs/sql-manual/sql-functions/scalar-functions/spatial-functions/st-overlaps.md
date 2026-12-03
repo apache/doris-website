@@ -10,6 +10,10 @@
 
 Two lines overlap if they share a segment and each extends beyond the other. Two polygons overlap if they share an area and each also covers some area outside the other.
 
+:::tip[Supported since]
+Doris 5.0.0
+:::
+
 ## Syntax
 
 ```sql

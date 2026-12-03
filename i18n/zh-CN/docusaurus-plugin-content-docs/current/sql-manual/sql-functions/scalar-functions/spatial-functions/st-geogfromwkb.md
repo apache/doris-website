@@ -29,6 +29,10 @@ under the License.
 
 将 ISO WKB 转为 `GEOGRAPHY('OGC:CRS84', 'spherical')`。结果保留原始 WKB，可写入 Iceberg 的 geography 列。输入为 NULL 时返回 NULL。
 
+:::tip[版本支持]
+从 Doris 5.0.0 起支持。
+:::
+
 ## 语法
 
 ```sql

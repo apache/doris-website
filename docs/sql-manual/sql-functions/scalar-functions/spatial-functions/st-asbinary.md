@@ -122,7 +122,11 @@ mysql> SELECT ST_AsBinary(NULL);
 
 ## Typed Geometry and Geography {#typed-spatial}
 
-The development version of Doris returns the original ISO WKB as `VARBINARY`. It accepts the seven basic WKB shapes, including values with Z or M coordinates and `EMPTY`. A `NULL` input returns `NULL`. See [Iceberg spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).
+:::tip[Supported since]
+Doris 5.0.0 adds support for `GEOMETRY` and `GEOGRAPHY` arguments.
+:::
+
+The function returns the original ISO WKB as `VARBINARY`. It accepts the seven basic WKB shapes, including values with Z or M coordinates and `EMPTY`. A `NULL` input returns `NULL`. See [Iceberg spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).
 
 Use `HEX` to display the returned bytes. This example constructs the point `(1, 2)` from WKB and reads back the same bytes.
 

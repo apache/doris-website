@@ -12,6 +12,10 @@ Converts a geometric object into its WKT (Well-Known Text) text representation. 
 
 For legacy string-encoded shapes, supported types include Point, LineString, Polygon, MultiPolygon, and Circle.
 
+:::tip[Supported since]
+Doris 5.0.0 adds support for `GEOMETRY` and `GEOGRAPHY` arguments.
+:::
+
 For typed `GEOMETRY` or `GEOGRAPHY`, the function accepts two-dimensional (XY) values, including collections and `EMPTY`. A value with Z or M coordinates raises an error. Use [ST_AsBinary](st-asbinary.md#typed-spatial) to retrieve its original WKB bytes.
 
 ## Aliases

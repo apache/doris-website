@@ -252,9 +252,11 @@ See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) 
 
 ### Spatial types (Iceberg V3) {#iceberg-spatial-types}
 
-The development version maps Iceberg V3 `geometry` and `geography` to Doris `GEOMETRY` and `GEOGRAPHY`. Use an Iceberg catalog and Parquet files. Spatial values can be top-level columns, ARRAY elements, MAP values with ordinary keys, or STRUCT fields. These containers can be nested.
+:::tip[Supported since]
+Doris 5.0.0 supports spatial columns in Iceberg v3 Parquet tables. Upgrade every FE and BE involved in the query to 5.0.0 or later before querying these columns.
+:::
 
-All participating FEs and BEs need spatial type support. Run spatial queries after upgrading all nodes involved.
+Doris maps Iceberg `geometry` to `GEOMETRY` and `geography` to `GEOGRAPHY`. A spatial value can be a column, an array element, a map value, or a struct field. These types can be nested. Use a non-spatial type for map keys.
 
 [Query an existing table](#iceberg-spatial-read) · [Write and read a point](#iceberg-spatial-example) · [Spatial functions](#iceberg-spatial-functions) · [SQL and storage limits](#iceberg-spatial-limits)
 
@@ -338,8 +340,6 @@ Doris preserves the type parameters and original WKB of nested spatial values. A
 **Write a missing spatial value inside an array, map, or struct.** If the spatial array element, map value, or struct field is optional, Doris accepts an expression it can determine is `NULL` before the write. For example, `named_struct('id', id, 'shape', NULL)` can copy each row's `id` and set its optional `shape` to `NULL`. Other fields and map keys can also be computed per row. Writing `NULL` to a required element, value, or field fails.
 
 This rule applies to `INSERT ... VALUES`, `INSERT ... SELECT`, `UPDATE`, and `MERGE`. If you wrap the array, map, or struct in a `CAST`, the result must keep the target's nesting structure.
-
-In `INSERT ... SELECT`, passing the whole struct through a subquery or `WITH` clause can fail if `id` is computed per row and Doris still needs to infer the spatial type of `NULL`. Pass `id` through and build the struct in the final `SELECT`. The same rule applies to arrays and maps.
 
 #### View values and use spatial functions {#iceberg-spatial-functions}
 

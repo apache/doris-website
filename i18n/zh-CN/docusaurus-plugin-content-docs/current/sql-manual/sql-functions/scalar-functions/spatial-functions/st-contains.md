@@ -174,7 +174,11 @@ mysql> SELECT ST_Contains(  ST_Polygon("POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))"), S
 
 ## 原生 GEOGRAPHY {#typed-geography}
 
-Doris 开发版支持默认 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线和多边形，可任意两两组合。传入 `EMPTY` 会报错，任一参数为 `NULL` 时返回 `NULL`。
+:::tip[版本支持]
+从 Doris 5.0.0 起支持 `GEOGRAPHY` 参数。
+:::
+
+两个参数均可为默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线或多边形。传入 `EMPTY` 会报错，任一参数为 `NULL` 时返回 `NULL`。
 
 第一个形状覆盖第二个形状的所有点，且两者内部相交时，返回 `true`。一条线完全落在多边形边界上时，返回 `false`。
 

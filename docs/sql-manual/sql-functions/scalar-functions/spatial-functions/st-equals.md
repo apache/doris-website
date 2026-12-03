@@ -10,6 +10,10 @@
 
 Compares the locations of two points, the paths of two lines, or the areas covered by two polygons. Reversing a line or adding a vertex along an existing arc preserves its path. Changing the starting vertex or direction of a polygon ring, or changing the WKB byte order, also preserves equality.
 
+:::tip[Supported since]
+Doris 5.0.0
+:::
+
 ## Syntax
 
 ```sql

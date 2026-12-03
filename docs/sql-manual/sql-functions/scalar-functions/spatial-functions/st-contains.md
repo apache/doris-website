@@ -151,7 +151,11 @@ mysql> SELECT ST_Contains(  ST_Polygon("POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))"), S
 
 ## Typed Geography {#typed-geography}
 
-The development version of Doris accepts any combination of XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
+:::tip[Supported since]
+Doris 5.0.0 adds support for `GEOGRAPHY` arguments.
+:::
+
+The function accepts any combination of XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
 
 Returns `true` if the first shape covers every point of the second shape and their interiors intersect. A line that lies entirely on a polygon boundary returns `false`.
 

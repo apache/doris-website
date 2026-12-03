@@ -29,6 +29,10 @@ under the License.
 
 Converts ISO WKB to `GEOMETRY('OGC:CRS84')`. The resulting value retains the original WKB and can be written to an Iceberg geometry column. NULL input returns NULL.
 
+:::tip[Supported since]
+Doris 5.0.0
+:::
+
 ## Syntax
 
 ```sql

@@ -29,6 +29,10 @@ under the License.
 
 Converts ISO WKB to `GEOGRAPHY('OGC:CRS84', 'spherical')`. The resulting value retains the original WKB and can be written to an Iceberg geography column. NULL input returns NULL.
 
+:::tip[Supported since]
+Doris 5.0.0
+:::
+
 ## Syntax
 
 ```sql

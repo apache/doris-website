@@ -7,7 +7,7 @@
 ---
 
 :::info
-本页介绍如何用 `STRING`、`VARCHAR` 保存空间数据并调用原有空间函数。开发版的原生 `GEOMETRY` 和 `GEOGRAPHY` 用法见 [Iceberg V3 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。
+本页介绍使用 `STRING` 或 `VARCHAR` 保存空间数据的函数。从 Doris 5.0.0 起，还可以在 Iceberg V3 Parquet 表中直接使用 `GEOMETRY` 和 `GEOGRAPHY` 列，详见 [Iceberg V3 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。
 :::
 
 

@@ -32,6 +32,10 @@ under the License.
 
 字符串编码的几何图形支持 Point（点）、LineString（线）、Polygon（多边形）、MultiPolygon（多多边形）和 Circle（圆）。
 
+:::tip[版本支持]
+从 Doris 5.0.0 起支持 `GEOMETRY` 和 `GEOGRAPHY` 参数。
+:::
+
 对于原生 `GEOMETRY` 和 `GEOGRAPHY`，此函数接受二维（XY）空间值，包括集合和 `EMPTY`。带 Z 或 M 坐标的值会报错。要取回原始 WKB 字节，可使用 [ST_AsBinary](st-asbinary.md#typed-spatial)。
 
 ## 别名

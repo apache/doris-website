@@ -6,10 +6,6 @@
 }
 ---
 
-<version since="dev">
-
-</version>
-
 ## Description
 
 The description and examples below use string-encoded values returned by spatial constructors. For native spatial types, see [Typed Geography](#typed-geography).
@@ -178,7 +174,11 @@ SELECT ST_Within(ST_Point(0.5, 0.5), ST_Polygon("POLYGON ((0 0, 1 1, 0 1, 1 0, 0
 
 ## Typed Geography {#typed-geography}
 
-The development version of Doris accepts any combination of XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
+:::tip[Supported since]
+Doris 5.0.0 adds support for `GEOGRAPHY` arguments.
+:::
+
+The function accepts any combination of XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
 
 Returns `true` if the second shape covers every point of the first shape and their interiors intersect. `ST_Within(a, b)` uses the same rule as `ST_Contains(b, a)`.
 

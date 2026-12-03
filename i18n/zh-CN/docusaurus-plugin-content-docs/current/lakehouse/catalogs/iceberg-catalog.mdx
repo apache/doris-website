@@ -268,9 +268,11 @@ ORDER BY engine_name, entry_name;
 
 ### 空间类型（Iceberg V3） {#iceberg-spatial-types}
 
-开发版通过 Iceberg Catalog 将 Iceberg V3 的 `geometry` 和 `geography` 映射为 Doris 的 `GEOMETRY` 和 `GEOGRAPHY`。使用 Parquet 读写。空间值可以是独立列，也可以放在 ARRAY 元素、普通键的 MAP 值和 STRUCT 字段中。这些容器可以多层嵌套。
+:::tip[版本支持]
+从 Doris 5.0.0 起支持 Iceberg V3 Parquet 表的空间列。使用前，请将参与查询的 FE 和 BE 都升级到 5.0.0 或更高版本。
+:::
 
-参与查询的 FE 和 BE 都需要支持空间类型。请在相关节点全部升级后使用空间查询。
+Doris 将 Iceberg 的 `geometry` 和 `geography` 分别映射为 `GEOMETRY` 和 `GEOGRAPHY`。除了单独作为一列，空间值也可以作为数组元素、MAP 的值或 STRUCT 的字段。这些类型可以嵌套，MAP 的键须使用普通类型。
 
 [查询已有表](#iceberg-spatial-read) · [写入并读取一个点](#iceberg-spatial-example) · [空间函数](#iceberg-spatial-functions) · [SQL 和存储限制](#iceberg-spatial-limits)
 
@@ -341,7 +343,7 @@ FROM spatial_nested ORDER BY id;
 2  1  NULL         NULL         NULL
 ```
 
-Doris 保留嵌套空间值的类型参数和原始 WKB。NULL 容器、空容器、容器中的 NULL 和空间 EMPTY 值各自保留。
+Doris 保留嵌套空间值的类型参数和原始 WKB。例如，值为 `NULL` 的数组、空数组、含有 `NULL` 的数组和含有空图形（`EMPTY`）的数组，写入后仍能区分。
 
 #### 写入时的类型要求
 
@@ -354,8 +356,6 @@ Doris 保留嵌套空间值的类型参数和原始 WKB。NULL 容器、空容�
 **在数组、MAP 或 STRUCT 中写入缺失的空间值。** 如果数组元素、MAP 值或 STRUCT 字段允许为空，可以写入 Doris 在写入前就能确定为 `NULL` 的表达式。例如，`named_struct('id', id, 'shape', NULL)` 可以保留每一行的 `id`，同时将允许为空的 `shape` 字段写为 `NULL`。其他字段和 MAP 键也可以逐行计算。向必填元素、值或字段写入 `NULL` 会报错。
 
 这条规则适用于 `INSERT ... VALUES`、`INSERT ... SELECT`、`UPDATE` 和 `MERGE`。如果在构造好的数组、MAP 或 STRUCT 外面加一层 `CAST`，转换后的嵌套结构要与目标一致。
-
-在 `INSERT ... SELECT` 中，如果 `id` 逐行计算，而 `NULL` 的空间类型还需要 Doris 推断，通过子查询或 `WITH` 子句传递整个 STRUCT 可能会导致写入失败。可以只传递 `id`，在最后一层 `SELECT` 中再构造 STRUCT。数组和 MAP 也适用。
 
 #### 查看数据与空间计算 {#iceberg-spatial-functions}
 

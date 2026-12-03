@@ -7,7 +7,7 @@
 ---
 
 :::info
-This page shows how to use the original spatial functions with `STRING` and `VARCHAR`. For native `GEOMETRY` and `GEOGRAPHY` in the development version, see [Iceberg V3 spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).
+This page covers spatial functions that store shapes in `STRING` or `VARCHAR` values. Starting with Doris 5.0.0, you can also use native `GEOMETRY` and `GEOGRAPHY` columns in Iceberg v3 Parquet tables. See [Iceberg v3 spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).
 :::
 
 Geospatial types are special data types in databases used to store and manipulate geospatial data, which can represent geometric objects such as points, lines, and polygons,Core purposes are as follows:.

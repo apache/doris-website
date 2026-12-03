@@ -8,8 +8,6 @@
 
 The following table describes how Doris 4.2 (`branch-4.2`) maps Iceberg external-table schemas when reading. Writes also depend on the target schema and supported write operations; the read mapping is not an automatic inverse mapping for writes.
 
-In the development version, Iceberg V3 Parquet columns of type `geometry` and `geography` map to Doris `GEOMETRY` and `GEOGRAPHY`, respectively. See [Iceberg V3 spatial types](../iceberg-catalog.mdx#iceberg-spatial-types).
-
 | Iceberg Type                           | Doris Type           | Comment                                 |
 | -------------------------------------- | -------------------- | --------------------------------------- |
 | boolean                                | boolean              |                                         |
@@ -33,6 +31,10 @@ In the development version, Iceberg V3 Parquet columns of type `geometry` and `g
 | time | UNSUPPORTED | Does not map to Doris `TIME`. |
 | variant | VARIANT | Iceberg V3 Variant; participating BEs must support Variant reads. |
 | other                                  | UNSUPPORTED          |                                         |
+
+:::tip[Supported since]
+From Doris 5.0.0, Iceberg v3 Parquet columns of type `geometry` and `geography` map to `GEOMETRY` and `GEOGRAPHY`, respectively. For read and write examples, see [Iceberg v3 spatial types](../iceberg-catalog.mdx#iceberg-spatial-types).
+:::
 
 ## Usage Notes
 

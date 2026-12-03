@@ -123,7 +123,11 @@ mysql> SELECT ST_AsBinary(NULL);
 
 ## 原生 GEOMETRY 和 GEOGRAPHY {#typed-spatial}
 
-Doris 开发版以 `VARBINARY` 返回空间值的原始 ISO WKB。支持七种基础形状，包括带 Z 或 M 坐标的值和 `EMPTY`。输入为 `NULL` 时返回 `NULL`。参见 [Iceberg 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。
+:::tip[版本支持]
+从 Doris 5.0.0 起支持 `GEOMETRY` 和 `GEOGRAPHY` 参数。
+:::
+
+函数返回原始 ISO WKB 字节，类型为 `VARBINARY`。支持七种基础形状，包括带 Z 或 M 坐标的值和 `EMPTY`。输入为 `NULL` 时返回 `NULL`。参见 [Iceberg 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。
 
 用 `HEX` 查看返回的字节。下面将点 `(1, 2)` 的 WKB 写入空间值，再读回相同的字节。
 

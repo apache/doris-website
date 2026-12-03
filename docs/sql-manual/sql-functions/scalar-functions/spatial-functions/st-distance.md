@@ -111,7 +111,11 @@ SELECT ST_DISTANCE(NULL, ST_GeometryFromText('POINT(1 1)'));
 
 ## Typed Geography {#typed-geography}
 
-The development version of Doris accepts XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. It returns the shortest spherical distance as a `DOUBLE` in metres. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
+:::tip[Supported since]
+Doris 5.0.0 adds support for `GEOGRAPHY` arguments.
+:::
+
+The function accepts XY Point, LineString, and Polygon values with type `GEOGRAPHY('OGC:CRS84', 'spherical')`. It returns the shortest spherical distance as a `DOUBLE` in metres. `EMPTY` raises an error. If either argument is `NULL`, the result is `NULL`.
 
 For a line or polygon input, a near-zero distance can raise a precision error if the original coordinates do not reliably determine whether the shapes intersect. A computed zero requires confirmation of intersection. See [Spatial calculation rules](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-functions).
 

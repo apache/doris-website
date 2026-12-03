@@ -10,6 +10,10 @@
 
 Tests whether the shortest distance between two Geography shapes on the sphere is within a given number of metres.
 
+:::tip[Supported since]
+Doris 5.0.0
+:::
+
 ## Syntax
 
 ```sql

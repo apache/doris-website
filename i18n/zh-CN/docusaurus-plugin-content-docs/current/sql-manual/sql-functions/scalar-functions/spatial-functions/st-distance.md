@@ -111,7 +111,11 @@ SELECT ST_DISTANCE(NULL, ST_GeometryFromText('POINT(1 1)'));
 
 ## 原生 GEOGRAPHY {#typed-geography}
 
-Doris 开发版支持默认 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线和多边形。返回最短球面距离，类型为 `DOUBLE`，单位为米。传入 `EMPTY` 会报错，任一参数为 `NULL` 时返回 `NULL`。
+:::tip[版本支持]
+从 Doris 5.0.0 起支持 `GEOGRAPHY` 参数。
+:::
+
+两个参数均可为默认类型 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线或多边形。返回最短球面距离，类型为 `DOUBLE`，单位为米。传入 `EMPTY` 会报错，任一参数为 `NULL` 时返回 `NULL`。
 
 涉及线或多边形时，如果距离接近零且原始坐标无法可靠判断是否相交，函数可能报精度错误。返回零距离需要确认相交。参见 [空间计算规则](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-functions)。
 

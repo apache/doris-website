@@ -8,8 +8,6 @@
 
 以下表格描述 Doris 4.2（`branch-4.2`）读取 Iceberg 外部表 Schema 时的类型映射。写入外部表时还受目标表 Schema 和写入能力限制，不能直接将读取映射反向使用。
 
-在开发版中，Iceberg V3 Parquet 表的 `geometry` 和 `geography` 列分别映射为 Doris 的 `GEOMETRY` 和 `GEOGRAPHY`。详见 [Iceberg V3 空间类型](../iceberg-catalog.mdx#iceberg-spatial-types)。
-
 | Iceberg Type                           | Doris Type           | Comment               |
 | -------------------------------------- | -------------------- | --------------------- |
 | boolean                                | boolean              |                       |
@@ -33,6 +31,10 @@
 | time | UNSUPPORTED | 不映射为 Doris `TIME`。 |
 | variant | VARIANT | Iceberg V3 Variant；读取需要参与查询的 BE 支持 Variant。 |
 | other                                  | UNSUPPORTED          |                       |
+
+:::tip[版本支持]
+从 Doris 5.0.0 起，Iceberg V3 Parquet 表的 `geometry` 和 `geography` 列分别映射为 `GEOMETRY` 和 `GEOGRAPHY`。读写示例见 [Iceberg V3 空间类型](../iceberg-catalog.mdx#iceberg-spatial-types)。
+:::
 
 ## 使用说明
 
