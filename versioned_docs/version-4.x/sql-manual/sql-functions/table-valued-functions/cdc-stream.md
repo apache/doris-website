@@ -23,8 +23,8 @@ cdc_stream(
     "jdbc_url" = "<jdbc_url>",
     "driver_url" = "<driver_url>",
     "driver_class" = "<driver_class>",
-    "user" = "<user>",
-    "password" = "<password>",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "<database>",
     "table" = "<table>"
     [, "<optional_property_key>" = "<optional_property_value>" [, ...] ]
@@ -39,8 +39,8 @@ cdc_stream(
 | `jdbc_url`     | JDBC connection string, e.g. `jdbc:mysql://127.0.0.1:3306` or `jdbc:postgresql://127.0.0.1:5432/postgres` |
 | `driver_url`   | JDBC driver jar path                                         |
 | `driver_class` | JDBC driver class name. `com.mysql.cj.jdbc.Driver` for MySQL, `org.postgresql.Driver` for PostgreSQL |
-| `user`         | Database username                                            |
-| `password`     | Database password                                            |
+| `user`         | Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| `password`     | Password for the same sync account.                          |
 | `database`     | Database name                                                |
 | `table`        | Table name to synchronize                                    |
 
@@ -76,8 +76,8 @@ Since 4.1.5, when used with a Streaming Job, CDC operations check Doris privileg
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "initial"
@@ -96,8 +96,8 @@ Since 4.1.5, when used with a Streaming Job, CDC operations check Doris privileg
       "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
       "driver_url" = "postgresql-42.5.1.jar",
       "driver_class" = "org.postgresql.Driver",
-      "user" = "postgres",
-      "password" = "postgres",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "postgres",
       "schema" = "public",
       "table" = "source_table",
@@ -117,8 +117,8 @@ Since 4.1.5, when used with a Streaming Job, CDC operations check Doris privileg
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "latest"
@@ -138,8 +138,8 @@ Since 4.1.5, when used with a Streaming Job, CDC operations check Doris privileg
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "initial"

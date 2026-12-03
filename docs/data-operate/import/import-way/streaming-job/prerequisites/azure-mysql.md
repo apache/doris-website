@@ -58,12 +58,14 @@ For details, see [Configure server parameters](https://learn.microsoft.com/en-us
 
 ## Step 3: Create a Sync User
 
-Connect as the server administrator. Replace `source_db` with your source database name and set a password for the sync user.
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`. Enter only the username in `user`, without the `@host` suffix.
+
+Connect as the server administrator. Replace `source_db` with your source database name.
 
 ```sql
-CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>' REQUIRE SSL;
-GRANT SELECT ON source_db.* TO 'doris_sync'@'%';
-GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>' REQUIRE SSL;
+GRANT SELECT ON source_db.* TO '<sync-user>'@'%';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
 ```
 
 `SELECT` lets Doris read snapshot data. `REPLICATION SLAVE` lets it read binary log events, and `REPLICATION CLIENT` lets it query binary log status.

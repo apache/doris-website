@@ -105,18 +105,18 @@ SHOW VARIABLES LIKE 'binlog_row_image';
 
 ## 步骤四：创建同步用户
 
-**目的**：创建一个专用账号供 Doris 持续导入使用，遵循最小权限原则。
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。填写 `user` 时，省略 `@主机` 部分。
 
 1.  创建专用用户：
 
     ```sql
-    CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>';
+    CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>';
     ```
 
 2.  授予同步所需的权限：
 
     ```sql
-    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
     ```
 
 所需权限说明：
@@ -166,5 +166,5 @@ Doris 持续导入需要变更前后的完整行数据，以正确还原 `UPDATE
 | `SHOW VARIABLES LIKE 'log_bin'` 返回 `OFF` | 实例未开启自动备份，Binlog 未启用 | 在 RDS 控制台为实例启用自动备份，Binlog 会自动开启 |
 | `binlog_format` 修改后仍为 `MIXED` 或 `STATEMENT` | 实例未重启，或绑定的参数组不正确 | 确认绑定的是新参数组，并重启实例 |
 | Doris 同步报错 `binary log not found` | Binlog 已被清理 | 调大 `binlog retention hours`，并重启 Doris 同步任务 |
-| 同步用户连接失败 | 主机白名单或密码错误 | 检查 `'doris_sync'@'%'` 主机限定是否匹配 Doris 节点出口 IP |
+| 同步用户连接失败 | 主机白名单或密码错误 | 检查同步账号的密码是否正确，并确认该账号允许从 Doris 节点的出口 IP 连接 |
 | 权限不足报错 | 缺少 `REPLICATION SLAVE` 等权限 | 重新执行步骤四中的 `GRANT` 语句 |

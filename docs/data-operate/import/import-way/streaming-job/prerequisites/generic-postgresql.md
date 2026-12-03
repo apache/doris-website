@@ -53,18 +53,20 @@ Restart PostgreSQL during a maintenance window, then rerun the checks. See [Post
 
 ## Step 2: Create a Sync User
 
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
+
 Create a login role with `REPLICATION` and grant access to the source database and schema. Use the database administrator or a role authorized to grant these privileges.
 
 ```sql
-CREATE ROLE doris_sync WITH LOGIN REPLICATION PASSWORD '<password>';
-GRANT CONNECT ON DATABASE source_db TO doris_sync;
+CREATE ROLE "<sync-user>" WITH LOGIN REPLICATION PASSWORD '<sync-password>';
+GRANT CONNECT ON DATABASE source_db TO "<sync-user>";
 ```
 
 Connect to `source_db` before granting access to the schema and tables. Replace `public` with the source schema as needed. Grant `SELECT` on the tables the job will sync.
 
 ```sql
-GRANT USAGE ON SCHEMA public TO doris_sync;
-GRANT SELECT ON TABLE public.orders, public.customers TO doris_sync;
+GRANT USAGE ON SCHEMA public TO "<sync-user>";
+GRANT SELECT ON TABLE public.orders, public.customers TO "<sync-user>";
 ```
 
 ## Step 3: Configure the Publication

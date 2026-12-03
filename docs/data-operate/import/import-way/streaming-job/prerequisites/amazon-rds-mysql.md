@@ -105,18 +105,18 @@ Modifying the `binlog_format` parameter requires restarting the RDS instance to 
 
 ## Step 4: Create a Sync User
 
-**Purpose**: Create a dedicated account for Doris streaming ingestion to use, following the principle of least privilege.
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`. Enter only the username in `user`, without the `@host` suffix.
 
 1.  Create a dedicated user:
 
     ```sql
-    CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>';
+    CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>';
     ```
 
 2.  Grant the privileges required for sync:
 
     ```sql
-    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
     ```
 
 Description of the required privileges:
@@ -166,5 +166,5 @@ Yes. `binlog retention hours` supports values from 1 to 168 hours (up to 7 days)
 | `SHOW VARIABLES LIKE 'log_bin'` returns `OFF` | The instance does not have automated backups enabled, so Binlog is not enabled | Enable automated backups for the instance in the RDS console; Binlog will then be enabled automatically |
 | `binlog_format` remains `MIXED` or `STATEMENT` after modification | The instance has not been restarted, or the bound parameter group is not the correct one | Confirm that the new parameter group is bound, then restart the instance |
 | Doris sync reports `binary log not found` | The Binlog has been purged | Increase `binlog retention hours` and restart the Doris sync task |
-| The sync user cannot connect | Host whitelist or password is incorrect | Check whether the host qualifier in `'doris_sync'@'%'` matches the egress IP of the Doris node |
+| The sync user cannot connect | Host whitelist or password is incorrect | Verify the password and check that the MySQL account allows connections from the egress IP of the Doris node |
 | Insufficient privilege errors | Missing privileges such as `REPLICATION SLAVE` | Re-run the `GRANT` statement from Step 4 |

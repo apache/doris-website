@@ -58,6 +58,8 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 ### 步骤 1：创建导入作业
 
+请使用 PostgreSQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业，将 PostgreSQL 中 `public.source_table` 同步到 Doris 的 `db1.tbl1`：
 
 ```sql
@@ -70,8 +72,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "table" = "source_table",
@@ -103,8 +105,8 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | jdbc_url             | -       | PostgreSQL JDBC 连接串                                                                                                            |
 | driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) |
 | driver_class         | -       | JDBC 驱动类名                                                                                                                     |
-| user                 | -       | 数据库用户名                                                                                                                      |
-| password             | -       | 数据库密码                                                                                                                        |
+| user                 | -       | 源端同步账号的用户名。                                                                                                            |
+| password             | -       | 该同步账号的密码。                                                                                                                |
 | database             | -       | 数据库名                                                                                                                          |
 | schema               | -       | Schema 名称                                                                                                                       |
 | table                | -       | 需要同步的表名                                                                                                                    |

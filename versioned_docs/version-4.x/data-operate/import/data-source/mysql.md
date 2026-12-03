@@ -119,6 +119,8 @@ Before submitting a Streaming Job, Binlog must be enabled on the MySQL side and 
 - [Amazon Aurora MySQL Setup Guide](../import-way/streaming-job/prerequisites/amazon-aurora-mysql.md)
 - See [Continuous Load Overview](../import-way/streaming-job/continuous-load-overview.md) for notes and required permissions of each mode.
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the MySQL source. Omit the `@host` suffix from the username.
+
 ### Operation Example: Auto Table Creation Sync
 
 Auto Table Creation Sync uses the `FROM MYSQL ... TO DATABASE ...` syntax. The target is a Doris database, and the downstream tables are automatically created on first sync.
@@ -154,8 +156,8 @@ FROM MYSQL (
     "jdbc_url"       = "jdbc:mysql://127.0.0.1:3306",
     "driver_url"     = "mysql-connector-java-8.0.25.jar",
     "driver_class"   = "com.mysql.cj.jdbc.Driver",
-    "user"           = "root",
-    "password"       = "123456",
+    "user"           = "<sync-user>",
+    "password"       = "<sync-password>",
     "database"       = "test",
     "include_tables" = "students",
     "offset"         = "initial"
@@ -225,8 +227,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url"     = "jdbc:mysql://127.0.0.1:3306",
     "driver_url"   = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user"         = "root",
-    "password"     = "123456",
+    "user"         = "<sync-user>",
+    "password"     = "<sync-password>",
     "database"     = "test",
     "table"        = "students",
     "offset"       = "initial"

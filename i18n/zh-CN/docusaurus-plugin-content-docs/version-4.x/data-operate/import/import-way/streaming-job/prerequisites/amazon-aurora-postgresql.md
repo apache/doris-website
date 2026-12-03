@@ -113,26 +113,26 @@ SHOW rds.logical_replication;
 
 <!-- 知识类型: 操作步骤 -->
 
-**目的：** 为 Doris 持续导入创建一个专用账号，并授予读取数据与执行复制所需的最小权限。
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。
 
 1. 创建专用用户：
 
     ```sql
-    CREATE USER doris_sync PASSWORD '<password>';
+    CREATE USER "<sync-user>" PASSWORD '<sync-password>';
     ```
 
 2. 授予 Schema 与表的读取权限（以 `public` Schema 为例，请根据实际情况替换）：
 
     ```sql
-    GRANT USAGE ON SCHEMA "public" TO doris_sync;
-    GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO doris_sync;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO doris_sync;
+    GRANT USAGE ON SCHEMA "public" TO "<sync-user>";
+    GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO "<sync-user>";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO "<sync-user>";
     ```
 
 3. 授予复制权限：
 
     ```sql
-    GRANT rds_replication TO doris_sync;
+    GRANT rds_replication TO "<sync-user>";
     ```
 
 授权说明：
@@ -180,7 +180,7 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 
 **Q4：必须使用 superuser 账号同步吗？**
 
-不必须。推荐使用普通用户 `doris_sync` 并按本文档授权。仅当账号拥有 superuser 权限（如 `rds_superuser`）时，Doris 才会自动创建 Publication。
+不需要。建议创建专用的普通账号，并按本文档授权。仅当账号拥有 superuser 权限（如 `rds_superuser`）时，Doris 才会自动创建 Publication。
 
 ## Troubleshooting
 
@@ -192,5 +192,5 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 | `SHOW rds.logical_replication;` 仍返回 `off` | 未将新参数组绑定集群，或未重启写入实例 | 确认 **DB cluster parameter group** 已切换为新参数组，并重启写入实例 |
 | 创建用户或授权失败 | 当前登录账号权限不足 | 使用具备 `rds_superuser` 或等价权限的账号登录后操作 |
 | `GRANT rds_replication` 报错 | 当前 Aurora 版本过低或集群非 Aurora PostgreSQL | 升级到 Aurora PostgreSQL 14 及以上版本 |
-| 创建 Publication 报权限错误 | `doris_sync` 用户缺少创建 Publication 权限 | 使用 superuser 账号手动执行 `CREATE PUBLICATION`，或为同步账号临时授予所需权限 |
+| 创建 Publication 报权限错误 | 同步用户缺少创建 Publication 权限 | 使用 superuser 账号手动执行 `CREATE PUBLICATION`，或为同步账号临时授予所需权限 |
 | Doris 启动同步报找不到 `dbz_publication` | 未创建 Publication，且同步账号无 superuser 权限不能自动创建 | 手动执行步骤五的 `CREATE PUBLICATION dbz_publication FOR ALL TABLES;` |
