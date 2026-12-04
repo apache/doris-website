@@ -32,6 +32,10 @@
 | variant | VARIANT | Iceberg V3 Variant；读取需要参与查询的 BE 支持 Variant。 |
 | other                                  | UNSUPPORTED          |                       |
 
+:::tip[版本支持]
+从 Doris 5.0.0 起，Iceberg V3 Parquet 表的 `geometry` 和 `geography` 列分别映射为 `GEOMETRY` 和 `GEOGRAPHY`。读写示例见 [Iceberg V3 空间类型](../iceberg-catalog.mdx#iceberg-spatial-types)。
+:::
+
 ## 使用说明
 
 复合类型的子字段递归使用上述映射。`TIMESTAMPTZ` 表示时间点，按会话 `time_zone` 展示。

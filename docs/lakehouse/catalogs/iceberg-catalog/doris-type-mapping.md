@@ -32,6 +32,10 @@ The following table describes how Doris 4.2 (`branch-4.2`) maps Iceberg external
 | variant | VARIANT | Iceberg V3 Variant; participating BEs must support Variant reads. |
 | other                                  | UNSUPPORTED          |                                         |
 
+:::tip[Supported since]
+From Doris 5.0.0, Iceberg v3 Parquet columns of type `geometry` and `geography` map to `GEOMETRY` and `GEOGRAPHY`, respectively. For read and write examples, see [Iceberg v3 spatial types](../iceberg-catalog.mdx#iceberg-spatial-types).
+:::
+
 ## Usage Notes
 
 Child fields of complex types use the same mappings recursively. `TIMESTAMPTZ` represents an instant displayed in the session `time_zone`.
