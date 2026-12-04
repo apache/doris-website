@@ -2,7 +2,7 @@
 {
     "title": "ST_OVERLAPS",
     "language": "zh-CN",
-    "description": "判断两条线是否有一段重合，或两个多边形是否有一块区域重合，同时各自都有一部分在对方之外。"
+    "description": "ST_Overlaps 判断两个 GEOGRAPHY 图形是否部分重叠。两条线有一段路径重合，或两个多边形有一片区域重合，且各自都有一部分在对方之外时返回 true。仅在边界接触或完全包含时返回 false。"
 }
 ---
 

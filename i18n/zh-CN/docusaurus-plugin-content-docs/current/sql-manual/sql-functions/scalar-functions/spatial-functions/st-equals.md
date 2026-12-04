@@ -2,7 +2,7 @@
 {
     "title": "ST_EQUALS",
     "language": "zh-CN",
-    "description": "判断两个点是否在同一位置、两条线是否沿同一路径，或两个多边形是否覆盖同一区域。"
+    "description": "ST_Equals 判断两个 GEOGRAPHY 图形是否表示同一个点、同一条线或同一片区域。即使两条线的顶点顺序相反，只要经过的路径相同，仍返回 true。点和线等不同类型的图形返回 false。"
 }
 ---
 

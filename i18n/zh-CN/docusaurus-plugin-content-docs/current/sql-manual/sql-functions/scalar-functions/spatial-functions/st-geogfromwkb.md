@@ -2,7 +2,7 @@
 {
     "title": "ST_GEOGFROMWKB",
     "language": "zh-CN",
-    "description": "用原始 ISO WKB 字节或十六进制文本构造 GEOGRAPHY。输入为 NULL 或无效时返回 NULL。"
+    "description": "ST_GeogFromWKB 将原始 ISO WKB 字节或十六进制文本转为 GEOGRAPHY，可直接写入 Iceberg 的 geography 列。结果保留原始字节，输入无效或经纬度超出范围时返回 NULL。"
 }
 ---
 

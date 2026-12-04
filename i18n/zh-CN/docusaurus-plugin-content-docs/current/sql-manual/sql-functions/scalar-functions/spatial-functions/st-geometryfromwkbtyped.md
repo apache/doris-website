@@ -2,7 +2,7 @@
 {
     "title": "ST_GEOMETRYFROMWKBTYPED",
     "language": "zh-CN",
-    "description": "用原始 ISO WKB 字节或十六进制文本构造 GEOMETRY。输入为 NULL 或无效时返回 NULL。"
+    "description": "ST_GeometryFromWKBTyped 将原始 ISO WKB 字节或十六进制文本转为 GEOMETRY，默认坐标参考系为 OGC:CRS84。结果保留原始字节，可写入 Iceberg 的 geometry 列。输入无效时返回 NULL。"
 }
 ---
 

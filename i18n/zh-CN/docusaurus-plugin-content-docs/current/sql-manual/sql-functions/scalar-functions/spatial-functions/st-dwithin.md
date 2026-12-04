@@ -2,7 +2,7 @@
 {
     "title": "ST_DWITHIN",
     "language": "zh-CN",
-    "description": "判断两个空间图形之间的最短球面距离是否在指定的米数以内。"
+    "description": "ST_DWithin 判断两个 GEOGRAPHY 图形之间的最短球面距离是否在指定范围内。可比较二维点、线或多边形。距离以米为单位，等于阈值时也返回 true，任一参数为 NULL 时返回 NULL。"
 }
 ---
 
