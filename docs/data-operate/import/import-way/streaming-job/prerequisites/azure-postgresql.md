@@ -59,32 +59,34 @@ Restart the instance during a maintenance window. After restart, connect to the 
 
 ## Step 4: Create the Sync User
 
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
+
 Connect to the source database as the Azure PostgreSQL server administrator. Replace `source_db` and `public` with the database and schema to sync, and grant access to the source tables.
 
 ### 1. Create the User
 
 ```sql
-CREATE ROLE doris_sync WITH LOGIN PASSWORD '<password>';
+CREATE ROLE "<sync-user>" WITH LOGIN PASSWORD '<sync-password>';
 ```
 
 ### 2. Grant Database and Schema Access
 
 ```sql
-GRANT CONNECT ON DATABASE source_db TO doris_sync;
-GRANT USAGE ON SCHEMA public TO doris_sync;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO doris_sync;
+GRANT CONNECT ON DATABASE source_db TO "<sync-user>";
+GRANT USAGE ON SCHEMA public TO "<sync-user>";
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO "<sync-user>";
 ```
 
 ### 3. Grant Replication Privileges
 
 ```sql
-ALTER ROLE doris_sync WITH REPLICATION;
+ALTER ROLE "<sync-user>" WITH REPLICATION;
 ```
 
 The `REPLICATION` attribute is granted through PostgreSQL SQL. Check that `rolreplication` is true for the sync user.
 
 ```sql
-SELECT rolname, rolreplication FROM pg_roles WHERE rolname = 'doris_sync';
+SELECT rolname, rolreplication FROM pg_roles WHERE rolname = '<sync-user>';
 ```
 
 ## Step 5: Configure the Publication

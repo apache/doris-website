@@ -123,12 +123,12 @@ SHOW rds.logical_replication;
 
 <!-- 知识类型: 操作步骤 / 配置参数 -->
 
-**目的**：创建专用于 Doris 持续导入的数据库账号，并授予所需的读权限与复制权限。
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。
 
 ### 1. 创建用户
 
 ```sql
-CREATE USER doris_sync PASSWORD '<password>';
+CREATE USER "<sync-user>" PASSWORD '<sync-password>';
 ```
 
 ### 2. 授予 Schema 访问权限
@@ -136,15 +136,15 @@ CREATE USER doris_sync PASSWORD '<password>';
 以 `public` Schema 为例，请根据实际需要替换为目标 Schema：
 
 ```sql
-GRANT USAGE ON SCHEMA "public" TO doris_sync;
-GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO doris_sync;
-ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO doris_sync;
+GRANT USAGE ON SCHEMA "public" TO "<sync-user>";
+GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO "<sync-user>";
+ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO "<sync-user>";
 ```
 
 ### 3. 授予复制权限
 
 ```sql
-GRANT rds_replication TO doris_sync;
+GRANT rds_replication TO "<sync-user>";
 ```
 
 :::tip

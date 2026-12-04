@@ -64,12 +64,14 @@ binlog_row_image = FULL
 
 ## 步骤三：创建同步用户
 
-使用 MySQL 管理员执行以下 SQL。将 `source_db` 替换为待同步的源库，`192.0.2.10` 替换为 MySQL 看到的客户端 IP，并设置账号密码。如果 Doris 从多个客户端 IP 连接，请放行所需的每个地址。
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。填写 `user` 时，省略 `@主机` 部分。
+
+使用 MySQL 管理员执行以下 SQL。将 `source_db` 替换为待同步的源库，`192.0.2.10` 替换为 MySQL 看到的客户端 IP。如果 Doris 从多个客户端 IP 连接，请放行所需的每个地址。
 
 ```sql
-CREATE USER 'doris_sync'@'192.0.2.10' IDENTIFIED BY '<password>';
-GRANT SELECT ON source_db.* TO 'doris_sync'@'192.0.2.10';
-GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'192.0.2.10';
+CREATE USER '<sync-user>'@'192.0.2.10' IDENTIFIED BY '<sync-password>';
+GRANT SELECT ON source_db.* TO '<sync-user>'@'192.0.2.10';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'192.0.2.10';
 ```
 
 以同步用户连接 MySQL。MySQL 8.4 及以上执行 `SHOW BINARY LOG STATUS;`，较早版本执行 `SHOW MASTER STATUS;`，预期返回 Binlog 文件名和位点。再用同一账号对源表执行 `SELECT`，确认具备全量读取权限。

@@ -223,6 +223,8 @@ Doris provides a built-in Streaming Job capability that continuously synchronize
 
 ### Multi-Table Synchronization Example
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the MySQL source. Omit the `@host` suffix from the username.
+
 ```sql
 CREATE JOB multi_table_sync
 ON STREAMING
@@ -230,8 +232,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-j-8.0.31.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"

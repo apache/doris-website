@@ -113,26 +113,26 @@ Modifying the `rds.logical_replication` parameter requires restarting the Aurora
 
 <!-- Knowledge type: Procedure -->
 
-**Purpose:** Create a dedicated account for Doris streaming ingestion, and grant the minimum privileges required for reading data and performing replication.
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
 
 1. Create a dedicated user:
 
     ```sql
-    CREATE USER doris_sync PASSWORD '<password>';
+    CREATE USER "<sync-user>" PASSWORD '<sync-password>';
     ```
 
 2. Grant read privileges on the schema and tables (using the `public` schema as an example; replace it as needed):
 
     ```sql
-    GRANT USAGE ON SCHEMA "public" TO doris_sync;
-    GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO doris_sync;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO doris_sync;
+    GRANT USAGE ON SCHEMA "public" TO "<sync-user>";
+    GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO "<sync-user>";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO "<sync-user>";
     ```
 
 3. Grant the replication privilege:
 
     ```sql
-    GRANT rds_replication TO doris_sync;
+    GRANT rds_replication TO "<sync-user>";
     ```
 
 Privilege description:

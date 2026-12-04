@@ -62,6 +62,8 @@ Before creating an Auto Table Creation Sync job, confirm the following:
 
 ### Step 1: Create a Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the MySQL source. Omit the `@host` suffix from the username.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job:
 
 ```sql
@@ -71,8 +73,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"
@@ -100,7 +102,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING"
       ExecuteType: STREAMING
 RecurringStrategy: \N
            Status: RUNNING
-       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
+       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='<sync-user>' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
        CreateTime: 2025-12-10 10:19:35
  SucceedTaskCount: 1
   FailedTaskCount: 0
@@ -127,8 +129,8 @@ If you need to update data source connection information (for example, rotating 
 ```sql
 ALTER JOB <job_name>
 FROM MYSQL (
-    "user" = "root",
-    "password" = "123456"
+    "user" = "<sync-user>",
+    "password" = "<sync-password>"
 )
 TO DATABASE target_test_db
 ```
@@ -146,8 +148,8 @@ The MySQL source (`FROM MYSQL`) supports the following parameters. Connection in
 | `jdbc_url` | Yes | - | MySQL JDBC connection string. |
 | `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `com.mysql.cj.jdbc.Driver`. |
-| `user` | Yes | - | Database user name. |
-| `password` | Yes | - | Database password. |
+| `user` | Yes | - | Username of the sync account on the source database. Omit the `@host` suffix. |
+| `password` | Yes | - | Password for the same sync account. |
 | `database` | Yes | - | MySQL database name. |
 | `include_tables` | No | - | Names of the tables to sync, separated by commas. If not set, all tables in the database are synced. |
 | `exclude_tables` | No | - | Names of the tables not to sync, separated by commas. This parameter takes effect only when `include_tables` is not set. |

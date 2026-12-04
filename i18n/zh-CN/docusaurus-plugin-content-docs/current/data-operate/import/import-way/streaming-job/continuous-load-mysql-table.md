@@ -52,6 +52,8 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 ### 步骤 1：创建导入作业
 
+请使用 MySQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。用户名中不要包含 `@主机` 部分。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业：
 
 ```sql
@@ -64,8 +66,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
     "driver_url" = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user" = "root",
-    "password" = "123456",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "source_db",
     "table" = "source_table",
     "offset" = "initial"
@@ -94,8 +96,8 @@ CDC Stream TVF 支持以下 MySQL 数据源参数。
 | `jdbc_url` | 是 | - | MySQL JDBC 连接串。 |
 | `driver_url` | 是 | - | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。 |
 | `driver_class` | 是 | - | JDBC 驱动类名，例如 `com.mysql.cj.jdbc.Driver`。 |
-| `user` | 是 | - | 数据库用户名。 |
-| `password` | 是 | - | 数据库密码。 |
+| `user` | 是 | - | 源端同步账号的用户名。省略 `@主机` 部分。 |
+| `password` | 是 | - | 该同步账号的密码。 |
 | `database` | 是 | - | MySQL 数据库名。 |
 | `table` | 是 | - | 需要同步的表名。SQL Mapping 每个作业只支持一张源表。 |
 | `offset` | 是 | - | 启动位点。`initial`：全量 + 增量同步；`snapshot`：仅全量同步；`earliest`：从当前可用的最早 Binlog 位点开始；`latest`：仅同步作业启动后的增量；也可设置 JSON 精确位点，例如 `{"file":"binlog.000001","pos":"154"}` 或 `{"gtids":"<gtid_set>"}`。 |
@@ -120,8 +122,8 @@ FROM cdc_stream(
     "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
     "driver_url" = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user" = "root",
-    "password" = "123456",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "source_db",
     "table" = "source_table",
     "offset" = "initial",

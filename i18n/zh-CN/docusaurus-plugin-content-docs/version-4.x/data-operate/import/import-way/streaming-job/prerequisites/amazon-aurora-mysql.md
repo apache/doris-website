@@ -103,18 +103,18 @@ Aurora MySQL 不能直接修改运行参数，必须通过 **DB Cluster Paramete
 
 ## 步骤四：创建同步用户
 
-为 Doris 持续导入创建一个专用账户，便于权限管理与审计。
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。填写 `user` 时，省略 `@主机` 部分。
 
 1. 创建用户：
 
     ```sql
-    CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>';
+    CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>';
     ```
 
 2. 授予同步所需的权限：
 
     ```sql
-    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
     ```
 
 所需权限说明：

@@ -52,6 +52,8 @@ The following minimal runnable example demonstrates the complete flow: create jo
 
 ### Step 1: Create the Import Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the MySQL source. Omit the `@host` suffix from the username.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous import job:
 
 ```sql
@@ -64,8 +66,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
     "driver_url" = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user" = "root",
-    "password" = "123456",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "source_db",
     "table" = "source_table",
     "offset" = "initial"
@@ -94,8 +96,8 @@ The MySQL data source parameters supported by CDC Stream TVF are as follows:
 | jdbc_url              | -       | MySQL JDBC connection string                                                                                                                    |
 | driver_url            | -       | Path to the JDBC driver jar. Supports file name, local absolute path, and HTTP URL. See [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) for details |
 | driver_class          | -       | JDBC driver class name                                                                                                                          |
-| user                  | -       | Database username                                                                                                                               |
-| password              | -       | Database password                                                                                                                               |
+| user                  | -       | Username of the sync account on the source database. Omit the `@host` suffix.                                                                   |
+| password              | -       | Password for the same sync account.                                                                                                             |
 | database              | -       | Database name                                                                                                                                   |
 | table                 | -       | Name of the table to sync                                                                                                                       |
 | offset                | latest  | `latest`: incremental sync only; `initial`: full + incremental sync                                                                             |
