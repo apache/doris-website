@@ -168,7 +168,7 @@ ORDER BY id;
 | --- | --- | --- | --- |
 | `enable_encryption_read` | FE Iceberg 插件；布尔值 | `false`；加密读取必需 | 表达启用意图，需要重启 FE，不跳过执行检查 |
 | `parquet_column_key_provider_class` | FE Iceberg 插件；类名 | 默认未设置；仅独立列密钥场景需要 | 使用运维人员安装的 `IcebergParquetColumnKeyProvider`；Catalog/表属性不能指定此类 |
-| `split_batch_size` | SQL 会话；正整数 | `8` | 队列施加背压前生产者物化的 range 数量；元数据或密钥描述较大时保留默认值 |
+| `split_batch_size` | SQL 会话；正整数 | `8` | 生产者每批 range 数量上限；元数据字节预算可能使实际批次更小 |
 | `enable_tls` | FE 和 BE；布尔值 | `false`；此场景必需 | 启用已配置的 TLS provider |
 | `tls_verify_mode` | FE 和 BE；字符串 | 设置为 `verify_fail_if_no_peer_cert` | 私有 RPC 要求受信任的对端证书 |
 | `tls_certificate_path`、`tls_private_key_path`、`tls_ca_certificate_path` | 节点配置；路径 | 此场景必需 | 节点身份、私钥与集群信任，每个节点使用独立身份 |
@@ -274,6 +274,7 @@ Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数�
 | `COLUMN_KEY_RESOLUTION_FAILED` | 检查已安装的 provider、生产端元数据约定、密钥访问权限和实际 Parquet 页脚 |
 | `METADATA_PLAN_TOO_LARGE` | 对较大的元数据批次启用 `enable_external_table_batch_mode`；该开关不会解除 `$partitions` 的聚合上限 |
 | `SCAN_RANGE_TOO_LARGE` | 减少单个 split 携带的元数据或密钥描述；批量规划不能拆分单个超大描述 |
+| `FRAGMENT_TOO_LARGE` | 受保护的 fragment 超过 64 MiB 序列化上限；支持批量规划的路径可启用外部批量规划，其他路径需缩小扫描范围。原生 position-deletes 使用同步规划 |
 | `ENCRYPTION_PLAN_TOO_LARGE` | 使用兼容的外部写入引擎合并 delete 文件或减少独立密钥描述；批量规划不会放宽单个 task 的密钥保留预算 |
 | `REST_ENCRYPTION_FENCE_UNAVAILABLE` | `enable_encryption_read=true` 时，REST v3+ 原生写入和生成清单的维护操作需要原子检查加密状态，标准 REST 提交条件不提供此能力 |
 | `WRITE_UNAVAILABLE` | 使用兼容的外部写入引擎写入或维护加密表 |
@@ -292,7 +293,9 @@ Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数�
 - 元数据单行上限为 4 MiB，序列化批次上限为 6 MiB，同步元数据规划最多保留估算为 64 MiB 的批次。较大的元数据结果需要启用外部批量规划。
 - 加密 `$partitions` 的聚合另有 64 MiB 预算，每次保留新的分区前检查。超限时报 `METADATA_PLAN_TOO_LARGE`，批量模式也遵守该上限。
 - 懒加载 split 响应以低于 8 MiB 的 range 序列化大小为目标，每个 BE 对应的队列以 32 MiB 的 range 序列化大小为目标。单个较大的 range 会单独发送；单个 range 超过 100 MiB 减去 64 KiB RPC 信封预留空间时，报 `SCAN_RANGE_TOO_LARGE`。这些是传输大小预算，不代表 FE 总堆内存上限。
-- 生产者批次还受 `split_batch_size` 控制，默认值为 `8`。增大此值可能增加队列施加背压前 FE 保留的内存。
+- 生产者在估算的 connector 元数据达到 8 MiB 后结束当前批次，包含跨越该阈值的 split；单个超大 split 仍可向前推进。`split_batch_size`（默认 `8`）同时限制每批 range 数量。
+- 受保护的同步 fragment 设置 64 MiB 序列化上限，避免 row-group 拆分把共享密钥重复写成超大 fragment。遇到 `FRAGMENT_TOO_LARGE`，支持批量规划的路径可启用外部批量规划，其他路径需缩小扫描范围；原生 position-deletes 仍使用同步规划。
+- 同一扫描算子内可复用已认证的 Puffin 数据块，最多保留 8 个块（8 MiB 明文）。不同查询或加密身份必须重新认证。
 - 每个加密扫描 task 对估算保留的密钥和 delete 描述设置 64 MiB 预算，包含数据文件密钥。超限时停止解析后续 delete 页脚，报 `ENCRYPTION_PLAN_TOO_LARGE`。
 - 当 operator 配置 `enable_encryption_read=true` 时，对格式 v3 及以上 REST 表的原生写入及 `rewrite_manifests`、`rewrite_data_files`、`cherrypick_snapshot`、`publish_changes` 会在暂存前拒绝执行，即使当前表仍为明文。标准 REST 提交条件无法识别并发发生的纯加密状态变更。默认值 `false` 保留已有明文 REST 写入行为，但不保证其他写入端并发启用加密时的安全性；此时不能在 Doris 写入期间并发启用表加密。REST Catalog 必须遵守 Iceberg 对 `encryption.key-id` 在表生命周期内保持不可变的要求。已经加密的目标无论此开关如何配置都保持只读。HMS 和 v1/v2 REST 的行为保持不变。
 
