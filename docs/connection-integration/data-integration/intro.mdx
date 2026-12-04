@@ -271,4 +271,22 @@ Apache Doris supports integration with a wide range of data ecosystem tools. You
     description="Use the JDBC Engine of Apache Kyuubi to integrate Doris as a SQL query data source"
     link="./kyuubi"
 />
+
+<GettingStartedCard
+    title="SQLGlot"
+    icon="/images/next/connection-integration/data-integration/logos/sqlglot.png"
+    description="Convert PostgreSQL, ClickHouse, Hive, and other SQL dialects to Doris SQL with SQLGlot, and develop an HTTP conversion service for Doris"
+    link="./sqlglot"
+/>
 </div>
+
+{/* Official wordmark: https://github.com/tobymao/sqlglot/blob/main/sqlglot.png.
+    Keep the original asset; display its left-hand symbol in the square card icon. */}
+<style>{`
+    .getting-started-card img[src$="/logos/sqlglot.png"] {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        object-position: left center;
+    }
+`}</style>
