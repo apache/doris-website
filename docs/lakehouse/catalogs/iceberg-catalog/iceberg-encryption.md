@@ -168,6 +168,7 @@ The same queries work through `encrypted_hms` when that catalog exposes the tabl
 | --- | --- | --- | --- |
 | `enable_encryption_read` | FE Iceberg plugin; boolean | `false`; required for encrypted reads | Enables admission intent; requires an FE restart and does not bypass execution checks |
 | `parquet_column_key_provider_class` | FE Iceberg plugin; class name | Unset; required only for independent column keys | Uses an operator-installed `IcebergParquetColumnKeyProvider`; catalog/table properties cannot select the class |
+| `split_batch_size` | SQL session; positive integer | `8` | Number of producer ranges materialized before queue backpressure; retain the default for large metadata or key descriptors |
 | `enable_tls` | FE and BE; boolean | `false`; required here | Enables configured TLS providers |
 | `tls_verify_mode` | FE and BE; string | Set to `verify_fail_if_no_peer_cert` | Requires trusted peer certificates for private RPC |
 | `tls_certificate_path`, `tls_private_key_path`, `tls_ca_certificate_path` | Node configuration; paths | Required here | Node identity, private key and cluster trust; use a different identity per node |
@@ -272,6 +273,8 @@ Doris authenticates the footer before invoking the provider and validates each c
 | `UNSUPPORTED_FILE_FORMAT` | Check the actual encrypted data/delete files; changing the default write format does not convert existing files |
 | `COLUMN_KEY_RESOLUTION_FAILED` | Check the installed provider, producer metadata convention, key access and actual Parquet footer |
 | `METADATA_PLAN_TOO_LARGE` | Enable `enable_external_table_batch_mode` for larger metadata batches; this does not remove the `$partitions` aggregation limit |
+| `SCAN_RANGE_TOO_LARGE` | Reduce the metadata or key descriptors attached to a single split; batch planning cannot subdivide one oversized descriptor |
+| `ENCRYPTION_PLAN_TOO_LARGE` | Use a compatible external writer to consolidate delete files or reduce independent key descriptors; batch planning does not relax the per-task retained-key budget |
 | `REST_ENCRYPTION_FENCE_UNAVAILABLE` | With `enable_encryption_read=true`, REST v3+ native writes and manifest-writing maintenance require an atomic encryption-state precondition unavailable in standard REST commits |
 | `WRITE_UNAVAILABLE` | Write or maintain encrypted tables using a compatible external writer |
 | KMS access or authentication failure | Correct KMS credentials, permissions and availability; a warm query must not provide a plaintext fallback |
@@ -288,6 +291,9 @@ Key metadata or ciphertext authentication failures require checking the external
 - Encrypted V3/V4 read-only scans can plan lazily when external batch planning is enabled. Plaintext V3/V4 scans retain eager planning for write-side delete handling.
 - Metadata rows are limited to 4 MiB, serialized batches to 6 MiB, and synchronous metadata planning to 64 MiB of estimated retained batches. Enable external batch planning for larger metadata results.
 - Encrypted `$partitions` aggregation has a separate 64 MiB budget, checked before retaining each distinct partition. Exceeding it fails with `METADATA_PLAN_TOO_LARGE`, including in batch mode.
+- Lazy split fetches target less than 8 MiB of serialized range data per response, and each backend queue targets 32 MiB of serialized ranges. A single larger range travels alone; one range exceeding 100 MiB minus a 64 KiB RPC-envelope reserve fails with `SCAN_RANGE_TOO_LARGE`. These are wire-size budgets, not a bound on the total FE heap.
+- Producer batches are also controlled by `split_batch_size` (default `8`). Increasing it can increase FE memory retained before the queue applies backpressure.
+- Each encrypted scan task has a 64 MiB budget for estimated retained keys and delete descriptors, including its data-file key. Exceeding it stops further delete-footer resolution with `ENCRYPTION_PLAN_TOO_LARGE`.
 - With the operator setting `enable_encryption_read=true`, native writes and `rewrite_manifests`, `rewrite_data_files`, `cherrypick_snapshot` and `publish_changes` reject REST tables at format v3 or later before staging, even while plaintext. Standard REST commit requirements cannot detect a concurrent encryption-only change. The default `false` setting preserves existing plaintext REST writes; it does not guarantee safety if another writer enables encryption concurrently. Do not enable table encryption concurrently with Doris writes while this setting is false. REST Catalogs must enforce Iceberg's requirement that `encryption.key-id` remain immutable throughout the table lifetime. Already encrypted targets remain read-only regardless of this setting. HMS and v1/v2 REST behavior is unchanged.
 
 ## Best Practices
