@@ -597,7 +597,7 @@ CREATE TABLE example_table (
 | 属性 | 默认值 | ALTER | 描述 |
 | --- | --- | --- | --- |
 | `variant_max_subcolumns_count` | `2048` | 否 | 单个数据文件中参与子列列式提取（Subcolumnization）的动态路径数上限；非空值多的路径优先入选，其余路径存入稀疏列。`0` 表示动态路径都不参与子列列式提取（Subcolumnization），全部存入稀疏列；4.2 版本之前创建的列中 `0` 仍表示不限制，参见[稀疏列机制](#sparse-columns)。取值范围 0 到 100000，建议不超过 10000。默认值已足够覆盖大多数 workload；如果确实需要大规模子列，优先考虑 [DOC mode](./variant-workload-guide.md#doc-mode-template)。 |
-| `variant_enable_typed_paths_to_sparse` | `false` | 否 | 4.2 版本起不能设置：列定义中写出该属性会报错，取值为 `false` 也一样。Schema Template 路径一定参与子列列式提取，且不计入 `variant_max_subcolumns_count`。4.2 版本之前设置为 `true` 的列保持原样：这些路径计入上限，并可能存入稀疏列。4.2 版本之前的 `SHOW CREATE TABLE` 会为每个没有开启 DOC mode 的 VARIANT 列输出该属性，执行这些输出前需要删掉它；输出中的 `variant_sparse_hash_shard_count` 会被忽略，需要保留分片数时请改为 `variant_doc_hash_shard_count`。 |
+| `variant_enable_typed_paths_to_sparse` | `false` | 否 | 4.2 版本起已废弃并忽略（仅校验取值为 `true` 或 `false`，以兼容 4.2 之前 `SHOW CREATE TABLE` 及存量视图 SQL 的解析回放；输出中的 `variant_sparse_hash_shard_count` 同样会被忽略，需要保留分片数时请改为 `variant_doc_hash_shard_count`）。4.2 起新建列的 Schema Template 路径一定参与子列列式提取，且不计入 `variant_max_subcolumns_count`；4.2 版本之前设置为 `true` 的存量列保持原样（这些路径计入上限，并可能存入稀疏列）。 |
 | `variant_doc_hash_shard_count` | `1` | 否 | 稀疏路径按 Hash 分散到的物理稀疏列数量；开启 DOC mode 时，为存储的文档被拆分到的列数。取值范围 0 到 1024，`0` 按 `1` 处理。4.2 版本之前只在开启 DOC mode 时生效。 |
 | `variant_max_sparse_column_statistics_size` | `10000` | 否 | 单个数据文件中记录统计信息的稀疏路径数上限。超过后，查询没有统计信息的路径时无法跳过稀疏列。取值范围 1 到 50000。 |
 | `variant_enable_doc_mode` | `false` | 否 | 开启 DOC mode，额外保存完整文档。可以与 `variant_max_subcolumns_count`、`variant_doc_materialization_min_rows`、`variant_doc_hash_shard_count` 同时设置，不能与 `variant_max_sparse_column_statistics_size` 同时设置。 |
