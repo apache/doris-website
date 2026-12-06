@@ -143,7 +143,7 @@ git push origin <your_branch_name>
 
 ![Создание PR](/images/create-pr3.png)
 
-Теперь PR создан. Подробнее о PR см. в разделе [Совместная работа с задачами и Pull Request](https://help.github.com/categories/collaborating-with-issues-and-pull-requests/).
+Теперь PR создан. Подробнее о PR см. в разделе [Совместная работа с задачами и Pull Request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/).
 
 ### (5) Дождитесь успешного прохождения проверок CI {#5-wait-for-ci-checks-to-pass}
 

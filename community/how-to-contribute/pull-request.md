@@ -143,7 +143,7 @@ Once the PR is created, you can see it waiting for Doris project maintainers to 
 
 ![create PR](/images/create-pr3.png)
 
-The PR is now created. For more information about PRs, refer to [collaborating-with-issues-and-pull-requests](https://help.github.com/categories/collaborating-with-issues-and-pull-requests/).
+The PR is now created. For more information about PRs, refer to [collaborating-with-issues-and-pull-requests](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/).
 
 ### (5) Wait for CI checks to pass
 
