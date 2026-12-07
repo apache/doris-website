@@ -143,7 +143,7 @@ PR이 생성되면 Doris 프로젝트 메인테이너의 검토를 기다리는 
 
 ![PR 생성](/images/create-pr3.png)
 
-이제 PR이 생성되었습니다. PR에 대한 자세한 내용은 [이슈 및 Pull Request를 통한 협업](https://help.github.com/categories/collaborating-with-issues-and-pull-requests/)을 참조하세요.
+이제 PR이 생성되었습니다. PR에 대한 자세한 내용은 [이슈 및 Pull Request를 통한 협업](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/)을 참조하세요.
 
 ### (5) CI 검사 통과 대기 {#5-wait-for-ci-checks-to-pass}
 

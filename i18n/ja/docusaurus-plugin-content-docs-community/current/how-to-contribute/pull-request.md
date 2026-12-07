@@ -143,7 +143,7 @@ PR を作成すると、Doris プロジェクトのメンテナーによるレ�
 
 ![PR の作成](/images/create-pr3.png)
 
-これで PR の作成は完了です。PR について詳しくは、[Issue とプルリクエストを使った共同作業](https://help.github.com/categories/collaborating-with-issues-and-pull-requests/) を参照してください。
+これで PR の作成は完了です。PR について詳しくは、[Issue とプルリクエストを使った共同作業](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/) を参照してください。
 
 ### (5) CI チェックの通過を待つ {#5-wait-for-ci-checks-to-pass}
 
