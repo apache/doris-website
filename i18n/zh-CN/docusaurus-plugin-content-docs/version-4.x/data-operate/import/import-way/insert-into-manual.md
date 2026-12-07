@@ -352,6 +352,8 @@ INSERT 命令是同步命令，返回成功即表示导入成功。
 
 TVF 支持在文件路径中使用通配符（`*`、`?`、`[...]`）和范围模式（`{1..10}`），完整语法请参阅 [文件路径模式](../../../sql-manual/basic-element/file-path-pattern)。
 
+从 Amazon S3 读取文件时，查看文件结构和导入数据都可以使用访问密钥或 [IAM 角色](#s3-iam-role)。
+
 ### 自动推断文件列类型
 
 以 S3 TVF 为例，先通过 `DESC FUNCTION` 查看文件 Schema：
@@ -388,26 +390,54 @@ DESC FUNCTION s3 (
 
 ### 配合 INSERT INTO SELECT 导入
 
-```Plain
-// 1. 创建doris内部表
-CREATE TABLE IF NOT EXISTS test_table
-(
-    id int,
-    name varchar(50),
-    age int
+以下示例使用另一个 Parquet 文件 `people.parquet`，其中包含 `id`、`name` 和 `age` 三列。创建目标表后，请确认当前 Doris 用户具有该表的 `LOAD_PRIV` 权限，再选择一种认证方式导入。请根据实际情况替换 Bucket、文件路径、区域、服务端点和认证参数。
+
+```sql
+CREATE TABLE IF NOT EXISTS test_table (
+    id INT,
+    name VARCHAR(50),
+    age INT
 )
 DISTRIBUTED BY HASH(id) BUCKETS 4
 PROPERTIES("replication_num" = "1");
+```
 
-// 2. 使用 S3 Table Value Function 插入数据
-INSERT INTO test_table (id,name,age)
-SELECT cast(id as INT) as id, name, cast (age as INT) as age
-FROM s3(
-    "uri" = "http://127.0.0.1:9312/test2/test.snappy.parquet",
-    "s3.access_key"= "ak",
-    "s3.secret_key" = "sk",
+#### 使用访问密钥导入
+
+```sql
+INSERT INTO test_table (id, name, age)
+SELECT CAST(id AS INT), name, CAST(age AS INT)
+FROM S3(
+    "uri" = "s3://<bucket>/people.parquet",
+    "s3.region" = "us-west-2",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
+    "s3.access_key" = "<access-key>",
+    "s3.secret_key" = "<secret-key>",
+    "format" = "parquet"
+);
+```
+
+#### 使用 IAM 角色从 Amazon S3 导入 {#s3-iam-role}
+
+Doris 可以通过 AWS STS 获取临时凭证来读取 S3 文件。以部署在 EC2 上的 Doris 为例，FE 和 BE 使用各自绑定的 EC2 实例角色作为源角色。导入前，请参照 [AWS 认证与授权](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-认证鉴权) 配置以下权限。
+
+1. 允许各源角色对目标 IAM 角色执行 `sts:AssumeRole`，并将各源角色加入目标角色的信任策略。
+2. 授予目标角色列出源 Bucket 中的对象和读取源文件的权限。
+
+将 `s3.role_arn` 设置为目标角色的 ARN，省略 `s3.access_key` 和 `s3.secret_key`。如果信任策略要求 `sts:ExternalId`，请在 `S3()` 中添加 `"s3.external_id" = "<external-id>"`，并填入与策略匹配的值。
+
+导入前，可以单独执行下面的 `SELECT` 部分并加上 `LIMIT 10`，验证访问权限并预览数据。执行完整语句后，Doris 将查询结果写入 `test_table`。
+
+```sql
+INSERT INTO test_table (id, name, age)
+SELECT CAST(id AS INT), name, CAST(age AS INT)
+FROM S3(
+    "uri" = "s3://<bucket>/people.parquet",
     "format" = "parquet",
-    "use_path_style" = "true");
+    "s3.region" = "us-west-2",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
+    "s3.role_arn" = "arn:aws:iam::<account-id>:role/<role-name>"
+);
 ```
 
 ### 注意事项

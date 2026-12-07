@@ -33,7 +33,7 @@ INSERT INTO table_name
 >
 > DEFAULT: 让对应列使用默认值
 >
-> query: 一个普通查询，查询的结果会写入到目标中
+> query: 将查询结果写入目标表。从 Amazon S3 导入时，可以在 `S3()` 中指定角色 ARN。请参阅[使用 IAM 角色从 Amazon S3 导入](../../../../data-operate/import/import-way/insert-into-manual.md#s3-iam-role)。
 >
 > hint: 用于指示 `INSERT` 执行行为的一些指示符。目前 hint 有三个可选值`/*+ STREAMING */`、`/*+ SHUFFLE */`或`/*+ NOSHUFFLE */`
 > 1. STREAMING：目前无实际作用，只是为了兼容之前的版本，因此保留。（之前的版本加上这个 hint 会返回 label，现在默认都会返回 label）

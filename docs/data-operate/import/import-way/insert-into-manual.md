@@ -352,6 +352,8 @@ Through Table Value Function (TVF), Doris can directly query and analyze files o
 
 TVF supports wildcards (`*`, `?`, `[...]`) and range patterns (`{1..10}`) in file paths. For the full syntax, see [File path pattern](../../../sql-manual/basic-element/file-path-pattern).
 
+For Amazon S3, you can use access keys or [an IAM role](#s3-iam-role) to inspect the file schema and import data.
+
 ### Automatic File Column Type Inference
 
 Using S3 TVF as an example, first inspect the file schema with `DESC FUNCTION`:
@@ -388,26 +390,54 @@ Notes:
 
 ### Importing with INSERT INTO SELECT
 
-```Plain
-// 1. Create a Doris internal table
-CREATE TABLE IF NOT EXISTS test_table
-(
-    id int,
-    name varchar(50),
-    age int
+The following examples use a different Parquet file, `people.parquet`, with three columns named `id`, `name`, and `age`. Create the destination table and make sure your Doris user has `LOAD_PRIV` on it. Choose one of the following authentication methods to load the file. Replace the bucket, object key, region, endpoint, and authentication properties with your own values.
+
+```sql
+CREATE TABLE IF NOT EXISTS test_table (
+    id INT,
+    name VARCHAR(50),
+    age INT
 )
 DISTRIBUTED BY HASH(id) BUCKETS 4
 PROPERTIES("replication_num" = "1");
+```
 
-// 2. Insert data using the S3 Table Value Function
-INSERT INTO test_table (id,name,age)
-SELECT cast(id as INT) as id, name, cast (age as INT) as age
-FROM s3(
-    "uri" = "http://127.0.0.1:9312/test2/test.snappy.parquet",
-    "s3.access_key"= "ak",
-    "s3.secret_key" = "sk",
+#### Import with access keys
+
+```sql
+INSERT INTO test_table (id, name, age)
+SELECT CAST(id AS INT), name, CAST(age AS INT)
+FROM S3(
+    "uri" = "s3://<bucket>/people.parquet",
+    "s3.region" = "us-west-2",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
+    "s3.access_key" = "<access-key>",
+    "s3.secret_key" = "<secret-key>",
+    "format" = "parquet"
+);
+```
+
+#### Import from Amazon S3 with an IAM role {#s3-iam-role}
+
+Doris can use temporary AWS STS credentials to read S3 files. For example, if Doris runs on EC2, the instance roles attached to the FE and BE nodes are the source roles. Before importing, [configure AWS authentication and authorization](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-authentication-and-authorization).
+
+1. Allow each source role to call `sts:AssumeRole` on the target IAM role. Add each source role to the trust policy of the target role.
+2. Grant the target role permission to list the source bucket and read the source objects.
+
+Set `s3.role_arn` to the target role ARN and omit `s3.access_key` and `s3.secret_key`. If the trust policy requires `sts:ExternalId`, add `"s3.external_id" = "<external-id>"` to `S3()` with the matching value.
+
+To check access and preview the data, run the `SELECT` part of the statement with `LIMIT 10`. The full statement writes the query results to `test_table`.
+
+```sql
+INSERT INTO test_table (id, name, age)
+SELECT CAST(id AS INT), name, CAST(age AS INT)
+FROM S3(
+    "uri" = "s3://<bucket>/people.parquet",
     "format" = "parquet",
-    "use_path_style" = "true");
+    "s3.region" = "us-west-2",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
+    "s3.role_arn" = "arn:aws:iam::<account-id>:role/<role-name>"
+);
 ```
 
 ### Notes
