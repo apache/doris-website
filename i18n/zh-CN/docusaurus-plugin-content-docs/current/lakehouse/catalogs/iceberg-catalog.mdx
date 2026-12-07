@@ -97,6 +97,30 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
         遇到上述情况时，可将该参数设置为 `false`，Doris 将跳过所有 View 相关操作，使 `SHOW TABLES` 等元数据操作可以正常工作。
 
+    - `iceberg.view.dialect-mode`
+
+        自 5.0.0 版本支持。
+
+        仅支持 `rest` 和 `hms` 类型的 Iceberg Catalog，在其他类型上设为 `true` 会报错。是否开启 Iceberg 视图的方言模式，默认为 `false`。开启后，Doris 执行视图中保存的 Doris SQL，并按 Iceberg 视图规范解析表名、检查结果列和权限。详见 [Iceberg 视图的方言模式](#view-dialect-mode)。
+
+    - `iceberg.view.catalog-mapping.<name>`
+
+        自 5.0.0 版本支持。
+
+        仅在方言模式下生效。将视图 SQL 中使用的 Catalog 名 `<name>` 映射为 Doris 中的 Catalog 名，默认不映射。详见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution)。
+
+    - `iceberg.view.compatible-dialects`
+
+        自 5.0.0 版本支持。
+
+        预留参数，目前没有作用。只能设为 `spark`（默认值）或空字符串。
+
+    - `iceberg.hms.hive-view.enabled`
+
+        自 5.0.0 版本支持。
+
+        仅支持 `hms` 类型的 Iceberg Catalog，在其他类型上设为 `true` 会报错。是否列出并查询 Hive Metastore 中的传统 Hive 视图，默认为 `false`。详见[读取 Hive Metastore 中的 Hive 视图](#iceberg-hms-hive-views)。
+
 * `{CommonProperties}`
 
     CommonProperties 部分用于填写通用属性。请参阅[数据目录概述](../catalog-overview.md)中【通用属性】部分。
@@ -1648,8 +1672,9 @@ SELECT * FROM iceberg_tbl FOR VERSION AS OF 'tag1';
 
 支持查询 Iceberg 视图。视图查询方式与普通表方式一样。有以下几点注意事项：
 
-- 仅支持 `hms` 类型的 Iceberg Catalog。
-- 视图的定义 SQL 需要与 Doris SQL 方言兼容，否则会出现解析错误（后续版本会提供方言转换功能）。
+- 需要元数据服务支持 Iceberg 视图，例如 Hive Metastore（`hms`）和 Iceberg REST Catalog（`rest`）。
+- 默认情况下，Doris 执行视图中与写入引擎对应的 SQL，例如 Spark 创建的视图执行其中的 Spark SQL。这段 SQL 需要与 Doris SQL 方言兼容，否则会出现解析错误。
+- 自 5.0.0 版本起，如果视图中还保存了 Doris 方言的 SQL，可以开启 Catalog 属性 `iceberg.view.dialect-mode`，让 Doris 执行这段 SQL。详见 [Iceberg 视图的方言模式](#view-dialect-mode)。
 
 ### Iceberg V3 隐藏列（Row Lineage）
 
@@ -1723,6 +1748,483 @@ WHEN NOT MATCHED THEN INSERT VALUES (s.id, DEFAULT(c1));
 Iceberg 的 `write-default` 属于写入侧的连接器概念，**不会**通过 `DESCRIBE`、`SHOW CREATE TABLE` 或 `information_schema.columns.COLUMN_DEFAULT` 暴露。
 
 :::
+
+## Iceberg 视图的方言模式 {#view-dialect-mode}
+
+> 该功能自 5.0.0 版本支持
+
+一个 Iceberg 视图可以保存多段 SQL，每段 SQL 对应一种 SQL 方言（[Iceberg 视图规范](https://iceberg.apache.org/view-spec/)中称为 representation），供不同的计算引擎各自执行。例如 Spark 创建的视图只有一段 `spark` 方言的 SQL，之后可以再为它添加一段 `doris` 方言的 SQL。
+
+默认情况下，Doris 执行视图中与写入引擎对应的 SQL。如果视图的当前版本由 Spark 写入，即使其中已经有 Doris SQL，Doris 执行的仍是 Spark SQL：Spark SQL 中有 Doris 不支持的语法或函数时，查询报错；同名函数在两个引擎中语义不同时，结果也可能与 Spark 中的不一致。
+
+将 Catalog 属性 `iceberg.view.dialect-mode` 设为 `true`，即开启方言模式后，Doris 只执行视图中的 Doris SQL，并按 Iceberg 视图规范读取视图：
+
+- SQL 中的表名在视图记录的命名空间中解析。
+- 查询结果的列名和类型以视图声明的列为准。
+- 查询者需要有视图所读取的表的权限。
+
+方言模式默认关闭。关闭时，Doris 读取视图的方式与之前的版本相同。
+
+:::caution 注意
+Doris 只读取视图中已有的 Doris SQL，不会向视图写入 Doris SQL，也不会把其他方言的 SQL 转换为 Doris SQL。为视图添加 Doris SQL 的方法见[为视图添加 Doris SQL](#add-doris-sql-to-view)。
+:::
+
+### 支持的 Catalog {#view-dialect-mode-catalogs}
+
+| Catalog | 作用范围 |
+| --- | --- |
+| Iceberg Catalog，`iceberg.catalog.type` 为 `rest` | REST Catalog 中的 Iceberg 视图。 |
+| Iceberg Catalog，`iceberg.catalog.type` 为 `hms` | Hive Metastore 中的 Iceberg 视图。 |
+| Hive Catalog，使用 Hive Metastore 作为元数据服务 | Hive Metastore 中的 Iceberg 视图。传统 Hive 视图不受影响，见[通过 Hive Catalog 读取 Iceberg 视图](#view-dialect-mode-hive-catalog)。 |
+
+在其他 Catalog 上将 `iceberg.view.dialect-mode` 设为 `true`，`CREATE CATALOG` 和 `ALTER CATALOG` 会报错，例如 `iceberg.catalog.type` 为 `hadoop`、`glue`、`dlf`、`jdbc`、`s3tables` 的 Iceberg Catalog，以及使用阿里云 DLF 的 Hive Catalog：
+
+```text
+iceberg.view.dialect-mode=true is supported only by Iceberg REST and HMS catalogs and by Hive catalogs on a Hive Metastore
+```
+
+### Catalog 属性 {#view-dialect-mode-properties}
+
+| 属性 | 默认值 | 适用 Catalog | 说明 |
+| --- | --- | --- | --- |
+| `iceberg.view.dialect-mode` | `false` | 见[支持的 Catalog](#view-dialect-mode-catalogs) | 是否开启方言模式。取值为 `true` 或 `false`（不区分大小写），其他取值报错 `The parameter iceberg.view.dialect-mode is wrong, value is ...`。 |
+| `iceberg.view.catalog-mapping.<name>` | 不设置 | 同上 | 仅在方言模式下生效。将视图 SQL 中使用的 Catalog 名 `<name>`，或视图记录的默认 Catalog 名 `<name>`，映射为 Doris 中的 Catalog 名。每个 `<name>` 配置一项，可以配置多项。`<name>` 区分大小写，需要与视图中的写法一致。详见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution)。 |
+| `iceberg.view.compatible-dialects` | `spark` | 同上 | 预留属性，目前没有作用。只能设为 `spark` 或空字符串，其他取值报错 `iceberg.view.compatible-dialects currently accepts only spark`。设为 `spark` 不会让 Doris 把 Spark SQL 转换为 Doris SQL；视图没有 Doris SQL 时，Doris 也不会改为执行 Spark SQL。 |
+| `iceberg.hms.hive-view.enabled` | `false` | 仅 `iceberg.catalog.type` 为 `hms` 的 Iceberg Catalog | 是否列出并查询 Hive Metastore 中的传统 Hive 视图。与方言模式相互独立，可以单独开启。在其他 Catalog 上设为 `true` 会报错 `iceberg.hms.hive-view.enabled=true is supported only by Iceberg HMS catalogs`。详见[读取 Hive Metastore 中的 Hive 视图](#iceberg-hms-hive-views)。 |
+
+`CREATE CATALOG` 和 `ALTER CATALOG` 都会校验这些属性。通过 `ALTER CATALOG` 修改后立即生效，不需要重启 FE。
+
+### 使用示例 {#view-dialect-mode-example}
+
+以下示例假设 Iceberg REST Catalog 的命名空间 `demo_db` 中有两个视图，都声明了一列 `declared_col`（类型为 `int`，不可为空）：
+
+- `v_demo`：当前版本号为 2，版本摘要（summary）中的 `engine-name` 为 `spark`，保存了 `spark` 和 `doris` 两段 SQL。
+- `v_spark_only`：当前版本号为 1，只保存了一段 `spark` 方言的 SQL。
+
+为了便于看出 Doris 执行的是哪一段 SQL，示例中的 SQL 返回不同的常量：
+
+| 视图 | 方言 | SQL |
+| --- | --- | --- |
+| `v_demo` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+| `v_demo` | `doris` | `SELECT CAST(42 AS INT) AS doris_value` |
+| `v_spark_only` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+
+创建两个连接同一个 REST Catalog 的 Doris Catalog：`iceberg_ctl` 使用默认设置，`iceberg_view_ctl` 开启方言模式。如果视图读取了 Iceberg 表，还需要按【支持的存储系统】补充存储相关属性。
+
+```sql
+CREATE CATALOG iceberg_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181'
+);
+
+CREATE CATALOG iceberg_view_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181',
+    'iceberg.view.dialect-mode' = 'true'
+);
+```
+
+通过 `iceberg_ctl` 查询 `v_demo`。Doris 按写入引擎 `spark` 选择 SQL，结果列名取自 SQL 中的别名：
+
+```sql
+SELECT * FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++-------------+
+| spark_value |
++-------------+
+|           7 |
++-------------+
+```
+
+通过 `iceberg_view_ctl` 查询 `v_demo`。Doris 执行 Doris SQL，结果列名使用视图声明的列名：
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+
+| declared_col |
++--------------+
+|           42 |
++--------------+
+```
+
+两个 Catalog 中，`DESC` 显示的都是视图声明的列：
+
+```sql
+DESC iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+------+------+------+---------+-------+
+| Field        | Type | Null | Key  | Default | Extra |
++--------------+------+------+------+---------+-------+
+| declared_col | int  | No   | true | NULL    |       |
++--------------+------+------+------+---------+-------+
+```
+
+在 `iceberg_ctl` 中，`DESC` 显示的列名与查询结果的列名不一致，执行 `SELECT declared_col FROM iceberg_ctl.demo_db.v_demo` 会报错，错误信息中包含 `Unknown column 'declared_col'`。开启方言模式后两者一致。
+
+查询只有 Spark SQL 的 `v_spark_only` 时，`iceberg_ctl` 返回 `7`，`iceberg_view_ctl` 报错，错误信息为：
+
+```text
+View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+也可以通过 `ALTER CATALOG` 开启或关闭方言模式，修改后立即生效：
+
+```sql
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'true');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- 返回 42
+
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'false');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- 返回 7
+```
+
+### 开启前后的行为对比 {#view-dialect-mode-behavior}
+
+| 项目 | 未开启（默认） | 开启方言模式 |
+| --- | --- | --- |
+| 执行的 SQL | 与写入引擎对应的 SQL，见 [SQL 选择规则](#view-dialect-mode-sql-selection) | 视图中的 Doris SQL；没有 Doris SQL 时报错 |
+| SQL 中的表名 | 在视图所在的 Catalog 和 Database 中解析 | 在视图记录的命名空间中解析，其他 Catalog 需要配置映射，见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution) |
+| 查询结果的列 | 列名取自 SQL，不检查类型 | 列名和类型以视图声明为准，见[视图声明的列](#view-dialect-mode-columns) |
+| 权限检查 | 只检查视图本身的权限 | 还检查视图所读取的表的权限，见[权限检查](#view-dialect-mode-privileges) |
+| `SHOW CREATE VIEW` | 报错，提示改用 `SHOW CREATE TABLE` | 返回包含声明列和 Doris SQL 的 `CREATE VIEW` 语句 |
+| `SHOW CREATE TABLE` | 返回 `CREATE VIEW` 语句，其中的 SQL 为默认规则选中的 SQL | 与 `SHOW CREATE VIEW` 返回的语句相同 |
+
+开启方言模式后，视图中的 Doris SQL 还需要注意：
+
+- SQL 中没有写库名的自定义函数，只在全局函数（`CREATE GLOBAL FUNCTION` 创建的函数）中查找，不会到查询者当前所在的数据库中查找。使用某个数据库中的自定义函数时，需要写成 `db.func(...)`。内置函数不受影响。
+- SQL 按默认的 SQL 模式解析，不受查询者会话中 `sql_mode`（如 `PIPES_AS_CONCAT`、`NO_BACKSLASH_ESCAPES`）的影响。因此 `||` 表示逻辑或，拼接字符串请使用 `concat()`；字符串中的反斜杠是转义符。
+- SQL 必须是查询语句。`INSERT`、`SELECT ... INTO OUTFILE` 等语句会报错 `View ... must contain a query`。
+- 视图直接或间接读取自身时，报错 `Circular external view reference`。
+
+### SQL 选择规则 {#view-dialect-mode-sql-selection}
+
+**未开启方言模式（默认）**
+
+- Iceberg Catalog：执行视图当前版本中与写入引擎对应的 SQL。写入引擎取自版本摘要中的 `engine-name`，与方言名比较时不区分大小写。当前版本没有记录 `engine-name` 时，优先执行 `doris` 方言的 SQL。没有匹配的方言时，执行第一段 SQL。
+- Hive Catalog：执行 Hive Metastore 中保存的 SQL 副本。Iceberg 写入视图时，副本为 `hive` 方言的 SQL，没有 `hive` 方言时为第一段 SQL。
+
+**开启方言模式**
+
+Doris 只考虑类型为 `sql` 的 representation：
+
+1. 选择方言名为 `doris` 的 SQL。方言名不区分大小写，`doris`、`Doris`、`DORIS` 都可以。
+2. 视图没有 Doris SQL 时，Doris 不会改为执行其他方言的 SQL，`iceberg.view.compatible-dialects` 也不改变这一点。此时视图不可用，报错 `View <视图名>: no executable SQL representation. Stored dialects: [...], enabled converters: []`。
+3. 视图中有多段 SQL 的方言名相同（不区分大小写），或者某段 SQL 的方言名或 SQL 文本为空时，视图同样不可用，报错信息分别为 `duplicate SQL dialect ...` 和 `invalid SQL representation with an empty dialect or SQL`。
+
+视图不可用时：
+
+- `SELECT`、`SHOW CREATE VIEW`、`SHOW CREATE TABLE` 报错，报错信息说明原因。
+- `DESC` 不受影响，仍显示视图声明的列。
+- 可以用 `SHOW VIEW DIALECTS` 查看视图中保存的全部 SQL 和报错原因，见[查看视图中的 SQL](#view-dialect-mode-show)。
+
+### 表名解析与 Catalog 映射 {#view-dialect-mode-name-resolution}
+
+Iceberg 视图的每个版本都记录了创建时的命名空间（`default-namespace`），还可以记录创建时所在的 Catalog 名（`default-catalog`）。例如 Spark 创建视图时，会记录当时所在的 Spark Catalog 名和命名空间。
+
+开启方言模式后，Doris SQL 中的表名按下表解析：
+
+| SQL 中的表名 | Catalog | 命名空间（Doris 中的 Database） |
+| --- | --- | --- |
+| `tbl` | 视图记录的 `default-catalog`；没有记录时为视图所在的 Catalog | 视图记录的 `default-namespace` |
+| `db.tbl` | 同上 | `db` |
+| `ctl.db.tbl` | `ctl` | `db` |
+| `ctl.ns1.ns2.tbl` | `ctl` | 多级命名空间 `ns1.ns2` |
+
+上表中的 Catalog 名按以下规则对应到 Doris 中的 Catalog：
+
+- 与视图所在的 Doris Catalog 同名时，使用该 Catalog。
+- 其他名称需要通过 `iceberg.view.catalog-mapping.<name>` 映射到 Doris 中的 Catalog，即使 Doris 中存在同名的 Catalog 也需要映射。映射目标可以是视图所在的 Catalog、其他 Catalog，也可以是内表 Catalog `internal`。
+- 既不是视图所在的 Catalog，也没有配置映射时，查询报错，例如：
+
+```text
+Missing catalog mapping for lakehouse in view `iceberg_view_ctl`.`sales`.`v_orders`
+```
+
+未开启方言模式时，视图 SQL 中不带 Catalog 名的表在视图所在的 Catalog 和 Database 中解析，带 Catalog 名的表直接使用 Doris 中同名的 Catalog，不使用视图记录的命名空间，也不使用 Catalog 映射。
+
+**示例**
+
+Spark 中配置的 Iceberg Catalog 名为 `lakehouse`。在 Spark 中执行 `USE lakehouse.sales` 后创建视图 `v_orders`，视图记录的 `default-catalog` 为 `lakehouse`，`default-namespace` 为 `sales`。为该视图添加的 Doris SQL 如下，其中 `doris_dim.dim_db.user_level` 指 Doris 内表 `dim_db.user_level`：
+
+```sql
+SELECT o.order_id, o.amount, u.level
+FROM orders o
+JOIN doris_dim.dim_db.user_level u ON o.user_id = u.user_id
+```
+
+通过 `iceberg_view_ctl` 查询该视图前，需要配置两项映射：
+
+```sql
+ALTER CATALOG iceberg_view_ctl SET PROPERTIES (
+    'iceberg.view.catalog-mapping.lakehouse' = 'iceberg_view_ctl',
+    'iceberg.view.catalog-mapping.doris_dim' = 'internal'
+);
+```
+
+配置后，`orders` 解析为 `iceberg_view_ctl.sales.orders`，`doris_dim.dim_db.user_level` 解析为 `internal.dim_db.user_level`。`lakehouse` 和 `doris_dim` 只是视图中使用的名称，Doris 中不需要存在同名的 Catalog。
+
+### 视图声明的列 {#view-dialect-mode-columns}
+
+Iceberg 视图的每个版本都声明了查询结果的列名和类型。开启方言模式后：
+
+- 查询结果的列名使用视图声明的列名，不使用 SQL 中的别名。
+- Doris SQL 返回的列数必须与声明的列数相同，否则报错 `View <视图名> returns <n> columns, but declares <m>`。
+- 每一列的类型必须与声明的类型相同，或者可以放宽为声明的类型。可以放宽的列会被转换为声明的类型；不能放宽时报错。
+
+例如视图 `sales.v_order_count` 声明了一列 `cnt`，类型为 `int`，Doris SQL 为 `SELECT COUNT(*) AS cnt FROM orders`。`COUNT(*)` 返回 `BIGINT`，不能放宽为 `INT`，查询报错：
+
+```text
+View `iceberg_view_ctl`.`sales`.`v_order_count`: column cnt returns BIGINT, which does not widen to its declared type INT
+```
+
+声明的 Iceberg 类型按[Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)转换为 Doris 类型后，再与 SQL 返回的类型比较。可以放宽的类型如下：
+
+| SQL 返回的类型 | 可以放宽为 |
+| --- | --- |
+| 任意类型 | 相同的类型 |
+| `NULL` | 任意类型 |
+| `CHAR`、`VARCHAR` | `STRING`，或长度不小于原长度的 `VARCHAR` |
+| `TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT` | 取值范围更大的整数类型，或整数部分位数足够的 `DECIMAL`。例如 `INT` 可以放宽为 `DECIMAL(10, 0)`、`DECIMAL(12, 2)` 等整数部分至少 10 位的类型 |
+| `DECIMAL(p1, s1)` | `DECIMAL(p2, s2)`，要求 `s2 >= s1` 且 `p2 - s2 >= p1 - s1` |
+| `FLOAT` | `DOUBLE` |
+| `DATE` | `DATETIME` |
+| `DATETIME(s1)` | `DATETIME(s2)`，要求 `s2 >= s1` |
+| `TIMESTAMPTZ(s1)` | `TIMESTAMPTZ(s2)`，要求 `s2 >= s1` |
+| `ARRAY`、`MAP` | 元素、键、值的类型分别按本表放宽 |
+| `STRUCT` | 字段数相同、字段名相同（不区分大小写），字段类型按本表放宽；可为空的字段不能变为不可为空 |
+
+常见情况：
+
+- 字符串常量（如 `'web'`）或内表中的 `VARCHAR` 列，可以放宽为声明的 `string`。
+- 整数常量（如 `42`）可以放宽为声明的 `int`。
+- `DATETIME` 值（如 `CAST('2024-01-02 03:04:05' AS DATETIME)`）可以放宽为声明的 `timestamp`。
+- `COUNT(*)` 返回 `BIGINT`，不能放宽为声明的 `int`（见上例），应将该列声明为 `long`，或在 SQL 中写成 `CAST(COUNT(*) AS INT)`。
+- 在 Doris 中对 `DECIMAL(10, 2)` 列求 `SUM`，结果类型为 `DECIMAL(38, 2)`，不能放宽为声明的 `decimal(20, 2)`，需要在 SQL 中显式转换，例如 `CAST(SUM(amount) AS DECIMAL(20, 2)) AS total`。
+
+### 权限检查 {#view-dialect-mode-privileges}
+
+未开启方言模式时，查询者只要有视图的查询权限即可，Doris 不检查视图 SQL 所读取的表。
+
+开启方言模式后，Doris 按查询者的身份检查权限。查询者需要有视图的查询权限，以及视图 SQL 所读取的每张表、每个视图的查询权限，包括在 CTE 和子查询中读取的表。缺少任一权限时，查询报错。
+
+以[表名解析](#view-dialect-mode-name-resolution)中的视图 `v_orders` 为例，用户 `user1` 只有视图的查询权限时，查询会因缺少 `orders` 和 `user_level` 的权限而报错：
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.v_orders TO user1;
+```
+
+还需要授予视图所读取的表的权限：
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.orders TO user1;
+GRANT SELECT_PRIV ON internal.dim_db.user_level TO user1;
+```
+
+其他说明：
+
+- 视图 SQL 读取 Doris 内部视图，或读取未开启方言模式的 Catalog 中的视图时，Doris 只检查对该视图的权限，不再检查它内部读取的表。
+- 视图属性 `security` 为 `definer` 的视图要求按视图定义者的权限执行，Doris 目前不支持。开启方言模式后，查询这类视图会报错 `External view <视图名> requires definer rights`。
+- 传统 Hive 视图不受方言模式影响，仍只检查视图本身的权限。
+
+### 查看视图中的 SQL {#view-dialect-mode-show}
+
+**SHOW VIEW DIALECTS**
+
+```sql
+SHOW VIEW DIALECTS FROM [<catalog_name>.][<db_name>.]<view_name>
+```
+
+列出 Doris 读取到的视图 SQL，并标出 Doris 执行的是哪一段，可用于 Iceberg Catalog 和 Hive Catalog 中的视图。对 Doris 内部视图或任何表（包括外部表）执行时，报错 `SHOW VIEW DIALECTS requires an external view`。执行该语句需要有视图的任一权限，例如 `SELECT_PRIV`。
+
+开启方言模式时，视图中每段 SQL 返回一行。未开启方言模式时只返回一行，即 Doris 按默认规则执行的那段 SQL，看不到视图中的其他 SQL。
+
+返回结果的列：
+
+| 列 | 说明 |
+| --- | --- |
+| `View` | 视图名。 |
+| `Kind` | 读取方式。`ICEBERG_VIEW`：按方言模式读取的 Iceberg 视图；`HIVE_VIEW`：方言模式下的传统 Hive 视图；`LEGACY`：未开启方言模式，按默认方式读取。 |
+| `Version` | 视图的当前版本号。`Kind` 为 `LEGACY` 或 `HIVE_VIEW` 时为空。 |
+| `Dialect` | SQL 的方言名，保留视图中的原始写法。 |
+| `Selected` | 为 `true` 时表示 Doris 执行这段 SQL。 |
+| `Sql` | SQL 文本。 |
+| `Diagnostic` | Doris 选不出可执行的 SQL 时，显示原因，每一行相同；能选出时为空。 |
+
+以[使用示例](#view-dialect-mode-example)中的视图为例。未开启方言模式时：
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| View   | Kind   | Version | Dialect | Selected | Sql                                  | Diagnostic |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| v_demo | LEGACY |         | spark   | true     | SELECT CAST(7 AS INT) AS spark_value |            |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+```
+
+开启方言模式时：
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| View   | Kind         | Version | Dialect | Selected | Sql                                   | Diagnostic |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| v_demo | ICEBERG_VIEW | 2       | spark   | false    | SELECT CAST(7 AS INT) AS spark_value  |            |
+| v_demo | ICEBERG_VIEW | 2       | doris   | true     | SELECT CAST(42 AS INT) AS doris_value |            |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+```
+
+视图没有 Doris SQL 时，没有一行的 `Selected` 为 `true`，`Diagnostic` 显示原因：
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_spark_only\G
+```
+
+```text
+*************************** 1. row ***************************
+      View: v_spark_only
+      Kind: ICEBERG_VIEW
+   Version: 1
+   Dialect: spark
+  Selected: false
+       Sql: SELECT CAST(7 AS INT) AS spark_value
+Diagnostic: View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+**SHOW CREATE VIEW 和 SHOW CREATE TABLE**
+
+开启方言模式后，可以对外部视图执行 `SHOW CREATE VIEW`。返回的 `CREATE VIEW` 语句中，列名为视图声明的列，SQL 为 Doris 执行的 Doris SQL：
+
+```sql
+SHOW CREATE VIEW iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| View   | Create View                                                                    | character_set_client | collation_connection |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| v_demo | CREATE VIEW `v_demo` (`declared_col`) AS SELECT CAST(42 AS INT) AS doris_value | utf8mb4              | utf8mb4_0900_bin     |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+```
+
+`SHOW CREATE TABLE` 返回相同的语句。未开启方言模式时，`SHOW CREATE VIEW` 报错并提示改用 `SHOW CREATE TABLE`，`SHOW CREATE TABLE` 返回 Doris 按默认规则执行的 SQL：
+
+```sql
+SHOW CREATE TABLE iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------+
+| Table  | Create Table                                                 |
++--------+--------------------------------------------------------------+
+| v_demo | CREATE VIEW `v_demo` AS SELECT CAST(7 AS INT) AS spark_value |
++--------+--------------------------------------------------------------+
+```
+
+开启方言模式后，对没有 Doris SQL 的视图（如 `v_spark_only`）执行 `SHOW CREATE VIEW` 或 `SHOW CREATE TABLE`，会报与查询时相同的错误。此时可以用 `SHOW VIEW DIALECTS` 查看视图中保存的 SQL。
+
+### 为视图添加 Doris SQL {#add-doris-sql-to-view}
+
+Doris 目前不能向 Iceberg 视图写入 SQL。需要使用能写入 Iceberg 视图元数据的工具，为视图添加一段方言名为 `doris` 的 SQL，例如 Iceberg Java API，或者直接调用 Iceberg REST Catalog 的视图接口提交新版本（`add-view-version`）。
+
+以下示例使用 Iceberg Java API，保留视图已有的 SQL，并提交一个增加了 Doris SQL 的新版本：
+
+```java
+import org.apache.iceberg.catalog.TableIdentifier;
+import org.apache.iceberg.catalog.ViewCatalog;
+import org.apache.iceberg.view.ReplaceViewVersion;
+import org.apache.iceberg.view.SQLViewRepresentation;
+import org.apache.iceberg.view.View;
+import org.apache.iceberg.view.ViewRepresentation;
+import org.apache.iceberg.view.ViewVersion;
+
+// catalog 为已初始化的 ViewCatalog，例如 RESTCatalog 或 HiveCatalog
+static void addDorisSql(ViewCatalog catalog) {
+    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_demo"));
+    ViewVersion current = view.currentVersion();
+
+    ReplaceViewVersion replace = view.replaceVersion()
+            .withSchema(view.schema())
+            .withDefaultNamespace(current.defaultNamespace())
+            .withDefaultCatalog(current.defaultCatalog());
+    // 保留已有方言的 SQL
+    for (ViewRepresentation representation : current.representations()) {
+        if (representation instanceof SQLViewRepresentation) {
+            SQLViewRepresentation sql = (SQLViewRepresentation) representation;
+            replace = replace.withQuery(sql.dialect(), sql.sql());
+        }
+    }
+    // 添加 Doris SQL
+    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS doris_value").commit();
+}
+```
+
+编写 Doris SQL 时注意：
+
+- 方言名使用 `doris`，不区分大小写。一个版本中只能有一段 Doris SQL。
+- SQL 必须是查询语句，返回的列数与视图声明的列数相同，各列类型与声明的类型相同或可以放宽，见[视图声明的列](#view-dialect-mode-columns)。
+- 表名按[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution)的规则书写，函数和 SQL 模式的要求见[开启前后的行为对比](#view-dialect-mode-behavior)。
+
+维护视图时注意：
+
+- Iceberg 默认不允许视图的新版本丢弃已有方言的 SQL（视图属性 `replace.drop-dialect.allowed` 默认为 `false`）。因此添加 Doris SQL 时，新版本需要保留原有的 SQL，如上例所示。
+- 同理，视图有了 Doris SQL 之后，其他引擎只用自己方言的 SQL 替换视图定义时（例如在 Spark 中执行 `CREATE OR REPLACE VIEW`），会被 Iceberg 拒绝。如果将 `replace.drop-dialect.allowed` 设为 `true`，替换后 Doris SQL 会丢失，开启方言模式的 Catalog 无法再查询该视图，需要重新添加 Doris SQL。视图定义变化时，请同步更新其中的 Doris SQL。
+- 新版本没有记录 `engine-name` 时（例如在未设置引擎名的 Java 程序中提交，如上例），按[默认规则](#view-dialect-mode-sql-selection)，未开启方言模式的 Catalog 也会执行其中的 Doris SQL，但表名解析、查询结果的列和权限检查仍按默认方式处理。
+
+### 通过 Hive Catalog 读取 Iceberg 视图 {#view-dialect-mode-hive-catalog}
+
+Hive Metastore 中的 Iceberg 视图也可以通过 Hive Catalog 读取。Hive Catalog 同样支持 `iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>` 和 `iceberg.view.compatible-dialects`，开启方言模式后的变化如下，其他规则与 Iceberg Catalog 相同：
+
+| 项目 | 未开启（默认） | 开启方言模式 |
+| --- | --- | --- |
+| 执行的 SQL | Iceberg 写入 Hive Metastore 的 SQL 副本（`hive` 方言的 SQL，没有时为第一段 SQL） | 视图中的 Doris SQL |
+| 查询结果的列 | Hive Metastore 中记录的列 | 视图声明的列 |
+| `DROP VIEW` | 只删除 Hive Metastore 中的视图条目，视图的元数据文件保留在存储中 | 通过 Iceberg 删除视图，同时删除视图当前的元数据文件 |
+
+传统 Hive 视图不受方言模式影响：仍执行其中的 HiveQL，权限检查方式也不变。开启方言模式后，`SHOW CREATE VIEW` 也可以用于传统 Hive 视图。
+
+Hive Catalog 本身就能读取传统 Hive 视图，因此不支持 `iceberg.hms.hive-view.enabled`，设为 `true` 时报错。
+
+### 读取 Hive Metastore 中的 Hive 视图 {#iceberg-hms-hive-views}
+
+`iceberg.catalog.type` 为 `hms` 的 Iceberg Catalog 默认只处理 Iceberg 表和 Iceberg 视图。Hive Metastore 中的传统 Hive 视图（由 Hive 等引擎创建的视图）不会出现在 `SHOW TABLES` 的结果中，也无法查询。
+
+将 `iceberg.hms.hive-view.enabled` 设为 `true` 后：
+
+- `SHOW TABLES` 会列出传统 Hive 视图。
+- 可以查询传统 Hive 视图。Doris 执行其中的 HiveQL，并在当前 Iceberg Catalog 中解析表名，因此只能查询读取 Iceberg 表或 Iceberg 视图的 Hive 视图。读取 Hive 表的 Hive 视图会报错 `Table [...] does not exist`，请通过 Hive Catalog 查询这类视图。
+- 不能通过 Iceberg Catalog 删除传统 Hive 视图，`DROP VIEW` 会报错 `DROP VIEW from an Iceberg catalog requires a standard Iceberg view. Use a Hive catalog for traditional Hive views.`。
+- 权限检查与 Hive Catalog 相同，只检查 Hive 视图本身的权限。
+
+该属性与方言模式相互独立。只开启方言模式时，查询传统 Hive 视图会报错 `Traditional Hive view <db>.<view> requires iceberg.hms.hive-view.enabled=true or a Hive catalog`。
+
+### 使用限制 {#view-dialect-mode-limitations}
+
+- 视图 SQL 中，列名或 `*` 前的限定名只支持 `tbl`、`db.tbl` 两种写法（如 `tbl.col`、`db.tbl.col`），带 Catalog 名的写法（如 `ctl.db.tbl.col`）会报错。建议为表指定别名，用 `别名.列名` 引用列。
+- 未开启方言模式的 Catalog 中的视图，如果读取了开启方言模式的视图，而后者又读取了 Doris 内表，查询会报错 `Cannot read table ... from an external view: it was not collected before the statement took its read locks. ...`，目前不支持这种嵌套。查询规划期间相关的 Catalog 或视图被修改时，也可能出现该报错，重新执行查询即可。
+- 读取了方言模式视图的查询不使用 SQL Cache。
+- 5.0.0 之前版本的 FE 会忽略这些属性，按默认方式读取视图。滚动升级或降级期间，同一个查询在不同 FE 上的结果可能不同，建议所有 FE 都升级到 5.0.0 之后再开启方言模式。
+
+### 使用建议 {#view-dialect-mode-best-practices}
+
+- 适合开启方言模式的情况：视图由 Spark 等其他引擎创建，其中的 SQL 在 Doris 中无法解析或结果不符合预期，并且可以为这些视图维护 Doris SQL。如果视图中的 SQL 在 Doris 中可以正常执行，或者无法为视图添加 Doris SQL，保持默认设置即可。
+- 开启方言模式后，没有 Doris SQL 的视图无法查询。可以像[使用示例](#view-dialect-mode-example)那样，另建一个连接同一元数据服务、开启方言模式的 Catalog，用于查询已有 Doris SQL 的视图，原 Catalog 保持默认设置。在开启方言模式的 Catalog 中，可以用 `SHOW VIEW DIALECTS` 检查视图是否已有 Doris SQL。
+- 视图记录了 `default-catalog` 时（例如由 Spark 创建），如果该名称与视图所在的 Doris Catalog 名不同，需要配置 `iceberg.view.catalog-mapping.<name>`。可以按 `Missing catalog mapping for ...` 报错中的名称逐个补充。
+- 开启前，确认查询视图的用户有视图所读取的表的查询权限。
+- 视图定义在其他引擎中修改后，同步更新其中的 Doris SQL。
 
 ## 系统表
 
