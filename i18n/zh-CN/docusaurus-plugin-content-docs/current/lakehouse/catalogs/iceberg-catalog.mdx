@@ -2038,25 +2038,9 @@ GRANT SELECT_PRIV ON internal.dim_db.user_level TO user1;
 
 **SHOW VIEW DIALECTS**
 
-```sql
-SHOW VIEW DIALECTS FROM [<catalog_name>.][<db_name>.]<view_name>
-```
-
-列出 Doris 读取到的视图 SQL，并标出 Doris 执行的是哪一段，可用于 Iceberg Catalog 和 Hive Catalog 中的视图。对 Doris 内部视图或任何表（包括外部表）执行时，报错 `SHOW VIEW DIALECTS requires an external view`。执行该语句需要有视图的任一权限，例如 `SELECT_PRIV`。
+`SHOW VIEW DIALECTS` 列出视图中保存的 SQL，并标出 Doris 执行的是哪一段；Doris 选不出可执行的 SQL 时，`Diagnostic` 列给出原因。语法、返回列和所需权限见 [SHOW VIEW DIALECTS](../../sql-manual/sql-statements/table-and-view/view/SHOW-VIEW-DIALECTS.md)。
 
 开启方言模式时，视图中每段 SQL 返回一行。未开启方言模式时只返回一行，即 Doris 按默认规则执行的那段 SQL，看不到视图中的其他 SQL。
-
-返回结果的列：
-
-| 列 | 说明 |
-| --- | --- |
-| `View` | 视图名。 |
-| `Kind` | 读取方式。`ICEBERG_VIEW`：按方言模式读取的 Iceberg 视图；`HIVE_VIEW`：方言模式下的传统 Hive 视图；`LEGACY`：未开启方言模式，按默认方式读取。 |
-| `Version` | 视图的当前版本号。`Kind` 为 `LEGACY` 或 `HIVE_VIEW` 时为空。 |
-| `Dialect` | SQL 的方言名，保留视图中的原始写法。 |
-| `Selected` | 为 `true` 时表示 Doris 执行这段 SQL。 |
-| `Sql` | SQL 文本。 |
-| `Diagnostic` | Doris 选不出可执行的 SQL 时，显示原因，每一行相同；能选出时为空。 |
 
 以[使用示例](#view-dialect-mode-example)中的视图为例。未开启方言模式时：
 
@@ -2072,7 +2056,7 @@ SHOW VIEW DIALECTS FROM iceberg_ctl.demo_db.v_demo;
 +--------+--------+---------+---------+----------+--------------------------------------+------------+
 ```
 
-开启方言模式时：
+开启方言模式时，`Selected` 为 `true` 的一行就是 Doris 执行的 SQL：
 
 ```sql
 SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_demo;

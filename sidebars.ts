@@ -2646,6 +2646,7 @@ const sidebars: SidebarsConfig = {
                                         'sql-manual/sql-statements/table-and-view/view/DROP-VIEW',
                                         'sql-manual/sql-statements/table-and-view/view/SHOW-CREATE-VIEW',
                                         'sql-manual/sql-statements/table-and-view/view/SHOW-VIEW',
+                                        'sql-manual/sql-statements/table-and-view/view/SHOW-VIEW-DIALECTS',
                                     ],
                                 },
                                 {

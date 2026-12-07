@@ -35,14 +35,14 @@ SHOW CREATE VIEW <name>
 | :---------------- | :------------- | :------------ |
 | SHOW_VIEW_PRIV    | 表（Table）    |               |
 
-对外部 Catalog 中的视图执行此命令时，需要具有该视图的任一权限，例如 SELECT_PRIV。
+对外部 Catalog 中的视图执行此命令时，需要具有该视图的 SELECT_PRIV、LOAD_PRIV、ALTER_PRIV、CREATE_PRIV、DROP_PRIV、SHOW_VIEW_PRIV 中的任一权限。
 
 视图信息还可以通过 INFORMATION_SCHEMA.VIEWS 表查询。
 
 ## 注意事项
 
 - 外部 Catalog 中的视图默认不支持此命令，执行时会报错并提示改用 `SHOW CREATE TABLE`。
-- 自 5.0.0 版本起，在 Iceberg Catalog（`iceberg.catalog.type` 为 `rest` 或 `hms`）或 Hive Catalog 上开启 `iceberg.view.dialect-mode` 后，可以对其中的视图执行此命令。对于 Iceberg 视图，返回的 `CREATE VIEW` 语句包含视图声明的列和视图中保存的 Doris SQL；视图没有 Doris SQL 时报错。如需查看外部视图中保存的全部 SQL，可以使用 `SHOW VIEW DIALECTS FROM <view_name>`。详见 [Iceberg 视图的方言模式](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-show)。
+- 自 5.0.0 版本起，在 Iceberg Catalog（`iceberg.catalog.type` 为 `rest` 或 `hms`）或 Hive Catalog 上开启 `iceberg.view.dialect-mode` 后，可以对其中的视图执行此命令。对于 Iceberg 视图，返回的 `CREATE VIEW` 语句包含视图声明的列和视图中保存的 Doris SQL；视图没有 Doris SQL 时报错。如需查看视图中保存的各段 SQL，以及 Doris 执行的是哪一段，可以使用 [SHOW VIEW DIALECTS](./SHOW-VIEW-DIALECTS.md)。详见 [Iceberg 视图的方言模式](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-show)。
 
 ## 示例
 
