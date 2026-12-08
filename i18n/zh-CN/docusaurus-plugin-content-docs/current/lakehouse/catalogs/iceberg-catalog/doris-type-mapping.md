@@ -2,11 +2,11 @@
 {
     "title": "Iceberg 与 Doris 数据类型映射",
     "sidebar_label": "Doris 数据类型映射",
-    "description": "Doris 4.2 Iceberg 类型映射参考：数据类型、精度、嵌套类型和不支持的类型。"
+    "description": "Doris 4.2 Iceberg 类型映射参考：数据类型、精度、嵌套类型和不支持的类型。Doris 5.0.0 新增 Iceberg V3 Parquet 表的空间类型映射。"
 }
 ---
 
-以下表格描述 Doris 4.2（`branch-4.2`）读取 Iceberg 外部表 Schema 时的类型映射。写入外部表时还受目标表 Schema 和写入能力限制，不能直接将读取映射反向使用。
+以下表格以 Doris 4.2（`branch-4.2`）读取 Iceberg 外部表 Schema 时的类型映射为基准。新增空间类型的支持版本见表格备注。写入外部表时还受目标表 Schema 和写入能力限制，不能直接将读取映射反向使用。
 
 | Iceberg Type                           | Doris Type           | Comment               |
 | -------------------------------------- | -------------------- | --------------------- |
@@ -30,11 +30,11 @@
 | timestamptz_ns (with timezone) | UNSUPPORTED | 不支持带时区的纳秒时间戳。 |
 | time | UNSUPPORTED | 不映射为 Doris `TIME`。 |
 | variant | VARIANT | Iceberg V3 Variant；读取需要参与查询的 BE 支持 Variant。 |
+| geometry | GEOMETRY | Doris 5.0.0 起支持，适用于 Iceberg V3 Parquet 表。 |
+| geography | GEOGRAPHY | Doris 5.0.0 起支持，适用于 Iceberg V3 Parquet 表。 |
 | other                                  | UNSUPPORTED          |                       |
 
-:::tip[版本支持]
-从 Doris 5.0.0 起，Iceberg V3 Parquet 表的 `geometry` 和 `geography` 列分别映射为 `GEOMETRY` 和 `GEOGRAPHY`。读写示例见 [Iceberg V3 空间类型](../iceberg-catalog.mdx#iceberg-spatial-types)。
-:::
+空间类型的读写示例见 [Iceberg V3 空间类型](../iceberg-catalog.mdx#iceberg-spatial-types)。
 
 ## 使用说明
 
