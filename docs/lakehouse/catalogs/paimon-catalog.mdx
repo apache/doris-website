@@ -943,7 +943,8 @@ This is an experimental feature, supported since version 4.1.0.
 ## Write Operations
 
 Doris can create and modify Paimon tables and write data to them. Each successful write is committed as a Paimon
-snapshot. If a statement fails, Doris does not publish a partial snapshot.
+snapshot. Doris does not publish a partial snapshot. If the commit outcome is unknown, check whether the intended changes
+are already visible in a committed snapshot before submitting the statement again.
 
 ### Before You Begin
 
@@ -1099,6 +1100,62 @@ The following restrictions come from the way Paimon applies row changes:
 
 For predictable results, keep the source side of `MERGE` unique on the match key. Doris rejects a statement when
 multiple source rows match the same target row.
+
+### Rust Write Backend {#rust-write-backend}
+
+On Doris builds that include the Paimon Rust writer, the session variable `enable_paimon_rust_writer` defaults to
+`true`. Doris selects the BE write backend before it consumes input. The Rust backend writes the data files, and
+the Java Paimon committer on the FE publishes the snapshot. This switch does not change the read backend.
+
+* **Rust FFI:** Eligible `INSERT INTO` and `INSERT OVERWRITE` statements on main-branch Parquet tables. Both append-only
+  and primary-key tables can qualify. Eligibility also depends on the full column mapping, types, table options,
+  and storage. For S3, the Rust path requires configured access and secret keys and a region; it does not use an
+  ambient credential chain or support assumed roles or refreshable REST-vended credentials.
+* **Java JNI:** Doris uses this backend for supported writes outside the Rust path, such as row-level `DELETE`,
+  `UPDATE`, and `MERGE`, non-Parquet tables, and tables with features such as deletion vectors, column defaults,
+  or explicit compaction settings. To use JNI for subsequent writes in the same session, run
+  `SET enable_paimon_rust_writer = false;`. This does not bypass write restrictions or the rolling-upgrade
+  requirement above. A failed Rust write is not replayed through JNI.
+
+The Rust writer does not run automatic primary-key compaction. If your workload relies on compaction to manage
+accumulating files, use JNI or schedule compaction through a compatible Paimon engine.
+
+#### Verify the selected write backend {#verify-paimon-write-backend}
+
+Use a scratch table name in an existing database in an S3-backed Paimon Catalog with the credentials described
+above. Run the following statements in the same session:
+
+```sql
+CREATE TABLE paimon_ctl.sales.rust_writer_demo (
+    id BIGINT,
+    payload STRING
+) ENGINE=paimon
+PROPERTIES (
+    'bucket' = '-1',
+    'file.format' = 'parquet'
+);
+
+SET enable_profile = true;
+SET enable_paimon_rust_writer = true;
+
+INSERT INTO paimon_ctl.sales.rust_writer_demo
+SELECT CAST(1 AS BIGINT), 'example';
+
+SELECT last_query_id();
+```
+
+Open the completed write Profile using the returned query ID in the FE Web UI. Look for
+`PaimonWriteBackend: Rust FFI`, `PaimonWriterSelectionReason: supported_append`, and
+`PaimonTransactionState: COMMITTED`. If the Profile shows `PaimonWriteBackend: Java JNI`, check
+`PaimonWriterSelectionReason` for the reason. For a control, set `enable_paimon_rust_writer` to `false` and repeat
+the insert with a different ID. The expected selection reason is `rust_writer_disabled`.
+
+#### BE resource limits {#paimon-rust-writer-limits}
+
+| BE setting | Default | Effect |
+| --- | --- | --- |
+| `paimon_rust_writer_memory_limit_bytes` | `67108864` (64 MiB) | Per-writer budget for estimated input memory; the query memory limit can reduce it. It is not a cap on total BE memory. |
+| `paimon_rust_writer_max_concurrency` | `8` | Maximum active Rust writer instances per BE, shared by queries. Reaching the limit can fail a write rather than switch it to JNI. |
 
 ### Operational Notes
 
