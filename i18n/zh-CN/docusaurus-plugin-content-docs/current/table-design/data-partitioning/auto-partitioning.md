@@ -19,8 +19,8 @@ Doris 支持两种自动分区类型：
 
 | 类型 | 分区方式 | 分区函数 | 支持的分区列类型 |
 | --- | --- | --- | --- |
-| AUTO **RANGE** PARTITION | 按范围自动分区 | `date_trunc` | `DATE`、`DATETIME`、`TIMESTAMP_NS` |
-| AUTO **LIST** PARTITION | 按枚举值自动分区 | 不支持函数调用 | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`TIMESTAMP_NS`、`CHAR`、`VARCHAR` |
+| AUTO **RANGE** PARTITION | 按范围自动分区 | `date_trunc` | `DATE`、`DATETIME`、`TIMESTAMPTZ`、`TIMESTAMP_NS` |
+| AUTO **LIST** PARTITION | 按枚举值自动分区 | 不支持函数调用 | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`TIMESTAMPTZ`、`TIMESTAMP_NS`、`CHAR`、`VARCHAR` |
 
 ## 使用场景
 
@@ -189,10 +189,87 @@ PROPERTIES (
 | 约束项 | AUTO RANGE PARTITION | AUTO LIST PARTITION |
 | --- | --- | --- |
 | 支持的分区函数 | 仅支持 `date_trunc` | 不支持函数调用 |
-| 支持的分区列类型 | `DATE`、`DATETIME`、`TIMESTAMP_NS` | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`TIMESTAMP_NS`、`CHAR`、`VARCHAR` |
+| 支持的分区列类型 | `DATE`、`DATETIME`、`TIMESTAMPTZ`、`TIMESTAMP_NS` | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`TIMESTAMPTZ`、`TIMESTAMP_NS`、`CHAR`、`VARCHAR` |
 | 是否支持多列分区 | 否 | 是 |
 | 分区名长度限制 | — | 不得超过 50（来自分区列内容拼接与转义，实际容许长度可能更短） |
 | 分区取值规则 | 按 `date_trunc` 截断后的时间范围划分 | 每个未存在分区的枚举取值会创建一个独立新分区 |
+
+## TIMESTAMPTZ 分区列 {#timestamptz-partitions}
+
+以下 UTC 规则计划在 Doris 4.2.x 的某个补丁版本中提供，使用前请确认目标补丁版本的发布说明。此前的实现按会话时区生成 TIMESTAMPTZ 自动分区名称和 RANGE 边界。升级已有表之前，请阅读 [TIMESTAMPTZ AUTO PARTITION 兼容性说明](#timestamptz-auto-partition-upgrade)。
+
+### RANGE 分区
+
+对于 `TIMESTAMPTZ` 列，使用 `date_trunc` 的 AUTO RANGE 创建完整的 UTC 区间。会话时区不影响这些边界。例如，`2024-01-04 20:00:00+00:00` 对应的日分区区间是 `[2024-01-04 00:00:00+00:00, 2024-01-05 00:00:00+00:00)`。
+
+选择已有分区与自动创建分区使用不同的值：
+
+1. Doris 使用行的原始时间戳选择已有分区。即使显式定义的区间边界位于 UTC 日内，该区间仍可接收落在其中的行。
+2. 仅当没有已有分区包含该行时，Doris 才使用按 UTC 截断后的时间戳请求新分区。请求范围是完整的 UTC 区间。
+
+Doris 不会缩短请求区间来填补空隙，也不会调整边界后重试。部分重叠会触发分区区间重叠错误。例如，如果唯一的已有分区名为 `p1`，区间为 `[2024-01-04 00:00:00+00:00, 2024-01-04 16:00:00+00:00)`，插入 `2024-01-04 20:00:00+00:00` 会失败；Doris 不会仅创建剩余八小时的分区。
+
+以下示例创建一张新表，其显式分区边界位于 UTC 日内。请在具有建表、写入和查询权限的数据库中执行：
+
+```sql
+SET time_zone = '+08:00';
+CREATE TABLE tz_auto_range_explicit (id INT, ts TIMESTAMPTZ(6) NOT NULL)
+DUPLICATE KEY(id)
+AUTO PARTITION BY RANGE(date_trunc(ts, 'day')) (
+    PARTITION p1 VALUES [('2024-01-03 16:00:00+00:00'), ('2024-01-04 16:00:00+00:00')),
+    PARTITION p2 VALUES [('2024-01-04 16:00:00+00:00'), ('2024-01-05 16:00:00+00:00'))
+)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO tz_auto_range_explicit VALUES (1, '2024-01-05 04:00:00+08:00');
+SET time_zone = '+00:00';
+```
+
+该行的原始时间戳为 `2024-01-04 20:00:00+00:00`，属于 `p2`。按 UTC 截断到日后的值为 `2024-01-04 00:00:00+00:00`，虽然属于 `p1`，但不用于选择已有分区：
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p1);
+```
+
+```text
+0
+```
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p2);
+```
+
+```text
+1
+```
+
+即使查询的时间戳条件排除了 `p1`，仍能查到该行：
+
+```sql
+SELECT id, CAST(ts AS STRING) FROM tz_auto_range_explicit
+WHERE ts >= CAST('2024-01-04 18:00:00+00:00' AS TIMESTAMPTZ(6)) ORDER BY id;
+```
+
+```text
+1    2024-01-04 20:00:00.000000+00:00
+```
+
+如果后续语句需要原会话时区，请恢复该时区。本例使用新表，不代表支持升级前的 AUTO PARTITION 布局。
+
+普通 SQL `date_trunc` 保留基于会话时区的行为。如果应用需要本地日历边界而非 UTC 边界，请显式定义 RANGE 边界。
+
+### LIST 分区
+
+新 AUTO LIST 分区的名称使用各 `TIMESTAMPTZ` 键的 UTC 文本，包含列的小数秒精度和 `+00:00` 偏移。对于 `TIMESTAMPTZ(6)` 列，`2024-06-17 08:00:00+08:00` 在生成名称时使用 `2024-06-17 00:00:00.000000+00:00`。不同时区的写入会话为相同时间点生成相同名称，因此并发写入同一键时会共用一个分区。
+
+`AUTO_PARTITION_NAME` 仍只编码字符串，不转换时区。有关 UTC 输入、精度和元数据查询的限制，请参阅 [TIMESTAMPTZ LIST 分区名称查询](../../sql-manual/sql-functions/scalar-functions/string-functions/auto-partition-name.md#timestamptz-list-names)。
+
+### 升级兼容性 {#timestamptz-auto-partition-upgrade}
+
+新 LIST 分区名称和 RANGE 边界改用 UTC，不再使用会话时区。按此前 TIMESTAMPTZ AUTO PARTITION 规则创建的已有布局在升级后仍不受支持。系统不会自动校验或迁移这些布局，也不提供旧行为模式。
+
+对于受影响的表，请按 UTC 规则准备新表，并从权威数据源重新导入数据后再恢复写入。在全部节点升级和表准备均完成前，保持停止向这些表写入。节点升级步骤请参阅[集群升级](../../admin-manual/cluster-management/upgrade.md)。
 
 ## NULL 值分区
 
@@ -309,9 +386,9 @@ properties(
 
 ## 分区管理
 
-启用自动分区后，可通过以下两个工具精准定位分区：
+启用自动分区后，可通过以下工具生成候选名称并查询分区元数据：
 
-- `auto_partition_name` 函数：根据分区列取值映射到分区名。
+- `auto_partition_name` 函数：根据参数生成候选名称，不从元数据中查找实际分区。
 - `partitions` 表函数：根据分区名获取分区详细信息。
 
 仍以 `DAILY_TRADE_VALUE` 表为例，插入数据后查询某条记录所属分区：
@@ -325,7 +402,7 @@ select * from partitions("catalog"="internal","database"="optest","table"="DAILY
 +-------------+-----------------+----------------+---------------------+--------+--------------+--------------------------------------------------------------------------------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+-----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
 
-通过该方式可以精准筛选每个分区的 ID 和取值，用于后续针对分区的具体操作（例如 `insert overwrite partition`）。
+生成的名称与实际分区一致时，可通过该方式筛选分区的 ID 和取值，用于分区级操作（例如 `insert overwrite partition`）。对于手动命名、名称冲突和复合 LIST 键，请通过 `SHOW PARTITIONS` 检查分区值。具体限制见下方函数文档。
 
 详细语法说明：
 

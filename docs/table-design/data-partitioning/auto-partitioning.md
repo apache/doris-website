@@ -19,8 +19,8 @@ Doris supports two types of auto partitioning:
 
 | Type | Partitioning method | Partition function | Supported partition column types |
 | --- | --- | --- | --- |
-| AUTO **RANGE** PARTITION | Auto partition by range | `date_trunc` | `DATE`, `DATETIME`, `TIMESTAMP_NS` |
-| AUTO **LIST** PARTITION | Auto partition by enumerated value | Function calls not supported | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `TIMESTAMP_NS`, `CHAR`, `VARCHAR` |
+| AUTO **RANGE** PARTITION | Auto partition by range | `date_trunc` | `DATE`, `DATETIME`, `TIMESTAMPTZ`, `TIMESTAMP_NS` |
+| AUTO **LIST** PARTITION | Auto partition by enumerated value | Function calls not supported | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `TIMESTAMPTZ`, `TIMESTAMP_NS`, `CHAR`, `VARCHAR` |
 
 ## Use Cases
 
@@ -189,10 +189,87 @@ PROPERTIES (
 | Constraint | AUTO RANGE PARTITION | AUTO LIST PARTITION |
 | --- | --- | --- |
 | Supported partition functions | `date_trunc` only | Function calls not supported |
-| Supported partition column types | `DATE`, `DATETIME`, `TIMESTAMP_NS` | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `TIMESTAMP_NS`, `CHAR`, `VARCHAR` |
+| Supported partition column types | `DATE`, `DATETIME`, `TIMESTAMPTZ`, `TIMESTAMP_NS` | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `TIMESTAMPTZ`, `TIMESTAMP_NS`, `CHAR`, `VARCHAR` |
 | Multi-column partitioning supported | No | Yes |
 | Partition name length limit | - | Must not exceed 50 (derived from concatenation and escaping of partition column content; the actual allowed length may be shorter) |
 | Partition value rule | Divided by the time range truncated by `date_trunc` | Each new enumerated value with no existing partition creates an independent new partition |
+
+## TIMESTAMPTZ Partition Columns {#timestamptz-partitions}
+
+The following UTC rules are planned for a Doris 4.2.x release. Check the release notes of the specific patch version before using them. Earlier implementations use the session time zone to generate TIMESTAMPTZ automatic partition names and RANGE boundaries. Before upgrading an existing table, read the [TIMESTAMPTZ AUTO PARTITION compatibility notes](#timestamptz-auto-partition-upgrade).
+
+### RANGE Partitions
+
+For a `TIMESTAMPTZ` column, AUTO RANGE with `date_trunc` creates complete UTC intervals. The session time zone does not change these boundaries. For example, a daily partition for `2024-01-04 20:00:00+00:00` has the interval `[2024-01-04 00:00:00+00:00, 2024-01-05 00:00:00+00:00)`.
+
+Partition selection and automatic creation use different values:
+
+1. Doris selects an existing partition using the row's original timestamp. An explicitly defined range can contain the row even if its boundaries split a UTC day.
+2. Only when no existing partition contains the row does Doris use the UTC-truncated timestamp to request a new partition. The requested range is the complete UTC interval.
+
+Doris does not shorten a requested interval to fit a gap or retry with different boundaries. A partial overlap produces a partition-range overlap error. For example, if the only existing partition is named `p1` with range `[2024-01-04 00:00:00+00:00, 2024-01-04 16:00:00+00:00)`, inserting `2024-01-04 20:00:00+00:00` fails; Doris does not create only the remaining eight hours.
+
+The following example creates a new table with explicit ranges that split a UTC day. Run it in a database where you can create tables and insert and query data:
+
+```sql
+SET time_zone = '+08:00';
+CREATE TABLE tz_auto_range_explicit (id INT, ts TIMESTAMPTZ(6) NOT NULL)
+DUPLICATE KEY(id)
+AUTO PARTITION BY RANGE(date_trunc(ts, 'day')) (
+    PARTITION p1 VALUES [('2024-01-03 16:00:00+00:00'), ('2024-01-04 16:00:00+00:00')),
+    PARTITION p2 VALUES [('2024-01-04 16:00:00+00:00'), ('2024-01-05 16:00:00+00:00'))
+)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO tz_auto_range_explicit VALUES (1, '2024-01-05 04:00:00+08:00');
+SET time_zone = '+00:00';
+```
+
+The row's original timestamp is `2024-01-04 20:00:00+00:00`, which belongs to `p2`. Its UTC day floor, `2024-01-04 00:00:00+00:00`, belongs to `p1`, but is not used to select the existing partition:
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p1);
+```
+
+```text
+0
+```
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p2);
+```
+
+```text
+1
+```
+
+A query whose timestamp condition excludes `p1` still returns the row:
+
+```sql
+SELECT id, CAST(ts AS STRING) FROM tz_auto_range_explicit
+WHERE ts >= CAST('2024-01-04 18:00:00+00:00' AS TIMESTAMPTZ(6)) ORDER BY id;
+```
+
+```text
+1    2024-01-04 20:00:00.000000+00:00
+```
+
+Restore the previous session time zone if later statements need it. This example uses a new table; it does not establish compatibility with pre-upgrade AUTO PARTITION layouts.
+
+Ordinary SQL `date_trunc` keeps its session-time-zone behavior. Use explicit RANGE boundaries if your application needs local calendar boundaries instead of UTC boundaries.
+
+### LIST Partitions
+
+New AUTO LIST partition names use the UTC text of each `TIMESTAMPTZ` key, including the column's fractional-second precision and the `+00:00` offset. For a `TIMESTAMPTZ(6)` column, `2024-06-17 08:00:00+08:00` uses `2024-06-17 00:00:00.000000+00:00` for name generation. Writers in different session time zones generate the same name for equivalent instants, so concurrent writes of the same key share one partition.
+
+`AUTO_PARTITION_NAME` still encodes strings and does not convert time zones. See [TIMESTAMPTZ LIST name lookup](../../sql-manual/sql-functions/scalar-functions/string-functions/auto-partition-name.md#timestamptz-list-names) for UTC input, precision, and catalog lookup limits.
+
+### Upgrade Compatibility {#timestamptz-auto-partition-upgrade}
+
+New LIST partition names and RANGE boundaries use UTC instead of the session time zone. Existing layouts created under the previous TIMESTAMPTZ AUTO PARTITION rules remain unsupported after the upgrade. They are not automatically validated or migrated, and there is no legacy mode.
+
+For affected tables, prepare new tables under the UTC rules and reload authoritative data before resuming writes. Keep affected writes paused until all nodes are upgraded and table preparation is complete. Follow [Cluster Upgrade](../../admin-manual/cluster-management/upgrade.md) for the node upgrade steps.
 
 ## NULL Value Partitioning
 
@@ -309,9 +386,9 @@ If the data load pattern does not follow the above paradigm and both auto partit
 
 ## Partition Management
 
-After enabling auto partitioning, you can locate partitions precisely with the following two tools:
+After enabling auto partitioning, use the following tools to generate candidate names and inspect partition metadata:
 
-- The `auto_partition_name` function: Maps a partition column value to a partition name.
+- The `auto_partition_name` function: Generates a candidate name from its arguments. It does not look up the actual partition in the catalog.
 - The `partitions` table function: Retrieves partition details by partition name.
 
 Continuing with the `DAILY_TRADE_VALUE` table, after data is inserted, query the partition that a specific record belongs to:
@@ -325,7 +402,7 @@ select * from partitions("catalog"="internal","database"="optest","table"="DAILY
 +-------------+-----------------+----------------+---------------------+--------+--------------+--------------------------------------------------------------------------------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+-----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
 
-This approach lets you precisely select the ID and value of each partition for follow-up partition-specific operations (for example, `insert overwrite partition`).
+When the generated name matches the actual partition, this approach selects its ID and value for partition-specific operations (for example, `insert overwrite partition`). For manually assigned names, name collisions, and composite LIST keys, inspect `SHOW PARTITIONS` and the partition values. See the function reference below for limits.
 
 Detailed syntax:
 
