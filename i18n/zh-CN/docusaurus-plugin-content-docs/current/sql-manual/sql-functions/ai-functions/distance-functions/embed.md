@@ -30,25 +30,27 @@ under the License.
 根据文本或多模态输入生成嵌入向量，可用于相似度计算、检索等场景。
 
 :::note
-多模态 Embedding 自 Apache Doris 4.1.4 版本起支持。
+多模态 Embedding 自 Apache Doris 4.1.4 版本起支持。自 Apache Doris 4.2.1 版本起，多模态 JSON 输入支持内联 `text`（`content_type = "text"`），并支持通过 `ARRAY<JSON>` 进行单行融合多模态 Embedding。
 :::
 
-生成多模态嵌入向量时，需要传入描述图像、视频或音频文件的 JSON 对象。使用某种媒体类型前，请确认配置的 AI Provider 和模型支持该类型。
+生成多模态嵌入向量时，可以传入描述图像、视频、音频文件或内联文本的 JSON 对象；也可以传入 `ARRAY<JSON>` 将同一行内的多种模态融合为单个向量。使用某种媒体类型前，请确认配置的 AI Provider 和模型支持该类型。
 
 ### 支持多模态 Embedding 的 Provider
 
-| Provider | 支持的媒体类型 |
-| --- | --- |
-| `voyageai` | 图像（`image/`）、视频（`video/`） |
-| `qwen` | 图像（`image/`）、视频（`video/`） |
-| `jina` | 图像（`image/`）、视频（`video/`） |
-| `gemini` | 图像（`image/`）、视频（`video/`）、音频（`audio/`） |
+| Provider | 支持的媒体类型 | 融合多模态（`ARRAY<JSON>`） |
+| --- | --- | --- |
+| `voyageai` | 图像（`image/`）、视频（`video/`）、文本（`text`） | 不支持 |
+| `qwen` | 图像（`image/`）、视频（`video/`）、文本（`text`） | 支持 |
+| `jina` | 图像（`image/`）、视频（`video/`）、文本（`text`） | 不支持 |
+| `gemini` | 图像（`image/`）、视频（`video/`）、音频（`audio/`）、文本（`text`） | 不支持 |
 
-其他 Provider 调用多模态 Embedding 会报错 `<provider> does not support multimodal Embed feature.`；传入 Provider 不支持的媒体类型会报错 `<provider> only supports <types> multimodal embed, got <type>`。
+其他 Provider 调用多模态 Embedding 会报错 `<provider> does not support multimodal Embed feature.`；传入 Provider 不支持的媒体类型会报错 `<provider> only supports <types> multimodal embed, got <type>`；对不支持融合多模态的 Provider 调用 `ARRAY<JSON>` 融合多模态会报错 `<provider> does not support fused multimodal Embed feature.`。
+
+使用 `ARRAY<JSON>` 融合多模态时，每个数组对应一行输入，不能为空数组，且不能包含 `NULL` 或非 JSON 对象元素。
 
 ## 语法
 
-自 4.1.5 版本起，AI Resource 支持为文本和多模态 Embedding 分别配置 `ai.embed.*` 与 `ai.embed.mm.*` 模型组。文本输入依次选择文本 Embedding 组、通用组；JSON 多模态输入依次选择多模态 Embedding 组、文本 Embedding 组、通用组。配置要求见 [AI 资源配置](../overview.md#embedding-专用模型配置415-起)。
+自 4.1.5 版本起，AI Resource 支持为文本和多模态 Embedding 分别配置 `ai.embed.*` 与 `ai.embed.mm.*` 模型组。文本输入依次选择文本 Embedding 组、通用组；`JSON` 与 `ARRAY<JSON>`（4.2.1 起）多模态输入依次选择多模态 Embedding 组、文本 Embedding 组、通用组。配置要求见 [AI 资源配置](../overview.md#embedding-专用模型配置415-起)。
 
 
 ```sql
@@ -60,14 +62,15 @@ EMBED([<resource_name>], <input>)
 | 参数 | 说明 |
 | ---- | ---- |
 | `<resource_name>` | 可选。用于生成嵌入向量的 AI Resource 名称。省略时，Doris 使用会话变量 `default_ai_resource` 指定的资源。 |
-| `<input>` | 需要生成嵌入向量的内容。文本嵌入传入字符串，多模态嵌入传入 JSON 对象。 |
+| `<input>` | 需要生成嵌入向量的内容。文本嵌入传入字符串，多模态嵌入传入 JSON 对象，融合多模态嵌入传入 `ARRAY<JSON>`。 |
 
 多模态 JSON 对象包含以下字段：
 
 | 字段 | 是否必需 | 说明 |
 | ---- | -------- | ---- |
-| `uri` | 是 | `http://` 或 `https://` URL，或者格式为 `s3://<bucket>/<key>` 的 S3 兼容存储 URI。 |
-| `content_type` | 是 | 媒体的 MIME 类型。以 `image/`、`video/` 或 `audio/` 开头的值会被识别，且 AI Provider 和模型必须支持对应的媒体类型。 |
+| `uri` | 传入 `image/`、`video/`、`audio/` 时必需 | `http://` 或 `https://` URL，或者格式为 `s3://<bucket>/<key>` 的 S3 兼容存储 URI。 |
+| `content_type` | 是 | 媒体的 MIME 类型。以 `image/`、`video/` 或 `audio/` 开头的值，或 `"text"`（不区分大小写）会被识别，且 AI Provider 和模型必须支持对应的媒体类型。 |
+| `text` | 当 `content_type` 为 `"text"` 时必需 | 需要向量化的内联文本内容，必须为非空字符串。 |
 | `endpoint` | 使用 S3 兼容存储 URI 时必需 | S3 兼容存储的 Endpoint。 |
 | `region` | 使用 S3 兼容存储 URI 时必需 | 对象存储所在的 Region。 |
 | `ak` | 否 | 使用 AK/SK 鉴权时的 Access Key。 |
@@ -164,6 +167,52 @@ SELECT ARRAY_SIZE(
 | image_embedding_dimension |
 +---------------------------+
 |                      3072 |
++---------------------------+
+```
+
+在多模态 JSON 对象中直接传入内联文本（`content_type = "text"`）：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST('{
+            "content_type": "text",
+            "text": "多模态向量模型"
+        }' AS JSON)
+    )
+) AS text_embedding_dimension;
+```
+
+```text
++--------------------------+
+| text_embedding_dimension |
++--------------------------+
+|                     2560 |
++--------------------------+
+```
+
+传入 `ARRAY<JSON>` 将同一行内的多个模态融合为单个向量：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST(
+            json_array(
+                CAST('{"content_type": "text", "text": "多模态向量模型"}' AS JSON),
+                CAST('{"content_type": "image/jpeg", "uri": "https://example.com/images/product.jpg"}' AS JSON)
+            ) AS ARRAY<JSON>
+        )
+    )
+) AS fused_embedding_dimension;
+```
+
+```text
++---------------------------+
+| fused_embedding_dimension |
++---------------------------+
+|                      2560 |
 +---------------------------+
 ```
 

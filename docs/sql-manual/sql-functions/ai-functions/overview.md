@@ -94,7 +94,7 @@ Since version 4.1.5, an AI Resource can configure a general model, a text embedd
 | --- | --- | --- | --- |
 | General | `ai.endpoint`, `ai.provider_type`, `ai.model_name` | `ai.api_key` | Text generation and other AI functions; fallback when no dedicated embedding group is configured |
 | Text embedding | `ai.embed.endpoint`, `ai.embed.provider_type`, `ai.embed.model_name` | `ai.embed.api_key` | Text input to `EMBED()`; fallback for multimodal input |
-| Multimodal embedding | `ai.embed.mm.endpoint`, `ai.embed.mm.provider_type`, `ai.embed.mm.model_name` | `ai.embed.mm.api_key` | JSON multimodal input to `EMBED()` |
+| Multimodal embedding | `ai.embed.mm.endpoint`, `ai.embed.mm.provider_type`, `ai.embed.mm.model_name` | `ai.embed.mm.api_key` | `JSON` and `ARRAY<JSON>` (since 4.2.1) multimodal input to `EMBED()` |
 
 Text `EMBED()` selects the text embedding group first, then the general group. Multimodal `EMBED()` selects the multimodal embedding group, then the text embedding group, then the general group. The selected provider and model must support the actual media type. A resource with only embedding groups can serve the corresponding `EMBED()` calls, but cannot serve text generation functions that require a general model.
 
