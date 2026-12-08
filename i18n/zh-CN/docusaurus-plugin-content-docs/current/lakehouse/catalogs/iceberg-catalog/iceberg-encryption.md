@@ -265,7 +265,7 @@ parquet_column_key_provider_class=com.example.iceberg.CustomColumnKeyProvider
 
 Provider 接收文件位置、由路径段列表表示的物理列路径、可选的不透明元数据字节，以及受限的 KMS 解包回调。带点号的物理字段名是一个路径段，与嵌套路径不同；不存在的元数据与空字节数组也不同。Provider 返回 16、24 或 32 字节 AES 密钥，并负责遵循生产端的授权规则。
 
-Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数据及路径。Provider 及其创建的 KMS 客户端在使用后关闭。相同引用可以在一条语句内合并解析，不会据此跳过后续语句的密钥授权。缺少或错误的独立列密钥会明确报错，不会改用页脚密钥。
+Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数据及路径。每个串行扫描在多个文件页脚间复用同一个 provider 和惰性创建的 KMS 客户端，并在完成、取消或失败时关闭；不同扫描分别持有实例。相同引用可以在一条语句内合并解析，不会据此跳过后续语句的密钥授权。缺少或错误的独立列密钥会明确报错，不会改用页脚密钥。
 
 ## 错误处理
 
@@ -279,9 +279,9 @@ Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数�
 | `UNSUPPORTED_FILE_FORMAT` | 检查实际加密 data/delete 文件；修改默认写入格式不会转换已有文件 |
 | `COLUMN_KEY_RESOLUTION_FAILED` | 检查已安装的 provider、生产端元数据约定、密钥访问权限和实际 Parquet 页脚 |
 | `METADATA_PLAN_TOO_LARGE` | 对较大的元数据批次启用 `enable_external_table_batch_mode`；该开关不会解除 `$partitions` 的聚合上限 |
-| `SCAN_RANGE_TOO_LARGE` | 减少单个 split 携带的元数据或密钥描述；批量规划不能拆分单个超大描述 |
+| `SCAN_RANGE_TOO_LARGE` | 减少单个 split 携带的元数据或密钥描述；仅当私有传输支持更大的载荷和 RPC 信封时，才可提高 `external_scan_max_single_range_bytes`。批量规划不能拆分单个超大描述 |
 | `FRAGMENT_TOO_LARGE` | 受保护的 fragment 超过 64 MiB 序列化上限；支持批量规划的路径可启用外部批量规划，其他路径需缩小扫描范围。原生 position-deletes 使用同步规划 |
-| `ENCRYPTION_PLAN_TOO_LARGE` | 使用兼容的外部写入引擎合并 delete 文件或减少独立密钥描述；批量规划不会放宽单个 task 的密钥保留预算 |
+| `ENCRYPTION_PLAN_TOO_LARGE` | 若达到同步规划的累计上限，可在支持的路径启用批量规划或缩小扫描范围；若达到单个 task 的上限，使用兼容的外部写入引擎合并 delete 文件或减少密钥描述。批量规划不会放宽单个 task 的上限 |
 | `REST_ENCRYPTION_FENCE_UNAVAILABLE` | `enable_encryption_read=true` 时，REST v3+ 原生写入和生成清单的维护操作需要原子检查加密状态，标准 REST 提交条件不提供此能力 |
 | `WRITE_UNAVAILABLE` | 使用兼容的外部写入引擎写入或维护加密表 |
 | KMS 访问或认证失败 | 修复 KMS 凭据、权限和可用性，热查询不能回退到明文读取 |
@@ -298,11 +298,13 @@ Doris 在调用 provider 前认证页脚，并检查每列经过认证的元数�
 - 启用外部批量规划后，加密 V3/V4 只读扫描可以惰性规划；明文 V3/V4 扫描仍保留同步规划，以维护写入端的 delete 处理状态。
 - 元数据单行上限为 4 MiB，序列化批次上限为 6 MiB，同步元数据规划最多保留估算为 64 MiB 的批次。较大的元数据结果需要启用外部批量规划。
 - 加密 `$partitions` 的聚合另有 64 MiB 预算，每次保留新的分区前检查。超限时报 `METADATA_PLAN_TOO_LARGE`，批量模式也遵守该上限。
-- 懒加载 split 响应以低于 8 MiB 的 range 序列化大小为目标，每个 BE 对应的队列以 32 MiB 的 range 序列化大小为目标。单个较大的 range 会单独发送；单个 range 超过 100 MiB 减去 64 KiB RPC 信封预留空间时，报 `SCAN_RANGE_TOO_LARGE`。这些是传输大小预算，不代表 FE 总堆内存上限。
+- 懒加载 split 响应以低于 8 MiB 的 range 序列化大小为目标，每个 BE 对应的队列以 32 MiB 的 range 序列化大小为目标。单个较大的 range 会单独发送。FE 可动态修改的正值配置 `external_scan_max_single_range_bytes` 默认为 104792064 字节（100 MiB 减去 64 KiB），最大允许 2147418111 字节；range 超过该值时报 `SCAN_RANGE_TOO_LARGE`。提高该值还要求私有传输的消息上限能容纳载荷和 RPC 信封；它不会改变批次或队列目标。这些是传输大小预算，不代表 FE 总堆内存上限。
 - 生产者在估算的 connector 元数据达到 8 MiB 后结束当前批次，包含跨越该阈值的 split；单个超大 split 仍可向前推进。`split_batch_size`（默认 `8`）同时限制每批 range 数量。
 - 受保护的同步 fragment 设置 64 MiB 序列化上限，避免 row-group 拆分把共享密钥重复写成超大 fragment。遇到 `FRAGMENT_TOO_LARGE`，支持批量规划的路径可启用外部批量规划，其他路径需缩小扫描范围；原生 position-deletes 仍使用同步规划。
 - 同一扫描算子内可复用已认证的 Puffin 数据块，最多保留 8 个块（8 MiB 明文）。不同查询或加密身份必须重新认证。
 - 每个加密扫描 task 对估算保留的密钥和 delete 描述设置 64 MiB 预算，包含数据文件密钥。超限时停止解析后续 delete 页脚，报 `ENCRYPTION_PLAN_TOO_LARGE`。
+- 原生数据和 `$position_deletes` 的同步规划还对累计保留的密钥设置 64 MiB 上限，同一共享密钥载体的多个切片只计费一次。语句缓存淘汰不会释放规划 range 仍持有的密钥。遇到 `ENCRYPTION_PLAN_TOO_LARGE` 时，可在支持的路径启用批量规划，或缩小扫描范围。
+- `$manifests` 流式读取带类型的 manifest-list 描述，并仅格式化投影字段，再执行行复制预算检查。BE 在同一扫描算子内复用已认证的不可变 Parquet 页脚，最多保留 8 项、估算为 64 MiB 的元数据和密钥。活动 reader 可在缓存淘汰后继续持有对象。存储或文件版本、schema 选项、加密描述不同都需要分别认证；加密读取仍绕过进程级明文元数据和页缓存。
 - 当 operator 配置 `enable_encryption_read=true` 时，对格式 v3 及以上 REST 表的原生写入及 `rewrite_manifests`、`rewrite_data_files`、`cherrypick_snapshot`、`publish_changes` 会在暂存前拒绝执行，即使当前表仍为明文。标准 REST 提交条件无法识别并发发生的纯加密状态变更。默认值 `false` 保留已有明文 REST 写入行为，但不保证其他写入端并发启用加密时的安全性；此时不能在 Doris 写入期间并发启用表加密。REST Catalog 必须遵守 Iceberg 对 `encryption.key-id` 在表生命周期内保持不可变的要求。已经加密的目标无论此开关如何配置都保持只读。HMS 和 v1/v2 REST 的行为保持不变。
 
 ## 最佳实践
