@@ -9,6 +9,12 @@
 
 ## 概述
 
+:::caution 实验性功能
+
+Iceberg PME 加密读取目前是实验性功能，功能、配置和兼容性可能在后续版本中调整。
+
+:::
+
 Iceberg 加密读取计划自 Apache Doris **5.0.0** 起支持。Doris 通过 **Hive Metastore（HMS）或 REST Catalog** 读取 Iceberg v3 和 v4 表，使用 Iceberg 标准加密管理器和原生 Parquet Modular Encryption（PME）。
 
 Doris 读取已经存在的加密表，不负责生成加密数据文件。该能力默认关闭，需要匹配的 FE、BE 和连接器插件、已配置的 KMS，以及 Doris 节点间经过认证的私有 RPC。

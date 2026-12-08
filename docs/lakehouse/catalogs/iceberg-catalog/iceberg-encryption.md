@@ -9,6 +9,12 @@
 
 ## Overview
 
+:::caution Experimental feature
+
+Iceberg PME encrypted reads are experimental. Functionality, configuration, and compatibility may change in future releases.
+
+:::
+
 Iceberg encrypted reads are planned for Apache Doris **5.0.0**. Doris reads Iceberg v3 and v4 tables through **Hive Metastore (HMS) or REST Catalog**, using the Iceberg standard encryption manager and native Parquet Modular Encryption (PME).
 
 Doris decrypts existing encrypted tables; it does not create encrypted data files. This capability is disabled by default and requires matching FE, BE and connector plugins, a configured KMS, and authenticated private RPC between Doris nodes.
