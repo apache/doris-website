@@ -228,3 +228,55 @@ When CR status is not enough to explain the failure, check Doris Operator logs:
 kubectl get pod -n ${operator_namespace}
 kubectl logs ${operator_pod_name} -n ${operator_namespace}
 ```
+
+## Non-root runtime, PVC migration, and cgroup helper troubleshooting {#non-root-troubleshooting}
+
+### Run `dorisctl preflight` before deployment or upgrade
+
+Run `dorisctl preflight` from the matching `doris-operator` release to validate image identity, node kernel parameters, Pod admission policies, and cgroup v2 / CPU controller support before rolling out non-root workloads:
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris --probe
+```
+
+- `PASS` indicates verified evidence, `BLOCKED` indicates a confirmed issue, and `PENDING` indicates missing evidence (for example, an unresolved image UID/GID or unverified existing PVC contents).
+- Add `--require-verified` to exit non-zero on `PENDING` as well as `BLOCKED` results, or `-o json` for structured output.
+
+### PVC permission migration troubleshooting
+
+Doris Operator tracks PVC permission migration in a ConfigMap named `doris-volume-migration-<hash>` (`progress.json`) in the workload namespace:
+
+```shell
+kubectl get configmap -n ${namespace} | grep doris-volume-migration
+kubectl get event -n ${namespace} --sort-by=.lastTimestamp
+```
+
+Common causes when migration blocks or fails:
+
+- **Non-root → non-root UID/GID change under `Auto`**: `Auto` only repairs root-to-non-root transitions. Prepare the volumes externally and declare `volumePermissionMigration.mode: VerifyOnly` with numeric `source` and `target` `{uid, gid}`.
+- **NFS `root_squash`, server-side ACLs, or Restricted Pod Security**: Neither root nor a privileged container can bypass NFS `root_squash` or policies that forbid all UID-`0` containers. Prepare directory ownership on the storage server for the target numeric UID/GID and use `mode: VerifyOnly`.
+- **Image-identity probe Pod blocked in Restricted namespaces**: Explicitly configure numeric `runAsUser` and `runAsGroup` in `containerSecurityContext` so the Operator does not need to launch an image-identity probe Pod.
+- **Rollback**: If old Pods at all affected ordinals are still unchanged, reverting the CR cancels the migration. Once any old Pod has been replaced, stop any running repair, prepare permissions for the previous UID/GID, and apply a reverse `VerifyOnly` declaration while keeping the same PVCs and progress ConfigMap.
+
+### Non-root Workload Group helper (`doris-cgroup-helper`) diagnostics
+
+When `enableWorkloadGroup: true` is enabled on a non-root BE, CN, or ComputeGroup, Doris Operator dry-runs the Pod template and records a `WorkloadGroupHelperAttached` event when rolling out a new or updated helper. If a rollout stalls (the first replaced Pod does not become Ready), inspect workload events and container logs:
+
+```shell
+kubectl get event -n ${namespace} --sort-by=.lastTimestamp
+kubectl logs ${pod_name} -c doris-cgroup-helper -n ${namespace}
+kubectl logs ${pod_name} -n ${namespace}
+```
+
+| Event / Diagnostic | Where to check |
+| --- | --- |
+| `HelperAdmissionBlocked` | Operator events and Kubernetes API admission response (verify namespace admission allows the privileged restartable init sidecar, host cgroup mount, and mount propagation). |
+| `HelperPlatformUnsupported` | Operator logs/events for Kubernetes 1.29+ native sidecar support, or `doris-cgroup-helper` logs for Linux cgroup v2, CPU controller, and containerd systemd scope support on the node. |
+| `HelperHandshakeTimeout` or `HelperHandshakeRejected` | `doris-cgroup-helper` and main Doris container startup logs for process UID/GID, sidecar startup, and mount propagation. |
+| `HelperConfigInvalid` | Component `securityContext` / `containerSecurityContext`, config mounts, and effective `be.conf` (`doris_cgroup_cpu_path` should be unset or `/doris-helper/cgroup`). |
+
+To back out from a stalled helper rollout, set `enableWorkloadGroup: false` for the component or schedule it on supported nodes. For a StatefulSet with a stuck Pod, delete the stuck Pod after updating the CR so it is recreated with the corrected template.
+
+### Operator RBAC errors after upgrading
+
+If Doris Operator logs `forbidden` errors when resolving image identity, recording migration progress, or emitting events after upgrading from an older Operator version, reapply the target release's RBAC manifests (`operator.yaml` or `disaggregated-operator.yaml`). Confirm the `doris-operator` ClusterRole includes `pods: create`, `configmaps: create, update`, and `events: create, patch`, and that `leader-election-role` includes `events: update`.
