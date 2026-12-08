@@ -169,7 +169,7 @@ BUILD_TYPE=Debug bash build.sh
 - `no-avx2` 镜像中的第三方库可运行在不支持 AVX2 的 CPU 上，需配合 `USE_AVX2=0` 选项编译。
 - 镜像变更历史可参考 [thirdparty CHANGELOG](https://github.com/apache/doris/blob/master/thirdparty/CHANGELOG.md)。
 - 最新的 `apache/doris:build-env-ldb-toolchain-latest`（目前仅支持 x86_64 架构）同时包含 JDK 8 与 JDK 17：2.1（含）之前版本请使用 JDK 8，3.0（含）之后版本或 master 分支请使用 JDK 17。
-- ARM64 架构下使用 Docker 编译时，需先下载支持 ARM64 的 Linux 基础镜像（如 `apache/doris:base-latest`，对应 Ubuntu 22.04.5 LTS），再参考 [Linux 直接编译](./compilation-linux) 和 [ARM 平台编译](./compilation-arm) 文档安装依赖后编译。
+- ARM64 架构下使用 Docker 编译时，需先下载支持 ARM64 的 Linux 基础镜像（如 `apache/doris:base-latest`，对应 Ubuntu 22.04.5 LTS），再参考 [Linux 直接编译](./compilation-linux) 和 [ARM 平台编译](./compilation-arm) 文档安装依赖后编译。在 Apple Silicon Mac 上，也可以通过 Rosetta 运行 x86_64 镜像，见[在 Apple Silicon Mac 上编译](#在-apple-silicon-mac-上编译)。
 
 容器内可通过环境变量切换 JDK：
 
@@ -182,6 +182,60 @@ export PATH=$JAVA_HOME/bin/:$PATH
 export JAVA_HOME=/usr/lib/jvm/jdk-17.0.2/
 export PATH=$JAVA_HOME/bin/:$PATH
 ```
+
+### 在 Apple Silicon Mac 上编译
+
+`build-env-ldb-toolchain-latest` 镜像仅支持 x86_64，但 Apple Silicon Mac 可以通过 Rosetta 2 运行该镜像。以下步骤已使用 [Colima](https://github.com/abiosoft/colima) 验证。开启“Use Rosetta for x86_64/amd64 emulation”选项的 Docker Desktop 也可能可用，但未经验证。
+
+在模拟环境下编译较慢。使用 8 个 CPU 和 16 GB 内存时，完整编译 FE 和 BE 约需 2 小时，编译 BE 单元测试（`run-be-ut.sh`，ASAN）约需 5 小时。
+
+1. 启动使用 Apple 虚拟化框架和 Rosetta 的 Colima 虚拟机：
+
+   ```bash
+   brew install colima docker
+   colima start --vm-type vz --vz-rosetta --cpu 8 --memory 16
+   ```
+
+   如果已存在 Colima 虚拟机，`colima start` 会沿用原有设置，且虚拟机类型无法更改。请先用 `colima list` 检查，然后删除该虚拟机（`colima delete`），或在上述命令中加上 `--profile doris` 创建一个单独的虚拟机。
+
+   Colima 默认只将用户主目录共享给虚拟机，因此请将 `DORIS_SOURCE_DIR` 放在 `$HOME` 下。
+
+2. 使用以下命令代替 [3.2](#32-启动构建容器) 中的命令启动编译容器（如果已创建 `doris-build` 容器，请先用 `docker rm doris-build` 删除）。该命令增加了两项：`--platform linux/amd64`，以及一个 Java 参数，用于规避 Rosetta 下的进程启动失败（否则 Maven 在运行 `protoc` 时会报错 `Failed to exec spawn helper`）：
+
+   ```bash
+   mkdir -p "$HOME/.m2"
+
+   docker run -it --platform linux/amd64 --network=host \
+       --name doris-build \
+       -e JAVA_TOOL_OPTIONS=-Djdk.lang.Process.launchMechanism=VFORK \
+       -v "$HOME/.m2:/root/.m2" \
+       -v "$DORIS_SOURCE_DIR:/root/doris" \
+       --workdir /root/doris \
+       "$DORIS_BUILD_IMAGE"
+   ```
+
+3. 在容器内编译前，将一个 `cp` 包装脚本加入 `PATH`。编译过程会使用 `cp -p` 复制文件，而 Colima 的共享目录（virtiofs）无法保留权限，编译会报错 `cp: preserving permissions for '.../output/be/dict': No data available`。该脚本会去掉 `-p` 参数：
+
+   ```bash
+   mkdir -p /root/bin
+   cat > /root/bin/cp <<'EOF'
+   #!/bin/bash
+   # 去掉 -p / --preserve：共享目录无法保留权限。
+   args=()
+   for a in "$@"; do
+     case "$a" in
+       -p|--preserve*) ;;
+       -rp|-pr) args+=("-r") ;;
+       *) args+=("$a") ;;
+     esac
+   done
+   exec /usr/bin/cp "${args[@]}"
+   EOF
+   chmod +x /root/bin/cp
+   export PATH=/root/bin:$PATH
+
+   bash build.sh
+   ```
 
 ## 4. 自行构建开发镜像
 
