@@ -33,7 +33,7 @@ INSERT INTO table_name
 >
 > DEFAULT: let the corresponding column use the default value
 >
-> query: a common query, the result of the query will be written to the target
+> query: A query whose results are written to the target table. To read files from Amazon S3, you can specify a role ARN in `S3()`. See [Import from Amazon S3 with an IAM role](../../../../data-operate/import/import-way/insert-into-manual.md#s3-iam-role).
 >
 > hint: some indicator used to indicate the execution behavior of `INSERT`. You can choose one of this values: `/*+ STREAMING */`, `/*+ SHUFFLE */` or `/*+ NOSHUFFLE */.
 > 1. STREAMING: At present, it has no practical effect and is only reserved for compatibility with previous versions. (In the previous version, adding this hint would return a label, but now it defaults to returning a label)

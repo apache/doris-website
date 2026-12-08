@@ -164,6 +164,8 @@ DISTRIBUTED BY HASH(user_id) BUCKETS 10;
 
 ### Step 3: Load the data with TVF
 
+This example uses access keys. You can [import with an IAM role](../import-way/insert-into-manual.md#s3-iam-role) by replacing `s3.access_key` and `s3.secret_key` in `S3()` with `s3.role_arn`. If the trust policy requires an external ID, also set `s3.external_id`.
+
 ```sql
 INSERT INTO test_s3load
 SELECT * FROM S3
@@ -255,7 +257,7 @@ Increase `timeout` in `PROPERTIES` (in seconds) appropriately. The example uses 
 | Symptom | Possible cause | Recommended action |
 | --- | --- | --- |
 | Connection to S3 fails / times out | `s3.endpoint` does not match `s3.region`, or the network is unreachable | Verify the Endpoint and Region; confirm that Doris BE nodes can access S3 |
-| Authentication fails (403) | Access Key / Secret Key is incorrect, or the permissions are insufficient | Check whether the AK/SK are correct; confirm the read permissions on the corresponding bucket and object |
+| Authentication fails (403) | Invalid credentials or insufficient permissions | For IAM roles, check the role ARN, trust policy, and any required external ID. For access keys, verify the key pair. In both cases, check bucket and object permissions. |
 | File not found | The `DATA INFILE` / `uri` path is incorrect | Verify the bucket name, key path, and case sensitivity |
 | CSV parsing error | The delimiter or schema does not match | Check `COLUMNS TERMINATED BY` / `column_separator` and `csv_schema` |
 | Job times out | Large data volume or slow network | Increase `timeout`, or split the file and load in parallel |

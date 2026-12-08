@@ -175,6 +175,8 @@ DISTRIBUTED BY HASH(user_id) BUCKETS 10;
 
 ### 第 3 步：使用 TVF 导入数据
 
+以下示例使用访问密钥。如果要[使用 IAM 角色导入](../import-way/insert-into-manual.md#s3-iam-role)，请将 `S3()` 中的 `s3.access_key` 和 `s3.secret_key` 替换为 `s3.role_arn`。如果信任策略要求 External ID，还需设置 `s3.external_id`。
+
 ```sql
 INSERT INTO test_s3load
 SELECT * FROM S3
@@ -266,7 +268,7 @@ mysql> select * from test_s3load;
 | 现象 | 可能原因 | 处理建议 |
 | --- | --- | --- |
 | 连接 S3 失败 / 超时 | `s3.endpoint` 与 `s3.region` 不匹配，或网络不通 | 校对 Endpoint 与 Region；确认 Doris BE 节点可访问 S3 |
-| 鉴权失败（403） | Access Key / Secret Key 错误，或权限不足 | 检查 AK/SK 是否正确；确认对应 Bucket 与 Object 的读权限 |
+| 鉴权失败（403） | 凭证无效或权限不足 | 使用 IAM 角色时，检查角色 ARN、信任策略和 External ID。使用访问密钥时，检查密钥是否正确。两种方式都需要检查 Bucket 和对象的读取权限 |
 | 文件未找到 | `DATA INFILE` / `uri` 路径错误 | 确认 Bucket 名称、Key 路径以及大小写 |
 | CSV 解析错误 | 分隔符或 Schema 不匹配 | 检查 `COLUMNS TERMINATED BY` / `column_separator` 与 `csv_schema` |
 | 任务超时 | 数据量大或网络较慢 | 增大 `timeout`；或拆分文件并行导入 |
