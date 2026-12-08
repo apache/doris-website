@@ -942,9 +942,10 @@ This is an experimental feature, supported since version 4.1.0.
 
 ## Write Operations
 
-Doris can create and modify Paimon tables and write data to them. Each successful write is committed as a Paimon
-snapshot. Doris does not publish a partial snapshot. If the commit outcome is unknown, check whether the intended changes
-are already visible in a committed snapshot before submitting the statement again.
+Doris can create and modify Paimon tables and write data to them. Paimon publishes write changes atomically through a
+snapshot. A non-overwrite write that has no rows to commit can succeed without creating a snapshot. If the commit outcome
+is unknown, check whether the intended changes are already visible in a committed snapshot before submitting the statement
+again.
 
 ### Before You Begin
 
