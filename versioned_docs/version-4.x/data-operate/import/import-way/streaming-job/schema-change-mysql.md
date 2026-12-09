@@ -42,6 +42,8 @@ MySQL Schema Change Sync automatically applies upstream MySQL column changes to 
 - Primary key, index, partition, table name, and other table-level schema changes are not synchronized automatically.
 - Auto Table Creation Sync enables Schema Change Sync by default. Doris 4.1 does not provide a SQL property to disable it. The `cdc_stream()` table function (SQL Mapping Sync) disables Schema Change Sync internally.
 
+If the job pauses after an unsupported schema change, see [Recover from an unsupported source schema change](./continuous-load-overview.md#recover-from-an-unsupported-source-schema-change).
+
 ## Related Docs
 
 - [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md)

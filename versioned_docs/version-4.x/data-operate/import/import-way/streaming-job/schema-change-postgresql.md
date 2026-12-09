@@ -55,6 +55,8 @@ PostgreSQL schema change detection is driven by Relation events:
 
 :::
 
+If the job pauses after an unsupported schema change, see [Recover from an unsupported source schema change](./continuous-load-overview.md#recover-from-an-unsupported-source-schema-change).
+
 ## Related Docs
 
 - [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md)
