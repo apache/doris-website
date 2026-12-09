@@ -2,11 +2,11 @@
 {
     "title": "Iceberg to Doris Data Type Mapping",
     "sidebar_label": "Doris Data Type Mapping",
-    "description": "Doris 4.2 Iceberg type mapping reference covering data types, precision, nested types, and unsupported types."
+    "description": "Doris 4.2 Iceberg type mappings, including precision, nested types, and unsupported types. Doris 5.0.0 adds spatial mappings for Iceberg v3 Parquet tables."
 }
 ---
 
-The following table describes how Doris 4.2 (`branch-4.2`) maps Iceberg external-table schemas when reading. Writes also depend on the target schema and supported write operations; the read mapping is not an automatic inverse mapping for writes.
+The following table is based on how Doris 4.2 (`branch-4.2`) maps Iceberg external-table schemas when reading. The Comment column shows the first Doris version to support each spatial type. For writes, the mapping depends on the target schema and supported write operations.
 
 | Iceberg Type                           | Doris Type           | Comment                                 |
 | -------------------------------------- | -------------------- | --------------------------------------- |
@@ -30,7 +30,11 @@ The following table describes how Doris 4.2 (`branch-4.2`) maps Iceberg external
 | timestamptz_ns (with timezone) | UNSUPPORTED | Timezone-aware nanosecond timestamps are unsupported. |
 | time | UNSUPPORTED | Does not map to Doris `TIME`. |
 | variant | VARIANT | Iceberg V3 Variant; participating BEs must support Variant reads. |
+| geometry | GEOMETRY | Supported in Iceberg v3 Parquet tables starting with Doris 5.0.0. |
+| geography | GEOGRAPHY | Supported in Iceberg v3 Parquet tables starting with Doris 5.0.0. |
 | other                                  | UNSUPPORTED          |                                         |
+
+For read and write examples, see [Iceberg v3 spatial types](../iceberg-catalog.mdx#iceberg-spatial-types).
 
 ## Usage Notes
 
