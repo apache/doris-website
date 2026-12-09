@@ -165,7 +165,7 @@ CREATE DATABASE changelog_db PROPERTIES ("changelog.enable" = "true");
 | 限制 | 说明 |
 |---|---|
 | auto-increment 列 | 不支持，建表和 `ADD COLUMN` 都会被拒绝 |
-| VARIANT 类型的列 | 不能使用 nested group（包括通过 session 默认值开启），建表和 `ADD COLUMN` 都会被拒绝 |
+| VARIANT 类型的列 | 不能使用 nested group，建表和 `ADD COLUMN` 都会被拒绝 |
 
 Changelog 中的 VARIANT 列不拆分子列，读取 Changelog 时不会用到子列和子路径索引。
 
