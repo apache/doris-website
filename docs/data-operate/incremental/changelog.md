@@ -165,9 +165,6 @@ In a database whose default enables changelog, `SHOW CREATE TABLE` of a table wi
 | Restriction | Notes |
 |---|---|
 | Auto-increment columns | Not supported; both `CREATE TABLE` and `ADD COLUMN` reject them |
-| VARIANT columns | Must not use nested group; both `CREATE TABLE` and `ADD COLUMN` reject them |
-
-The changelog does not extract subcolumns from a VARIANT column, so reads of the changelog use no subcolumns or subpath indexes.
 
 ### Deployment modes
 
