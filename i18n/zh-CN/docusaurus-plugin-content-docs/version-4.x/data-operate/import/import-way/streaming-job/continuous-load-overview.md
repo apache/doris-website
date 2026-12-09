@@ -237,6 +237,18 @@ DDL 同步仅适用于[自动建表方式同步](#能力对比)，SQL 映射方�
 
 ## FAQ
 
+### 如何恢复因不支持的源端 Schema 变更而暂停的作业？ {#recover-from-an-unsupported-source-schema-change}
+
+自动建表作业遇到 Doris 无法自动应用的源端 Schema 变更时，可能暂停并报告 `CANNOT_RESUME_ERR`，错误信息包含 `[SCHEMA_CHANGE_UNSUPPORTED]`。
+
+1. 查看 `ErrorMsg`，定位受影响的表。对于 MySQL，如果错误信息包含源端 DDL，直接查看该语句，否则从迁移记录中查找。`MODIFY COLUMN` 错误中两侧列名相同时，表示列名保持不变，需检查列定义发生了什么变化。对于 PostgreSQL，报错显示一列被移除、另一列被新增时，请查看源端迁移脚本或 DDL 历史中的原始 SQL，确认实际执行的是重命名，还是分别执行了删除列和新增列。
+2. 在 Doris 目标表上执行 `SHOW CREATE TABLE`，与变更后的源表定义对比。检查列名、类型的取值范围、是否允许 `NULL`，以及目标表的键能否在更新和删除时定位正确的行。
+   - 如果源列从有符号 `SMALLINT` 改为有符号 `INT`，而预建的 Doris 目标列已经是 `BIGINT`，目标列可以容纳变更后的取值范围。其他检查也通过时，可保留现有定义。
+   - 如果 PostgreSQL 执行了列重命名，按需重命名 Doris 中的对应列并保留已有值。如果是删除列后新增另一列，确保 Doris 中有与新源列对应的列，并按业务需要决定是否保留旧列。
+3. 等待必要的目标表 Schema 变更完成后，执行 [`RESUME JOB`](#恢复导入作业)。恢复时，Doris 跳过应用不支持的 DDL，并检查参与同步的源列是否都存在于目标表。列类型、可空性和键仍需自行确认。缺少同步所需的列可能导致作业再次暂停。
+4. 源端产生新写入后，检查作业和 Task 状态，确认同步位点推进，并验证 Doris 中受影响的行。
+
+
 <!-- 知识类型: 常见问题 / 故障排查 -->
 
 ### MySQL 连接报错 Public Key Retrieval is not allowed

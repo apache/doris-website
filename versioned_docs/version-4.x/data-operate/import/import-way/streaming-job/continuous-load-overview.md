@@ -244,6 +244,18 @@ Auto Table Creation Sync enables Schema Change Sync by default. Doris 4.1 curren
 
 ## FAQ
 
+### How do I recover from an unsupported source schema change? {#recover-from-an-unsupported-source-schema-change}
+
+An auto table creation job can pause with `[SCHEMA_CHANGE_UNSUPPORTED]` and report `CANNOT_RESUME_ERR` when Doris cannot apply a source schema change automatically.
+
+1. Check `ErrorMsg` to identify the affected table. For MySQL, review the source DDL if it appears in the error, or look it up in your migration history. A `MODIFY COLUMN` message may show the same column name twice because the name stayed the same while its definition changed. For PostgreSQL, a removed column and an added column can indicate a rename or separate drop and add operations. Check the original PostgreSQL SQL in your migration script or DDL history to determine which operation ran.
+2. Run `SHOW CREATE TABLE` on the Doris target and compare it with the updated source schema. Check column names, type ranges, nullability, and whether the target key still identifies the correct row for updates and deletes.
+   - If a signed source column changes from `SMALLINT` to `INT` and the pre-created Doris column already uses `BIGINT`, the target type can hold the new range. Keep the existing definition if the other checks pass.
+   - If PostgreSQL renamed a column, rename the corresponding Doris column if needed to preserve existing values. If PostgreSQL dropped one column and added another, make sure the new source column has a corresponding target column and decide whether to retain the old target column.
+3. Wait for any required target schema changes to finish, then run [`RESUME JOB`](#resume-a-load-job). During recovery, Doris skips applying unsupported DDL and checks that the source columns included in synchronization exist in the target. You still need to verify types, nullability, and keys. A missing required column can pause the job again.
+4. After a new source write, check the job and task status, confirm that the offset advances, and verify the affected rows in Doris.
+
+
 <!-- Knowledge type: FAQ / troubleshooting -->
 
 ### MySQL Connection Error: Public Key Retrieval is not allowed

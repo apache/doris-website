@@ -106,6 +106,8 @@ RESUME JOB WHERE jobname = 'multi_table_sync';
 - `evolve` 模式下，同一个变更事件同时包含支持与不支持的操作时，会先暂停，不会只执行其中支持的部分。恢复前需按完整的变更后结构检查目标表。
 - `exclude_columns` 排除的列不参与目标列 DDL 和对应的列级不支持检查，主键检查不受影响；重命名涉及未排除列时仍可能暂停。
 
+作业因不支持的 Schema 变更暂停时，请参阅[恢复因不支持的源端 Schema 变更而暂停的作业](./continuous-load-overview.md#recover-from-an-unsupported-source-schema-change)。
+
 ## 相关文档
 
 - [MySQL CDC 自动建表同步](./continuous-load-mysql-database.md)
