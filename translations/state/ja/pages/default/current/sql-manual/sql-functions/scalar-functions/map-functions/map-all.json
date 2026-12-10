@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/map-functions/map-all",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/map-functions/map-all.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/map-functions/map-all.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "e3dcf439b1815bc4fa9afd33c2c85ae1acc75df2af69120fd22c648d1466c706",
+    "sourceTechnicalHash": "b2b0b6af8c9050b01732969e72c127c76884d4f7039eab2f5b9975c451b0c541",
+    "targetHash": "1c8e99f4cc205282b97797794e3e1a6a000b1decd3bf6333f2a50f79162f4b62",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T13:10:10.771Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "no-previous-translation",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e3dcf439b1815bc4fa9afd33c2c85ae1acc75df2af69120fd22c648d1466c706",
+      "targetHash": "1c8e99f4cc205282b97797794e3e1a6a000b1decd3bf6333f2a50f79162f4b62",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/map-functions/map-all.md",
+        "blob": "129f7ae3ebf87e4d17f1596c356a61aca8cc5ea1"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/map-functions/map-all.md",
+        "blob": "2035d24c46af86228b5c16a716ba9e093403a2aa"
+      }
+    }
+  }
+}

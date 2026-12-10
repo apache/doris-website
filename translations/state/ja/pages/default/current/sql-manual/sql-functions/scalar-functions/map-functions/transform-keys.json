@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/map-functions/transform-keys",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/map-functions/transform-keys.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/map-functions/transform-keys.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "daac1d9a96ce6f5608de4b5baf85278bef0f172377e2592759981c14353bb5b8",
+    "sourceTechnicalHash": "2cf9e7263e9681d6c3fbf656aa7a4685c4af989c627c85f74406c8740dddf842",
+    "targetHash": "6aa4896bc009dbf3c747f2c6651ae986104ea61eb54e7ca044d7fa3258cb6a74",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T13:10:11.552Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "no-previous-translation",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "daac1d9a96ce6f5608de4b5baf85278bef0f172377e2592759981c14353bb5b8",
+      "targetHash": "6aa4896bc009dbf3c747f2c6651ae986104ea61eb54e7ca044d7fa3258cb6a74",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/map-functions/transform-keys.md",
+        "blob": "187768593de5fd01d233fae052705f7cfa4b38ae"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/map-functions/transform-keys.md",
+        "blob": "27a392c2cb04c8f776bdda3c0e25fa7e4a931675"
+      }
+    }
+  }
+}
