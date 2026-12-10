@@ -19,8 +19,8 @@ Doris supports two types of auto partitioning:
 
 | Type | Partitioning method | Partition function | Supported partition column types |
 | --- | --- | --- | --- |
-| AUTO **RANGE** PARTITION | Auto partition by range | `date_trunc` | `DATE`, `DATETIME` |
-| AUTO **LIST** PARTITION | Auto partition by enumerated value | Function calls not supported | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `CHAR`, `VARCHAR` |
+| AUTO **RANGE** PARTITION | Auto partition by range | `date_trunc` | `DATE`, `DATETIME`, `TIMESTAMPTZ` |
+| AUTO **LIST** PARTITION | Auto partition by enumerated value | Function calls not supported | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `TIMESTAMPTZ`, `CHAR`, `VARCHAR` |
 
 ## Use Cases
 
@@ -189,10 +189,191 @@ PROPERTIES (
 | Constraint | AUTO RANGE PARTITION | AUTO LIST PARTITION |
 | --- | --- | --- |
 | Supported partition functions | `date_trunc` only | Function calls not supported |
-| Supported partition column types | `DATE`, `DATETIME` | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `CHAR`, `VARCHAR` |
+| Supported partition column types | `DATE`, `DATETIME`, `TIMESTAMPTZ` | `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `DATE`, `DATETIME`, `TIMESTAMPTZ`, `CHAR`, `VARCHAR` |
 | Multi-column partitioning supported | No | Yes |
 | Partition name length limit | - | Must not exceed 50 (derived from concatenation and escaping of partition column content; the actual allowed length may be shorter) |
 | Partition value rule | Divided by the time range truncated by `date_trunc` | Each new enumerated value with no existing partition creates an independent new partition |
+
+## TIMESTAMPTZ Partition Columns {#timestamptz-partitions}
+
+Since 4.2.0, for a `TIMESTAMPTZ` partition column, Doris calculates automatic partitions in UTC. The session variable `time_zone` of the writing session does not affect partition boundaries or partition names, so the same instant always maps to the same partition. Query results of `TIMESTAMPTZ` values still follow the session time zone. Before 4.2.0, Doris derived the partition values from the session time zone, so the resulting partition layout depended on the session that created each partition.
+
+### RANGE Partitions
+
+For `AUTO PARTITION BY RANGE(date_trunc(<column>, '<interval>'))`, Doris truncates the instant in UTC. A daily partition created for the instant `2024-01-04 20:00:00+00:00` is `p20240104000000` with the range `[2024-01-04 00:00:00+00:00, 2024-01-05 00:00:00+00:00)`, regardless of the time zone of the writing session.
+
+The following example writes the same instant from two sessions with different time zones:
+
+```sql
+CREATE TABLE tz_auto_range (
+    id INT,
+    ts TIMESTAMPTZ(6) NOT NULL
+)
+DUPLICATE KEY(id)
+AUTO PARTITION BY RANGE(date_trunc(ts, 'day')) ()
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+SET time_zone = '+08:00';
+INSERT INTO tz_auto_range VALUES (1, '2024-01-04 09:00:00+08:00');
+
+SET time_zone = '+00:00';
+INSERT INTO tz_auto_range VALUES (2, '2024-01-04 01:00:00+00:00');
+```
+
+Both rows contain the instant `2024-01-04 01:00:00+00:00`:
+
+```sql
+SELECT COUNT(*), COUNT(DISTINCT ts) FROM tz_auto_range;
+```
+
+```text
++----------+--------------------+
+| count(*) | count(DISTINCT ts) |
++----------+--------------------+
+|        2 |                  1 |
++----------+--------------------+
+```
+
+The two rows use one partition, named after the UTC day:
+
+```sql
+SELECT partition_name FROM information_schema.partitions
+WHERE table_schema = DATABASE() AND table_name = 'tz_auto_range'
+ORDER BY partition_name;
+```
+
+```text
++-----------------+
+| partition_name  |
++-----------------+
+| p20240104000000 |
++-----------------+
+```
+
+The next insert runs in an `Asia/Shanghai` session with a local time before 08:00. Its instant is still on the previous UTC day:
+
+```sql
+SET time_zone = 'Asia/Shanghai';
+INSERT INTO tz_auto_range VALUES (3, '2024-01-04 07:59:59.999999+08:00');
+
+SELECT partition_name FROM information_schema.partitions
+WHERE table_schema = DATABASE() AND table_name = 'tz_auto_range'
+ORDER BY partition_name;
+```
+
+```text
++-----------------+
+| partition_name  |
++-----------------+
+| p20240103000000 |
+| p20240104000000 |
++-----------------+
+```
+
+### LIST Partitions
+
+For `AUTO PARTITION BY LIST`, the partition name is derived from the UTC text of the `TIMESTAMPTZ` values, including the precision of the partition column and the `+00:00` offset. For a `TIMESTAMPTZ(6)` column, `2024-06-17 08:00:00+08:00` is represented as `2024-06-17 00:00:00.000000+00:00`, so it produces the same partition as `2024-06-17 00:00:00+00:00`.
+
+```sql
+CREATE TABLE tz_auto_list (
+    id INT,
+    ts TIMESTAMPTZ(6) NOT NULL
+)
+DUPLICATE KEY(id)
+AUTO PARTITION BY LIST(ts) ()
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+SET time_zone = '+08:00';
+INSERT INTO tz_auto_list VALUES (1, '2024-06-17 08:00:00+08:00');
+
+SET time_zone = '+00:00';
+INSERT INTO tz_auto_list VALUES (2, '2024-06-17 00:00:00+00:00');
+
+SELECT COUNT(*), COUNT(DISTINCT ts) FROM tz_auto_list;
+```
+
+```text
++----------+--------------------+
+| count(*) | count(DISTINCT ts) |
++----------+--------------------+
+|        2 |                  1 |
++----------+--------------------+
+```
+
+```sql
+SELECT partition_name FROM information_schema.partitions
+WHERE table_schema = DATABASE() AND table_name = 'tz_auto_list'
+ORDER BY partition_name;
+```
+
+```text
++---------------------------------------------+
+| partition_name                              |
++---------------------------------------------+
+| p20242d062d1720003a003a002e0000002b003a0032 |
++---------------------------------------------+
+```
+
+### Existing and New Partitions
+
+For `AUTO RANGE PARTITION` on a `TIMESTAMPTZ` column, Doris selects an existing partition by the row's instant, not by its UTC-truncated value. A row can therefore be stored in a partition whose boundaries do not align with UTC days, such as a partition created before 4.2.0 or an explicitly defined one.
+
+The following table defines two explicit ranges that split a UTC day:
+
+```sql
+CREATE TABLE tz_auto_range_explicit (
+    id INT,
+    ts TIMESTAMPTZ(6) NOT NULL
+)
+DUPLICATE KEY(id)
+AUTO PARTITION BY RANGE(date_trunc(ts, 'day')) (
+    PARTITION p1 VALUES [('2024-01-03 16:00:00+00:00'), ('2024-01-04 16:00:00+00:00')),
+    PARTITION p2 VALUES [('2024-01-04 16:00:00+00:00'), ('2024-01-05 16:00:00+00:00'))
+)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+SET time_zone = '+08:00';
+INSERT INTO tz_auto_range_explicit VALUES (1, '2024-01-05 04:00:00+08:00');
+
+SET time_zone = '+00:00';
+```
+
+The row's instant is `2024-01-04 20:00:00+00:00`, which is inside `p2`. The UTC day containing the instant starts at `2024-01-04 00:00:00+00:00`, which is inside `p1`, but Doris does not use that value to select an existing partition:
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p1);
+```
+
+```text
++----------+
+| count(*) |
++----------+
+|        0 |
++----------+
+```
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p2);
+```
+
+```text
++----------+
+| count(*) |
++----------+
+|        1 |
++----------+
+```
+
+When no existing partition contains the instant, Doris requests a new partition for the complete UTC interval. It does not shorten the interval to fill the gap between existing partitions. Because partition ranges must not overlap, a new interval that partly intersects an existing partition cannot be created, and the insert fails.
+
+### Upgrading from Earlier Versions {#timestamptz-auto-partition-upgrade}
+
+Partitions created before 4.2.0 keep their original boundaries; Doris does not convert them. Rows whose instant is inside a legacy partition continue to be written there, but the legacy boundaries came from the old session time zone, so the rows of one UTC day can be split between two legacy partitions. If a write falls outside every existing partition and the UTC interval that Doris requests for the new partition intersects a legacy partition, the partition cannot be created and the insert fails.
+
+To make the layout follow the UTC rule, create a table with the same schema and load the data again, then switch writes to the new table. Inspect the current boundaries with `SHOW PARTITIONS` or `SHOW CREATE TABLE` before upgrading. See [Upgrading to 4.2.0](../../admin-manual/cluster-management/upgrade.md#upgrading-to-420) for the version note.
 
 ## NULL Value Partitioning
 

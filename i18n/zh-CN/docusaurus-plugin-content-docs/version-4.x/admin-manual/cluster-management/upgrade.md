@@ -504,6 +504,22 @@ python tools/legacy_date_migration/migrate_legacy_dates.py \
 
 ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应格式的 PyArrow，写入新文件且不覆盖原文件。不要对其他写入器的文件、混合来源文件或已迁移文件重复执行。迁移后使用 `enable_file_scanner_v2=true`，对照可信源验证边界日期、行数及 NULL，再切换消费者。Iceberg 等表格式不能原地替换数据文件，应通过表格式的写入器重建表或执行受支持的事务性重写，以同步重算分区、统计和快照元数据。
 
+### 升级到 4.2.0
+
+以下变更适用于从 4.1.x 升级的场景。升级前请检查使用 AUTO PARTITION 的 TIMESTAMPTZ 表的分区布局。
+
+**默认值与行为变更**
+
+| 变更内容 | 影响范围 | 处理方式 |
+| --- | --- | --- |
+| TIMESTAMPTZ 分区列的自动分区使用 UTC 边界和基于 UTC 生成的分区名，不再取决于会话的 `time_zone` | 分区列为 TIMESTAMPTZ 且使用 `AUTO PARTITION BY RANGE` 或 `AUTO PARTITION BY LIST` 的表 | 4.2.0 之前创建的分区保留原有边界，不会自动转换。升级前通过 `SHOW PARTITIONS` 确认边界是否对齐 UTC 日期，未对齐时建议重建表并重新导入数据。详见 [TIMESTAMPTZ 分区列](../../table-design/data-partitioning/auto-partitioning.md#timestamptz-partitions) |
+
+4.2.0 之前，Doris 使用创建分区时所在会话的时区计算 TIMESTAMPTZ 自动分区的边界和分区名。自 4.2.0 起，这些值按 UTC 计算，同一时间点在所有会话中都对应同一分区。
+
+新行为仅在全部 FE 和 BE 节点升级完成后生效。滚动升级期间，新旧节点对 TIMESTAMPTZ 自动分区的计算可能不一致，请在全部节点运行 4.2.0 之前暂停写入受影响的表。
+
+即使分区创建于 4.2.0 之前，时间点位于该分区内的数据行仍会写入该分区。如果该分区的边界未对齐 UTC 日期，同一 UTC 日期的数据行可能分布在两个分区中。当写入需要创建新分区，而该分区的 UTC 区间与已有分区相交时，新分区无法创建，插入操作失败。如需保证每个 UTC 日期对应一个分区，请在恢复写入前重建受影响的表并重新导入数据。
+
 ## 常见问题
 
 <!-- 知识类型: 故障排查 -->
