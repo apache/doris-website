@@ -15,6 +15,8 @@
 
 The HDFS table-valued function (TVF) reads files on HDFS as a relational table. It supports `csv`, `csv_with_names`, `csv_with_names_and_types`, `json`, `parquet`, `orc`, and `avro` formats.
 
+Native Avro reads are experimental and available from Doris 5.0.0. See [Avro](../../../lakehouse/file-formats/avro.md) for prerequisites, codecs, types, and limitations.
+
 ## Syntax
 
 ```sql

@@ -2,7 +2,7 @@
 {
     "title": "MongoDB Catalog",
     "language": "en",
-    "description": "Query MongoDB with Doris 5.0: BSON types, schemas, read routing, consistent snapshots, and bounded parallel scans.",
+    "description": "Experimental MongoDB Catalog in Doris 5.0.0: BSON schemas, UUIDs, read routing, snapshots, and parallel reads.",
     "keywords": ["MongoDB Catalog", "Doris 5.0", "native MongoDB", "BSON", "readConcern", "readPreference", "MongoDB snapshot", "parallel scan"]
 }
 ---
@@ -10,7 +10,7 @@
 MongoDB Catalog lets Doris query MongoDB collections, standard views, and logical time-series collections directly, join them with other Doris data, and copy supported columns into internal tables. The native reader preserves BSON types without a Trino connector, JDBC driver, or BE JVM.
 
 :::note
-Available from **Doris 5.0.0**. Use a matching FE/BE build containing the MongoDB connector and native reader. This is a read-only connector: MongoDB writes, CDC, and external table/database management are not supported.
+MongoDB Catalog is an **experimental feature available from Doris 5.0.0**. Use a matching FE/BE build containing the MongoDB connector and native reader. This is a read-only connector: MongoDB writes, CDC, and external table/database management are not supported.
 :::
 
 ## Supported deployments and objects
@@ -196,7 +196,7 @@ Explicit bindings use the following fields:
 | `path` | Required. Exact, case-sensitive source path segments. `["a.b"]` is a literal dotted key; `["a","b"]` is a nested path. |
 | `doris_type` | Required. Target type, including Decimal precision/scale or DATETIME fractional precision. |
 | `bson_types` | Accepted BSON tags, such as `long`, `decimal`, `date`, or `objectId`; omission does not add implicit coercions. |
-| `subtype` | Required Binary subtype when mapping `binData` to VARBINARY, for example `0`. |
+| `subtype` | Required when mapping `binData` to VARBINARY, for example `0`. For an explicit UUID target, defaults to `4` and must equal `4`. |
 | `children` | Optional recursive struct-field/array-element bindings. Struct children match by name; an array has one element binding. |
 
 | BSON value | Doris mapping/constraint |
@@ -209,12 +209,53 @@ Explicit bindings use the following fields:
 | Date | UTC `DATETIME(3)` by default, or explicit DATETIME precision `0`–`6` / BIGINT epoch milliseconds. No precision loss is allowed. |
 | ObjectId | Raw VARBINARY(12); use `FROM_BINARY` for hex display and string comparisons/joins/grouping. Direct VARBINARY operators retain Doris's restrictions. |
 | Binary | VARBINARY with an explicit subtype; Extended JSON preserves other representations. Declared VARBINARY length does not truncate bytes. |
+| Standard UUID binary | Explicit `UUID` for exactly 16 bytes of BSON subtype `4`, in network byte order; also supported in ARRAY/STRUCT children. |
 | Timestamp | `STRUCT<seconds:BIGINT,increment:BIGINT>`, preserving both unsigned 32-bit components; not BSON Date. |
 | Regular expression | Explicit `STRUCT<pattern:STRING,options:STRING>` preserves its pattern/options; validator-derived values use Extended JSON. |
 | Object / Array | Representable STRUCT/ARRAY bindings, or canonical Extended JSON for free-form/heterogeneous values. |
 | Other BSON tags | Preserve through canonical Extended JSON or raw BSON instead of assuming a typed conversion. |
 
 Only the listed target families are supported; MAP, VARIANT, and arbitrary implicit casts are not. `mongodb.type_mismatch=null` rolls back a failed top-level field, including nested data; it does not keep a partially decoded array or suppress source/network/allocation errors.
+
+### UUID fields {#uuid-fields}
+
+UUID requires an explicit schema binding. Only standard BSON binary subtype `4` with exactly 16 bytes in network byte order is accepted; an omitted UUID `subtype` defaults to `4`. This rule also applies to UUID children of ARRAY/STRUCT. A validator's `binData` tag alone does not identify UUID, so automatic/validator mapping retains its existing JSONB behavior.
+
+Using the MongoDB setup account from the quick start, create two documents in `analytics`:
+
+```javascript
+db.getSiblingDB("analytics").uuid_events.insertMany([
+    {_id: NumberInt(1), u: UUID("00112233-4455-6677-8899-aabbccddeeff")},
+    {_id: NumberInt(2), u: null}
+]);
+```
+
+The reader created in the quick start already has access to `analytics`. Configure a separate explicit Catalog for this collection, replacing the URI and password:
+
+```sql
+CREATE CATALOG mongo_uuid PROPERTIES (
+    'type' = 'mongodb',
+    'mongodb.uri' = 'mongodb://mongo1.example.com:27017,mongo2.example.com:27017/?replicaSet=rs0',
+    'mongodb.username' = 'doris_reader',
+    'mongodb.password' = '<password>',
+    'mongodb.auth_database' = 'admin',
+    'mongodb.databases' = 'analytics',
+    'mongodb.schema.mode' = 'explicit',
+    'mongodb.schema' = '{"analytics.uuid_events":{"columns":[
+        {"name":"id","path":["_id"],"bson_types":["int"],"doris_type":"INT"},
+        {"name":"u","path":["u"],"bson_types":["binData"],"doris_type":"UUID"}
+    ]}}'
+);
+
+SELECT id, u FROM mongo_uuid.analytics.uuid_events ORDER BY id;
+```
+
+```text
+1  00112233-4455-6677-8899-aabbccddeeff
+2  NULL
+```
+
+Legacy subtype `3` has driver-dependent byte order. Read it as explicitly pinned `VARBINARY` with `subtype: 3`, or normalize it with the source application's UUID representation before converting; do not reinterpret its raw bytes as standard UUID. Missing fields and BSON null become SQL NULL. Wrong subtype/width or an incompatible BSON value follows `mongodb.type_mismatch`: `error` (default) fails the query, while `null` restores the failed top-level field, including nested values, to NULL. UUID predicates remain local even when general MongoDB predicate pushdown is enabled. See [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades).
 
 ### Date/time and Decimal precision
 

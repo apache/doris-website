@@ -78,6 +78,7 @@ JDBC 驱动程序以及连接器自动使用传输层安全性 (TLS) 加密和�
 | datetimeoffset | TIMESTAMPTZ(S) | 自 4.1.5 版本起保留时间点语义，精度最高为 6。 |
 | timestamp                              | string        | 读取二进制数据的十六进制显示，无实际意义                             |
 | image/binary/varbinary                 | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`，`enable.mapping.varbinary` 仅作为兼容标记，设为 `false` 不再恢复 `STRING` 映射。4.1.5 之前可通过该属性选择旧映射。 |
+| uniqueidentifier | UUID | dev 版本映射为原生 UUID，普通二进制列保持原映射。 |
 | other                                  | UNSUPPORTED   |                                                  |
 
 ## 常见问题

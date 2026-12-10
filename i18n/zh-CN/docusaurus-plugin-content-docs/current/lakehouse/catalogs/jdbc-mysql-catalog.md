@@ -90,7 +90,29 @@ CREATE CATALOG mysql_catalog PROPERTIES (
 | bit                                  | boolean / string           | Doris 不支持 bit 类型，bit 类型会在 bit(1) 时被映射为 boolean，其他情况下映射为 string。                |
 | tinytext, text, mediumtext, longtext | string                     |                                                                                |
 | blob, mediumblob, longblob, tinyblob, binary, varbinary | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`，`enable.mapping.varbinary` 仅作为兼容标记，设为 `false` 不再恢复 `STRING` 映射。4.1.5 之前可通过该属性选择旧映射。 |
+| MariaDB 原生 `UUID`；远端 Doris `UUID` | UUID | dev 版本；根据原生类型名识别，不从 CHAR/BINARY 内容推断。递归映射远端 Doris UUID ARRAY 元素。 |
 | other                                | UNSUPPORTED                |                                                                                |
+
+### UUID 数据源 {#uuid-sources}
+
+MySQL 自身没有原生 UUID 列类型。保存 UUID 文本的 CHAR 列或 BINARY(16) 列保持原映射。dev 版本额外识别 MariaDB 和通过该 MySQL 协议 Catalog 访问的远端 Doris 返回的原生 UUID 元数据。
+
+读取 MariaDB 原生 UUID（服务端 10.7 及以上）时，应使用 MariaDB Connector/J，并设置 `uuidAsString=false`。回归验证的组合为 MariaDB 10.11 和 Connector/J 3.5.8（`org.mariadb.jdbc.Driver`）；旧的 MariaDB 10.4 服务端没有原生 UUID。将驱动安装到 Doris 由运维管理的 JDBC 驱动目录，并替换端点和凭据创建 Catalog：
+
+```sql
+CREATE CATALOG mariadb_uuid PROPERTIES (
+    'type' = 'jdbc',
+    'jdbc_url' = 'jdbc:mariadb://mariadb.example.com:3306/uuid_demo?uuidAsString=false',
+    'user' = '<user>',
+    'password' = '<password>',
+    'driver_url' = 'mariadb-java-client-3.5.8.jar',
+    'driver_class' = 'org.mariadb.jdbc.Driver'
+);
+```
+
+对已有的原生 UUID 源列执行 `DESC`，Doris 类型显示为 `uuid`，读取返回标准 UUID 文本或 SQL NULL。标量 UUID 写入绑定标准文本和 SQL NULL。远端 Doris ARRAY 读取递归保留 UUID 元素，包括嵌套数组和 NULL；该读取映射不会增加通用 JDBC ARRAY 写入能力。
+
+MariaDB 的 UUID 排序和可接受值范围与 Doris 不同，因此 UUID 范围条件以及 MariaDB 无法表示的字面量比较保留在 Doris 内执行。`CAST(u AS STRING)` 等非恒等标量 UUID CAST 也保留在本地，避免远端过滤丢失 CAST。上述保护保守应用于 MySQL 协议路径，包括远端 Doris；残余过滤条件会阻止源端 LIMIT 下推，可能增加传输行数。参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。
 
 ## 附录
 

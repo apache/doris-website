@@ -171,7 +171,12 @@ ORDER BY engine_name, entry_name;
 | array         | array         |                                      |
 | map           | map           |                                      |
 | struct        | struct        |                                      |
+| Avro STRING 或 FIXED(16) 上的逻辑 `uuid` | UUID | dev 版本映射为原生 UUID，无注解字符串/二进制字段保持原映射。 |
 | other         | UNSUPPORTED   |                                      |
+
+逻辑 UUID 映射递归适用于受支持的 ARRAY、MAP 和 STRUCT 字段，并保留 NULL。Hudi 可能将 Avro UUID 从 STRING 规范化为 FIXED(16)；两种表示在原生 Parquet/ORC Base File 读取，以及 JNI Parquet/MOR 合并或日志读取中均保留 UUID 身份。不支持强制通过 JNI 读取 ORC。
+
+读取新的 UUID 类型前，应使用匹配的 FE、BE 和 Scanner JAR，并刷新缓存中的旧 Schema，参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。
 
 ## 基础示例
 

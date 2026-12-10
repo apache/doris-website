@@ -335,7 +335,8 @@ Doris 按数据源返回的 Arrow 类型进行映射。
 | 无时区 `timestamp(us)`、`timestamp(ns)` | `DATETIME(6)` | 纳秒精度截断为微秒 |
 | 带时区 `timestamp` | `TIMESTAMPTZ(0-6)` | 精度规则同上。带时区的 Arrow 时间戳表示一个时间点，`DATETIME` 会丢弃时区信息 |
 | `utf8`、`large_utf8`、`utf8_view` | `STRING` | |
-| `binary`、`large_binary`、`binary_view`、`fixed_size_binary` | `STRING` | 外表路径上 Doris 没有通用的二进制列类型 |
+| `fixed_size_binary(16)` 上的 `arrow.uuid` 扩展 | `UUID` | dev 版本；要求注册的扩展类型或字段元数据 `ARROW:extension:name=arrow.uuid`，底层必须恰好为 16 字节 |
+| `binary`、`large_binary`、`binary_view`、无注解的 `fixed_size_binary` | `STRING` | 不会仅凭二进制宽度推断 UUID |
 | `list`、`large_list`、`fixed_size_list`、`list_view`、`large_list_view` | `ARRAY` | 元素类型递归映射 |
 | `struct` | `STRUCT` | 子字段类型递归映射，**子字段名统一转为小写** |
 | `map` | `MAP` | Key 和 Value 类型递归映射 |
@@ -348,6 +349,12 @@ Doris 按数据源返回的 Arrow 类型进行映射。
 - 遇到无法映射的类型时，Doris 会在描述表结构时直接报错，并指出具体的列名和 Arrow 类型，而不是映射为一个有损的类型。可以在源端将该列 CAST 为可映射的类型，或在查询中排除该列。
 - 从 Doris 数据源读取时，`IPV4` 列会以 `INT` 返回（两端都按 int32 编码），源端的 `DATETIME` 列会以 `TIMESTAMPTZ` 返回。
 :::
+
+### UUID 字段 {#uuid-fields}
+
+UUID 映射递归适用于受支持的 ARRAY、MAP 和 STRUCT 字段，包括 `list_view` 和 `large_list_view` 的子字段。驱动必须保留 UUID 注解，普通 16 字节二进制值不足以确定 UUID 类型。SQL 读取（`partitioned_read=disabled`）和分区 Token 读取（`partitioned_read=required`）均使用该映射，并保留 NULL。
+
+如果当前结果字段的 UUID 身份与缓存 Schema 不符，例如丢失注解或普通二进制字段变为 UUID，读取会报 `ADBC Arrow type mismatch`。源类型变化后应刷新外表 Schema。可能改变远端比较语义的标量 UUID CAST 保留在本地，存在残余过滤条件时不会下推源端 LIMIT。参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。ADBC 仍为只读。
 
 ## 查询操作
 

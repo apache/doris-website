@@ -17,7 +17,7 @@ Lance Catalog is supported starting from Apache Doris 4.1.4.
 
 Lance is a columnar data format designed for analytics and AI workloads. Doris can use a Lance Catalog to discover databases and tables in a Lance Namespace and directly query Lance datasets stored on a local file system, S3-compatible object storage, or Alibaba Cloud OSS.
 
-Doris currently provides read-only access to Lance. Creating, writing, updating, or deleting Lance tables is not supported.
+In the dev version, Lance Catalog supports table creation/deletion and supported schema DDL, including the UUID creation described below. Data writes through `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE TABLE` remain unsupported. Lance file TVFs are read-only.
 
 ## Use Cases
 
@@ -44,13 +44,14 @@ Doris currently provides read-only access to Lance. Creating, writing, updating,
 | Full-text search | Uses existing Lance FTS inverted indexes through `full_text_search()`, supports Match OR/AND and Phrase queries, and performs a Doris global Top-K merge |
 | Lance Cache | Shares index and metadata caches and a local disk data cache within each BE |
 | Two-phase TopN read | Enabled by default for eligible output columns in vector and full-text searches; controlled independently by `enable_lance_lazy_materialization` |
-| Writing to Lance | Not supported |
+| Catalog DDL | Dev version supports table creation/deletion and supported schema changes; see [UUID creation](#uuid-table-creation) |
+| Data writes to Lance | Not supported |
 | Time Travel | Supports `FOR VERSION AS OF`, `FOR TIME AS OF`, `@tag(...)` and `@branch(...)`, including tables whose versions are managed by a REST Namespace |
 | Hybrid Search | Not supported |
 
 ## Lance Version and Compatibility
 
-The Doris BE data reader is built with `lance-c v0.1.9` plus Doris patches, which add multi-vector search support and upgrade its embedded Lance Rust crates to `11.0.0` (commit `ab6b5bbe`). The Doris FE reads Namespace and dataset metadata with `org.lance:lance-core:12.0.0`; the FE only reads metadata and never writes a dataset, so its newer Lance release does not change what the BE can read. A Dataset must be compatible with both FE metadata loading and BE data reading. These implementation versions are different from the Lance `data_storage_version` recorded in a dataset.
+The Doris BE data reader is built with `lance-c v0.1.9` plus Doris patches, which add multi-vector search support and upgrade its embedded Lance Rust crates to `11.0.0` (commit `ab6b5bbe`). The Doris FE reads Namespace and dataset metadata with `org.lance:lance-core:12.0.0`; metadata reads and Catalog DDL use that SDK, while the BE remains responsible for reading rows. The FE SDK version alone does not determine BE read compatibility. A Dataset must be compatible with both FE metadata loading and BE data reading. These implementation versions are different from the Lance `data_storage_version` recorded in a dataset.
 
 The following table describes the file-format compatibility of this reader:
 
@@ -508,7 +509,35 @@ lance_catalog  default       vs_ivf_pq_f32  embedding_ivf_pq_f32  3f9c2a1e-7b4d-
 
 ## Type Mapping
 
-See [Lance to Doris Data Type Mapping](lance-catalog/doris-type-mapping.md) for the complete Doris 4.2 mapping table, precision rules, and unsupported types.
+See [Lance to Doris Data Type Mapping](lance-catalog/doris-type-mapping.md) for the complete dev-version mapping table, UUID extensions, precision rules, and unsupported types.
+
+### UUID table creation {#uuid-table-creation}
+
+UUID schema creation requires the dev-version UUID support in both the FE and the BEs serving later reads. After configuring the Filesystem Catalog `lance_fs_s3` above, use an account with CREATE permission on the target and storage credentials allowed to create the dataset:
+
+```sql
+CREATE TABLE lance_fs_s3.`default`.uuid_events (
+    id INT,
+    u UUID,
+    a ARRAY<UUID>,
+    s STRUCT<u:UUID>,
+    m MAP<STRING,UUID>
+) ENGINE=LANCE;
+
+DESC lance_fs_s3.`default`.uuid_events;
+```
+
+The Field/Type columns of `DESC` are:
+
+```text
+id  int
+u   uuid
+a   array<uuid>
+s   struct<u:uuid>
+m   map<text,uuid>
+```
+
+Creation stores UUID leaves as fixed16 with `ARROW:extension:name=arrow.uuid`, so reopening the table retains UUID types, including nested fields. This creates a schema, not rows. `ALTER TABLE ... ADD COLUMN v UUID` is unsupported. Changing an existing UUID column to another type is rejected with `Lance MODIFY COLUMN cannot change a UUID extension type`; a physical cast must not retain a stale UUID annotation. See [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades) before exposing new types during an upgrade.
 
 ## Predicate Pushdown
 
@@ -528,7 +557,7 @@ Doris converts semantically compatible predicates into Substrait expressions and
 | Timezone-naive `timestamp(s/ms/us)` | Supported |
 | `list<utf8>` | Built-in `array_contains` with a non-`NULL` string literal; see [Array Label Predicates](#array-label-predicates) |
 
-Predicates on other readable types, including `float16`, `decimal256`, Binary, `date64`, Time, nanosecond Timestamp, timezone-aware Timestamp, and complex types other than the array membership case above, currently remain in Doris.
+Predicates on other readable types, including UUID, `float16`, `decimal256`, Binary, `date64`, Time, nanosecond Timestamp, timezone-aware Timestamp, and complex types other than the array membership case above, currently remain in Doris.
 
 ### Operators Supported for Pushdown
 
@@ -1313,7 +1342,7 @@ For Profile collection and viewing, see the [Query Profile Analysis Guide](../..
 
 ## Current Limitations and Recommendations
 
-- Lance Catalogs and Lance TVFs are read-only. `CREATE TABLE`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE TABLE`, and writing data back to Lance are not supported.
+- Lance file TVFs are read-only. Catalog DDL in the dev version does not enable `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE TABLE` or writing rows back to Lance.
 - For tables containing unsupported column types, explicitly list the columns to read instead of projecting unsupported columns through `SELECT *`.
 - For regular scans, inspect `lancePushdownPredicate` in `EXPLAIN` to verify which conditions have been pushed down.
 - Create a vector index in Lance that matches the intended query before running indexed vector search. For small datasets or validation, set `"use_index" = "false"` to perform Flat Search.

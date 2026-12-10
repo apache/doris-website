@@ -164,7 +164,12 @@ The current dependent Hudi version is 0.15. It is recommended to access Hudi dat
 | array         | array         |                                                           |
 | map           | map           |                                                           |
 | struct        | struct        |                                                           |
+| Avro logical `uuid` on STRING or FIXED(16) | UUID | Native UUID in the dev version; an unannotated string/binary field keeps its existing mapping. |
 | other         | UNSUPPORTED   |                                                           |
+
+Logical UUID mapping applies recursively to supported ARRAY, MAP and STRUCT fields and preserves NULLs. Hudi can normalize an Avro UUID from STRING to FIXED(16); both representations retain UUID identity through native Parquet/ORC base-file reads and JNI Parquet/MOR merged or log reads. Forced JNI reads of ORC are not supported.
+
+Use matching FE, BE and scanner jars, and refresh a cached old schema before reading the new UUID type; see [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades).
 
 ## Examples
 

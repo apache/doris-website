@@ -81,7 +81,7 @@ When mapping PostgreSQL, a Database in Doris corresponds to a Schema under a spe
 | interval                                | string                 |                                                                 |
 | point/line/lseg/box/path/polygon/circle | string                 |                                                                 |
 | cidr/inet/macaddr                       | string                 |                                                                 |
-| uuid                                    | string                 |                                                                 |
+| uuid | UUID | Native UUID in the dev version, including UUID elements in PostgreSQL arrays. |
 | bit                                     | boolean / string       | Doris does not support bit type, bit type will be mapped to boolean when bit(1), otherwise mapped to string. |
 | bytea | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. The `enable.mapping.varbinary` property is retained for compatibility; setting it to `false` no longer restores the `STRING` mapping. Earlier versions allow the property to select the legacy mapping. |
 | array                                   | array                  | Please refer to the following explanation regarding the mapping methods for array types. |
