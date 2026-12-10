@@ -58,6 +58,8 @@ The overall workflow has two steps: create the continuous load job, then check t
 
 ### Step 1: Create the Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the PostgreSQL source.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job that syncs `public.source_table` from PostgreSQL to `db1.tbl1` in Doris:
 
 ```sql
@@ -70,8 +72,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "table" = "source_table",
@@ -103,8 +105,8 @@ Data source parameters are configured through the `cdc_stream(...)` TVF. They de
 | `jdbc_url` | Yes | - | PostgreSQL JDBC connection string. |
 | `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `org.postgresql.Driver`. |
-| `user` | Yes | - | Database user name. |
-| `password` | Yes | - | Database password. |
+| `user` | Yes | - | Username of the sync account on the source database. |
+| `password` | Yes | - | Password for the same sync account. |
 | `database` | No | Database name in the JDBC URL | PostgreSQL database name. When explicitly set, it overrides the database name in the JDBC URL. It cannot exceed 63 bytes after UTF-8 encoding. |
 | `schema` | Yes | - | Schema name. |
 | `table` | Yes | - | Name of the table to sync. Each SQL Mapping job supports one source table. |
@@ -131,8 +133,8 @@ FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "schema" = "public",
     "table" = "source_table",
     "offset" = "initial",

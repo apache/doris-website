@@ -52,6 +52,8 @@ The following minimal runnable example demonstrates the complete flow: create jo
 
 ### Step 1: Create the Import Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the MySQL source. Omit the `@host` suffix from the username.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous import job:
 
 ```sql
@@ -64,8 +66,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
     "driver_url" = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user" = "root",
-    "password" = "123456",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "source_db",
     "table" = "source_table",
     "offset" = "initial"
@@ -94,8 +96,8 @@ CDC Stream TVF supports the following MySQL data source parameters.
 | `jdbc_url` | Yes | - | MySQL JDBC connection string. |
 | `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `com.mysql.cj.jdbc.Driver`. |
-| `user` | Yes | - | Database user name. |
-| `password` | Yes | - | Database password. |
+| `user` | Yes | - | Username of the sync account on the source database. Omit the `@host` suffix. |
+| `password` | Yes | - | Password for the same sync account. |
 | `database` | Yes | - | MySQL database name. |
 | `table` | Yes | - | Name of the table to sync. Each SQL Mapping job supports one source table. |
 | `offset` | Yes | - | Startup offset. `initial`: full and incremental sync; `snapshot`: full sync only; `earliest`: start from the earliest available Binlog offset; `latest`: sync only changes after the job starts. You can also specify an exact JSON offset, such as `{"file":"binlog.000001","pos":"154"}` or `{"gtids":"<gtid_set>"}`. |
@@ -120,8 +122,8 @@ FROM cdc_stream(
     "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
     "driver_url" = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user" = "root",
-    "password" = "123456",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "source_db",
     "table" = "source_table",
     "offset" = "initial",

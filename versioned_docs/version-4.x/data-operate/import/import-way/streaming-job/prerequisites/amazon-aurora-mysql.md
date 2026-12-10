@@ -103,18 +103,18 @@ After the restart, run the SQL from [Step 1](#step-1-check-the-current-binlog-co
 
 ## Step 4: Create a Sync User
 
-Create a dedicated account for Doris streaming ingestion to facilitate privilege management and auditing.
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`. Enter only the username in `user`, without the `@host` suffix.
 
 1. Create the user:
 
     ```sql
-    CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>';
+    CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>';
     ```
 
 2. Grant the privileges required for sync:
 
     ```sql
-    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
     ```
 
 Description of the required privileges:

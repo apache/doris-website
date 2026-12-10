@@ -119,6 +119,8 @@ Streaming Job 通过集成 Flink CDC 持续读取 MySQL 的 Binlog 并写入 Dor
 - [Amazon Aurora MySQL 配置指南](../import-way/streaming-job/prerequisites/amazon-aurora-mysql.md)
 - 各模式的注意事项与权限要求详见 [持续导入概览](../import-way/streaming-job/continuous-load-overview.md)
 
+请使用 MySQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。用户名中不要包含 `@主机` 部分。
+
 ### 操作示例：自动建表同步
 
 自动建表同步使用 `FROM MYSQL ... TO DATABASE ...` 语法，目标是一个 Doris database，首次同步时由 Doris 自动创建下游表。
@@ -154,8 +156,8 @@ FROM MYSQL (
     "jdbc_url"       = "jdbc:mysql://127.0.0.1:3306",
     "driver_url"     = "mysql-connector-java-8.0.25.jar",
     "driver_class"   = "com.mysql.cj.jdbc.Driver",
-    "user"           = "root",
-    "password"       = "123456",
+    "user"           = "<sync-user>",
+    "password"       = "<sync-password>",
     "database"       = "test",
     "include_tables" = "students",
     "offset"         = "initial"
@@ -225,8 +227,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url"     = "jdbc:mysql://127.0.0.1:3306",
     "driver_url"   = "mysql-connector-java-8.0.25.jar",
     "driver_class" = "com.mysql.cj.jdbc.Driver",
-    "user"         = "root",
-    "password"     = "123456",
+    "user"         = "<sync-user>",
+    "password"     = "<sync-password>",
     "database"     = "test",
     "table"        = "students",
     "offset"       = "initial"

@@ -72,8 +72,8 @@ TO DATABASE <target_db> (
 | `jdbc_url` | MySQL, PostgreSQL | - | Required. JDBC connection string. |
 | `driver_url` | MySQL, PostgreSQL | - | Required. Path to the JDBC driver jar. |
 | `driver_class` | MySQL, PostgreSQL | - | Required. JDBC driver class name. |
-| `user` | MySQL, PostgreSQL | - | Required. Database user name. |
-| `password` | MySQL, PostgreSQL | - | Required. Database password. |
+| `user` | MySQL, PostgreSQL | - | Required. Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| `password` | MySQL, PostgreSQL | - | Required. Password for the same sync account. |
 | `database` | MySQL, PostgreSQL | - | Required. Upstream database name. For PostgreSQL, it must match the database name in the JDBC URL. |
 | `schema` | PostgreSQL | - | Required. PostgreSQL Schema name. |
 | `include_tables` | MySQL, PostgreSQL | - | Names of tables to sync, separated by commas. If not set, all tables in the database or Schema are synced. |
@@ -190,8 +190,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "source_db",
         "table" = "source_table",
         "offset" = "initial"
@@ -210,8 +210,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "table" = "source_table",
@@ -230,8 +230,8 @@ SELECT * FROM S3(
             "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
             "driver_url" = "mysql-connector-java-8.0.25.jar",
             "driver_class" = "com.mysql.cj.jdbc.Driver",
-            "user" = "root",
-            "password" = "123456",
+            "user" = "<sync-user>",
+            "password" = "<sync-password>",
             "database" = "test",
             "include_tables" = "user_info,order_info",
             "offset" = "initial"
@@ -250,8 +250,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "include_tables" = "test_tbls", 

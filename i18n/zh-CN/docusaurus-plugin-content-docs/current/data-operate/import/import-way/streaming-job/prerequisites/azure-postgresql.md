@@ -59,32 +59,34 @@ SHOW max_wal_senders;
 
 ## 步骤四：创建同步用户
 
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。
+
 使用 Azure PostgreSQL 服务器管理员账号连接源库，将 `source_db` 和 `public` 替换为待同步的数据库和 Schema，并授予源表的访问权限。
 
 ### 1. 创建用户
 
 ```sql
-CREATE ROLE doris_sync WITH LOGIN PASSWORD '<password>';
+CREATE ROLE "<sync-user>" WITH LOGIN PASSWORD '<sync-password>';
 ```
 
 ### 2. 授予源库和 Schema 访问权限
 
 ```sql
-GRANT CONNECT ON DATABASE source_db TO doris_sync;
-GRANT USAGE ON SCHEMA public TO doris_sync;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO doris_sync;
+GRANT CONNECT ON DATABASE source_db TO "<sync-user>";
+GRANT USAGE ON SCHEMA public TO "<sync-user>";
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO "<sync-user>";
 ```
 
 ### 3. 授予复制权限
 
 ```sql
-ALTER ROLE doris_sync WITH REPLICATION;
+ALTER ROLE "<sync-user>" WITH REPLICATION;
 ```
 
 `REPLICATION` 属性通过 PostgreSQL SQL 授予。检查同步用户的 `rolreplication` 是否为真。
 
 ```sql
-SELECT rolname, rolreplication FROM pg_roles WHERE rolname = 'doris_sync';
+SELECT rolname, rolreplication FROM pg_roles WHERE rolname = '<sync-user>';
 ```
 
 ## 步骤五：配置 Publication

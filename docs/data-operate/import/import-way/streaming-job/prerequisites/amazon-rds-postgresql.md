@@ -122,12 +122,12 @@ Modifying the `rds.logical_replication` parameter requires restarting the RDS in
 
 <!-- Knowledge type: Procedure / Configuration parameters -->
 
-**Purpose**: Create a database account dedicated to Doris streaming ingestion, and grant the required read and replication privileges.
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
 
 ### 1. Create the User
 
 ```sql
-CREATE USER doris_sync PASSWORD '<password>';
+CREATE USER "<sync-user>" PASSWORD '<sync-password>';
 ```
 
 ### 2. Grant Schema Access Privileges
@@ -135,15 +135,15 @@ CREATE USER doris_sync PASSWORD '<password>';
 The following uses the `public` schema as an example. Replace it with the target schema as needed:
 
 ```sql
-GRANT USAGE ON SCHEMA "public" TO doris_sync;
-GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO doris_sync;
-ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO doris_sync;
+GRANT USAGE ON SCHEMA "public" TO "<sync-user>";
+GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO "<sync-user>";
+ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO "<sync-user>";
 ```
 
 ### 3. Grant Replication Privileges
 
 ```sql
-GRANT rds_replication TO doris_sync;
+GRANT rds_replication TO "<sync-user>";
 ```
 
 :::tip
