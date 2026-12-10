@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "connection-integration/data-integration/olake",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/connection-integration/data-integration/olake.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/connection-integration/data-integration/olake.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "7deecd5d8ebcbf6df495ac3f1dede5d332afce17355f1a0d3e08f4ce9b1ea33f",
+    "sourceTechnicalHash": "2c7e68eece119822603653f08e7f95522391a2ed4befc82531d5b7c42765672a",
+    "targetHash": "9d378367f0442ba222bd80a946d68f8d5b517eea2645d6f331eb88bd996ea48b",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T09:45:43.318Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "no-previous-translation",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "7deecd5d8ebcbf6df495ac3f1dede5d332afce17355f1a0d3e08f4ce9b1ea33f",
+      "targetHash": "9d378367f0442ba222bd80a946d68f8d5b517eea2645d6f331eb88bd996ea48b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/olake.md",
+        "blob": "28aa1de71124743fe0bcc5c8e58fe82b91a70334"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/olake.md",
+        "blob": "fe64ad021e69e963bf56b8a7b364a6f39a8b0d6a"
+      }
+    }
+  }
+}
