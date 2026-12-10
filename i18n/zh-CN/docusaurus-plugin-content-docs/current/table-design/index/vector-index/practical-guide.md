@@ -177,7 +177,8 @@ IVF 专属参数（`ivf` 与 `ivf_on_disk` 共用）：
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
-| `nlist` | `1024` | 聚类中心数 |
+| `ivf_cluster_rows` | 未设置 `nlist` 时为 `384` | 每个 Segment 中每个聚类的目标非空向量数（1 至 65536） |
+| `nlist` | 自适应模式下不设置 | 可选的固定聚类数，不能与 `ivf_cluster_rows` 同时设置 |
 
 后建索引示例：
 
@@ -282,18 +283,18 @@ ANN 索引不支持直接配置 `metric_type="cosine"`。如果业务需要按 c
 | 索引类型 | 调优参数 | 影响 |
 |---|---|---|
 | HNSW | `hnsw_ef_search` | 越大召回率越高，延迟也越高 |
-| IVF | `nprobe` 或 `ivf_nprobe`（视版本而定） | 越大召回率越高 |
+| IVF | 默认使用 `ivf_nprobe_ratio`，也可用正整数 `ivf_nprobe` 覆盖 | 探测更多列表可能提高召回率，但会增加延迟 |
 
 ```sql
 SET hnsw_ef_search = 100;
-SET nprobe = 128;
+SET ivf_nprobe_ratio = 0.1;
 SET optimize_index_scan_parallelism = true;
 ```
 
 ### 构建建议
 
 1. 大规模数据建议先做 compaction，再触发最终索引构建
-2. 控制 segment 规模，避免过大影响召回
+2. 若使用固定 `nlist`，在 Segment 大小变化后检查召回率
 3. 在同一数据集上对多组参数进行 A/B 压测
 
 ### 容量评估
@@ -345,7 +346,7 @@ ALTER TABLE document_vectors DROP INDEX idx_embedding;
 | 排查方向 | 处理建议 |
 |---|---|
 | HNSW 参数 | 调大 `max_degree`、`ef_construction`、`hnsw_ef_search` |
-| IVF 探测参数 | 调大 `nprobe` / `ivf_nprobe` |
+| IVF 探测参数 | 调大 `ivf_nprobe_ratio`，或设置正整数 `ivf_nprobe` |
 | Segment 规模 | compaction 后重建索引 |
 
 ### 查询延迟高
