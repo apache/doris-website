@@ -12,6 +12,10 @@ DATE_TRUNC 函数用于将日期或时间值按照指定的时间单位（time_u
 
 该函数与 postgresql 中的 [date_trunc函数](https://www.postgresql.org/docs/16/functions-datetime.html#FUNCTIONS-DATETIME-TRUNC) 行为基本一致, 不同的是, doris暂不支持 second 单位以下的截断, postgresql 支持到 microsecond 。
 
+## 使用说明
+
+当 `date_trunc` 作为 `AUTO PARTITION BY RANGE` 定义中的分区函数时，对于 `TIMESTAMPTZ` 输入，Doris 按 UTC 截断该值以计算自动分区边界，不受会话变量 `time_zone` 的影响（自 4.2.0 起）。普通查询中的 `date_trunc` 仍使用会话时区，行为与下文返回值说明一致。例如，在 `SET time_zone = '+08:00'` 的会话中查询时，`2024-01-04 01:00:00+00:00` 会被截断为 `2024-01-04 00:00:00.000000+08:00`，而同一值创建的自动分区从 `2024-01-04 00:00:00.000000+00:00` 开始。自动分区的完整说明请参见 [TIMESTAMPTZ 分区列](../../../../table-design/data-partitioning/auto-partitioning.md#timestamptz-partitions)。
+
 ## 语法
 
 ```sql

@@ -19,8 +19,8 @@ Doris 支持两种自动分区类型：
 
 | 类型 | 分区方式 | 分区函数 | 支持的分区列类型 |
 | --- | --- | --- | --- |
-| AUTO **RANGE** PARTITION | 按范围自动分区 | `date_trunc` | `DATE`、`DATETIME` |
-| AUTO **LIST** PARTITION | 按枚举值自动分区 | 不支持函数调用 | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`CHAR`、`VARCHAR` |
+| AUTO **RANGE** PARTITION | 按范围自动分区 | `date_trunc` | `DATE`、`DATETIME`、`TIMESTAMPTZ` |
+| AUTO **LIST** PARTITION | 按枚举值自动分区 | 不支持函数调用 | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`TIMESTAMPTZ`、`CHAR`、`VARCHAR` |
 
 ## 使用场景
 
@@ -189,10 +189,191 @@ PROPERTIES (
 | 约束项 | AUTO RANGE PARTITION | AUTO LIST PARTITION |
 | --- | --- | --- |
 | 支持的分区函数 | 仅支持 `date_trunc` | 不支持函数调用 |
-| 支持的分区列类型 | `DATE`、`DATETIME` | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`CHAR`、`VARCHAR` |
+| 支持的分区列类型 | `DATE`、`DATETIME`、`TIMESTAMPTZ` | `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`DATE`、`DATETIME`、`TIMESTAMPTZ`、`CHAR`、`VARCHAR` |
 | 是否支持多列分区 | 否 | 是 |
 | 分区名长度限制 | — | 不得超过 50（来自分区列内容拼接与转义，实际容许长度可能更短） |
 | 分区取值规则 | 按 `date_trunc` 截断后的时间范围划分 | 每个未存在分区的枚举取值会创建一个独立新分区 |
+
+## TIMESTAMPTZ 分区列 {#timestamptz-partitions}
+
+自 4.2.0 起，当分区列类型为 `TIMESTAMPTZ` 时，Doris 使用 UTC 计算自动分区。写入会话中设置的 `time_zone` 不影响分区边界和分区名，因此同一时间点始终对应同一分区。4.2.0 之前，Doris 使用会话时区计算这些分区值，因此分区布局取决于创建分区的会话。
+
+### RANGE 分区
+
+使用 `AUTO PARTITION BY RANGE(date_trunc(<column>, '<interval>'))` 时，Doris 按 UTC 截断时间点。对于时间点 `2024-01-04 20:00:00+00:00`，按天创建的分区为 `p20240104000000`，分区范围为 `[2024-01-04 00:00:00+00:00, 2024-01-05 00:00:00+00:00)`，与写入会话的时区无关。
+
+以下示例通过两个不同时区的会话写入同一时间点：
+
+```sql
+CREATE TABLE tz_auto_range (
+    id INT,
+    ts TIMESTAMPTZ(6) NOT NULL
+)
+DUPLICATE KEY(id)
+AUTO PARTITION BY RANGE(date_trunc(ts, 'day')) ()
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+SET time_zone = '+08:00';
+INSERT INTO tz_auto_range VALUES (1, '2024-01-04 09:00:00+08:00');
+
+SET time_zone = '+00:00';
+INSERT INTO tz_auto_range VALUES (2, '2024-01-04 01:00:00+00:00');
+```
+
+两行数据包含同一时间点 `2024-01-04 01:00:00+00:00`：
+
+```sql
+SELECT COUNT(*), COUNT(DISTINCT ts) FROM tz_auto_range;
+```
+
+```text
++----------+--------------------+
+| count(*) | count(DISTINCT ts) |
++----------+--------------------+
+|        2 |                  1 |
++----------+--------------------+
+```
+
+两行数据位于同一个分区，分区名对应 UTC 日期：
+
+```sql
+SELECT partition_name FROM information_schema.partitions
+WHERE table_schema = DATABASE() AND table_name = 'tz_auto_range'
+ORDER BY partition_name;
+```
+
+```text
++-----------------+
+| partition_name  |
++-----------------+
+| p20240104000000 |
++-----------------+
+```
+
+下一次插入使用 `Asia/Shanghai` 时区，且本地时间早于 08:00，其时间点仍属于前一个 UTC 日期：
+
+```sql
+SET time_zone = 'Asia/Shanghai';
+INSERT INTO tz_auto_range VALUES (3, '2024-01-04 07:59:59.999999+08:00');
+
+SELECT partition_name FROM information_schema.partitions
+WHERE table_schema = DATABASE() AND table_name = 'tz_auto_range'
+ORDER BY partition_name;
+```
+
+```text
++-----------------+
+| partition_name  |
++-----------------+
+| p20240103000000 |
+| p20240104000000 |
++-----------------+
+```
+
+### LIST 分区
+
+使用 `AUTO PARTITION BY LIST` 时，分区名由 `TIMESTAMPTZ` 值的 UTC 文本生成，其中包含分区列的精度和 `+00:00` 偏移。对于 `TIMESTAMPTZ(6)` 列，`2024-06-17 08:00:00+08:00` 的 UTC 文本为 `2024-06-17 00:00:00.000000+00:00`，因此它与 `2024-06-17 00:00:00+00:00` 生成相同的分区。
+
+```sql
+CREATE TABLE tz_auto_list (
+    id INT,
+    ts TIMESTAMPTZ(6) NOT NULL
+)
+DUPLICATE KEY(id)
+AUTO PARTITION BY LIST(ts) ()
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+SET time_zone = '+08:00';
+INSERT INTO tz_auto_list VALUES (1, '2024-06-17 08:00:00+08:00');
+
+SET time_zone = '+00:00';
+INSERT INTO tz_auto_list VALUES (2, '2024-06-17 00:00:00+00:00');
+
+SELECT COUNT(*), COUNT(DISTINCT ts) FROM tz_auto_list;
+```
+
+```text
++----------+--------------------+
+| count(*) | count(DISTINCT ts) |
++----------+--------------------+
+|        2 |                  1 |
++----------+--------------------+
+```
+
+```sql
+SELECT partition_name FROM information_schema.partitions
+WHERE table_schema = DATABASE() AND table_name = 'tz_auto_list'
+ORDER BY partition_name;
+```
+
+```text
++---------------------------------------------+
+| partition_name                              |
++---------------------------------------------+
+| p20242d062d1720003a003a002e0000002b003a0032 |
++---------------------------------------------+
+```
+
+### 已有分区与新分区
+
+对于 `TIMESTAMPTZ` 列上的 `AUTO RANGE PARTITION`，Doris 使用数据行的原始时间点选择已有分区，而不是使用按 UTC 截断后的值。因此，数据行可以写入边界未对齐 UTC 日期的分区，例如 4.2.0 之前创建的分区或显式定义的分区。
+
+以下示例显式定义了两个分区，其边界位于一个 UTC 日期中间：
+
+```sql
+CREATE TABLE tz_auto_range_explicit (
+    id INT,
+    ts TIMESTAMPTZ(6) NOT NULL
+)
+DUPLICATE KEY(id)
+AUTO PARTITION BY RANGE(date_trunc(ts, 'day')) (
+    PARTITION p1 VALUES [('2024-01-03 16:00:00+00:00'), ('2024-01-04 16:00:00+00:00')),
+    PARTITION p2 VALUES [('2024-01-04 16:00:00+00:00'), ('2024-01-05 16:00:00+00:00'))
+)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+SET time_zone = '+08:00';
+INSERT INTO tz_auto_range_explicit VALUES (1, '2024-01-05 04:00:00+08:00');
+
+SET time_zone = '+00:00';
+```
+
+数据行的时间点为 `2024-01-04 20:00:00+00:00`，位于 `p2`。包含该时间点的 UTC 日期从 `2024-01-04 00:00:00+00:00` 开始，该值位于 `p1`，但 Doris 不会使用该值选择已有分区：
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p1);
+```
+
+```text
++----------+
+| count(*) |
++----------+
+|        0 |
++----------+
+```
+
+```sql
+SELECT COUNT(*) FROM tz_auto_range_explicit PARTITION(p2);
+```
+
+```text
++----------+
+| count(*) |
++----------+
+|        1 |
++----------+
+```
+
+当没有已有分区包含该时间点时，Doris 会按完整的 UTC 区间请求创建新分区，不会为了填补已有分区之间的空隙而缩短区间。由于分区范围不允许重叠，如果新分区区间与已有分区部分重叠，则新分区无法创建，插入操作失败。
+
+### 从旧版本升级 {#timestamptz-auto-partition-upgrade}
+
+4.2.0 之前创建的分区会保留原有边界，Doris 不会转换这些分区。时间点位于旧分区内的数据行仍会写入该分区，但旧分区的边界来自旧的会话时区，因此同一 UTC 日期的数据行可能分布在两个旧分区中。当写入的时间点不在任何已有分区内时，如果 Doris 要创建的 UTC 分区区间与旧分区相交，则分区无法创建，插入操作失败。
+
+如需使分区布局符合 UTC 规则，请使用相同的表结构创建新表并重新导入数据，然后将写入切换到新表。升级前可通过 `SHOW PARTITIONS` 或 `SHOW CREATE TABLE` 查看现有分区边界，版本说明请参见 [升级到 4.2.0](../../admin-manual/cluster-management/upgrade.md#升级到-420)。
 
 ## NULL 值分区
 
