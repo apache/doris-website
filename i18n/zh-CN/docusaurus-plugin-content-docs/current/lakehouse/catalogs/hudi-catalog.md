@@ -178,6 +178,10 @@ ORDER BY engine_name, entry_name;
 
 读取新的 UUID 类型前，应使用匹配的 FE、BE 和 Scanner JAR，并刷新缓存中的旧 Schema，参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。
 
+读取 UUID 的扫描要求所有候选 BE 都确认支持 `hudi-uuid-reader`，且候选 BE 不能处于平滑升级的源节点状态；该检查也覆盖所选 ARRAY、MAP 或 STRUCT 列中的 UUID。遇到该能力检查错误时，应完成 BE 二进制和 Hudi Scanner JAR 的升级后重试。只读取不含 UUID 的列不需要该能力。
+
+UUID 分区路径可以使用大写或无连字符文本。Doris 保留原始物理路径，并按 UUID 值执行等值和 IN 过滤，避免因路径文本拼写不同而遗漏数据。
+
 ## 基础示例
 
 Hudi Catalog 的创建方式和 Hive Catalog 一致。更多示例可参阅[ Hive Catalog](./hive-catalog)

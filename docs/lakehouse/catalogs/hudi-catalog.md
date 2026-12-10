@@ -171,6 +171,10 @@ Logical UUID mapping applies recursively to supported ARRAY, MAP and STRUCT fiel
 
 Use matching FE, BE and scanner jars, and refresh a cached old schema before reading the new UUID type; see [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades).
 
+Scans that read UUIDs require every eligible BE to confirm `hudi-uuid-reader` support, and reject a candidate BE that is a smooth-upgrade source. This includes UUIDs inside a selected ARRAY, MAP or STRUCT column. If this capability check fails, finish upgrading the BE binaries and Hudi scanner jars, then retry. Reading only columns without UUIDs does not require this capability.
+
+UUID partition paths can use uppercase or compact text. Doris preserves the original physical path and evaluates equality and IN conditions as typed UUID values, so different text spellings do not discard matching data.
+
 ## Examples
 
 The creation of a Hudi Catalog is similar to a Hive Catalog. For more examples, please refer to [Hive Catalog](./hive-catalog.mdx).
