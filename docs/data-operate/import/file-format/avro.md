@@ -2,7 +2,7 @@
 {
     "title": "Avro | File Format",
     "language": "en",
-    "description": "Load Avro object container files into Apache Doris with Stream Load, Broker Load, or TVFs, including setup, examples, and format restrictions.",
+    "description": "Experimental Avro OCF imports in Doris 5.0.0 with Stream Load, Broker Load, and TVFs: setup, examples, and limits.",
     "sidebar_label": "Avro",
     "keywords": ["Avro import", "Avro Stream Load", "Avro Broker Load", "Avro TVF", "Avro OCF"],
     "doc_type": "feature"
@@ -13,7 +13,7 @@
 
 ## Overview
 
-Doris imports complete Avro object container files (OCF). This page requires the development-version native Avro support described in [Avro file formats](../../../lakehouse/file-formats/avro.md), including upgraded FE/BE nodes and FileScannerV2. Raw Avro messages are not supported by these file-loading examples.
+Doris imports complete Avro object container files (OCF) as an **experimental feature available from Doris 5.0.0**. This page requires the native Avro support described in [Avro file formats](../../../lakehouse/file-formats/avro.md), including upgraded FE/BE nodes and FileScannerV2. Raw Avro messages are not supported by these file-loading examples.
 
 | Method | Use case |
 | --- | --- |

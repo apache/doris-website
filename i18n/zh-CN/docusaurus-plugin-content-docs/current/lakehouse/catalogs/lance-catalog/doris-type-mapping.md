@@ -2,11 +2,11 @@
 {
     "title": "Lance 与 Doris 数据类型映射",
     "sidebar_label": "Doris 数据类型映射",
-    "description": "Doris 4.2 Lance 类型映射参考：数据类型、精度、嵌套类型和不支持的类型。"
+    "description": "介绍 Doris dev 中 Lance Catalog 和文件 TVF 的读取类型映射，涵盖 UUID 扩展识别、普通二进制区别、精度、嵌套类型、版本兼容性和不支持的类型，区分 Catalog DDL 与数据写入能力。"
 }
 ---
 
-以下表格描述 Doris 4.2（`branch-4.2`）中 Lance Catalog 和 Lance 文件 TVF 的读取类型映射。Doris 不支持写入 Lance。
+以下表格描述 Doris dev 版本中 Lance Catalog 和 Lance 文件 TVF 的读取类型映射。下述 UUID 支持要求构建版本包含 [apache/doris#71627](https://github.com/apache/doris/pull/71627)；发布版本的映射请参阅 4.x 版本文档。Catalog DDL 与数据写入能力分别说明，后者仍不支持。
 
 | Lance / Arrow 类型 | Doris 类型 | 说明 |
 |---|---|---|
@@ -27,11 +27,12 @@
 | `decimal128(P,S)` | `DECIMAL(P,S)` | 最大精度为 38 |
 | `decimal256(P,S)` | `DECIMAL(P,S)` | 最大精度为 76 |
 | `utf8`、`large_utf8` | `STRING` | |
+| `arrow.uuid` Extension | `UUID` | 要求 `fixed_size_binary(16)` 存储和标准 UUID 扩展身份；递归支持 ARRAY/MAP/STRUCT |
 | `arrow.json` Extension | `JSON` | 底层类型为 `utf8` 或 `large_utf8` |
 | `lance.json` Extension | `JSON` | 底层类型为 `large_binary`；按 JSON 逻辑类型读取 |
 | `lance.bfloat16` Extension | `FLOAT` | 底层类型为 `fixed_size_binary(2)`；无损提升为 Float32 |
 | `binary`、`large_binary` | `VARBINARY(2147483647)` | |
-| `fixed_size_binary(N)` | `VARBINARY(N)` | 保留固定字节宽度 |
+| 无注解的 `fixed_size_binary(N)` | `VARBINARY(N)` | 保留固定字节宽度；仅有 16 字节宽度不代表 UUID |
 | `date32(day)`、`date64(ms)` | `DATE` | `date64` 应表示完整自然日 |
 | `time32(s)` | `TIME(0)` | |
 | `time32(ms)` | `TIME(3)` | |
@@ -48,9 +49,9 @@
 
 时间戳的精度 `P` 按单位确定：秒为 0、毫秒为 3、微秒和纳秒为 6。与 Iceberg/Paimon 的纳秒映射不同，Lance 的纳秒时间戳仍映射为 `DATETIME(6)` 或 `TIMESTAMPTZ(6)`，并截断到微秒。Decimal 要求 `1 <= P <= 76` 且 `0 <= S <= P`；负 scale 不支持。
 
-Doris 根据 `ARROW:extension:name` 元数据识别上述扩展类型，并校验其底层存储类型。JSON 扩展映射为 Doris `JSON`（内部类型 `JSONB`），普通 `utf8`/`large_utf8` 列即使包含 JSON 文本，仍映射为 `STRING`，不会自动变成 JSON。支持 JSON 读取不代表任意 JSON 路径表达式都能下推；谓词下推范围需要单独确认。
+Doris 根据 `ARROW:extension:name` 元数据或注册的 Arrow 扩展类型识别上述扩展，并校验其底层存储类型。UUID 要求恰好 16 字节、网络字节序的 `arrow.uuid` 存储；注解冲突或底层类型不匹配时不支持。JSON 扩展映射为 Doris `JSON`（内部类型 `JSONB`），普通 `utf8`/`large_utf8` 列即使包含 JSON 文本，仍映射为 `STRING`，不会自动变成 JSON。支持 JSON 读取不代表任意 JSON 路径表达式都能下推；谓词下推范围需要单独确认。
 
-JSON、Duration、Null 和 BFloat16 读取需要 FE 与参与查询的 BE 均包含对应类型支持。旧构建可能仍显示不支持；升级时应同时确认 Schema 识别和实际读取能力。
+UUID、JSON、Duration、Null 和 BFloat16 读取需要 FE 与参与查询的 BE 均包含对应类型支持。旧构建可能仍显示不支持；升级时应同时确认 Schema 识别和实际读取能力。
 
 当前不支持以下类型：
 

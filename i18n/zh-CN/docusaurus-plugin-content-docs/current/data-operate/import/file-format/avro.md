@@ -2,7 +2,7 @@
 {
     "title": "Avro 导入 | 文件格式",
     "language": "zh-CN",
-    "description": "介绍 Apache Doris 开发版通过 Stream Load、Broker Load 和 TVF 导入 Avro 对象容器文件的方法，包含建表准备、完整命令、预期结果、压缩算法及文件格式限制，帮助选择适合的导入方式。",
+    "description": "介绍 Doris 5.0.0 起提供的实验性 Avro OCF 文件导入能力，包含 Stream Load、Broker Load 和 TVF 的建表准备、完整命令、预期结果、压缩算法与使用限制。",
     "sidebar_label": "Avro",
     "keywords": ["Avro 导入", "Avro Stream Load", "Avro Broker Load", "Avro TVF", "Avro OCF"],
     "doc_type": "feature"
@@ -13,7 +13,7 @@
 
 ## 概述
 
-Doris 支持导入完整的 Avro 对象容器文件（OCF）。本文要求使用 [Avro 文件格式](../../../lakehouse/file-formats/avro.md) 所述的开发版原生 Avro 能力，包括升级后的 FE/BE 节点和 FileScannerV2。以下文件导入示例不支持原始 Avro 消息。
+Doris 从 **5.0.0** 开始以**实验性功能**支持导入完整的 Avro 对象容器文件（OCF）。本文要求使用 [Avro 文件格式](../../../lakehouse/file-formats/avro.md) 所述的原生 Avro 能力，包括升级后的 FE/BE 节点和 FileScannerV2。以下文件导入示例不支持原始 Avro 消息。
 
 | 方式 | 使用场景 |
 | --- | --- |

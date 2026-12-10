@@ -1024,6 +1024,31 @@ ALTER TABLE orders ADD COLUMN note STRING NULL;
 ALTER TABLE orders RENAME COLUMN note order_note;
 ```
 
+### ORC LTZ encoding for new tables {#orc-ltz-encoding}
+
+In the dev version, Doris persists `orc.timestamp-ltz.legacy.type=false` when creating new Paimon storage unless an explicit table option or Catalog default selects another value. This controls how Paimon reads and writes `TIMESTAMP_LTZ` values in ORC; it does not change their Doris `TIMESTAMPTZ` type mapping.
+
+| Setting | Scope/type | Default and precedence |
+| --- | --- | --- |
+| `orc.timestamp-ltz.legacy.type` | Boolean table property | Explicit table value wins. Without a table/Catalog choice, Doris persists `false` for a newly created table. |
+| `paimon.table-default.orc.timestamp-ltz.legacy.type` | Optional Boolean Catalog property | Unset by default; used when the statement omits the table property, before the Doris fallback. |
+
+Paimon's SDK default remains `true` for compatibility with old files. With `true`, the legacy LTZ conversion depends on the writer and reader JVM time zones: a UTC writer and an Asia/Shanghai reader can disagree by eight hours even when their SQL session time zones match. With `false`, the portable conversion preserves the same instant across those JVM time zones. Session time zones still control how that instant is displayed.
+
+After selecting the Paimon Catalog and database as in the quick start, create an ORC table:
+
+```sql
+CREATE TABLE ltz_events (
+    id INT,
+    event_time TIMESTAMPTZ(6)
+) ENGINE=paimon
+PROPERTIES ('file.format' = 'orc');
+```
+
+The persisted Paimon table properties contain `orc.timestamp-ltz.legacy.type=false`. To choose legacy encoding for a new table explicitly, include `'orc.timestamp-ltz.legacy.type' = 'true'` in its `PROPERTIES`. Doris persists its fallback even when a new table initially has no LTZ column or uses another file format, so later schema/format changes do not silently select the SDK legacy default.
+
+Existing tables retain their encoding policy, including an absent option. REST registration of existing Paimon storage also preserves that policy: the check uses statement `path`/`type` over Catalog defaults `paimon.table-default.path`/`paimon.table-default.type` (path unset and type `table` by default); `format-table` skips the Paimon schema probe. Tables created by other engines are not changed. This fallback does not repair old files: migrate legacy data by reading it with the matching old policy and rewriting into new storage configured with `false`, rather than changing only the old table's property.
+
 ### Insert and Overwrite Data
 
 `INSERT INTO` appends rows to an append-only table or merges rows according to the primary-key table's Paimon

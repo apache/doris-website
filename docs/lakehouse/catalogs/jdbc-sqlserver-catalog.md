@@ -78,6 +78,7 @@ When mapping SQLServer, a Database in Doris corresponds to a Schema under the sp
 | datetimeoffset | TIMESTAMPTZ(S) | Since 4.1.5, this type preserves instant semantics, with precision capped at 6. |
 | timestamp                              | string        | Displays hexadecimal representation of binary data, no actual meaning |
 | image/binary/varbinary | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. The `enable.mapping.varbinary` property is retained for compatibility; setting it to `false` no longer restores the `STRING` mapping. Earlier versions allow the property to select the legacy mapping. |
+| uniqueidentifier | UUID | Native UUID in the dev version. Ordinary binary columns keep their existing mapping. |
 | other                                  | UNSUPPORTED   |                                                  |
 
 ## Common Issues

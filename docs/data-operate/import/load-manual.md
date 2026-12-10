@@ -136,7 +136,7 @@ Loading in Doris involves several aspects, including data sources, data formats,
 | [Group Commit](./load-best-practices/group-commit-manual.md) | High-frequency small-batch loading                | Depends on the load method used | -      |
 | [Streaming Job](./import-way/streaming-job/continuous-load-overview.md) | Continuous loading from sources such as MySQL, PostgreSQL, and S3 | Depends on the data source | Asynchronous |
 
-Avro file loads require a development build containing the feature and a complete OCF file; they do not add raw Avro-message decoding to Routine Load. See [Avro import](./file-format/avro.md) for examples and limitations.
+Avro file loads are experimental from Doris 5.0.0 and require matching FE/BE builds and a complete OCF file; they do not add raw Avro-message decoding to Routine Load. See [Avro import](./file-format/avro.md) for examples and limitations.
 
 ## FAQ
 

@@ -2,7 +2,7 @@
 {
     "title": "Avro | 文件格式",
     "language": "zh-CN",
-    "description": "介绍 Apache Doris 开发版读取 Avro 对象容器文件的方法，提供查询和导入示例，说明支持的压缩算法、类型映射、Hive Schema 与时间戳兼容规则，以及原生读取路径的使用限制。",
+    "description": "介绍 Doris 5.0.0 起提供的实验性 Avro OCF 读取功能，提供完整查询与导入示例，说明支持的压缩算法、类型映射、Hive Schema 与时间戳兼容规则、升级要求及原生读取限制。",
     "sidebar_label": "Avro",
     "keywords": ["Avro", "Avro OCF", "Avro TVF", "Hive Avro", "Iceberg Avro", "Avro Schema 演进"],
     "doc_type": "feature"
@@ -15,9 +15,9 @@
 
 Doris 可通过文件表函数（TVF）、文件导入、Hive Catalog 和 Iceberg Catalog 读取 Avro **对象容器文件（OCF）**。OCF 内嵌写入 Schema 和压缩算法信息。原始 Avro 消息以及 Confluent Schema Registry 消息格式不属于 OCF 文件。
 
-:::info 开发版说明
+:::info Doris 5.0.0 — 实验性功能说明
 
-本文介绍 [apache/doris#70808](https://github.com/apache/doris/pull/70808) 增加的原生 Avro 读取能力。**所有 FE 和 BE 节点**均须使用包含该变更的构建版本，并保持 `enable_file_scanner_v2 = true`。请勿假定旧版本或尚未完成的滚动升级已具备本文所述能力。
+原生 Avro 读取与文件导入从 **Doris 5.0.0** 开始支持，属于**实验性功能**。本文介绍 [apache/doris#70808](https://github.com/apache/doris/pull/70808) 增加的原生 Avro 读取能力。**所有 FE 和 BE 节点**均须使用包含该变更的构建版本，并保持 `enable_file_scanner_v2 = true`。请勿假定旧版本或尚未完成的滚动升级已具备本文所述能力。
 
 :::
 

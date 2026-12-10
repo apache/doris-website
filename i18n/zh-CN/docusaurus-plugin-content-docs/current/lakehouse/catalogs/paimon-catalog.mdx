@@ -1017,6 +1017,31 @@ ALTER TABLE orders ADD COLUMN note STRING NULL;
 ALTER TABLE orders RENAME COLUMN note order_note;
 ```
 
+### 新建表的 ORC LTZ 编码 {#orc-ltz-encoding}
+
+dev 版本中，Doris 创建新的 Paimon 存储时会持久化 `orc.timestamp-ltz.legacy.type=false`，除非显式表属性或 Catalog 默认值选择了其他值。该选项控制 Paimon 对 ORC 中 `TIMESTAMP_LTZ` 的读写转换方式，不改变其在 Doris 中映射为 `TIMESTAMPTZ` 的规则。
+
+| 配置项 | 作用域/类型 | 默认值与优先级 |
+| --- | --- | --- |
+| `orc.timestamp-ltz.legacy.type` | 布尔表属性 | 显式表属性优先。表和 Catalog 均未指定时，Doris 为新建表持久化 `false`。 |
+| `paimon.table-default.orc.timestamp-ltz.legacy.type` | 可选的布尔 Catalog 属性 | 默认不设置；建表语句省略表属性时使用，优先于 Doris 的兜底值。 |
+
+Paimon SDK 为兼容旧文件仍默认使用 `true`。值为 `true` 时，旧 LTZ 转换依赖读写进程的 JVM 时区：即使 SQL Session 时区一致，UTC JVM 写入、Asia/Shanghai JVM 读取仍可能产生八小时偏移。值为 `false` 时，可移植转换在这些 JVM 时区之间保留同一时间点；Session 时区仍决定该时间点的显示方式。
+
+按照快速开始选择好 Paimon Catalog 和数据库后，可以创建 ORC 表：
+
+```sql
+CREATE TABLE ltz_events (
+    id INT,
+    event_time TIMESTAMPTZ(6)
+) ENGINE=paimon
+PROPERTIES ('file.format' = 'orc');
+```
+
+持久化的 Paimon 表属性包含 `orc.timestamp-ltz.legacy.type=false`。需要为新表显式选择旧编码时，在 `PROPERTIES` 中加入 `'orc.timestamp-ltz.legacy.type' = 'true'`。即使新表最初没有 LTZ 列或使用其他文件格式，Doris 也会持久化兜底值，避免后续 Schema/格式变更静默选择 SDK 的旧默认值。
+
+已有表保留原编码策略，包括未设置该选项的情况。REST 注册已有 Paimon 存储时也保留原策略：检查按建表语句 `path`/`type` 优先于 Catalog 默认值 `paimon.table-default.path`/`paimon.table-default.type` 的规则解析，默认 path 未设置、type 为 `table`；`format-table` 跳过 Paimon Schema 探测。其他引擎创建的表不会改变。该兜底值不会修复旧文件：迁移 legacy 数据时，应按匹配的旧策略正确读取，再重写到配置为 `false` 的新存储，而非只修改旧表属性。
+
 ### 追加和覆盖数据
 
 对于 Append Only 表，`INSERT INTO` 会追加数据；对于主键表，则会按照表的 Paimon 属性合并数据。数据源可以是

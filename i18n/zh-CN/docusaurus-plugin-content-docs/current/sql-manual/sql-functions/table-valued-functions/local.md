@@ -10,7 +10,7 @@
 
 Local 表函数（table-valued-function,tvf），可以让用户像访问关系表格式数据一样，读取并访问 be 上的文件内容。目前支持`csv/csv_with_names/csv_with_names_and_types/json/parquet/orc/avro`文件格式。
 
-原生 Avro 读取的开发版前置条件、压缩算法、类型及限制，请参阅 [Avro](../../../lakehouse/file-formats/avro.md)。
+原生 Avro 读取从 Doris 5.0.0 开始支持，属于实验性功能。前置条件、压缩算法、类型及限制请参阅 [Avro](../../../lakehouse/file-formats/avro.md)。
 
 ## 语法
 

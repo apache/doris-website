@@ -17,7 +17,7 @@ Lance Catalog 自 Apache Doris 4.1.4 版本开始支持。
 
 Lance 是面向分析和 AI 场景的列式数据格式。Doris 可以通过 Lance Catalog 发现 Lance Namespace 中的数据库和表，并直接查询存储在本地文件系统、S3 兼容对象存储或阿里云 OSS 中的 Lance 数据集。
 
-当前 Doris 对 Lance 提供只读能力，不支持创建、写入、更新或删除 Lance 表。
+dev 版本的 Lance Catalog 支持建表、删表和受支持的 Schema DDL，包括下文的 UUID 建表。不支持通过 `INSERT`、`UPDATE`、`DELETE` 或 `TRUNCATE TABLE` 写入数据。Lance 文件 TVF 仍为只读。
 
 ## 适用场景
 
@@ -44,13 +44,14 @@ Lance 是面向分析和 AI 场景的列式数据格式。Doris 可以通过 Lan
 | 全文检索 | 通过 `full_text_search()` 使用已有的 Lance FTS 倒排索引，支持 Match OR/AND 和 Phrase 查询，并由 Doris 合并全局 Top-K |
 | Lance Cache | BE 内共享索引、元数据缓存及本地磁盘数据缓存 |
 | TopN 两阶段读取 | 对向量和全文检索中可延迟的输出列默认开启，由 `enable_lance_lazy_materialization` 独立控制 |
-| 写入 Lance | 暂不支持 |
+| Catalog DDL | dev 版本支持建表、删表和受支持的 Schema 变更，参阅 [UUID 建表](#uuid-table-creation) |
+| 向 Lance 写入数据 | 不支持 |
 | Time Travel | 支持 `FOR VERSION AS OF`、`FOR TIME AS OF`、`@tag(...)` 和 `@branch(...)`，包括由 REST Namespace 管理版本的表 |
 | Hybrid Search | 暂不支持 |
 
 ## Lance 版本与兼容性
 
-Doris BE 数据读取器使用 `lance-c v0.1.9` 加 Doris 补丁构建，补丁包含多向量检索支持，并将其内置的 Lance Rust crates 升级到 `11.0.0`（commit `ab6b5bbe`）。Doris FE 使用 `org.lance:lance-core:12.0.0` 读取 Namespace 和数据集元数据；FE 只读元数据、不写数据集，因此 FE 采用较新的 Lance 版本不改变 BE 能读取的范围。Dataset 必须同时满足 FE 元数据加载和 BE 数据读取的兼容性要求。这些实现版本与数据集中记录的 Lance `data_storage_version` 不是同一个概念。
+Doris BE 数据读取器使用 `lance-c v0.1.9` 加 Doris 补丁构建，补丁包含多向量检索支持，并将其内置的 Lance Rust crates 升级到 `11.0.0`（commit `ab6b5bbe`）。Doris FE 使用 `org.lance:lance-core:12.0.0` 读取 Namespace 和数据集元数据；元数据读取和 Catalog DDL 使用该 SDK，BE 仍负责读取数据行，不能仅根据 FE SDK 版本判断 BE 的读取兼容性。Dataset 必须同时满足 FE 元数据加载和 BE 数据读取的兼容性要求。这些实现版本与数据集中记录的 Lance `data_storage_version` 不是同一个概念。
 
 当前读取器的文件格式兼容情况如下：
 
@@ -508,7 +509,35 @@ lance_catalog  default       vs_ivf_pq_f32  embedding_ivf_pq_f32  3f9c2a1e-7b4d-
 
 ## 类型映射
 
-请参阅[Lance 与 Doris 数据类型映射](lance-catalog/doris-type-mapping.md)，了解 Doris 4.2 的完整映射表、精度和不支持的类型。
+请参阅 [Lance 与 Doris 数据类型映射](lance-catalog/doris-type-mapping.md)，了解 dev 版本的完整类型映射表、UUID 扩展、精度规则和不支持的类型。
+
+### UUID 建表 {#uuid-table-creation}
+
+创建 UUID Schema 要求 FE 和后续参与读取的 BE 均包含 dev 版本的 UUID 支持。按照上文配置 Filesystem Catalog `lance_fs_s3` 后，使用对目标具有 CREATE 权限、且存储凭据允许创建数据集的账号执行：
+
+```sql
+CREATE TABLE lance_fs_s3.`default`.uuid_events (
+    id INT,
+    u UUID,
+    a ARRAY<UUID>,
+    s STRUCT<u:UUID>,
+    m MAP<STRING,UUID>
+) ENGINE=LANCE;
+
+DESC lance_fs_s3.`default`.uuid_events;
+```
+
+`DESC` 的 Field/Type 列为：
+
+```text
+id  int
+u   uuid
+a   array<uuid>
+s   struct<u:uuid>
+m   map<text,uuid>
+```
+
+建表时将 UUID 叶子保存为带 `ARROW:extension:name=arrow.uuid` 的 fixed16，重新打开后仍保留 UUID 类型，包括嵌套字段。这会创建 Schema，不会写入数据行。不支持 `ALTER TABLE ... ADD COLUMN v UUID`。将已有 UUID 列修改为其他类型会报 `Lance MODIFY COLUMN cannot change a UUID extension type`，避免物理转换后残留错误的 UUID 注解。升级期间暴露新类型前，请参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。
 
 ## 谓词下推
 
@@ -528,7 +557,7 @@ Doris 会将语义兼容的谓词转换为 Substrait 表达式，并交给 Lance
 | 无时区 `timestamp(s/ms/us)` | 支持 |
 | `list<utf8>` | 内置 `array_contains`，标签为非 `NULL` 字符串字面量；详见[数组标签谓词](#数组标签谓词) |
 
-其他可读取类型，例如 `float16`、`decimal256`、Binary、`date64`、Time、纳秒 Timestamp、带时区 Timestamp，以及上述数组成员判断以外的复杂类型，当前保留为 Doris 侧谓词。
+其他可读取类型，例如 UUID、`float16`、`decimal256`、Binary、`date64`、Time、纳秒 Timestamp、带时区 Timestamp，以及上述数组成员判断以外的复杂类型，当前保留为 Doris 侧谓词。
 
 ### 支持下推的操作符
 
@@ -1311,7 +1340,7 @@ Profile 的采集和查看方法见 [Query Profile 分析指南](../../query-acc
 
 ## 当前限制和建议
 
-- Lance Catalog 和 Lance TVF 当前仅支持读取，不支持 `CREATE TABLE`、`INSERT`、`UPDATE`、`DELETE`、`TRUNCATE TABLE` 或写回 Lance。
+- Lance 文件 TVF 为只读。dev 版本的 Catalog DDL 不代表支持 `INSERT`、`UPDATE`、`DELETE`、`TRUNCATE TABLE` 或向 Lance 写回数据行。
 - 使用不支持的列类型时，建议显式列出需要读取的列，避免 `SELECT *` 投影到不支持的列。
 - 对普通扫描使用 `EXPLAIN` 检查 `lancePushdownPredicate`，确认目标条件是否已下推。
 - 向量检索前应在 Lance 中创建与查询方式匹配的索引；小数据集或验证场景可以设置 `"use_index" = "false"` 使用 Flat Search。

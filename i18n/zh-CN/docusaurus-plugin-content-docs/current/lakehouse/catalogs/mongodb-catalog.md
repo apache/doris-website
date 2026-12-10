@@ -3,7 +3,7 @@
     "title": "MongoDB Catalog 原生查询与配置",
     "sidebar_label": "MongoDB Catalog",
     "language": "zh-CN",
-    "description": "使用 Doris 5.0 原生查询 MongoDB 普通集合、视图和时序集合，配置 BSON 类型映射、Schema、认证、readPreference、readConcern、共同快照和有界并行扫描，并了解精度、权限及执行限制。",
+    "description": "介绍 Doris 5.0.0 起提供的实验性 MongoDB Catalog，涵盖 BSON Schema 与 UUID 映射、读取路由、共同快照、并行扫描、NULL 处理、升级要求及原生查询的使用限制。",
     "keywords": ["MongoDB Catalog", "Doris 5.0", "原生 MongoDB", "BSON 类型映射", "readConcern", "readPreference", "MongoDB 快照", "并行扫描"]
 }
 ---
@@ -11,7 +11,7 @@
 MongoDB Catalog 可以让 Doris 直接查询 MongoDB 普通集合、标准视图和逻辑时序集合，与其他 Doris 数据关联，并将受支持的列导入内表。原生读取器保留 BSON 类型，不需要 Trino Connector、JDBC 驱动或 BE JVM。
 
 :::note
-从 **Doris 5.0.0** 开始支持。FE、BE 需使用包含 MongoDB Connector 和原生读取器的匹配版本。本功能只读，不支持向 MongoDB 写入、CDC 或管理外部表和数据库。
+MongoDB Catalog 从 **Doris 5.0.0** 开始支持，属于**实验性功能**。FE、BE 需使用包含 MongoDB Connector 和原生读取器的匹配版本。本功能只读，不支持向 MongoDB 写入、CDC 或管理外部表和数据库。
 :::
 
 ## 支持的部署和对象
@@ -168,7 +168,7 @@ Schema 选择**不会通过采样数据推断类型**。后文的 range 边界�
 | `path` | 必填。大小写敏感的精确路径段；`["a.b"]` 表示包含点号的键，`["a","b"]` 表示嵌套路径。 |
 | `doris_type` | 必填。目标类型，包括 Decimal 精度和标度、DATETIME 小数秒精度。 |
 | `bson_types` | 接受的 BSON 标签，例如 `long`、`decimal`、`date`、`objectId`；省略不表示允许隐式转换。 |
-| `subtype` | 将 `binData` 映射到 VARBINARY 时必须指定 Binary subtype，例如 `0`。 |
+| `subtype` | 将 `binData` 映射到 VARBINARY 时必须指定，例如 `0`。显式 UUID 目标默认使用 `4`，且只能使用 `4`。 |
 | `children` | 可选的递归 STRUCT 字段或 ARRAY 元素绑定；STRUCT 按名称匹配，ARRAY 有一个元素绑定。 |
 
 | BSON 值 | Doris 映射或限制 |
@@ -181,12 +181,53 @@ Schema 选择**不会通过采样数据推断类型**。后文的 range 边界�
 | Date | 默认 UTC `DATETIME(3)`；也可显式映射为精度 `0`–`6` 的 DATETIME 或 BIGINT 毫秒时间戳，不允许丢失精度。 |
 | ObjectId | 原始 VARBINARY(12)，使用 `FROM_BINARY` 展示十六进制或进行字符串比较、关联、分组；直接使用 VARBINARY 操作仍受 Doris 的限制。 |
 | Binary | 显式指定 subtype 后映射为 VARBINARY，其他表示可使用 Extended JSON；声明的 VARBINARY 长度不会截断字节。 |
+| 标准 UUID 二进制 | 恰好 16 字节、网络字节序的 BSON subtype `4` 可显式映射为 `UUID`，也支持 ARRAY/STRUCT 子字段。 |
 | Timestamp | `STRUCT<seconds:BIGINT,increment:BIGINT>`，保留两个无符号 32 位分量，与 BSON Date 不同。 |
 | 正则表达式 | 显式 `STRUCT<pattern:STRING,options:STRING>` 保留 pattern 和 options，validator 派生值使用 Extended JSON。 |
 | Object / Array | 可表达的 STRUCT/ARRAY 绑定，或通过 canonical Extended JSON 保留自由结构和异构值。 |
 | 其他 BSON 标签 | 使用 canonical Extended JSON 或原始 BSON 保留，不假定存在对应的类型化转换。 |
 
 仅支持列出的目标类型系列，不支持 MAP、VARIANT 或任意隐式转换。`mongodb.type_mismatch=null` 会回滚转换失败的整个顶层字段及其嵌套数据，不会保留部分解码的数组，也不会吞掉源端、网络或分配错误。
+
+### UUID 字段 {#uuid-fields}
+
+UUID 需要显式 Schema 绑定，只接受恰好 16 字节、网络字节序的标准 BSON binary subtype `4`；UUID 的 `subtype` 省略时默认使用 `4`。该规则同样适用于 ARRAY/STRUCT 内的 UUID 子字段。Validator 的 `binData` 标签本身不表示 UUID，因此自动/Validator 映射保持原有 JSONB 行为。
+
+使用快速开始中准备 MongoDB 数据的账号，在 `analytics` 中创建两个文档：
+
+```javascript
+db.getSiblingDB("analytics").uuid_events.insertMany([
+    {_id: NumberInt(1), u: UUID("00112233-4455-6677-8899-aabbccddeeff")},
+    {_id: NumberInt(2), u: null}
+]);
+```
+
+快速开始中创建的读取账号已具备 `analytics` 访问权限。替换 URI 和密码，为该集合配置单独的显式 Catalog：
+
+```sql
+CREATE CATALOG mongo_uuid PROPERTIES (
+    'type' = 'mongodb',
+    'mongodb.uri' = 'mongodb://mongo1.example.com:27017,mongo2.example.com:27017/?replicaSet=rs0',
+    'mongodb.username' = 'doris_reader',
+    'mongodb.password' = '<password>',
+    'mongodb.auth_database' = 'admin',
+    'mongodb.databases' = 'analytics',
+    'mongodb.schema.mode' = 'explicit',
+    'mongodb.schema' = '{"analytics.uuid_events":{"columns":[
+        {"name":"id","path":["_id"],"bson_types":["int"],"doris_type":"INT"},
+        {"name":"u","path":["u"],"bson_types":["binData"],"doris_type":"UUID"}
+    ]}}'
+);
+
+SELECT id, u FROM mongo_uuid.analytics.uuid_events ORDER BY id;
+```
+
+```text
+1  00112233-4455-6677-8899-aabbccddeeff
+2  NULL
+```
+
+Legacy subtype `3` 的字节序依赖原始驱动。应显式指定 `subtype: 3`，以 `VARBINARY` 读取，或按源应用的 UUID 表示规范化后再转换，不能将原始字节直接按标准 UUID 解读。缺失字段和 BSON null 均映射为 SQL NULL。错误的 subtype/宽度或不兼容 BSON 值遵循 `mongodb.type_mismatch`：`error`（默认）使查询失败，`null` 则将失败的整个顶层字段恢复为 NULL，包括其中的嵌套值。即使开启通用 MongoDB 谓词下推，UUID 谓词仍在本地执行。参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。
 
 ### 日期时间和 Decimal 精度
 

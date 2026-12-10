@@ -136,7 +136,7 @@ Doris 的导入主要涉及数据源、数据格式、导入方式、错误数�
 | [Group Commit](./load-best-practices/group-commit-manual.md)                 | 高频小批量导入                            | 根据使用的导入方式而定  | -        |
 | [Streaming Job](./import-way/streaming-job/continuous-load-overview.md) | 从 MySQL、PostgreSQL、S3 等数据源持续导入 | 取决于数据源            | 异步     |
 
-Avro 文件导入要求包含该能力的开发版构建和完整 OCF 文件；它不会为 Routine Load 增加原始 Avro 消息解码。示例与限制参阅 [Avro 导入](./file-format/avro.md)。
+Avro 文件导入从 Doris 5.0.0 开始以实验性功能支持，要求使用匹配的 FE/BE 构建和完整 OCF 文件；它不会为 Routine Load 增加原始 Avro 消息解码。示例与限制参阅 [Avro 导入](./file-format/avro.md)。
 
 ## 常见问题
 

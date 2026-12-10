@@ -335,7 +335,8 @@ Doris maps the Arrow types the data source returns.
 | `timestamp(us)`, `timestamp(ns)` without time zone | `DATETIME(6)` | Nanosecond precision is truncated to microseconds |
 | `timestamp` with time zone | `TIMESTAMPTZ(0-6)` | Same precision rules. A zoned Arrow timestamp is an instant, and `DATETIME` would drop the zone |
 | `utf8`, `large_utf8`, `utf8_view` | `STRING` | |
-| `binary`, `large_binary`, `binary_view`, `fixed_size_binary` | `STRING` | Doris has no general binary column type on the external table path |
+| `arrow.uuid` extension on `fixed_size_binary(16)` | `UUID` | Dev version; requires the registered extension or `ARROW:extension:name=arrow.uuid` field metadata and exactly 16-byte storage |
+| `binary`, `large_binary`, `binary_view`, unannotated `fixed_size_binary` | `STRING` | UUID is not inferred from binary width alone |
 | `list`, `large_list`, `fixed_size_list`, `list_view`, `large_list_view` | `ARRAY` | Element type is mapped recursively |
 | `struct` | `STRUCT` | Field types are mapped recursively, and **field names are lowercased** |
 | `map` | `MAP` | Key and value types are mapped recursively |
@@ -348,6 +349,12 @@ Doris maps the Arrow types the data source returns.
 - When a type cannot be mapped, Doris raises an error while describing the table and names the column and its Arrow type, rather than mapping it to something lossy. Cast the column on the source side, or leave it out of the query.
 - Reading from a Doris data source, an `IPV4` column arrives as `INT` because both sides encode it as int32, and a source `DATETIME` column arrives as `TIMESTAMPTZ`.
 :::
+
+### UUID fields {#uuid-fields}
+
+UUID mapping is recursive in supported ARRAY, MAP and STRUCT fields, including `list_view` and `large_list_view` children. The driver must preserve the UUID annotation; an ordinary 16-byte binary value is not enough. Both SQL reads (`partitioned_read=disabled`) and partition-token reads (`partitioned_read=required`) use this mapping and preserve NULLs.
+
+A current result field whose UUID identity no longer matches the cached schema fails with `ADBC Arrow type mismatch`, including annotation loss or an ordinary-binary field becoming UUID. Refresh the external schema after a source type change. Scalar UUID casts that could change a remote comparison remain local, and a residual filter prevents source LIMIT pushdown. See [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades). ADBC remains read-only.
 
 ## Query Operations
 

@@ -2,7 +2,7 @@
 {
     "title": "Avro | File Formats",
     "language": "en",
-    "description": "Query Avro object container files in Apache Doris: examples, supported codecs and types, Hive schema rules, and native reader limitations.",
+    "description": "Experimental Avro OCF reads in Doris 5.0.0: queries, imports, codecs, type mappings, and schema restrictions.",
     "sidebar_label": "Avro",
     "keywords": ["Avro", "Avro OCF", "Avro TVF", "Hive Avro", "Iceberg Avro", "Avro schema evolution"],
     "doc_type": "feature"
@@ -15,9 +15,9 @@
 
 Doris reads Avro **object container files (OCF)** through file table-valued functions (TVFs), file loads, Hive Catalog, and Iceberg Catalog. An OCF contains its writer schema and compression codec. Raw Avro messages and Confluent Schema Registry wire-format messages are not OCF files.
 
-:::info Development version
+:::info Doris 5.0.0 — experimental
 
-This page describes native Avro support added by [apache/doris#70808](https://github.com/apache/doris/pull/70808). Use a build containing that change on **all FE and BE nodes**, and keep `enable_file_scanner_v2 = true`. Do not assume this functionality is available in an earlier release or during a partial rolling upgrade.
+Native Avro reading and file import are **experimental features available from Doris 5.0.0**. This page describes the support added by [apache/doris#70808](https://github.com/apache/doris/pull/70808). Use a build containing that change on **all FE and BE nodes**, and keep `enable_file_scanner_v2 = true`. Do not assume this functionality is available in an earlier release or during a partial rolling upgrade.
 
 :::
 
