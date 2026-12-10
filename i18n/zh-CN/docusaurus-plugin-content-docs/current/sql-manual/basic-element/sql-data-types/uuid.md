@@ -136,11 +136,11 @@ CSV 输入使用 UUID 文本字段；JSON 输入使用 JSON 字符串或 `null`�
 
 ### 外部 Catalog 与升级 {#external-catalogs-and-upgrades}
 
-新增的外部 UUID 映射适用于包含 [apache/doris#71627](https://github.com/apache/doris/pull/71627) 的 dev 版本。应先升级 BE 二进制和 Java Scanner JAR，再由 FE 暴露新类型，并在完成升级后使用这些读取能力；任意新旧版本混用尚未验证。
+新增的外部 UUID 映射适用于包含 [apache/doris#71627](https://github.com/apache/doris/pull/71627) 的 dev 版本。应先升级 BE 二进制和 Java Scanner JAR，再由 FE 暴露新类型，并在完成升级后使用这些读取能力；Hudi 会拒绝尚未确认 UUID 读取能力的候选 BE，以及处于平滑升级源节点状态的候选 BE；任意其他新旧版本混用尚未验证。
 
-如果外表 Schema 缓存仍显示旧类型，请执行 `REFRESH TABLE catalog.db.table`，并用 `DESC` 确认后再查询。ADBC 会拒绝当前批次中发生变化的 UUID 注解，避免将同宽度的普通二进制误读为 UUID。被查询引用的非空表列如果包含物理 NULL，会触发校验错误；全零 UUID 仍是与 NULL 不同的合法值。
+如果外表 Schema 缓存仍显示旧类型，请执行 `REFRESH TABLE catalog.db.table`，并用 `DESC` 确认后再查询。ADBC 会拒绝当前批次中发生变化的 UUID 注解，避免将同宽度的普通二进制误读为 UUID。被查询引用的非空表列如果包含物理 NULL，会触发校验错误，即使过滤条件只引用另一列；全零 UUID 仍是与 NULL 不同的合法值。
 
-连接器无法在远端保持 UUID 比较语义时，会在 Doris 内执行，包括非恒等标量 UUID CAST、不兼容的 MariaDB 比较和 MongoDB UUID 谓词。存在本地过滤条件时不会下推源端 LIMIT，因此这些查询可能传输更多行。支持读取映射不代表支持写入，具体写入限制请参阅各连接器文档。
+连接器无法在远端保持 UUID 比较语义时，会在 Doris 内执行，包括非恒等标量或受支持容器内的 UUID CAST、不兼容的 MariaDB 比较和 MongoDB UUID 谓词。存在本地过滤条件时不会下推源端 LIMIT，因此这些查询可能传输更多行。支持读取映射不代表支持写入，具体写入限制请参阅各连接器文档。
 
 ## 最佳实践
 
