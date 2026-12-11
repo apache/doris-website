@@ -56,7 +56,7 @@ under the License.
 
 当向量规模达到千万乃至更高时，纯内存 IVF 的索引内存成本会快速攀升，并成为资源瓶颈。`ivf_on_disk` 的设计目标包括：
 
-- 保持 IVF 的参数模型与检索语义（`nlist` / `nprobe`）。
+- 保持 IVF 的参数模型与检索语义（`ivf_cluster_rows` 或 `nlist`，以及 `ivf_nprobe_ratio` 或 `ivf_nprobe`）。
 - 将“必须全量驻内存”的模式转为“磁盘 + 专用缓存”模式。
 - 让用户继续沿用现有 ANN 的 SQL 使用方式与运维习惯。
 
@@ -73,7 +73,7 @@ under the License.
 | 倒排列表存储   | 全量内存            | 磁盘为主，缓存按需加载                 |
 | 内存占用       | 高，随数据量线性增长 | 显著降低，可由缓存上限显式控制         |
 | 查询延迟       | 最低                | 略高于内存 IVF，受缓存命中率影响       |
-| 参数模型       | `nlist` / `nprobe`  | 完全相同                               |
+| 参数模型           | 自适应或固定的列表数与探测数 | 相同 |
 | 查询函数       | ANN 查询函数        | 完全相同                               |
 | 适用规模       | 中小规模            | 千万级及以上                           |
 | 迁移成本       | -                   | 低，仅需修改 `index_type`              |
@@ -93,8 +93,7 @@ CREATE TABLE vec_tbl (
     INDEX idx_emb (embedding) USING ANN PROPERTIES (
         "index_type" = "ivf_on_disk",
         "metric_type" = "l2_distance",
-        "dim" = "768",
-        "nlist" = "1024"
+        "dim" = "768"
     )
 ) ENGINE=OLAP
 DUPLICATE KEY(id)
@@ -104,7 +103,7 @@ PROPERTIES ("replication_num" = "1");
 
 关键说明：
 
-- `ivf` 与 `ivf_on_disk` 都必须显式指定 `nlist`。
+- 未设置 `nlist` 时，`ivf` 与 `ivf_on_disk` 都默认使用 `ivf_cluster_rows=384`，按 Segment 计算列表数。可设置 `ivf_cluster_rows`（1 至 65536）调整每个列表的目标向量数，或设置 `nlist` 固定列表数；两者不能同时设置。
 - `metric_type` 支持 `l2_distance` 与 `inner_product`。
 - 查询函数保持一致，仍使用 `l2_distance_approximate` / `inner_product_approximate`。
 
@@ -112,13 +111,15 @@ PROPERTIES ("replication_num" = "1");
 
 <!-- 知识类型: 配置参数 -->
 
-`ivf_nprobe` 仍是 IVF 系列最关键的查询阶段参数：
+默认 `ivf_nprobe=-1`，每个 Segment 探测 `max(1, ceil(ivf_nprobe_ratio * 当前 Segment 的列表数))` 个列表。比例默认是 `0.05`，取值范围为 0 至 1。可调整比例，或用固定探测数量覆盖它：
 
 ```sql
-SET ivf_nprobe = 64;
+SET ivf_nprobe_ratio = 0.1;
+SET ivf_nprobe = 64;  -- 覆盖比例设置
+SET ivf_nprobe = -1;  -- 恢复按比例探测
 ```
 
-一般而言，`nprobe` 越大，召回率越高，但查询延迟也会相应上升。
+探测更多列表可能提高召回率，但会增加查询延迟和磁盘列表读取量。列表大小及 BE 上限详见 [IVF 索引参数](./ivf.md#索引与查询参数)。
 
 ### 3）BE 缓存配置
 
@@ -188,10 +189,10 @@ SET ivf_nprobe = 64;
 
 推荐按照如下步骤迭代调优：
 
-1. 先复用 `ivf` 的 `nlist` / `ivf_nprobe` 基线参数启动测试。
+1. 从默认的自适应列表数和 5% 探测比例开始，再用实际数据测量召回率和延迟。
 2. 根据内存预算设置 `ann_index_ivf_list_cache_limit`，再观察命中率与延迟波动。
 3. 若召回稳定但延迟抖动明显，优先提高缓存比例并复测命中情况。
-4. 缓存比例变化后，再次联合调节 `ivf_nprobe`，平衡召回率与延迟。
+4. 缓存覆盖率变化后，调整 `ivf_nprobe_ratio` 或设置正整数 `ivf_nprobe`，平衡召回率与延迟。
 
 ## FAQ
 
@@ -199,7 +200,7 @@ SET ivf_nprobe = 64;
 
 **Q1：`ivf_on_disk` 和 `ivf` 的 SQL 用法有差别吗？**
 
-没有差别。建索引时仅需将 `index_type` 修改为 `ivf_on_disk`，查询函数（`l2_distance_approximate` / `inner_product_approximate`）和参数（`ivf_nprobe`）保持一致。
+没有区别。创建索引时把 `index_type` 改为 `ivf_on_disk`；查询函数（`l2_distance_approximate` / `inner_product_approximate`）、列表参数（`ivf_cluster_rows` 或 `nlist`）和探测参数（`ivf_nprobe_ratio` 或 `ivf_nprobe`）保持一致。
 
 **Q2：`ann_index_ivf_list_cache_limit` 的百分比基准是什么？**
 

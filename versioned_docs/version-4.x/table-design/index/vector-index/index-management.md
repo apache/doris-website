@@ -126,7 +126,8 @@ The basic attributes that all ANN indexes need to configure:
 
 | Attribute | Description                                                                                                              | Default |
 | --------- | ------------------------------------------------------------------------------------------------------------------------ | ------- |
-| `nlist`   | The number of clusters (inverted lists). Required for both `ivf` and `ivf_on_disk`. A larger value yields higher recall but increases build time and resource consumption. | `1024`  |
+| `ivf_cluster_rows` | Target nonempty vectors per list in each Segment for `ivf` and `ivf_on_disk` (1 to 65536). Cannot be combined with `nlist`. | `384` when `nlist` is omitted |
+| `nlist` | Optional fixed list count for every Segment. Cannot be combined with `ivf_cluster_rows`. | Not set when adaptive sizing is used |
 
 #### HNSW
 
