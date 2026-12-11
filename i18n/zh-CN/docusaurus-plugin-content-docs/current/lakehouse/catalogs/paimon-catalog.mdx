@@ -940,8 +940,9 @@ SQL 标识符引用外无需额外转义。读取时列按不区分大小写的�
 
 ## 写入操作
 
-Doris 可以创建和修改 Paimon 表，也可以向表中写入数据。每条成功的写入语句都会提交一个新的 Paimon
-Snapshot；如果语句执行失败，Doris 不会发布只包含部分数据的 Snapshot。
+Doris 可以创建和修改 Paimon 表，也可以向表中写入数据。Paimon 通过 Snapshot 原子发布写入变更。非覆盖写入
+没有数据需要提交时，可以成功结束而不创建 Snapshot。如果提交结果未知，重新提交语句前请先确认预期变更
+是否已经出现在已提交的 Snapshot 中。
 
 ### 写入前检查
 
@@ -1119,6 +1120,58 @@ WHEN NOT MATCHED THEN INSERT (order_id, customer, amount, status)
 
 为保证结果明确，`MERGE` 的源表数据在匹配键上应保持唯一。如果多条源表记录匹配同一条目标表记录，Doris
 会拒绝执行该语句。
+
+### Rust 写入后端 {#rust-write-backend}
+
+在包含 Paimon Rust Writer 的 Doris 构建中，会话变量 `enable_paimon_rust_writer` 默认为 `true`。Doris 在消费
+输入前选择 BE 写入后端。Rust 后端负责写数据文件，FE 上的 Java Paimon Committer 负责发布 Snapshot。
+此变量不影响读取后端的选择。
+
+* **Rust FFI**：支持符合条件的主分支 Parquet 表上的 `INSERT INTO` 和 `INSERT OVERWRITE`。追加表和主键表均可
+  使用，实际选择还取决于全列映射、字段类型、表属性和存储配置。对于 S3，Rust 路径要求配置访问密钥、秘密密钥和
+  Region，不使用环境中的默认凭据链，也不支持角色委派或 REST Catalog 下发的可刷新凭据。
+* **Java JNI**：对 Rust 路径不支持、但 Doris 支持的写入使用 JNI，例如行级 `DELETE`、`UPDATE` 和 `MERGE`、
+  非 Parquet 表，以及启用 Deletion Vector、配置列默认值或显式 Compaction 参数的表。执行
+  `SET enable_paimon_rust_writer = false;` 可让当前会话的后续写入使用 JNI，但不会绕过写入限制或上面的滚动升级要求。
+  Rust 写入失败后不会改用 JNI 重放。
+
+Rust Writer 不会执行自动主键表 Compaction。如果业务依赖 Compaction 控制文件累积，可以使用 JNI 写入，或通过
+兼容的 Paimon 引擎调度 Compaction。
+
+#### 确认写入后端 {#verify-paimon-write-backend}
+
+在已按上述要求配置凭据、使用 S3 存储的 Paimon Catalog 中，选一个已有数据库和未占用的测试表名。在同一会话执行：
+
+```sql
+CREATE TABLE paimon_ctl.sales.rust_writer_demo (
+    id BIGINT,
+    payload STRING
+) ENGINE=paimon
+PROPERTIES (
+    'bucket' = '-1',
+    'file.format' = 'parquet'
+);
+
+SET enable_profile = true;
+SET enable_paimon_rust_writer = true;
+
+INSERT INTO paimon_ctl.sales.rust_writer_demo
+SELECT CAST(1 AS BIGINT), 'example';
+
+SELECT last_query_id();
+```
+
+用返回的 Query ID 在 FE Web UI 中查看已完成的写入 Profile。预期看到 `PaimonWriteBackend: Rust FFI`、
+`PaimonWriterSelectionReason: supported_append` 和 `PaimonTransactionState: COMMITTED`。如果显示
+`PaimonWriteBackend: Java JNI`，可通过 `PaimonWriterSelectionReason` 排查原因。作为对照，将
+`enable_paimon_rust_writer` 设为 `false`，再换一个 ID 重跑 INSERT，预期选择原因是 `rust_writer_disabled`。
+
+#### BE 资源限制 {#paimon-rust-writer-limits}
+
+| BE 配置项 | 默认值 | 作用 |
+| --- | --- | --- |
+| `paimon_rust_writer_memory_limit_bytes` | `67108864`（64 MiB） | 每个 Writer 的估算输入内存预算，受查询内存限制约束，不是 BE 总内存的上限。 |
+| `paimon_rust_writer_max_concurrency` | `8` | 单个 BE 上跨查询共享的活跃 Rust Writer 实例上限。达到上限时写入可能失败，而不是转用 JNI。 |
 
 ### 使用注意事项
 
