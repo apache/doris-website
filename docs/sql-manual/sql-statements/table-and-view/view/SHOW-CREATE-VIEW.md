@@ -13,12 +13,12 @@ Display the CREATE VIEW statement used to create the specified view.
 ## Syntax
 
 ```sql
-SHOW CREATE VIEW [[<catalog_name>.]<db_name>.]<name>
+SHOW CREATE VIEW <name>
 ```
 
 ## Required Parameters
 
-`<name>` is the view name. Use `<db_name>` or `<catalog_name>.<db_name>` to qualify it. An omitted catalog or database defaults to the current one.
+`**<name>**`  The name of the view to view.
 
 ## Result Description
 
@@ -35,14 +35,7 @@ Users executing this SQL command must have at least the following privileges:
 | ---------------- | ------ | ----- |
 | SHOW_VIEW_PRIV   | Table  |       |
 
-For an external view, any of `SELECT_PRIV`, `LOAD_PRIV`, `ALTER_PRIV`, `CREATE_PRIV`, `DROP_PRIV`, or `SHOW_VIEW_PRIV` on the view is sufficient.
-
 View information can also be queried via the INFORMATION_SCHEMA.VIEWS table.
-
-## Usage Notes
-
-- For external views, use `SHOW CREATE TABLE` when dialect mode is off.
-- Starting in 5.0.0, Iceberg REST and HMS catalogs and supported Hive catalogs accept `SHOW CREATE VIEW` when `iceberg.view.dialect-mode` is `true`. For an Iceberg view, the returned statement contains the declared column names and the selected Doris SQL. If the view has no Doris SQL, the command returns an error. Use [SHOW VIEW DIALECTS](./SHOW-VIEW-DIALECTS.md) to inspect the stored SQL and the selection result. See [Inspect a view's SQL](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-show).
 
 ## Examples
 
