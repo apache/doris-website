@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/file-formats/lance.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/file-formats/lance.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "78b429633dbe2bcfad9e6a7230d527d53e32a9abc770214aec567f165a5de55d",
-    "sourceTechnicalHash": "bdbfe245ed3baf2f8e8a27efa0b07007c38e042be49bf5fbdfcbcfc943e16d21",
-    "targetHash": "ee9f542bef61419bb622c3f369e359765407ad73cce648212fc389558c8aabad",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "342073aa8cdc30b9051e1230b2e4679df88aeac7790818307d07d79589c52127",
+    "sourceTechnicalHash": "544a54a9559d1b87346c0aec82128f8da598f7834abfe645b7f2e61ed6f0199c",
+    "targetHash": "6e9e4da364a2f10ebc6e9cd2621a9702b112009050edb1f4d71ee5ad75185fb1",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:59:03.959Z",
+    "translatedAt": "2026-12-13T01:26:29.154Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "78b429633dbe2bcfad9e6a7230d527d53e32a9abc770214aec567f165a5de55d",
-      "targetHash": "ee9f542bef61419bb622c3f369e359765407ad73cce648212fc389558c8aabad",
+      "sourceHash": "342073aa8cdc30b9051e1230b2e4679df88aeac7790818307d07d79589c52127",
+      "targetHash": "6e9e4da364a2f10ebc6e9cd2621a9702b112009050edb1f4d71ee5ad75185fb1",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/lance.md",
+        "blob": "9f8bbeb4d17f6e61b833e7cea5b53fadac620ba8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/lance.md",
+        "blob": "85b10df6f61bf47843d78c255ab24b1fb7d66a42"
+      }
     }
   }
 }
