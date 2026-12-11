@@ -8,30 +8,57 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/concurrency-control-and-queuing.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/concurrency-control-and-queuing.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "927cc4f64a4058e980bcaaa029a4914f2344180eac27c7d548512709f2cd16e0",
-    "sourceTechnicalHash": "1c29bcff5afe79d8eeae56647de0aed55b8e64ecffaea4a16c742b0f2837d438",
-    "targetHash": "8dd3f0dae2a6766a4bfb89f44339790df92ec55cdeda594b6af54ecc2e2d7376",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+    "sourceTechnicalHash": "d0f2752d0daa8d3a65ca1d88575b51c31ed197ba05c16bc90d0b3d946bae3f35",
+    "targetHash": "9937522620acb404826dbc223442791afee55874640f62631be28dee2ed4e9b5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T16:49:06.615Z",
+    "translatedAt": "2026-12-12T00:15:41.955Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
       "acceptedWithWarnings": false,
-      "sourceHash": "927cc4f64a4058e980bcaaa029a4914f2344180eac27c7d548512709f2cd16e0",
-      "targetHash": "8dd3f0dae2a6766a4bfb89f44339790df92ec55cdeda594b6af54ecc2e2d7376",
+      "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+      "targetHash": "9937522620acb404826dbc223442791afee55874640f62631be28dee2ed4e9b5",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- Тип материала: Процедура -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: High-concurrency query throttling / OOM prevention / System resource management -->\"]; received [\"html\",null,null,\"<!-- Сценарии применения: Ограничение числа одновременных запросов / Предотвращение OOM / Управление ресурсами системы -->\"]\nprotected node 3: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- Тип материала: Процедура -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"1\",\"1\",\"1\",\"10\",\"20\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"3\",\"3\",\"3\",\"3000\"]; received [\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"1\",\"1\",\"1\",\"10\",\"20\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"3\",\"3\",\"3\",\"3000\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "a96341a735263a85e90de8d67f1d7281983e1433"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "fe3b940d40e6b42c9886adca39d9fc28dbf815c0"
+      }
     }
   }
 }
