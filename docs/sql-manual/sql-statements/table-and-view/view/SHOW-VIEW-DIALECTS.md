@@ -8,16 +8,14 @@
 
 ## Description
 
-Lists the SQL stored in a view of an Iceberg catalog or a Hive catalog, and marks the SQL that Doris runs when the view is queried. When Doris cannot pick a SQL to run, the result gives the reason.
-
-An Iceberg view can store one SQL for each compute engine, and each SQL has a dialect, such as `spark` or `doris`. With the [Iceberg view dialect mode](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode) enabled, Doris runs only the Doris SQL of a view. In a catalog with the dialect mode enabled, this statement shows whether a view already has a Doris SQL; when a query on a view fails, it also shows why.
+Shows the stored representations of an external view and identifies the SQL that Doris selects. In [Iceberg view dialect mode](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode), use this statement to check whether the current version of an Iceberg view contains executable Doris SQL. If selection fails, the result gives the reason.
 
 This statement is supported since version 5.0.0.
 
 ## Syntax
 
 ```sql
-SHOW VIEW DIALECTS FROM [<catalog_name>.][<db_name>.]<view_name>
+SHOW VIEW DIALECTS FROM [[<catalog_name>.]<db_name>.]<view_name>
 ```
 
 ## Required Parameters
@@ -31,7 +29,7 @@ SHOW VIEW DIALECTS FROM [<catalog_name>.][<db_name>.]<view_name>
 > The catalog of the view. Defaults to the current catalog.
 
 **2. `<db_name>`**
-> The database of the view. Defaults to the current database.
+> The database of the view. Defaults to the current database. To specify a catalog, also specify a database.
 
 ## Return Value
 
@@ -40,7 +38,7 @@ SHOW VIEW DIALECTS FROM [<catalog_name>.][<db_name>.]<view_name>
 | `View` | The name of the view. |
 | `Kind` | How Doris reads the view, which decides the rows returned. See the next table. |
 | `Version` | The current version of the view. It has a value only when `Kind` is `ICEBERG_VIEW`, and is empty otherwise. |
-| `Dialect` | The dialect of the SQL. When `Kind` is `ICEBERG_VIEW`, it is spelled as stored in the view, case included; otherwise it is in lowercase. |
+| `Dialect` | The dialect of the SQL. For `ICEBERG_VIEW`, Doris preserves the stored spelling. A representation without a dialect displays its type in angle brackets, such as `<type>`. |
 | `Selected` | The row with `true` is the SQL that Doris runs when the view is queried. |
 | `Sql` | The SQL text. |
 | `Diagnostic` | Why Doris cannot pick a SQL to run, the same on every row. Empty when Doris can pick one. |
@@ -50,7 +48,7 @@ Values of `Kind`:
 | `Kind` | When | Rows returned |
 |---|---|---|
 | `LEGACY` | The catalog does not have the dialect mode enabled. | One row: the SQL that Doris runs by the default rule. The other SQL of the view is not shown. For views in a Hive catalog and traditional Hive views in an Iceberg catalog, `Dialect` is `hive` and `Sql` is the SQL stored in the Hive Metastore. For the default rule, see [SQL selection](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-sql-selection). |
-| `ICEBERG_VIEW` | The catalog has the dialect mode enabled, and the view is an Iceberg view. | One row for each SQL in the current version of the view, in the order stored in the view. |
+| `ICEBERG_VIEW` | The catalog has the dialect mode enabled, and the view is an Iceberg view. | One row for each stored representation in the current version, in stored order. When there are no representations, Doris returns one diagnostic row with empty `Dialect` and `Sql` values. |
 | `HIVE_VIEW` | The catalog has the dialect mode enabled, and the view is a traditional Hive view. | One row: the HiveQL of the view, with `Dialect` set to `hive`. |
 
 ## Access Control Requirements
@@ -63,9 +61,9 @@ The user executing this SQL command must have at least the following privileges:
 
 ## Usage Notes
 
-- Works only on views in Iceberg and Hive catalogs. On a Doris internal view, a table, or an external table, it fails with `SHOW VIEW DIALECTS requires an external view`.
+- Use this command on external views, such as Iceberg and Hive views. For an internal view or a table, the command returns `SHOW VIEW DIALECTS requires an external view` after the privilege check. An asynchronous materialized view returns an error directing you to `SHOW CREATE MATERIALIZED VIEW`.
 - Without the dialect mode, only one row is returned, and the other SQL stored in the view is not shown. To see every SQL of an Iceberg view, for example to check whether the view has a Doris SQL, run the statement in a catalog with the dialect mode enabled. To keep the behavior of an existing catalog, create another catalog on the same metadata service with the dialect mode enabled, as in the [example](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-example).
-- The statement does not parse the SQL of the view, and does not check the tables, columns, or privileges in it. `Selected` being `true` only means that Doris runs this SQL. If the SQL itself has a problem, a query on the view still fails.
+- Doris selects a representation without analyzing its SQL. `Selected = true` identifies that representation. A query can still fail during SQL analysis or execution, for example because of a missing catalog mapping or insufficient privileges on a referenced table.
 - `Diagnostic` can have a value only when `Kind` is `ICEBERG_VIEW`. It is the same as the error of a query on the view:
 
 | `Diagnostic` | Cause |
@@ -76,9 +74,9 @@ The user executing this SQL command must have at least the following privileges:
 
 ## Examples
 
-The examples use the catalogs and views of the [example](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-example) in the Iceberg catalog documentation: `iceberg_ctl` uses the default settings, and `iceberg_view_ctl` has the dialect mode enabled. Both connect to the same Iceberg REST catalog. The view `v_demo` stores a `spark` SQL and a `doris` SQL, and its current version was written by Spark. The view `v_spark_only` stores only a `spark` SQL.
+The examples use the catalogs and views of the [example](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-example) in the Iceberg catalog documentation: `iceberg_ctl` uses the default settings, and `iceberg_view_ctl` has the dialect mode enabled. Both connect to the same Iceberg REST catalog. The view `v_demo` stores a `spark` SQL and a `doris` SQL, and its current version records Spark as the writing engine. The view `v_spark_only` stores only a `spark` SQL.
 
-In a catalog with the dialect mode enabled, every SQL of the view is shown. `Selected` is `true` on the `doris` row, which is the SQL that Doris runs:
+With dialect mode enabled, the command shows every stored representation. `Selected` is `true` on the `doris` row, which is the SQL that Doris runs:
 
 ```sql
 SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_demo;
