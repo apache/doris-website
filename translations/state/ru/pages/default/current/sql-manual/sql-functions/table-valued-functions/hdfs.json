@@ -8,48 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/hdfs.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/hdfs.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "f50e2c3c5c45eb962894250b7db9f37566b51a83e2ccc2a85aeae9972712e3a2",
-    "sourceTechnicalHash": "01b92b9c45fdecc748191cb18948bfe3da3122370f4bdd8612411149b96ca2d0",
-    "targetHash": "281c6111b890bb89065e3e08c4aad8b33d8e4c257f14a64bdc0103f56ed7f8af",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "21e54a56aa4d2b8b3a37a188e5c4ba311e555015c63988ebdc42a49ea0c4f8c3",
+    "sourceTechnicalHash": "62f9d41c03a6b810b35f2177cefc94763404cd4a25ed08631267dabf54d907f7",
+    "targetHash": "6422d40d18318ab15eb6093637feb354e4f2ec646ebd9a4c41aa4167502aaa52",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T12:35:04.379Z",
+    "translatedAt": "2026-12-13T09:02:57.730Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 3,
-      "modelCalls": 3,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f50e2c3c5c45eb962894250b7db9f37566b51a83e2ccc2a85aeae9972712e3a2",
-      "targetHash": "281c6111b890bb89065e3e08c4aad8b33d8e4c257f14a64bdc0103f56ed7f8af",
+      "sourceHash": "21e54a56aa4d2b8b3a37a188e5c4ba311e555015c63988ebdc42a49ea0c4f8c3",
+      "targetHash": "6422d40d18318ab15eb6093637feb354e4f2ec646ebd9a4c41aa4167502aaa52",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: ETIMEDOUT"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: ETIMEDOUT"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/hdfs.md",
+        "blob": "f556864a95b664e1969746f33ac333a35718a793"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/hdfs.md",
+        "blob": "4c8512f723340ab8e4a54cfcaecd7e999be26fc7"
+      }
     }
   }
 }

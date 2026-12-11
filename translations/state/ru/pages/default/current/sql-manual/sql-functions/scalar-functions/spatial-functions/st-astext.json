@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-astext.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-astext.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "b0bfc00517adf32c7c1428683193675278a34f9cdf0d6835ac108f9b6b372baf",
-    "sourceTechnicalHash": "187d1a60aa0931855583261e37fd2927b5513038d9cd419ba213006bf6dbe750",
-    "targetHash": "c3982b63e1a067f9fc325e2b9f9b9a43d0023f8a2f36c959c4a27d610b66458f",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "3681f4cbd52755fadb28010a1982aaa2b2d18f81ab0a3e32cbfdd7ef2be6a651",
+    "sourceTechnicalHash": "7430959fc0e5094d93bfbe53755af896eca9939c54fef667a00e42e56017698e",
+    "targetHash": "4cad3a605dccdce857b6cd40408ed9977e4f424c058af1460ac3d26ad9202c23",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T11:35:42.488Z",
+    "translatedAt": "2026-12-13T08:52:20.669Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "b0bfc00517adf32c7c1428683193675278a34f9cdf0d6835ac108f9b6b372baf",
-      "targetHash": "c3982b63e1a067f9fc325e2b9f9b9a43d0023f8a2f36c959c4a27d610b66458f",
+      "sourceHash": "3681f4cbd52755fadb28010a1982aaa2b2d18f81ab0a3e32cbfdd7ef2be6a651",
+      "targetHash": "4cad3a605dccdce857b6cd40408ed9977e4f424c058af1460ac3d26ad9202c23",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-astext.md",
+        "blob": "08ae2138aee36e23350295bc3359204332362295"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-astext.md",
+        "blob": "639682c3e14054e19d48cd7938819cae0798370d"
+      }
     }
   }
 }
