@@ -6,19 +6,17 @@
 }
 ---
 
-<version since="dev">
-
-</version>
-
 ## 설명 {#description}
+
+아래 설명과 예제에서는 공간 생성자가 문자열로 인코딩해 반환한 값을 사용합니다. 네이티브 공간 타입의 사용법은 [네이티브 GEOGRAPHY](#typed-geography)를 참조하세요.
 
 한 기하 도형(shape1)이 다른 기하 도형(shape2)의 내부에 완전히 포함되는지 판별합니다. shape1이 shape2 내부에 완전히 포함되면 1을 반환하고, 그렇지 않으면 0을 반환합니다.
 
 `ST_WITHIN(shape1, shape2)`은 논리적으로 `ST_CONTAINS(shape2, shape1)`과 동일합니다.
 
-- 점: 점은 다각형 내부에 있어야 합니다. 점이 다각형 경계에 있으면 0을 반환합니다.
-- 선: 인수의 순서를 바꾼 `ST_CONTAINS`와 동일한 구면 기하학 규칙에 따라 포함 여부를 판별합니다.
-- 다각형: 내부 다각형은 `ST_CONTAINS`에서 사용하는 S2 포함 규칙에 따라 외부 다각형에 포함되어야 합니다.
+- 점은 다각형 내부에 있어야 합니다. 점이 다각형 경계에 있으면 0을 반환합니다.
+- 선의 포함 여부는 인수 순서를 바꾼 `ST_CONTAINS`와 동일한 구면 기하학 규칙을 따릅니다.
+- 내부 다각형은 `ST_CONTAINS`에서 사용하는 S2 포함 규칙에 따라 외부 다각형에 포함되어야 합니다.
 
 ## 구문 {#syntax}
 
@@ -30,21 +28,21 @@ ST_WITHIN( <shape1>, <shape2>)
 
 | 매개변수        | 설명                     |
 |----------|------------------------|
-| `<shape1>` | 인코딩된 기하 도형 값(`VARCHAR`)으로, `ST_Point` 또는 `ST_GeometryFromText`와 같은 공간 생성자가 반환합니다. |
-| `<shape2>` | 다른 도형을 포함하는 인코딩된 기하 도형(`VARCHAR`)입니다. Polygon과 MultiPolygon은 Point, LineString, Polygon, MultiPolygon 입력을 지원하며, Circle은 Point 입력을 지원합니다. 그 밖의 유효한 도형 조합은 0을 반환합니다. |
+| `<shape1>` | 인코딩된 기하 도형 값(`VARCHAR`)입니다. `ST_Point` 또는 `ST_GeometryFromText`와 같은 공간 생성자가 반환합니다. |
+| `<shape2>` | 포함 여부를 판별하는 기준 도형의 인코딩된 값(`VARCHAR`)입니다. Polygon과 MultiPolygon은 Point, LineString, Polygon, MultiPolygon을 입력으로 받을 수 있으며, Circle은 Point를 입력으로 받을 수 있습니다. 그 밖의 유효한 도형 조합은 0을 반환합니다. |
 
-## 반환 값 {#return-value}
+## 반환값 {#return-value}
 
-`BOOLEAN`을 반환하며, SQL 결과에서는 1 또는 0으로 표시됩니다. 원시 WKT는 먼저 공간 생성자를 사용하여 변환해야 합니다.
+`BOOLEAN`을 반환하며, SQL 결과에서는 1 또는 0으로 표시됩니다. 원시 WKT 텍스트는 먼저 공간 생성자를 사용해 변환해야 합니다.
 
-- 1: shape1이 shape2 내부에 완전히 포함됨을 나타냅니다.
-- 0: shape1이 shape2 내부에 포함되지 않음을 나타냅니다.
+- 1은 shape1이 shape2 내부에 완전히 포함됨을 나타냅니다.
+- 0은 shape1이 shape2 내부에 포함되지 않음을 나타냅니다.
 
-ST_WITHIN은 다음과 같은 경계 사례를 처리합니다.
+ST_WITHIN의 예외적인 입력에 대한 반환값은 다음과 같습니다.
 
 - 입력 매개변수 중 하나라도 NULL이면 NULL을 반환합니다.
-- 입력 기하 도형이 유효하지 않으면(예: 자기 교차 다각형) NULL을 반환합니다.
-- shape1의 일부가 경계에 있고 다른 일부가 shape2 바깥에 있으면 0을 반환합니다.
+- 자기 교차 다각형처럼 입력 기하 도형이 유효하지 않으면 NULL을 반환합니다.
+- shape1의 일부가 shape2의 경계 위에 있고 다른 일부가 그 바깥에 있으면 0을 반환합니다.
 
 ## 예제 {#example}
 
@@ -173,3 +171,17 @@ SELECT ST_Within(ST_Point(0.5, 0.5), ST_Polygon("POLYGON ((0 0, 1 1, 0 1, 1 0, 0
 |                                                                              NULL |
 +-----------------------------------------------------------------------------------+
 ```
+
+## 네이티브 GEOGRAPHY {#typed-geography}
+
+:::tip[지원 버전]
+Doris 5.0.0부터 `GEOGRAPHY` 인수를 지원합니다.
+:::
+
+이 함수는 XY 좌표를 사용하는 Point, LineString, Polygon 값을 어떤 조합으로든 받습니다. 값의 타입은 `GEOGRAPHY('OGC:CRS84', 'spherical')`입니다. `EMPTY`를 전달하면 오류가 발생합니다. 인수 중 하나라도 `NULL`이면 결과는 `NULL`입니다.
+
+두 번째 도형이 첫 번째 도형의 모든 점을 포함하고 두 도형의 내부가 서로 교차하면 `true`를 반환합니다. `ST_Within(a, b)`는 `ST_Contains(b, a)`와 동일한 규칙을 따릅니다.
+
+공통 구면 계산 규칙과 정밀도 한계는 [공간 함수](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-functions)를 참조하세요.
+
+[선분 끝점 예제](st-contains.md#geography-boundary-example)를 참조하세요.

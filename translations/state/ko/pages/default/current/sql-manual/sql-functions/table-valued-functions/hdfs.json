@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/hdfs.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/hdfs.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "f50e2c3c5c45eb962894250b7db9f37566b51a83e2ccc2a85aeae9972712e3a2",
-    "sourceTechnicalHash": "01b92b9c45fdecc748191cb18948bfe3da3122370f4bdd8612411149b96ca2d0",
-    "targetHash": "1337b59e44f0decbe4303a1546d1c72a85ef16d2706201b81ad468f8c3ae8bcf",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "21e54a56aa4d2b8b3a37a188e5c4ba311e555015c63988ebdc42a49ea0c4f8c3",
+    "sourceTechnicalHash": "62f9d41c03a6b810b35f2177cefc94763404cd4a25ed08631267dabf54d907f7",
+    "targetHash": "5dc370f6427dcf5e7903b37eef3be772ae000a2dba527d529f8bedceb02c3064",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T07:03:44.451Z",
+    "translatedAt": "2026-12-14T01:06:35.727Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "f50e2c3c5c45eb962894250b7db9f37566b51a83e2ccc2a85aeae9972712e3a2",
-      "targetHash": "1337b59e44f0decbe4303a1546d1c72a85ef16d2706201b81ad468f8c3ae8bcf",
+      "sourceHash": "21e54a56aa4d2b8b3a37a188e5c4ba311e555015c63988ebdc42a49ea0c4f8c3",
+      "targetHash": "5dc370f6427dcf5e7903b37eef3be772ae000a2dba527d529f8bedceb02c3064",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 79: expected [\"inlineCode\",null,null,\"isAdjustedToUTC=true\"]; received [\"inlineCode\",null,null,\"false\"]\nprotected node 80: expected [\"inlineCode\",null,null,\"TIMESTAMP_INSTANT\"]; received [\"inlineCode\",null,null,\"isAdjustedToUTC=true\"]\nprotected node 81: expected [\"inlineCode\",null,null,\"TIMESTAMPTZ\"]; received [\"inlineCode\",null,null,\"TIMESTAMP_INSTANT\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/hdfs.md",
+        "blob": "f556864a95b664e1969746f33ac333a35718a793"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/hdfs.md",
+        "blob": "4c8512f723340ab8e4a54cfcaecd7e999be26fc7"
+      }
     }
   }
 }
