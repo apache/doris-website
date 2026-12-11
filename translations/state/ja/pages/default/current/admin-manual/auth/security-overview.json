@@ -8,13 +8,57 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/auth/security-overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/auth/security-overview.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "53f866ba350869eec3d9e85ebc4d03cdfe3b16a50455ecffe63a448bb82c332a",
-    "sourceTechnicalHash": "708e1cf67a7a4b68a57a8a09b62d6c0bd59efdbfaccb113bb8e005de7fb91785",
-    "targetHash": "198ce50861fec3824bf69fb8f82185a475f0230ee8d3655655c0b05420342d18",
+    "sourceCommit": "f5d9c2a4240f90ff361ef02edfb8a2bfaadc86f1",
+    "sourceHash": "cbf188832542bb0fa4bf6ce4af1e0d23627c9618029e18fba7fe84da550664c0",
+    "sourceTechnicalHash": "c5dc485037d970b41754aeaf4ff92186da51ebaa54f2c9d4c07b15927a009f5c",
+    "targetHash": "997cbbccf56595be745aff653d4fa20a526f19da4afd0b6063da355abfda706c",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:46:10.870Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-11T11:53:36.540Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "cbf188832542bb0fa4bf6ce4af1e0d23627c9618029e18fba7fe84da550664c0",
+      "targetHash": "997cbbccf56595be745aff653d4fa20a526f19da4afd0b6063da355abfda706c",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"5.0\",\"5.0\"]; received [\"2\",\"2\",\"2\",\"2\",\"4\",\"5\",\"5.0\",\"5.0\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Concept overview + Architecture selection decision -->\"]; received [\"html\",null,null,\"<!-- 知識の種類: 概念の概要 + アーキテクチャの選定 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Security architecture planning / Authentication and authorization solution selection / Security compliance review -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: セキュリティアーキテクチャの設計 / 認証・認可方式の選定 / セキュリティコンプライアンスのレビュー -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 21: expected [\"inlineCode\",null,null,\"username\"]; received [\"inlineCode\",null,null,\"host\"]\nprotected node 22: expected [\"inlineCode\",null,null,\"host\"]; received [\"inlineCode\",null,null,\"username\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/auth/security-overview.md",
+        "blob": "e33d439e12a5eb7ddae7a7aae73f5ea83fe8b5c9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/auth/security-overview.md",
+        "blob": "5629cc687ab343514403db07e61ff7d9e2d81a77"
+      }
+    }
   }
 }
