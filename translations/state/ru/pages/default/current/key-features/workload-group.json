@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/workload-group.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
-    "sourceTechnicalHash": "bd89463937611cd1d65e7a6e69a26fc5d0dc5c7d0941d1d01246977287c560c4",
-    "targetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+    "sourceTechnicalHash": "1302c49dc30291fa3119e7724f36ddc3175194aeb09bd12ef13829aa0abaf00c",
+    "targetHash": "6e4160b6b6a0350e11a84fdb79e205567bac183f65652c948be522c10770d614",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:51:11.631Z",
+    "translatedAt": "2026-12-12T08:18:52.112Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
+      "previousTargetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 19,
+        "totalLines": 92,
+        "ratio": 0.20652173913043478
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
-      "targetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
+      "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+      "targetHash": "6e4160b6b6a0350e11a84fdb79e205567bac183f65652c948be522c10770d614",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/workload-group.mdx",
+        "blob": "c203e45ebff533cc20caa23d473a93e989c2cf14"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
+        "blob": null
+      }
     }
   }
 }

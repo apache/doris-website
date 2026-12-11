@@ -2,36 +2,36 @@
 {
     "title": "Развёртывание кластера с совмещением хранения и вычислений",
     "language": "ru",
-    "description": "Используйте Doris Operator для развёртывания кластера Apache Doris с совмещением хранения и вычислений в Kubernetes"
+    "description": "Используйте Doris Operator для развёртывания кластера Apache Doris с совмещением хранения и вычислений в Kubernetes. Установите оператор, разверните кластер с 1 FE и 1 BE, проверьте чтение и запись данных, настройте кластер и способы доступа к нему."
 }
 ---
 
 import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
 
-Выполните следующие шаги, чтобы развернуть кластер Apache Doris с совмещением хранения и вычислений в Kubernetes.
+Сначала выполните [проверки перед развёртыванием](../doris-operator/preparation.mdx). При первом развёртывании выполните шаг 01, а затем шаг 03, чтобы получить кластер, готовый к чтению и записи данных. Для настройки кластера используйте шаг 02, а для подключения к нему извне кластера Kubernetes — шаг 04.
 
 <div className="cards-grid">
 <GettingStartedCard
     title="01 Разверните Doris Operator"
-    description="Узнайте, как развернуть Doris Operator"
+    description="В этом примере используется Doris Operator 26.0.1. Установите CRD и оператор, затем дождитесь готовности контроллера"
     link="install-doris-operator"
 />
 
 <GettingStartedCard
     title="02 Настройте кластер Doris"
-    description="Настройте кластер Doris"
+    description="При необходимости настройте образы, число реплик, ресурсы, параметры запуска, постоянное хранилище, способы доступа и учётные записи администраторов"
     link="install-config-cluster"
 />
 
 <GettingStartedCard
     title="03 Разверните кластер Doris"
-    description="Разверните кластер Doris"
+    description="Разверните кластер с 1 FE и 1 BE, затем из пода FE создайте таблицу, запишите в неё данные и выполните запрос к таблице"
     link="install-doris-cluster"
 />
 
 <GettingStartedCard
     title="04 Подключитесь к кластеру Doris"
-    description="Подключитесь к кластеру Doris"
+    description="Подключитесь к кластеру через ClusterIP, NodePort, LoadBalancer или с помощью port-forward"
     link="access-cluster"
 />
 </div>
