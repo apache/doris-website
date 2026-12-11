@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/analysis-diagnosis.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "592e609505451698c8040d3d946e5bb4b2ae215d2a56572bfb99f20401ebe0db",
-    "sourceTechnicalHash": "3fa616c63f32f14754edde91575d7d8996d789ea820d7dadf8e46f61216f6081",
-    "targetHash": "bb02698dd0477f005a75fda5df296a8a4ecfb1eec68a3e410ff7b6cad67186fd",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+    "sourceTechnicalHash": "cb86d5b98233ef3f12eb9194a2e106df694b15f9780f4656bfa3a9a3e2ecc413",
+    "targetHash": "43d24b22b5c923b67978fbd017cb13c06e95593763fe21ffaa13b6508a9f634d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:46:10.873Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T00:12:28.033Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+      "targetHash": "43d24b22b5c923b67978fbd017cb13c06e95593763fe21ffaa13b6508a9f634d",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "5d1054036d01ebb61a6ce1afad005add6a766854"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "824dde8acec8e32f4c7ea7bce4fe19cb7850d5d9"
+      }
+    }
   }
 }
