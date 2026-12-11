@@ -8,29 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-pg-catalog.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-pg-catalog.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "1c6d80cd1541139acf1ce158d2f2ad78129874511b529b13b4ad65379c7cf2d7",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "6d10642aba9fb56bbfcac4aaed7de58a29efcdd5f2f4074153f8d4cf16ec0642",
     "sourceTechnicalHash": "f8aacc8d81cb44cfeb93bb9bbd5430beed9588dd3222735db7bef643a0e9e199",
-    "targetHash": "b30e1dc7884ab0659759a94ec86fe64510370ee97ee76f64d615cb71144e3ac4",
+    "targetHash": "a13e4cf18428751fe9b5b3b419271e68c1d0d934e9844c184babdfe26fa676d5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:22:27.639Z",
+    "translatedAt": "2026-12-12T09:31:27.720Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "1c6d80cd1541139acf1ce158d2f2ad78129874511b529b13b4ad65379c7cf2d7",
-      "targetHash": "b30e1dc7884ab0659759a94ec86fe64510370ee97ee76f64d615cb71144e3ac4",
+      "sourceHash": "6d10642aba9fb56bbfcac4aaed7de58a29efcdd5f2f4074153f8d4cf16ec0642",
+      "targetHash": "a13e4cf18428751fe9b5b3b419271e68c1d0d934e9844c184babdfe26fa676d5",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"11\",\"2\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"42\",\"42.5\",\"5432\",\"6\",\"8\"]; received [\"1\",\"1\",\"11\",\"2\",\"2\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"42\",\"42.5\",\"5432\",\"6\",\"8\"]\nprotected node 21: expected [\"inlineCode\",null,null,\"JAVA_OPTS\"]; received [\"inlineCode\",null,null,\"be.conf\"]\nprotected node 22: expected [\"inlineCode\",null,null,\"be.conf\"]; received [\"inlineCode\",null,null,\"JAVA_OPTS\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-pg-catalog.md",
+        "blob": "43d54eb9a2fe261318bba5212bb113e8607fff10"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-pg-catalog.md",
+        "blob": "1b3f16b637f07a94ef8e92e471bfc51b5691627c"
+      }
     }
   }
 }
