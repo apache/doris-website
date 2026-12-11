@@ -76,6 +76,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   * `hive.parquet.time-zone`：FileScannerV2 读取 Hive 表时，用于还原旧版 Parquet `INT96` 时间戳的兼容时区。默认值为空，此时 Doris 保留 `INT96` 中存储的日期和时间字段，不做时区转换。仅当 Catalog 中的 `INT96` 文件由写入端按已知时区进行过归一化时，才需要设置此属性。Hudi 表会有意忽略该属性，并保留现有的 SQL 会话时区行为。详情请参阅 [Parquet INT96 时间戳兼容性](#timestamp-compatibility)。
 
+  * `iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>`、`iceberg.view.compatible-dialects`：控制如何读取 Hive Metastore 中的 Iceberg 视图，默认不开启。将 `iceberg.view.dialect-mode` 设为 `true` 后，Doris 执行 Iceberg 视图中保存的 Doris SQL。传统 Hive 视图沿用现有的查询和权限规则。使用阿里云 DLF 作为元数据服务时不支持开启。详见 Iceberg Catalog 文档中的 [Iceberg 视图的方言模式](./iceberg-catalog.mdx#view-dialect-mode)。该参数自 5.0.0 版本支持。
+
 * `{CommonProperties}`
 
   CommonProperties 部分用于填写通用属性。请参阅[ 数据目录概述 ](../catalog-overview.md)中【通用属性】部分。
@@ -821,6 +823,8 @@ Hive Transactional 表是 Hive 中支持 ACID 语义的表。详情可见 [Hive 
 * Hive View 的定义语句（HiveQL）必须是 Doris 支持的 SQL 语句。否则会出现解析错误。
 
 * 部分 HiveQL 支持的函数可能和 Doris 支持的函数同名，但行为不一致，这可能导致最终结果和使用 Hive 查询的结果不一致。如果用户遇到此类问题，可以向社区反馈。
+
+* 自 5.0.0 版本起，在 Catalog 上开启 `iceberg.view.dialect-mode` 后，可以对 Hive View 执行 `SHOW CREATE VIEW`。Hive View 本身仍执行 HiveQL，权限检查方式不变。Hive Metastore 中的 Iceberg 视图在开启后的读取方式，请参阅 [Iceberg 视图的方言模式](./iceberg-catalog.mdx#view-dialect-mode-hive-catalog)。
 
 ### 相关参数
 

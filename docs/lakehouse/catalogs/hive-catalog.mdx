@@ -77,6 +77,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   * `hive.parquet.time-zone`: The compatibility time zone used to restore legacy Parquet `INT96` timestamps when FileScannerV2 reads Hive tables. The default is empty, which preserves the wall-clock fields stored in `INT96` without applying a time zone conversion. Set this property only when the `INT96` files in the Catalog were normalized by the writer with a known time zone. Hudi tables intentionally ignore this property and retain their existing SQL session-time-zone behavior. For details, see [Parquet INT96 Timestamp Compatibility](#timestamp-compatibility).
 
+  * `iceberg.view.dialect-mode`, `iceberg.view.catalog-mapping.<name>`, and `iceberg.view.compatible-dialects` control how Doris reads Iceberg views stored in a Hive Metastore. These properties are available since 5.0.0. Dialect mode defaults to `false`. Set `iceberg.view.dialect-mode` to `true` to run the view's Doris SQL. Traditional Hive views retain their existing query and privilege rules. Hive catalogs backed by Alibaba Cloud DLF cannot enable dialect mode. See [Iceberg view dialect mode](./iceberg-catalog.mdx#view-dialect-mode).
+
 * `{CommonProperties}`
 
   The CommonProperties section is for entering common attributes. Please see the "Common Properties" section in the [Catalog Overview](../catalog-overview.md).
@@ -816,6 +818,8 @@ You can query Hive Views, but there are some limitations:
 * The Hive View definition (HiveQL) must be compatible with SQL statements supported by Doris. Otherwise, a parsing error will occur.
 
 * Some functions supported by HiveQL may have the same name as those in Doris but behave differently. This could lead to discrepancies between the results obtained from Hive and Doris. If you encounter such issues, please report them to the community.
+
+* Starting in 5.0.0, enabling `iceberg.view.dialect-mode` lets you run `SHOW CREATE VIEW` on Hive views. Queries still use the view's HiveQL and existing privilege rules. For Iceberg views in the same metastore, see [Read Iceberg views through a Hive catalog](./iceberg-catalog.mdx#view-dialect-mode-hive-catalog).
 
 ### Related Parameters
 
