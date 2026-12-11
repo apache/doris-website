@@ -1040,3 +1040,90 @@ spec:
         liveTimeout: 60
     ```
   以上配置将 BE 的存活超时设置为 60 秒。
+
+## 非 Root 运行时、节点初始化与 Workload Group CPU 隔离 {#non-root-runtime}
+
+Doris Operator 支持以**非 root Doris 镜像**（非特权进程身份）运行 FE、BE 和 CN，并提供显式节点初始化控制、root 到非 root 升级时的 PVC 权限迁移，以及非 root 场景下的 Workload Group CPU 隔离能力。
+
+### 非 Root 镜像身份与安全上下文
+
+Doris 容器镜像提供默认的进程 UID/GID。如果在 `securityContext` 或 `containerSecurityContext` 中显式设置了 `runAsUser` / `runAsGroup`，则显式配置优先于镜像默认身份。从 root 镜像迁移到非 root 镜像时，请移除显式的 `runAsUser: 0` 覆盖。
+
+- 请使用不可变镜像 tag 或 digest。当镜像自带 UID/GID 且 CR 未显式指定数字 ID 时，Doris Operator 会创建一个短生命周期的镜像身份探测 Pod（不挂载数据卷、不挂载 API Token、丢弃全部 Linux Capabilities）来解析数字 UID/GID。
+- 在强制执行 Kubernetes **Restricted** Pod Security Standard 的命名空间中，请在 `containerSecurityContext` 中显式配置数字 `runAsUser` 和 `runAsGroup`，避免启动准入阶段尚未确定 UID 的探测 Pod。
+- 对于多架构镜像，请确保各平台使用相同的数字 UID/GID，并引用镜像 index digest 或显式配置数字 UID/GID。
+
+### 节点初始化模式（`systemInitMode`）
+
+`beSpec` 与 `cnSpec` 支持通过 `systemInitMode` 控制 BE/CN 启动前的宿主机内核参数准备方式：
+
+| 取值 | 行为说明 |
+| --- | --- |
+| `Operator` | 注入以 UID/GID `0` 运行的特权初始化容器 `default-init`，调高过低的 `vm.max_map_count` 并尝试关闭 swap；保留 BE 启动检查。 |
+| `NodePrepared` | 不注入 `default-init`，依赖节点管理员预先完成节点配置（`vm.max_map_count >= 2000000`、关闭 swap，以及 Doris 4.1.5+ 所需的数字软 `nofile >= 60000`）；保留 BE 启动检查。 |
+| 省略（默认） | 主容器解析为非 root 身份（安全上下文或镜像指定非 0 UID，或 `runAsNonRoot: true`）时自动选择 `NodePrepared`；root 身份则保持原有的 `default-init`。 |
+
+```yaml
+spec:
+  beSpec:
+    systemInitMode: NodePrepared
+  cnSpec:
+    systemInitMode: NodePrepared
+```
+
+:::tip 提示
+历史字段 `skipDefaultSystemInit: true` 会移除 `default-init` 并注入 `SKIP_CHECK_ULIMIT=true`（跳过 BE 启动参数检查）。该字段不能与显式 `systemInitMode` 同时配置。
+:::
+
+### PVC 权限迁移（`volumePermissionMigration`）
+
+`feSpec`、`beSpec` 与 `cnSpec` 支持通过 `volumePermissionMigration` 控制组件切换运行 UID/GID 时如何处理已有 PVC：
+
+| 模式 | 行为说明 |
+| --- | --- |
+| `Auto`（默认） | **仅**在 root 到非 root 切换时自动修复符合条件的专用 StatefulSet PVC。修复初始化容器以非特权模式（`privileged: false`）、UID `0` 及 `CHOWN`、`FOWNER`、`DAC_OVERRIDE` 能力运行，跳过符号链接和只读挂载，对共享/外部卷仅做权限检查而不改写。其他 UID/GID 变更（例如两个不同非 root UID 之间切换）会被拒绝，需改为显式声明 `VerifyOnly`。 |
+| `VerifyOnly` | 不添加修复初始化容器，也不自动设置 `fsGroup`，而是以目标 UID/GID 运行校验初始化容器检查已有文件访问与目录写入。适用于由存储管理员外部准备权限的场景（如 NFS `root_squash`、服务端 ACL、Restricted Pod Security 环境）以及显式跨 UID 切换或回滚。 |
+
+当 `VerifyOnly` 涉及已有 PVC 身份切换时，必须同时声明数字 `source` 和 `target`：
+
+```yaml
+spec:
+  beSpec:
+    systemInitMode: NodePrepared
+    volumePermissionMigration:
+      mode: VerifyOnly
+      source:
+        uid: 0
+        gid: 0
+      target:
+        uid: 10001
+        gid: 10001
+```
+
+关于升级步骤、迁移进度跟踪（`doris-volume-migration-<hash>`）与回滚方法，参见[从 Root 镜像升级到非 Root 镜像](cluster-operation.md#upgrade-root-to-non-root)。
+
+### Workload Group CPU 隔离（`enableWorkloadGroup`）
+
+在 `beSpec` 或 `cnSpec` 中设置 `enableWorkloadGroup: true`（默认 `false`）以启用操作系统级 Workload Group CPU 隔离：
+
+```yaml
+spec:
+  beSpec:
+    enableWorkloadGroup: true
+  cnSpec:
+    enableWorkloadGroup: true
+```
+
+行为取决于解析出的容器运行身份：
+
+- **root 镜像**：保持原有行为——BE/CN 主容器以特权模式运行，由镜像入口脚本准备 cgroup。
+- **非 root 镜像**：Doris 主容器保持非特权运行（无额外 Linux Capabilities），Doris Operator 会注入特权可重启 init sidecar（`doris-cgroup-helper`）并开启 Pod 共享进程命名空间。仅 `doris-cgroup-helper` 挂载宿主机 cgroup 文件系统，并将 `/doris-helper/cgroup/query` 委派给 Doris 容器，同时保持 `cpu.max`、`memory.max` 和父级 `cgroup.type` 归属 root。
+
+非 root Workload Group CPU 隔离的前提与配置说明：
+
+- **集群与节点要求**：需要 Kubernetes 1.29+ 原生可重启 init sidecar 支持、Linux cgroup v2、CPU controller、可调度节点上的 containerd systemd scope，以及允许该特权 sidecar、宿主机 cgroup 挂载和挂载传播的命名空间准入策略。上线前可执行 `dorisctl preflight -f cluster.yaml --operator-namespace doris --probe` 检查节点兼容性。
+- **`be.conf` 配置**：将 `doris_cgroup_cpu_path` 留空或设为 `/doris-helper/cgroup`。Helper 包装脚本会保留 `be.conf` 中显式配置的正整数 `num_cores`，否则基于进程 CPU 亲和性与 cgroup `cpu.max` 自动计算（并禁用入口脚本的 `BE_CPU_LIMIT` 覆盖，防止改写计算值）。
+- **内存统计**：BE 主进程留在原有容器内存域中并读取真实的 `memory.max`，Workload Group 工作线程共享该内存域并在 threaded 子 cgroup 中受 CPU 配额控制，无需额外手动覆盖数字 `mem_limit`。
+- **关闭方式**：将 `enableWorkloadGroup` 设为 `false` 后，下一次 Pod 滚动更新会移除 `doris-cgroup-helper` sidecar、对应挂载与启动包装脚本。
+
+Helper 事件及滚动卡住排障参见[非 Root 运行时、PVC 权限迁移与 cgroup Helper 排障](../doris-operator/status-and-troubleshooting.md#non-root-troubleshooting)。

@@ -40,24 +40,26 @@ spec:
 
 ### 节点系统初始化 {#be-system-initialization}
 
-`skipDefaultSystemInit` 默认为 `false`。Doris Operator 会添加以特权模式运行的 BE init container，执行：
+每个计算组支持通过 `systemInitMode`（`Operator` 或 `NodePrepared`）控制 BE 启动前的宿主机内核参数准备方式，且两种显式模式均保留 BE 启动参数检查：
 
-```shell
-sysctl -w vm.max_map_count=2000000 && swapoff -a
-```
+| 配置 | 行为说明 |
+| --- | --- |
+| `systemInitMode: Operator` | 注入以 UID/GID `0` 运行的特权初始化容器 `default-init`，执行 `sysctl -w vm.max_map_count=2000000 && swapoff -a`。这些命令会修改底层 Linux 节点设置并影响同节点其他工作负载。 |
+| `systemInitMode: NodePrepared` | 不注入 `default-init`，依赖节点管理员预先完成系统参数配置（`vm.max_map_count >= 2000000`、关闭 swap，以及 Doris 4.1.5+ 所需的数字软 `nofile >= 60000`），保留 BE 启动检查。 |
+| 省略（默认） | 计算容器解析为非 root 身份（安全上下文或镜像指定非 0 UID，或 `runAsNonRoot: true`）时自动选择 `NodePrepared`；root 身份则保持原有的 `default-init`。 |
 
-这些命令修改底层 Linux 节点的系统设置，会影响共享该设置的其他工作负载。在桌面环境使用 kind 时，受影响的 Linux 内核可能属于容器运行时的虚拟机。初始化的作用范围不限于 BE 进程。
-
-如果节点管理员已完成所需的系统配置，可以在已有计算组条目中设置 `skipDefaultSystemInit: true`。编辑清单时保留其他字段及其他计算组：
+如果节点管理员已完成所需的系统配置，可以在计算组条目中设置 `systemInitMode: NodePrepared`（编辑清单时保留其他字段及其他计算组）：
 
 ```yaml
 spec:
   computeGroups:
     - uniqueId: cg1
-      skipDefaultSystemInit: true
+      systemInitMode: NodePrepared
 ```
 
-对于 Doris 3.0.4 及以上版本，该开关还会注入 `SKIP_CHECK_ULIMIT=true`，跳过部分系统参数的启动检查。启用前应自行确认节点设置满足运行要求。
+:::tip 提示
+省略 `systemInitMode` 并设置历史字段 `skipDefaultSystemInit: true` 可保留历史行为：Operator 移除 `default-init` 并注入 `SKIP_CHECK_ULIMIT=true`（跳过 `vm.max_map_count`、swap 和文件句柄数启动检查）。`skipDefaultSystemInit: true` 不能与显式 `systemInitMode` 同时配置。
+:::
 
 ## 场景 2：部署多个计算组实现业务隔离
 
@@ -475,3 +477,49 @@ Doris Operator 会配置 BE 的 `preStop` hook。Doris 4.1.5 原始镜像中的 
 4. 等待替换 Pod 变为 Ready，并通过 `SHOW BACKENDS` 确认 BE 存活且 shutdown 状态已清除。验证查询和导入正常后，再重启另一个 BE。
 
 Operator 26.0.1 另有两阶段优雅滚动流程，需要兼容的 BE 镜像。Doris 4.1.5 原始镜像不满足该流程的兼容性检查，因此仅升级 Operator 无法让该镜像启用新流程；已有的 `preStop` hook 仍是其优雅停止机制。优雅停止可以减少影响，但无法保护节点突然丢失或被强制终止时正在运行的查询。
+
+## 非 Root 运行时、PVC 权限迁移与 Workload Group CPU 隔离 {#non-root-runtime}
+
+`DorisDisaggregatedCluster` 的计算组支持运行非 root Doris BE 镜像、在 root 到非 root 升级时迁移已有 PVC 权限，以及按计算组粒度开启 Workload Group CPU 隔离。
+
+### 按计算组开启 Workload Group CPU 隔离（`enableWorkloadGroup`）
+
+在单个计算组条目中设置 `enableWorkloadGroup: true`（默认 `false`）以启用操作系统级 Workload Group CPU 隔离：
+
+```yaml
+spec:
+  computeGroups:
+    - uniqueId: cg1
+      systemInitMode: NodePrepared
+      enableWorkloadGroup: true
+```
+
+- **root 镜像**：计算容器以特权模式运行，由镜像入口脚本配置 cgroup。
+- **非 root 镜像**：计算容器保持非特权运行（无额外 Linux Capabilities），Doris Operator 注入特权可重启 init sidecar（`doris-cgroup-helper`）并开启 Pod 共享进程命名空间。仅 `doris-cgroup-helper` 挂载宿主机 cgroup 文件系统，并将 `/doris-helper/cgroup/query` 委派给计算容器。
+- **前提要求**：非 root Workload Group CPU 隔离要求 Kubernetes 1.29+ 原生可重启 init sidecar、Linux cgroup v2、CPU controller、可调度节点上的 containerd systemd scope，以及允许该特权 sidecar、宿主机 cgroup 挂载和挂载传播的命名空间准入策略。上线前可执行 `dorisctl preflight -f ddc.yaml --operator-namespace doris --probe` 检查节点兼容性。
+- **`be.conf` 与资源统计**：将 `doris_cgroup_cpu_path` 留空或设为 `/doris-helper/cgroup`。Helper 包装脚本会保留 `be.conf` 中显式配置的正整数 `num_cores`（否则根据 CPU 亲和性与 cgroup `cpu.max` 自动计算，并禁用 `BE_CPU_LIMIT` 覆盖），同时保持 BE 主进程位于原容器内存域中，确保 `memory.max` 准确生效。将 `enableWorkloadGroup` 设为 `false` 后，下一次滚动更新会移除该 sidecar。
+- **Helm Chart 覆盖**：使用存算分离 Helm Chart 部署时，通用计算组默认值配置在 `computeSpec` 下，单个计算组的覆盖项（如 `enableWorkloadGroup`、`systemInitMode`、`volumePermissionMigration`）配置在 `computeGroupOverrides.<uniqueId>` 下。
+
+### PVC 权限迁移（`volumePermissionMigration`）
+
+每个 `computeGroups` 条目（以及 `feSpec` 和 `metaService`）均支持在存量集群切换运行 UID/GID 时配置 `volumePermissionMigration`：
+
+- `mode: Auto`（默认）：仅在 root 到非 root 切换时自动修复符合条件的专用 StatefulSet PVC，使用非特权 UID `0` 初始化容器（`CHOWN`、`FOWNER`、`DAC_OVERRIDE`）。非 root 到非 root 的 UID/GID 变更会被拒绝，需改为显式声明 `VerifyOnly`。
+- `mode: VerifyOnly`：不注入修复初始化容器，也不自动设置 `fsGroup`，以目标 UID/GID 校验外部准备好的 PVC。适用于 NFS `root_squash`、服务端 ACL、Restricted Pod Security 命名空间、非 root 跨 UID 切换或回滚场景。
+
+```yaml
+spec:
+  computeGroups:
+    - uniqueId: cg1
+      systemInitMode: NodePrepared
+      volumePermissionMigration:
+        mode: VerifyOnly
+        source:
+          uid: 0
+          gid: 0
+        target:
+          uid: 10001
+          gid: 10001
+```
+
+迁移进度记录在集群命名空间下的 `doris-volume-migration-<hash>` ConfigMap 中。迁移事件、`doris-cgroup-helper` 诊断及回滚说明参见[非 Root 运行时、PVC 权限迁移与 cgroup Helper 排障](../doris-operator/status-and-troubleshooting.md#non-root-troubleshooting)。

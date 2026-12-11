@@ -118,3 +118,16 @@ Integrated storage and compute clusters and compute-storage decoupled clusters c
 - **Operator**: `operator.yaml` and `disaggregated-operator.yaml` create the same set of resources (the `doris-operator` Deployment and ServiceAccount in the `doris` namespace, the cluster-scoped `doris-operator` ClusterRole, and so on). Both start the controllers for both modes. The difference is that `disaggregated-operator.yaml` additionally grants the `update` and `delete` permissions on Pods and the `create` permission on `pods/exec`, which the compute-storage decoupled controller uses.
 
 To run both modes, download `disaggregated-operator.yaml` and pin its image in the same way as Step 2, then run `kubectl apply`. It updates the existing resources with the same names in place, and the deployed clusters are not affected. After that, do not apply `operator.yaml` to the cluster again; otherwise, the additional permissions are removed.
+
+## Upgrade Doris Operator and RBAC permissions {#upgrade-operator-rbac}
+
+When upgrading Doris Operator (especially before switching workloads to non-root Doris images or enabling `systemInitMode`, `volumePermissionMigration`, or non-root Workload Group CPU control):
+
+1. **Upgrade CRDs and Operator first**: Apply the target release's `crds.yaml` with `kubectl apply --server-side` and apply the matching `operator.yaml` (or `disaggregated-operator.yaml`) before changing any workload image or CR fields. Existing StatefulSets keep their current image, init containers, and configured runtime identity until you explicitly change those settings.
+2. **Verify updated RBAC rules**: If you manage custom RBAC manifests instead of applying the upstream manifest directly, ensure the Operator service account includes the following permissions required by non-root runtime management:
+   - `doris-operator` `ClusterRole`:
+     - `pods`: `create` (in addition to existing read/update/delete permissions) to run short-lived image-identity probe Pods when a component's numeric UID/GID is supplied by the image.
+     - `configmaps`: `create`, `update` (in addition to `get`, `list`, `watch`) to persist PVC permission migration progress in `doris-volume-migration-<hash>`.
+     - `events`: `create`, `patch` to record migration and Workload Group helper events in workload namespaces.
+   - `leader-election-role` `Role` (in the Operator namespace):
+     - `events`: `update` (in addition to `create` and `patch`).
