@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/concurrency-control-and-queuing.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/concurrency-control-and-queuing.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "927cc4f64a4058e980bcaaa029a4914f2344180eac27c7d548512709f2cd16e0",
-    "sourceTechnicalHash": "1c29bcff5afe79d8eeae56647de0aed55b8e64ecffaea4a16c742b0f2837d438",
-    "targetHash": "168de0a981eca9b7e77fcb84bb6cb4f340684523412f98bdbfe5c9cc6cf8ad45",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+    "sourceTechnicalHash": "d0f2752d0daa8d3a65ca1d88575b51c31ed197ba05c16bc90d0b3d946bae3f35",
+    "targetHash": "65520ca3fea59c6d43aedcf2ebe633bdfbeedc96aeb67fa793cff0e7a84c85c5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:13:22.102Z",
+    "translatedAt": "2026-12-12T00:17:06.972Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "927cc4f64a4058e980bcaaa029a4914f2344180eac27c7d548512709f2cd16e0",
-      "targetHash": "168de0a981eca9b7e77fcb84bb6cb4f340684523412f98bdbfe5c9cc6cf8ad45",
+      "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+      "targetHash": "65520ca3fea59c6d43aedcf2ebe633bdfbeedc96aeb67fa793cff0e7a84c85c5",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "a96341a735263a85e90de8d67f1d7281983e1433"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "fe3b940d40e6b42c9886adca39d9fc28dbf815c0"
+      }
     }
   }
 }

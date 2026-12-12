@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/workload-group-bind-compute-group.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group-bind-compute-group.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "0259a3550cd29d03bfd37912b27268d7d04383f1b216cfe9628b87a28b793734",
-    "sourceTechnicalHash": "5ee753482ba505ba53c248cd0bb23336ae373e7f6ca43823edbe91e03856d08e",
-    "targetHash": "5629e25ae8153f9e65b3eaa6413351cdb3c1edc6529eab292bc5fb590b0ff327",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "61b28f47007c70a2ca93024842804b26077fe8e5d1d23b250f086d97433b1f6a",
+    "sourceTechnicalHash": "7fb134fac18355aef8cfe6f89461ff5dcccbd162e571b48a12a2f693dc5c52fb",
+    "targetHash": "2403d422b34937ac0f08eb4e3dc3009bb35923eed5e4d16d8f215c427538ed27",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:14:08.619Z",
+    "translatedAt": "2026-12-12T00:31:54.860Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "0259a3550cd29d03bfd37912b27268d7d04383f1b216cfe9628b87a28b793734",
-      "targetHash": "5629e25ae8153f9e65b3eaa6413351cdb3c1edc6529eab292bc5fb590b0ff327",
+      "sourceHash": "61b28f47007c70a2ca93024842804b26077fe8e5d1d23b250f086d97433b1f6a",
+      "targetHash": "2403d422b34937ac0f08eb4e3dc3009bb35923eed5e4d16d8f215c427538ed27",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/workload-group-bind-compute-group.md",
+        "blob": "d6b622d54cd1232524ee4401ca187aacacc4e824"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group-bind-compute-group.md",
+        "blob": "f8eab309623311325c9f4746581a19853e26e388"
+      }
     }
   }
 }
