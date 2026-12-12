@@ -1,37 +1,37 @@
 ---
 {
-    "title": "ストレージ・コンピュート一体型クラスターのデプロイ",
+    "title": "ストレージ・コンピューティング一体型クラスターのデプロイ",
     "language": "ja",
-    "description": "Doris Operator を使用して、Kubernetes 上に Apache Doris のストレージ・コンピュート一体型クラスターをデプロイします。"
+    "description": "Doris Operator を使って、Kubernetes 上に Apache Doris のストレージ・コンピューティング一体型クラスターをデプロイします。Operator をインストールし、FE 1 台と BE 1 台で構成されるクラスターをデプロイして読み書きを確認する手順と、クラスターやアクセス方法の設定手順を説明します。"
 }
 ---
 
 import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
 
-以下の手順に従って、Kubernetes 上に Apache Doris のストレージ・コンピュート一体型クラスターをデプロイします。
+作業を始める前に、[デプロイ前の確認項目](../doris-operator/preparation.mdx)に沿って準備を済ませてください。初めてデプロイする場合は、01、03 の順に進めると、データを読み書きできるクラスターを構築できます。クラスターをカスタマイズするには 02 を、Kubernetes クラスターの外部からアクセスするには 04 を参照してください。
 
 <div className="cards-grid">
 <GettingStartedCard
     title="01 Doris Operator のデプロイ"
-    description="Doris Operator のデプロイ方法を説明します"
+    description="Doris Operator 26.0.1 を例に、CRD と Doris Operator をインストールし、コントローラーの準備が整うまで待機"
     link="install-doris-operator"
 />
 
 <GettingStartedCard
     title="02 Doris クラスターの設定"
-    description="Doris クラスターを設定します"
+    description="イメージ、レプリカ数、リソース、起動時の設定、永続ストレージ、アクセス方法、管理者ユーザーを必要に応じて設定"
     link="install-config-cluster"
 />
 
 <GettingStartedCard
     title="03 Doris クラスターのデプロイ"
-    description="Doris クラスターをデプロイします"
+    description="FE 1 台と BE 1 台で構成されるクラスターをデプロイし、FE Pod からテーブルを作成してデータを書き込み、そのテーブルに対してクエリを実行"
     link="install-doris-cluster"
 />
 
 <GettingStartedCard
     title="04 Doris クラスターへのアクセス"
-    description="Doris クラスターにアクセスします"
+    description="ClusterIP、NodePort、LoadBalancer、または port-forward を使ってクラスターにアクセス"
     link="access-cluster"
 />
 </div>

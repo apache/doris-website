@@ -8,13 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/workload-group.mdx",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
-    "sourceTechnicalHash": "bd89463937611cd1d65e7a6e69a26fc5d0dc5c7d0941d1d01246977287c560c4",
-    "targetHash": "06f5828c64c926b662809573bc32d8d47b9ba53d5bc5601eb458e0945dd0d4df",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+    "sourceTechnicalHash": "1302c49dc30291fa3119e7724f36ddc3175194aeb09bd12ef13829aa0abaf00c",
+    "targetHash": "56a3d2c385212fedf2c29a3e75d9167061af9c46ce5a46193241eb5e1741ac73",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:58:39.582Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T09:01:08.566Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+      "targetHash": "56a3d2c385212fedf2c29a3e75d9167061af9c46ce5a46193241eb5e1741ac73",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"100\",\"100\",\"100\",\"16\",\"2\",\"2\",\"30\",\"4\",\"4.0\",\"9\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"100\",\"100\",\"100\",\"15\",\"16\",\"2\",\"2\",\"3\",\"30\",\"4\",\"4\",\"4.0\",\"9\"]\nprotected node 3: expected [\"inlineCode\",null,null,\"SELECT *\"]; received [\"inlineCode\",null,null,\"WHERE\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"WHERE\"]; received [\"inlineCode\",null,null,\"SELECT *\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/workload-group.mdx",
+        "blob": "c203e45ebff533cc20caa23d473a93e989c2cf14"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
+        "blob": null
+      }
+    }
   }
 }

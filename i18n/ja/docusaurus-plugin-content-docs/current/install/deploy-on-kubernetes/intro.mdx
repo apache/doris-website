@@ -2,32 +2,69 @@
 {
     "title": "Kubernetes へのデプロイ",
     "language": "ja",
-    "description": "Doris Operator を使って Apache Doris を Kubernetes にデプロイします。"
+    "description": "Doris Operator を使って Apache Doris を Kubernetes にデプロイします。ストレージ・コンピュート一体型または分離型を選び、例で使用するバージョンを確認したうえで、事前準備とチュートリアルに沿って初回の読み書きを行います。"
 }
 ---
 
 import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
 
-# Kubernetes へのデプロイ
+# Kubernetes へのデプロイ {#deploy-on-kubernetes}
 
-Kubernetes では、Doris Operator が Apache Doris を管理します。デプロイするアーキテクチャに合ったガイドを選んでください。
+Kubernetes では、Doris Operator が Apache Doris を管理します。初めてデプロイする場合は、次の順序で進めてください。
+
+1. [事前準備](doris-operator/preparation.mdx)に沿って、クラスターの権限とリソース、StorageClass、イメージのプル、Pod のセキュリティポリシーを確認します。
+2. ストレージ・コンピュート一体型または分離型を選び、対応するチュートリアルに沿ってクラスターをデプロイします。
+3. チュートリアルの手順に従ってクラスターに接続し、テーブルを作成してデータを書き込み、クエリを実行します。
+
+## デプロイ方式を選ぶ {#choose-a-deployment-mode}
+
+| 項目 | ストレージ・コンピュート一体型 | ストレージ・コンピュート分離型 |
+| --- | --- | --- |
+| データの保存先 | BE のローカルディスク（PVC） | オブジェクトストレージ。BE のローカルディスクはキャッシュ専用 |
+| デプロイするコンポーネント | FE、BE | FE、MetaService（MS）、コンピュートグループ（BE）、メタデータ保存用の FoundationDB |
+| デプロイ前に準備するもの | Kubernetes クラスターとデフォルトの StorageClass | 一体型で必要なものに加え、S3 互換のオブジェクトストレージとその認証情報 |
+| チュートリアルで要求するリソース | 約 5 CPU / 10Gi | 約 11 CPU / 16.25Gi |
+
+オブジェクトストレージをまだ用意していない場合や、まず Doris を試したい場合は、ストレージ・コンピュート一体型を選んでください。両方式の詳細な比較は、[適切なデプロイ方式の選択](../choosing-deployment-mode.md#storage-compute-integrated-vs-storage-compute-decoupled)を参照してください。
+
+## 例で使用するバージョン {#example-versions}
+
+このドキュメントでは、以下のバージョンを例として使用します。チュートリアルのコマンド、YAML、出力例は、これらのバージョンに基づいています。
+
+| コンポーネント | バージョン | イメージまたはファイルの取得元 |
+| --- | --- | --- |
+| Doris Operator | 26.0.1 | イメージは `apache/doris:operator-26.0.1`。CRD とデプロイ用マニフェストは `26.0.1` タグから取得（[apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1)） |
+| Doris（FE、BE、MS） | 4.1.5 | `apache/doris:fe-4.1.5`、`apache/doris:be-4.1.5`、`apache/doris:ms-4.1.5` |
+| FoundationDB Operator（分離型のみ） | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`（VeloDB が公開） |
+| FoundationDB（分離型のみ） | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`（VeloDB が公開） |
+| Kubernetes | v1.35.8 | kind のシングルノードクラスター（arm64） |
+
+上記の Doris、Doris Operator、FoundationDB のイメージはすべて、`linux/amd64` と `linux/arm64` に対応しています。別のバージョンの Doris を使用する場合は、FE、BE、MS のバージョンをそろえてください。分離型では、MetaService に組み込まれている FoundationDB クライアントが、使用する FoundationDB のバージョンと互換性があることも確認してください。
+
+## デプロイを始める {#get-started}
 
 <div className="cards-grid">
 <GettingStartedCard
-    title="デプロイ前の準備"
-    description="Doris Operator の機能と、各クラウドプロバイダーの Kubernetes サービスへのインストール方法を説明します"
-    link="doris-operator/intro"
+    title="事前準備"
+    description="クラスターの権限、ノードのアーキテクチャとリソース、StorageClass、イメージのプル、Pod のセキュリティポリシー、オブジェクトストレージを確認します"
+    link="doris-operator/preparation"
 />
 
 <GettingStartedCard
     title="ストレージ・コンピュート一体型のデプロイ"
-    description="一体型構成の Doris クラスターを Kubernetes にデプロイします"
+    description="FE 1 インスタンスと BE 1 インスタンスで構成されるクラスターをデプロイし、読み書きができることを確認します"
     link="integrated-storage-compute/intro"
 />
 
 <GettingStartedCard
     title="ストレージ・コンピュート分離型のデプロイ"
-    description="分離型構成の Doris クラスターを Kubernetes にデプロイします"
+    description="FoundationDB、MetaService、FE、コンピュートグループをデプロイし、Storage Vault を設定したうえで、読み書きができることを確認します"
     link="separating-storage-compute/install-doris-cluster"
+/>
+
+<GettingStartedCard
+    title="Doris Operator の概念と機能"
+    description="Doris Operator のアーキテクチャ、リソースモデル、ライフサイクル、ステータスの確認とトラブルシューティングを学びます"
+    link="doris-operator/intro"
 />
 </div>
