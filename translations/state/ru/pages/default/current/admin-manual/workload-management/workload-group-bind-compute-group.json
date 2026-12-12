@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/workload-group-bind-compute-group.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group-bind-compute-group.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "0259a3550cd29d03bfd37912b27268d7d04383f1b216cfe9628b87a28b793734",
-    "sourceTechnicalHash": "5ee753482ba505ba53c248cd0bb23336ae373e7f6ca43823edbe91e03856d08e",
-    "targetHash": "cfd5759a2fb7db197bc9a9b8b32fa3a8fbc53cd64759625d143a59a2a45dada9",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "61b28f47007c70a2ca93024842804b26077fe8e5d1d23b250f086d97433b1f6a",
+    "sourceTechnicalHash": "7fb134fac18355aef8cfe6f89461ff5dcccbd162e571b48a12a2f693dc5c52fb",
+    "targetHash": "d8be38004b5617a28b7ee09c52dfdfad36210c08b725db820783edf0e7adee14",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T16:59:16.202Z",
+    "translatedAt": "2026-12-12T00:28:44.157Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "0259a3550cd29d03bfd37912b27268d7d04383f1b216cfe9628b87a28b793734",
-      "targetHash": "cfd5759a2fb7db197bc9a9b8b32fa3a8fbc53cd64759625d143a59a2a45dada9",
+      "sourceHash": "61b28f47007c70a2ca93024842804b26077fe8e5d1d23b250f086d97433b1f6a",
+      "targetHash": "d8be38004b5617a28b7ee09c52dfdfad36210c08b725db820783edf0e7adee14",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 26: expected [\"inlineCode\",null,null,\"workload_group\"]; received [\"link\",\"../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY\",null]\nprotected node 27: expected [\"link\",\"../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY\",null]; received [\"link\",\"../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY\",null]\nprotected node 28: expected [\"link\",\"../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY\",null]; received [\"inlineCode\",null,null,\"workload_group\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/workload-group-bind-compute-group.md",
+        "blob": "d6b622d54cd1232524ee4401ca187aacacc4e824"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group-bind-compute-group.md",
+        "blob": "f8eab309623311325c9f4746581a19853e26e388"
+      }
     }
   }
 }

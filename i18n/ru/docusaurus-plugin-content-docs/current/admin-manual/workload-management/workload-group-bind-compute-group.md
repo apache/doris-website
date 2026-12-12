@@ -1,9 +1,9 @@
 ---
 {
-    "title": "Привязка Workload Group к Compute Group: изоляция ресурсов между рабочими нагрузками",
+    "title": "Привязка Workload Group к Compute Group для изоляции ресурсов рабочих нагрузок",
     "sidebar_label": "Привязка Workload Group к Compute Group",
     "language": "ru",
-    "description": "Узнайте, как привязать Workload Group к определённой Compute Group в Apache Doris, чтобы независимо управлять квотами ресурсов для разных рабочих нагрузок в архитектурах как с разделением, так и с совмещением хранения и вычислений.",
+    "description": "Как привязать Workload Group к определённой Compute Group в Apache Doris, чтобы независимо управлять квотами ресурсов для разных рабочих нагрузок в архитектурах с разделением и с совмещением хранения и вычислений.",
     "keywords": ["Workload Group", "Compute Group", "Resource Group", "изоляция ресурсов", "мультитенантность", "управление ресурсами", "разделение хранения и вычислений"]
 }
 ---
@@ -12,15 +12,15 @@
 
 ## Зачем привязывать Workload Group к Compute Group {#why-bind-workload-group-to-compute-group}
 
-Doris поддерживает логическое объединение узлов BE в кластере с помощью **Compute Group**. Такие группы образуют независимые подкластеры, которые изолируют вычислительные ресурсы разных рабочих нагрузок.
+В Doris можно логически объединять узлы BE кластера в **Compute Group**. Такие группы образуют независимые подкластеры и позволяют изолировать вычислительные ресурсы разных рабочих нагрузок.
 
-В ранних версиях **действие Workload Group распространялось на все Compute Group**, поэтому разным рабочим нагрузкам приходилось использовать общий набор настроек квот ресурсов. Например:
+В ранних версиях **Workload Group действовала во всех Compute Group**, поэтому разные рабочие нагрузки использовали общий набор настроек квот. Это видно на примере двух рабочих нагрузок.
 
-- Рабочие нагрузки A и B создали собственные Workload Group, и сумма их квот ресурсов уже достигла 100%.
-- Рабочая нагрузка A больше не могла создать ни одной Workload Group.
-- Требования этих рабочих нагрузок к настройкам Workload Group существенно различались, но прежняя архитектура не позволяла управлять ими независимо для каждой нагрузки.
+- Для рабочих нагрузок A и B создали по одной Workload Group. Сумма их квот достигла 100%.
+- Для рабочей нагрузки A больше нельзя было создать ни одной Workload Group.
+- Требования к настройкам Workload Group для этих нагрузок существенно различались, а прежняя архитектура не позволяла управлять настройками каждой нагрузки отдельно.
 
-Для решения этой проблемы в текущей версии появился механизм **привязки Workload Group к Compute Group**, благодаря которому каждая Compute Group может иметь собственный независимый набор настроек Workload Group.
+В текущей версии появилась **привязка Workload Group к Compute Group**. Благодаря ей у каждой Compute Group может быть свой набор настроек Workload Group.
 
 ## Связь между Compute Group и Resource Group {#relationship-between-compute-group-and-resource-group}
 
@@ -28,40 +28,40 @@ Doris поддерживает логическое объединение уз�
 
 | Тип архитектуры | Соответствующее понятие | Описание |
 |---------|---------|------|
-| С разделением хранения и вычислений | Compute Group | Единица логического разделения на независимые подкластеры |
+| С разделением хранения и вычислений | Compute Group | Логическая единица разбиения кластера на независимые подкластеры |
 | С совмещением хранения и вычислений | Resource Group | Функциональный эквивалент Compute Group |
 
-При обсуждении управления ресурсами эти два понятия можно считать логически эквивалентными. **Все описания привязки Workload Group к Compute Group в этом документе применимы к архитектурам как с разделением, так и с совмещением хранения и вычислений.**
+С точки зрения управления ресурсами эти понятия эквивалентны. **Всё, что сказано в этом документе о привязке Workload Group к Compute Group, применимо к архитектурам как с разделением, так и с совмещением хранения и вычислений.**
 
 ## Как это работает {#how-it-works}
 
 <!-- Knowledge type: Concept -->
 
-### Устройство в ранних версиях {#design-in-earlier-versions}
+### Как это работало в ранних версиях {#design-in-earlier-versions}
 
-Предположим, в кластере есть Compute Group A, обслуживающая рабочую нагрузку A, и Compute Group B, обслуживающая рабочую нагрузку B, а также две Workload Group, `group_a` и `group_b`, сумма квот ресурсов которых составляет 100%.
+Допустим, в кластере есть Compute Group A, обслуживающая рабочую нагрузку A, и Compute Group B, обслуживающая рабочую нагрузку B. Также есть две Workload Group, `group_a` и `group_b`, сумма квот которых составляет 100%.
 
-В ранних версиях `group_a` и `group_b` действовали на **всех узлах BE** независимо от границ Compute Group, как показано ниже:
+В ранних версиях `group_a` и `group_b` действовали на **всех узлах BE** независимо от того, к какой Compute Group относился узел.
 
-![Ранние версии: Workload Group действует глобально](/images/wg_bind_cg1.png)
+![В ранних версиях Workload Group действует во всём кластере](/images/wg_bind_cg1.png)
 
-Это приводило к следующим последствиям:
+У этого были следующие последствия.
 
-- После создания `group_a` рабочей нагрузкой A квота ресурсов была полностью исчерпана, и создать дополнительные Workload Group было невозможно.
-- Настройки Workload Group для этих двух рабочих нагрузок влияли друг на друга, затрудняя раздельное управление.
+- После создания `group_a` для рабочей нагрузки A общий лимит квот был исчерпан и создать дополнительные Workload Group было невозможно.
+- Настройки Workload Group двух рабочих нагрузок влияли друг на друга, что затрудняло раздельное управление.
 
-### Устройство в текущей версии {#design-in-the-current-version}
+### Как это работает в текущей версии {#design-in-the-current-version}
 
-В текущей версии Workload Group можно привязать к определённой Compute Group. **Каждая Compute Group имеет собственные независимые настройки Workload Group**, как показано ниже:
+В текущей версии Workload Group можно привязать к конкретной Compute Group. **У каждой Compute Group свой независимый набор настроек Workload Group.**
 
-![Текущая версия: изоляция Workload Group по Compute Group](/images/wg_bind_cg2.png)
+![В текущей версии Workload Group изолированы по Compute Group](/images/wg_bind_cg2.png)
 
 ## Использование {#usage}
 
 <!-- Knowledge type: Procedure -->
 
 :::tip Compute Group по умолчанию
-В Doris предусмотрен механизм Compute Group по умолчанию: если при добавлении нового узла BE не указана его принадлежность к группе, он автоматически помещается в Compute Group по умолчанию.
+Если при добавлении нового узла BE не указать его группу, Doris автоматически включит узел в Compute Group по умолчанию.
 
 | Тип архитектуры | Имя Compute Group по умолчанию |
 |---------|----------------------|
@@ -70,33 +70,33 @@ Doris поддерживает логическое объединение уз�
 :::
 
 :::caution Поведение предложения `FOR` зависит от архитектуры
-- **Облачный режим (с разделением хранения и вычислений)**: операторы CREATE / ALTER / DROP WORKLOAD GROUP **обязательно** должны явно включать предложение `FOR <compute_group>`. Если оно отсутствует, возникает ошибка: `Must specify compute group via 'FOR <compute_group>' in cloud mode.`
-- **Необлачный режим (с совмещением хранения и вычислений)**: предложение `FOR <compute_group>` необязательно. Указанное в нём значение фактически обозначает группу ресурсов (Tag), а не Compute Group. Общий с облачным режимом синтаксис используется исключительно для единообразия. Если предложение не указано, используется группа ресурсов по умолчанию (`default`).
+- **Облачный режим (с разделением хранения и вычислений).** В операторах CREATE / ALTER / DROP WORKLOAD GROUP **обязательно** указывайте предложение `FOR <compute_group>`. Если его опустить, Doris выдаст ошибку `Must specify compute group via 'FOR <compute_group>' in cloud mode.`
+- **Необлачный режим (с совмещением хранения и вычислений).** Предложение `FOR <compute_group>` необязательно. В обоих режимах используется одинаковый синтаксис. В необлачном режиме значение в этом предложении указывает группу ресурсов (Tag). Если предложение опущено, используется группа ресурсов по умолчанию (`default`).
 :::
 
 ### Создание Workload Group {#create-a-workload-group}
 
-**С привязкой к определённой Compute Group:**
+**Создание с привязкой к конкретной Compute Group**
 
 ```sql
-CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
-**Без указания Compute Group (только в необлачном режиме, с привязкой к группе ресурсов по умолчанию):**
+**Создание без указания Compute Group (только в необлачном режиме, с привязкой к группе ресурсов по умолчанию)**
 
 ```sql
-CREATE WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
 ### Удаление Workload Group {#drop-a-workload-group}
 
-**Из определённой Compute Group:**
+**Удаление из конкретной Compute Group**
 
 ```sql
 DROP WORKLOAD GROUP group_a FOR compute_group_a;
 ```
 
-**Без указания Compute Group (только в необлачном режиме, удаление из группы ресурсов по умолчанию):**
+**Удаление без указания Compute Group (только в необлачном режиме, из группы ресурсов по умолчанию)**
 
 ```sql
 DROP WORKLOAD GROUP group_a;
@@ -104,43 +104,43 @@ DROP WORKLOAD GROUP group_a;
 
 ### Изменение свойств Workload Group {#alter-workload-group-properties}
 
-**Изменение свойств Workload Group в определённой Compute Group:**
+**Изменение свойств Workload Group в конкретной Compute Group**
 
 ```sql
-ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
-**Без указания Compute Group (только в необлачном режиме, изменение Workload Group в группе ресурсов по умолчанию):**
+**Изменение свойств без указания Compute Group (только в необлачном режиме, в группе ресурсов по умолчанию)**
 
 ```sql
-ALTER WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
 :::note
-Оператор `ALTER` используется только для изменения свойств Workload Group. **С его помощью нельзя изменить привязку Workload Group к Compute Group.**
+Оператор `ALTER` изменяет только свойства Workload Group. **Изменить привязку Workload Group к Compute Group этим оператором нельзя.**
 :::
 
 ### Ссылка на Workload Group в Workload Policy {#referencing-a-workload-group-from-a-workload-policy}
 
-Поскольку Workload Group принадлежит Compute Group, значение свойства `workload_group` в операторах [CREATE WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY) / [ALTER WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY) должно соответствовать следующим правилам:
+Свойство `workload_group` в операторах [CREATE WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY) / [ALTER WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY) указывает на Workload Group, которая входит в Compute Group. Допустимый формат значения зависит от режима.
 
-- **Облачный режим (с разделением хранения и вычислений)**: требуется полностью квалифицированное имя вида `<compute_group>.<workload_group>`, например:
+- **Облачный режим (с разделением хранения и вычислений).** Требуется полное имя в формате `<compute_group>.<workload_group>`.
 
     ```sql
     CREATE WORKLOAD POLICY p1 CONDITIONS(query_time > 3000) ACTIONS(cancel_query)
     PROPERTIES('workload_group'='compute_group_a.wg1');
     ```
 
-- **Необлачный режим (с совмещением хранения и вычислений)**: допускаются как `<workload_group>` (группа ресурсов по умолчанию), так и `<resource_group>.<workload_group>`.
+- **Необлачный режим (с совмещением хранения и вычислений).** Допустимы форматы `<workload_group>` для группы ресурсов по умолчанию и `<resource_group>.<workload_group>` для явно указанной группы ресурсов.
 
 ## Примечания {#notes}
 
 <!-- Knowledge type: Constraints and limitations -->
 
-1. **Привязку нельзя изменить**: при создании Workload Group закрепляется за определённой Compute Group и не может быть перенесена в другую Compute Group.
+1. **Фиксированная привязка.** При создании Workload Group закрепляется за конкретной Compute Group. Перенести её в другую Compute Group нельзя.
 
-2. **Поведение при обновлении**: при обновлении с ранней версии до текущей система на основе существующих Workload Group автоматически создаёт для каждой Compute Group новые Workload Group с прежними именами, но другими ID. Например, если в ранней версии были две Compute Group и одна `group_a`, то после обновления у каждой Compute Group появится собственная новая Workload Group с именем `group_a`, а исходная `group_a`, не принадлежавшая ни одной Compute Group, будет автоматически удалена.
+2. **Обновление версии.** При обновлении с ранней версии до текущей система на основе существующих Workload Group автоматически создаёт для каждой Compute Group группы с теми же именами и новыми идентификаторами. Например, если в ранней версии были две Compute Group и группа `group_a`, то после обновления у каждой Compute Group появится своя группа `group_a`. Исходная группа `group_a`, которая не была привязана ни к одной Compute Group, удаляется автоматически.
 
-3. **Управление привилегиями не меняется**: проверка привилегий для Workload Group по-прежнему выполняется по имени Workload Group, а подход к управлению остаётся таким же, как в ранних версиях.
+3. **Управление правами доступа.** Как и в ранних версиях, права доступа к Workload Group проверяются по её имени и настраиваются прежним способом.
 
-4. **Жизненный цикл Workload Group `normal`**: в Doris есть Workload Group по умолчанию с именем `normal`. При создании новой Compute Group система автоматически создаёт для неё соответствующую Workload Group `normal`; при удалении Compute Group связанная с ней Workload Group `normal` также автоматически удаляется. Жизненный цикл Workload Group `normal` полностью управляется системой и не требует ручных действий.
+4. **Жизненный цикл Workload Group `normal`.** В Doris есть Workload Group по умолчанию с именем `normal`. При создании Compute Group система автоматически создаёт для неё Workload Group `normal`, а при удалении Compute Group удаляет связанную с ней Workload Group `normal`. Система полностью управляет жизненным циклом группы `normal`.
