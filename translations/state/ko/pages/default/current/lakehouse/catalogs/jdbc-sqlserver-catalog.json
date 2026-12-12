@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "cb6c1222afac4f6d026ec020a3054c64c297a903574da7af5434171b325fdb51",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "366a70288d10c02b34cb8b54d749c3d56730fd2f2ef0765f0c7f787e1fc39b73",
     "sourceTechnicalHash": "408f21865827e3c77b88e77938cafd65940e3dd6144d8ce82967d25472e763ae",
-    "targetHash": "073be95b0d5f2b906435613ac250418ec9e126c555d55472aac0894656c5633f",
+    "targetHash": "e0c5806d6077fe9f9fb79e535a362099df16ac3ad704aa95165641646433c0cf",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:23:16.602Z",
+    "translatedAt": "2026-12-12T09:35:46.939Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
       "acceptedWithWarnings": false,
-      "sourceHash": "cb6c1222afac4f6d026ec020a3054c64c297a903574da7af5434171b325fdb51",
-      "targetHash": "073be95b0d5f2b906435613ac250418ec9e126c555d55472aac0894656c5633f",
+      "sourceHash": "366a70288d10c02b34cb8b54d749c3d56730fd2f2ef0765f0c7f787e1fc39b73",
+      "targetHash": "e0c5806d6077fe9f9fb79e535a362099df16ac3ad704aa95165641646433c0cf",
       "warnings": [],
       "history": [
         {
@@ -31,15 +31,34 @@
           "issues": [
             {
               "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1.0\",\"1.0\",\"1.0\",\"1.2\",\"1.2\",\"10\",\"11.2\",\"1433\",\"19\",\"2\",\"2012\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"6\"]; received [\"1.0\",\"1.0\",\"1.0\",\"1.2\",\"1.2\",\"10\",\"11.2\",\"1433\",\"16\",\"19\",\"2\",\"2012\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"6\"]"
+              "message": "Restore protected source content:\nnumeric values: expected [\"1.0\",\"1.0\",\"1.0\",\"1.2\",\"1.2\",\"10\",\"11.2\",\"1433\",\"19\",\"2\",\"2012\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"6\"]; received [\"1.0\",\"1.0\",\"1.0\",\"1.2\",\"1.2\",\"10\",\"11.2\",\"1433\",\"16\",\"19\",\"2\",\"2012\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"6\"]\nprotected node 7: expected [\"link\",\"https://learn.microsoft.com/zh-cn/sql/connect/jdbc/using-ssl-encryption?view=sql-server-ver16\",null]; received [\"inlineCode\",null,null,\"trustServerCertificate\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"trustServerCertificate\"]; received [\"inlineCode\",null,null,\"hostNameInCertificate\"]"
             }
           ]
         },
         {
           "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 23: expected [\"code\",\"shell\",null,\"vim ${JAVA_HOME}/lib/security/java.security\\n# Find this section\\njdk.tls.disabledAlgorithms=SSLv3, TLSv1, TLSv1.1, RC4, DES, MD5withRSA, \\\\\\nDH keySize < 1024, EC keySize < 224, 3DES_EDE_CBC, anon, NULL, \\\\\\ninclude jdk.disabled.namedCurves\\n\\n# Remove TLSv1, TLSv1.1, change it to the following\\njdk.tls.disabledAlgorithms=SSLv3, RC4, DES, MD5withRSA, \\\\\\nDH keySize < 1024, EC keySize < 224, anon, NULL, \\\\\\ninclude jdk.disabled.namedCurves\"]; received [\"code\",\"shell\",null,\"vim ${JAVA_HOME}/lib/security/java.security\\n# Find this section\\njdk.tls.disabledAlgorithms=SSLv3, TLSv1, TLSv1.1, RC4, DES, MD5withRSA, \\\\\\nDH keySize < 1024, EC keySize < 224, 3DES_EDE_CBC, anon, NULL, \\\\\\ninclude jdk.disabled.namedCurves\\n\\n# Remove TLSv1, TLSv1.1, change it to the following\\njdk.tls.disabledAlgorithms=SSLv3, RC4, DES, MD5withRSA, \\\\\\nDH keySize < 1024, EC keySize < 224, 3DES_EDE_CBC, anon, NULL, \\\\\\ninclude jdk.disabled.namedCurves\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
+        "blob": "f7bebe94c702919c67dfe634a52dc2ca4c320149"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
+        "blob": "a43ec0464a6a6e12be7115cb0bd55baa7c20f844"
+      }
     }
   }
 }

@@ -8,38 +8,46 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/prepared-statement.mdx",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/key-features/prepared-statement.mdx",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "fdc267dba9012490934edcf0689928200d0cedd68a99e0cb9b303c72551cbef7",
-    "sourceTechnicalHash": "5d345d872ccaf17ee319de64384c6f3e27537d8004f49fc3d7110b40f8dad499",
-    "targetHash": "a5717b03c94f8afa9748537fe09fee733eabbf9d69ee700df3f0ae2f0b16fe9c",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "10a52b4a5f90b2e7d4e99d3da7527381b3a049528657abba8c5e3a2fd6adee76",
+    "sourceTechnicalHash": "85fb00ac670f0fa266241a714495bc4872b52f0f30a4dd5733eb90725bfbfc60",
+    "targetHash": "e79582f8584ddf18b7872cbe38124185d2ae4be8d26c0ff918bb86933c909c71",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:19:39.451Z",
+    "translatedAt": "2026-12-12T08:19:29.793Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
+      "previousSourceHash": "3b4808ba5e09a35a902847e37cffbe4f5b869968b12df181be59b2fc943340ce",
+      "previousTargetHash": "24cde29f7a7e24da0ee80b8d2efc72682959dc5f5dd47ccd7dd3eddec0816746",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 99,
+        "ratio": 0.010101010101010102
+      },
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "fdc267dba9012490934edcf0689928200d0cedd68a99e0cb9b303c72551cbef7",
-      "targetHash": "a5717b03c94f8afa9748537fe09fee733eabbf9d69ee700df3f0ae2f0b16fe9c",
+      "sourceHash": "10a52b4a5f90b2e7d4e99d3da7527381b3a049528657abba8c5e3a2fd6adee76",
+      "targetHash": "e79582f8584ddf18b7872cbe38124185d2ae4be8d26c0ff918bb86933c909c71",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 41: expected [\"link\",\"./group-commit\",null]; received [\"inlineCode\",null,null,\"INSERT INTO t VALUES (?, ?, ?)\"]\nprotected node 42: expected [\"inlineCode\",null,null,\"INSERT INTO t VALUES (?, ?, ?)\"]; received [\"link\",\"./group-commit\",null]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/prepared-statement.mdx",
+        "blob": "f308be00182e7344663c15dee5f5ef67b9003be2"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/prepared-statement.mdx",
+        "blob": null
+      }
     }
   }
 }
