@@ -8,13 +8,13 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-    "sourceCommit": "a2bcddf826c9e91dbfb4e4c7451179446deed5d3",
-    "sourceHash": "c1e71573d7d8480e7d15d7fc60f2ce642d297c41db6a1a63f236d225a1386f33",
-    "sourceTechnicalHash": "6523923552eb9af1097f0ba8764429bcff040a5fd0445af039f81c126728c72e",
-    "targetHash": "09d4b00f821e99c4fbc859421f7548970e9bceb1d54e3fb488aef4d3a879f401",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "69e06404a152a79d76b78f5b832d2d9e4455c02f68f2b5c3785ece490e8fb62c",
+    "sourceTechnicalHash": "1bc946d9fa6563d62d9fbbb79436f7eed0b9de822efba73cdfea103dbc389718",
+    "targetHash": "c2442d2225a31b4b2067b0bbf5b13d1d7fa160d25e44341dfb3f05251b6b8491",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-19T06:58:24.201Z",
+    "translatedAt": "2026-12-12T08:17:18.548Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
@@ -22,8 +22,8 @@
       "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "c1e71573d7d8480e7d15d7fc60f2ce642d297c41db6a1a63f236d225a1386f33",
-      "targetHash": "09d4b00f821e99c4fbc859421f7548970e9bceb1d54e3fb488aef4d3a879f401",
+      "sourceHash": "69e06404a152a79d76b78f5b832d2d9e4455c02f68f2b5c3785ece490e8fb62c",
+      "targetHash": "c2442d2225a31b4b2067b0bbf5b13d1d7fa160d25e44341dfb3f05251b6b8491",
       "warnings": [],
       "history": [
         {
@@ -35,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-        "blob": "0a1d92d974f7e5da22bf09ed7d9ba0220e943c37"
+        "blob": "fccc3dcbcc9d735deac6d6f9f25012ab3942a559"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-        "blob": "767e64dcf71e5b80a19a772c2676a31ab49348cf"
+        "blob": "51832a3534f0257fdd17a6945f80d906ec8a969a"
       }
     }
   }

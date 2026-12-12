@@ -8,30 +8,57 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/adbc-catalog.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/adbc-catalog.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "a38a7e443169fc1f69a25255151a9ea9a6f484c7fbdbb5900ecd8099a574c63f",
-    "sourceTechnicalHash": "2cbd6c90a914641a5a5c26e37ba8ca738de64760f176692fdc41919e45cd959c",
-    "targetHash": "653d115c32a52d1e1fe30db4dd5037742d2d1a142cda6f41a6f4df3f039d6899",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "5a71a4249f3f0e2a1b99169757ed9e689a812f891811a0ba1cc9cae13e3b1612",
+    "sourceTechnicalHash": "8dc226358957bcc962bba2260c695eb83369a6f4a637202f29d3458bf494e827",
+    "targetHash": "a6a1717040bf5725914017c6c67a1053fe63ebcb8027bd5ff955511bd834351e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:56:34.782Z",
+    "translatedAt": "2026-12-12T08:50:31.385Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
       "acceptedWithWarnings": false,
-      "sourceHash": "a38a7e443169fc1f69a25255151a9ea9a6f484c7fbdbb5900ecd8099a574c63f",
-      "targetHash": "653d115c32a52d1e1fe30db4dd5037742d2d1a142cda6f41a6f4df3f039d6899",
+      "sourceHash": "5a71a4249f3f0e2a1b99169757ed9e689a812f891811a0ba1cc9cae13e3b1612",
+      "targetHash": "a6a1717040bf5725914017c6c67a1053fe63ebcb8027bd5ff955511bd834351e",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 110: expected [\"inlineCode\",null,null,\"db_schema\"]; received [\"inlineCode\",null,null,\"mydb\"]\nprotected node 111: expected [\"inlineCode\",null,null,\"mydb\"]; received [\"inlineCode\",null,null,\"public\"]\nprotected node 113: expected [\"inlineCode\",null,null,\"public\"]; received [\"inlineCode\",null,null,\"mydb\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 72: expected [\"inlineCode\",null,null,\"ansi\"]; received [\"inlineCode\",null,null,\"`\"]\nprotected node 73: expected [\"inlineCode\",null,null,\"`\"]; received [\"inlineCode\",null,null,\"ansi\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/adbc-catalog.md",
+        "blob": "e7e8275fc00b3c5a18e27652fd7b3a596369ff26"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/adbc-catalog.md",
+        "blob": "6b9722ffb850740b063c9b40409cedde8bf1bbe4"
+      }
     }
   }
 }
