@@ -165,7 +165,6 @@ CREATE DATABASE changelog_db PROPERTIES ("changelog.enable" = "true");
 | 限制 | 说明 |
 |---|---|
 | auto-increment 列 | 不支持，建表和 `ADD COLUMN` 都会被拒绝 |
-| VARIANT 类型的列 | 不支持，建表和 `ADD COLUMN` 都会被拒绝 |
 
 ### 部署模式
 

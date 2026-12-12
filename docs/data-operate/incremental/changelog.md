@@ -165,7 +165,6 @@ In a database whose default enables changelog, `SHOW CREATE TABLE` of a table wi
 | Restriction | Notes |
 |---|---|
 | Auto-increment columns | Not supported; both `CREATE TABLE` and `ADD COLUMN` reject them |
-| VARIANT columns | Not supported; both `CREATE TABLE` and `ADD COLUMN` reject them |
 
 ### Deployment modes
 
