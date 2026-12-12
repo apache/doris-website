@@ -8,29 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/file-formats/lance.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/file-formats/lance.md",
-    "sourceCommit": "fe9ae60e37c3fbfd2aa15819a6db04c140a96c02",
-    "sourceHash": "78b429633dbe2bcfad9e6a7230d527d53e32a9abc770214aec567f165a5de55d",
-    "sourceTechnicalHash": "bdbfe245ed3baf2f8e8a27efa0b07007c38e042be49bf5fbdfcbcfc943e16d21",
-    "targetHash": "5ba6fb1f92aa03858cfde7b20e8445123ed5ff159f71b18a3d44b7f71806ae68",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "342073aa8cdc30b9051e1230b2e4679df88aeac7790818307d07d79589c52127",
+    "sourceTechnicalHash": "544a54a9559d1b87346c0aec82128f8da598f7834abfe645b7f2e61ed6f0199c",
+    "targetHash": "5da37198e70ea29ffe04091991eefa1fbd2fc6f05f015f94a8adc505e51089dd",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-23T22:29:48.032Z",
+    "translatedAt": "2026-12-10T15:01:18.334Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "296e29297ad1a69894c710d489a6d5bc4e881cb8fcce8e885ff4b85a7711e87f",
-      "previousTargetHash": "24c5e6056e461b6a22a5a6a8405a1dc5e2b87b158c821f7ac9932158f8205db8",
-      "mode": "incremental",
-      "reason": "source-change-within-30-percent",
-      "sourceChange": {
-        "changedLines": 6,
-        "totalLines": 54,
-        "ratio": 0.1111111111111111
-      },
+      "mode": "full",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "78b429633dbe2bcfad9e6a7230d527d53e32a9abc770214aec567f165a5de55d",
-      "targetHash": "5ba6fb1f92aa03858cfde7b20e8445123ed5ff159f71b18a3d44b7f71806ae68",
+      "sourceHash": "342073aa8cdc30b9051e1230b2e4679df88aeac7790818307d07d79589c52127",
+      "targetHash": "5da37198e70ea29ffe04091991eefa1fbd2fc6f05f015f94a8adc505e51089dd",
       "warnings": [],
       "history": [
         {
@@ -38,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/lance.md",
+        "blob": "9f8bbeb4d17f6e61b833e7cea5b53fadac620ba8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/lance.md",
+        "blob": "85b10df6f61bf47843d78c255ab24b1fb7d66a42"
+      }
     }
   }
 }
