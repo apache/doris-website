@@ -8,66 +8,47 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "2d53b2d32d9aa40242e5c9cd02357afee01dec5c935d94b4e49b6884d500fec8",
-    "sourceTechnicalHash": "5d8d68cfb5888fd3e9d8f6d4a2a1b88d2ffe560dff416479496870d3130eb91f",
-    "targetHash": "a1740e99e6cabd9230d7ce3f02ccf830dbf987d8158273ac3543b9787a58ae45",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+    "sourceTechnicalHash": "4f98665b9652503fffff02ddc8c8ff7038cbd90f0d476184bd5998d85450647b",
+    "targetHash": "51a95882c4b2aeedeb6bde2cdab113675277d3236a074115b5adaa3b34e89aa7",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T05:47:47.489Z",
+    "translatedAt": "2026-12-12T00:56:56.893Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "2d53b2d32d9aa40242e5c9cd02357afee01dec5c935d94b4e49b6884d500fec8",
-      "targetHash": "a1740e99e6cabd9230d7ce3f02ccf830dbf987d8158273ac3543b9787a58ae45",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
-        }
-      ],
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+      "targetHash": "51a95882c4b2aeedeb6bde2cdab113675277d3236a074115b5adaa3b34e89aa7",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
           "issues": [
             {
               "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"4.1.5\",\"6\",\"64\",\"64\",\"8\"]; received [\"0\",\"1\",\"2\",\"4.1.5\",\"6\",\"64\",\"64\",\"8\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Reference / data type mapping -->\"]; received [\"html\",null,null,\"<!-- ナレッジタイプ: リファレンス / データ型マッピング -->\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]"
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]; received [\"0\",\"1\",\"2\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]"
             }
           ]
         },
         {
           "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
-        "blob": "d003c0256a473f37d261ec0d805473b669eb9929"
+        "blob": "107038dee6487dc2641ab829f374f58a71b5af89"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
-        "blob": "8a483ad034fb254fb0805be7d99080f347629a70"
+        "blob": "b351b86b5302d924f2ce5a22af4e4f7aab6749fc"
       }
     }
   }

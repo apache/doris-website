@@ -1,146 +1,146 @@
 ---
 {
-    "title": "ワークロードグループをコンピュートグループに紐付ける：ワークロード間のリソース分離",
-    "sidebar_label": "ワークロードグループをコンピュートグループに紐付ける",
+    "title": "Workload Group を Compute Group にバインドしてワークロード間のリソースを分離する",
+    "sidebar_label": "Workload Group を Compute Group にバインドする",
     "language": "ja",
-    "description": "Apache Doris でワークロードグループを特定のコンピュートグループに紐付け、ワークロードごとに独立したリソース割り当てを管理する方法を説明します。ストレージ・コンピュート分離型と一体型の両方の構成に適用されます。",
-    "keywords": ["ワークロードグループ", "コンピュートグループ", "リソースグループ", "リソース分離", "マルチテナント", "リソース管理", "ストレージ・コンピュート分離"]
+    "description": "Apache Doris で Workload Group を特定の Compute Group にバインドし、ワークロードごとにリソースクォータを個別に管理する方法を説明します。ストレージ・コンピュート分離型と一体型の両方のアーキテクチャに対応しています。",
+    "keywords": ["Workload Group", "Compute Group", "Resource Group", "リソース分離", "マルチテナンシー", "リソース管理", "ストレージ・コンピュート分離"]
 }
 ---
 
 <!-- Knowledge type: Concept + Procedure -->
 
-## ワークロードグループをコンピュートグループに紐付ける理由
+## Workload Group を Compute Group にバインドする理由 {#why-bind-workload-group-to-compute-group}
 
-Doris では、**コンピュートグループ**を使ってクラスター内の BE ノードを論理的にグループ化し、ワークロード間でコンピュートリソースを分離する独立したサブクラスターを構成できます。
+Doris では、**Compute Group** を使ってクラスタ内の BE ノードを論理的にグループ化できます。これにより、独立したサブクラスタを構成し、ワークロード間でコンピュートリソースを分離できます。
 
-以前のバージョンでは、**ワークロードグループはすべてのコンピュートグループに対してグローバルに有効**であり、異なるワークロードが同じリソース割り当て設定を共有する必要がありました。たとえば、次のような状況です。
+以前のバージョンでは、**Workload Group がすべての Compute Group に適用されていた**ため、異なるワークロードでも同じリソースクォータ設定を共有する必要がありました。例えば、次のようなケースです。
 
-- ワークロード A とワークロード B がそれぞれワークロードグループを作成し、そのリソース割り当ての合計がすでに 100% に達していました。
-- ワークロード A は追加のワークロードグループを作成できませんでした。
-- 二つのワークロードでは必要なワークロードグループの設定が大きく異なっていましたが、従来の構成ではワークロードごとに独立して管理できませんでした。
+- ワークロード A とワークロード B がそれぞれ Workload Group を作成し、リソースクォータの合計がすでに 100% に達していました。
+- ワークロード A は Workload Group を追加で作成できませんでした。
+- 両ワークロードで必要な Workload Group の設定は大きく異なっていましたが、従来の仕組みではワークロードごとに個別に管理できませんでした。
 
-この問題に対処するため、現行バージョンでは**ワークロードグループをコンピュートグループに紐付ける**仕組みが導入され、各コンピュートグループが独立したワークロードグループ設定を持てるようになりました。
+この問題に対応するため、現行バージョンでは **Workload Group を Compute Group にバインドする仕組み**が導入されました。これにより、Compute Group ごとに独立した Workload Group 設定を管理できます。
 
-## コンピュートグループとリソースグループの関係
+## Compute Group と Resource Group の関係 {#relationship-between-compute-group-and-resource-group}
 
 <!-- Knowledge type: Concept definition -->
 
-| 構成の種類 | 対応する概念 | 説明 |
+| アーキテクチャの種類 | 対応する概念 | 説明 |
 |---------|---------|------|
-| ストレージ・コンピュート分離型 | コンピュートグループ | 独立したサブクラスターを構成するための論理的な分割単位 |
-| ストレージ・コンピュート一体型 | リソースグループ | 機能上、コンピュートグループに相当 |
+| ストレージ・コンピュート分離型 | Compute Group | 独立したサブクラスタに分割するための論理単位 |
+| ストレージ・コンピュート一体型 | Resource Group | Compute Group と機能的に同等 |
 
-リソース管理については、この二つを論理的に同等の概念として扱えます。**本書に記載するワークロードグループとコンピュートグループの紐付けは、ストレージ・コンピュート分離型と一体型の両方の構成に適用されます。**
+リソース管理では、両者を論理的に同等の概念として扱えます。**このドキュメントで説明する Workload Group と Compute Group のバインドに関する仕様は、すべてストレージ・コンピュート分離型と一体型の両方に適用されます。**
 
-## 仕組み
+## 仕組み {#how-it-works}
 
 <!-- Knowledge type: Concept -->
 
-### 以前のバージョンの設計
+### 以前のバージョンの設計 {#design-in-earlier-versions}
 
-クラスターに、ワークロード A を処理するコンピュートグループ A と、ワークロード B を処理するコンピュートグループ B があるとします。また、二つのワークロードグループ `group_a` と `group_b` があり、そのリソース割り当ての合計は 100% です。
+クラスタに Compute Group A（ワークロード A 用）と Compute Group B（ワークロード B 用）があり、Workload Group `group_a` と `group_b` のリソースクォータの合計が 100% であるとします。
 
-以前のバージョンでは、`group_a` と `group_b` はコンピュートグループの境界に制限されず、**すべての BE ノード**で有効でした。次の図に示します。
+以前のバージョンでは、次の図のように、`group_a` と `group_b` は Compute Group の境界に関係なく、**すべての BE ノード**に適用されていました。
 
-![以前のバージョン：ワークロードグループが全体に適用される](/images/wg_bind_cg1.png)
+![以前のバージョンでは Workload Group がクラスタ全体に適用される](/images/wg_bind_cg1.png)
 
-その結果、次の問題が生じました。
+その結果、次のような問題がありました。
 
-- ワークロード A が `group_a` を作成するとリソース割り当てが上限に達し、追加のワークロードグループを作成できなくなりました。
-- 二つのワークロードのワークロードグループ設定が互いに影響し、用途に応じた管理が困難でした。
+- ワークロード A が `group_a` を作成した時点でリソースクォータが上限に達し、Workload Group を追加で作成できませんでした。
+- 両ワークロードの Workload Group 設定が互いに影響するため、ワークロードごとに異なる設定を管理するのが困難でした。
 
-### 現行バージョンの設計
+### 現行バージョンの設計 {#design-in-the-current-version}
 
-現行バージョンでは、ワークロードグループを特定のコンピュートグループに紐付けられます。**異なるコンピュートグループは、それぞれ独立したワークロードグループ設定を持ちます。** 次の図に示します。
+現行バージョンでは、Workload Group を特定の Compute Group にバインドできます。次の図のように、**各 Compute Group は独立した Workload Group 設定を持ちます**。
 
-![現行バージョン：コンピュートグループごとにワークロードグループを分離する](/images/wg_bind_cg2.png)
+![現行バージョンでは Workload Group が Compute Group ごとに分離される](/images/wg_bind_cg2.png)
 
-## 使用方法
+## 使用方法 {#usage}
 
 <!-- Knowledge type: Procedure -->
 
-:::tip デフォルトのコンピュートグループ
-Doris にはデフォルトのコンピュートグループの仕組みがあります。所属先を指定せずに新しい BE ノードを追加すると、そのノードは自動的にデフォルトのコンピュートグループに配置されます。
+:::tip デフォルトの Compute Group
+Doris では、新しい BE ノードを追加する際に所属先を指定しないと、そのノードはデフォルトの Compute Group に自動的に割り当てられます。
 
-| 構成の種類 | デフォルトのコンピュートグループ名 |
+| アーキテクチャの種類 | デフォルトの Compute Group 名 |
 |---------|----------------------|
 | ストレージ・コンピュート分離型 | `default_compute_group` |
 | ストレージ・コンピュート一体型 | `default` |
 :::
 
-:::caution `FOR` 句の動作は構成によって異なります
-- **クラウド（ストレージ・コンピュート分離）モード**：CREATE / ALTER / DROP WORKLOAD GROUP には、`FOR <compute_group>` 句を**明示的に**指定する必要があります。省略すると、`Must specify compute group via 'FOR <compute_group>' in cloud mode.` というエラーが発生します。
-- **非クラウド（ストレージ・コンピュート一体）モード**：`FOR <compute_group>` 句は省略可能です。この値は実際のコンピュートグループではなく、リソースグループ（Tag）を指します。クラウドモードと構文を統一するために同じ文法を使用しています。省略した場合は、デフォルトのリソースグループ（`default`）が使用されます。
+:::caution アーキテクチャによる `FOR` 句の動作の違い
+- **Cloud モード（ストレージ・コンピュート分離型）**では、CREATE / ALTER / DROP WORKLOAD GROUP で `FOR <compute_group>` 句の明示的な指定が**必須**です。省略すると、`Must specify compute group via 'FOR <compute_group>' in cloud mode.` というエラーが返されます。
+- **非 Cloud モード（ストレージ・コンピュート一体型）**では、`FOR <compute_group>` 句は省略できます。この句の値は Resource Group（Tag）を指します。指定方法を統一するため、Cloud モードと同じ構文を使用します。省略した場合は、デフォルトの Resource Group（`default`）が使用されます。
 :::
 
-### ワークロードグループの作成
+### Workload Group を作成する {#create-a-workload-group}
 
-**特定のコンピュートグループに紐付ける場合：**
-
-```sql
-CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='1024');
-```
-
-**コンピュートグループを指定しない場合（非クラウドモードのみ。デフォルトのリソースグループに紐付けられます）：**
+**特定の Compute Group にバインドする場合**
 
 ```sql
-CREATE WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
-### ワークロードグループの削除
+**Compute Group を指定しない場合（非 Cloud モードのみ。デフォルトの Resource Group にバインドされます）**
 
-**特定のコンピュートグループから削除する場合：**
+```sql
+CREATE WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='10%');
+```
+
+### Workload Group を削除する {#drop-a-workload-group}
+
+**特定の Compute Group から削除する場合**
 
 ```sql
 DROP WORKLOAD GROUP group_a FOR compute_group_a;
 ```
 
-**コンピュートグループを指定しない場合（非クラウドモードのみ。デフォルトのリソースグループから削除されます）：**
+**Compute Group を指定しない場合（非 Cloud モードのみ。デフォルトの Resource Group から削除されます）**
 
 ```sql
 DROP WORKLOAD GROUP group_a;
 ```
 
-### ワークロードグループのプロパティの変更
+### Workload Group のプロパティを変更する {#alter-workload-group-properties}
 
-**特定のコンピュートグループに属するワークロードグループのプロパティを変更する場合：**
+**特定の Compute Group 内にある Workload Group のプロパティを変更する場合**
 
 ```sql
-ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
-**コンピュートグループを指定しない場合（非クラウドモードのみ。デフォルトのリソースグループに属するワークロードグループが変更されます）：**
+**Compute Group を指定しない場合（非 Cloud モードのみ。デフォルトの Resource Group 内にある Workload Group のプロパティが変更されます）**
 
 ```sql
-ALTER WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
 :::note
-`ALTER` 文は、ワークロードグループのプロパティの変更にのみ使用します。**ワークロードグループとコンピュートグループの紐付けは変更できません。**
+`ALTER` 文で変更できるのは Workload Group のプロパティだけです。**Workload Group と Compute Group のバインド先は変更できません。**
 :::
 
-### ワークロードポリシーからワークロードグループを参照する
+### Workload Policy から Workload Group を参照する {#referencing-a-workload-group-from-a-workload-policy}
 
-ワークロードポリシーの `workload_group` プロパティ（[CREATE WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY) / [ALTER WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY)）では、ワークロードグループがコンピュートグループに属するため、値は次の規則に従う必要があります。
+`workload_group` は、[CREATE WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY) / [ALTER WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY) で Workload Group を指定するプロパティです。Workload Group は Compute Group に所属するため、プロパティの値は次のルールに従う必要があります。
 
-- **クラウド（ストレージ・コンピュート分離）モード**：`<compute_group>.<workload_group>` という完全修飾形式が必要です。例：
+- **Cloud モード（ストレージ・コンピュート分離型）**では、次の例のように、完全修飾形式 `<compute_group>.<workload_group>` で指定する必要があります。
 
     ```sql
     CREATE WORKLOAD POLICY p1 CONDITIONS(query_time > 3000) ACTIONS(cancel_query)
     PROPERTIES('workload_group'='compute_group_a.wg1');
     ```
 
-- **非クラウド（ストレージ・コンピュート一体）モード**：`<workload_group>`（デフォルトのリソースグループ）と `<resource_group>.<workload_group>` の両方を使用できます。
+- **非 Cloud モード（ストレージ・コンピュート一体型）**では、`<workload_group>`（デフォルトの Resource Group）と `<resource_group>.<workload_group>` のどちらの形式も使用できます。
 
-## 注意事項
+## 注意事項 {#notes}
 
 <!-- Knowledge type: Constraints and limitations -->
 
-1. **紐付けは変更できません**：ワークロードグループは作成時に特定のコンピュートグループに割り当てられ、コンピュートグループ間で移動することはできません。
+1. **バインド先の変更は不可**。Workload Group が所属する Compute Group は作成時に確定し、別の Compute Group には移動できません。
 
-2. **アップグレード時の動作**：以前のバージョンから現行バージョンにアップグレードすると、システムは既存のワークロードグループを基に、コンピュートグループごとに同名で ID が異なる新しいワークロードグループを自動的に作成します。たとえば、以前のバージョンでコンピュートグループが二つあり、`group_a` が存在していた場合、アップグレード後には各コンピュートグループに `group_a` という名前の新しいワークロードグループが作成されます。どのコンピュートグループにも属していなかった元の `group_a` は自動的に削除されます。
+2. **アップグレード時の動作**。以前のバージョンから現行バージョンにアップグレードすると、既存の Workload Group をもとに、システムが Compute Group ごとに同じ名前で異なる ID を持つ新しい Workload Group を自動作成します。例えば、以前のバージョンに Compute Group が二つあり、`group_a` が存在していた場合、アップグレード後は各 Compute Group に `group_a` という名前の新しい Workload Group が作成されます。どの Compute Group にも所属していなかった元の `group_a` は自動的に削除されます。
 
-3. **権限管理は変更されません**：ワークロードグループの権限チェックは引き続きワークロードグループ名との紐付けに基づいて行われ、管理方法も以前のバージョンと同じです。
+3. **権限管理は従来どおり**。Workload Group の権限チェックは引き続き Workload Group 名に基づいて行われ、管理方法も以前のバージョンと同じです。
 
-4. **`normal` ワークロードグループのライフサイクル**：Doris には `normal` という名前のデフォルトのワークロードグループがあります。新しいコンピュートグループが作成されると、対応する `normal` ワークロードグループがシステムによって自動的に作成されます。コンピュートグループが削除されると、関連する `normal` ワークロードグループも自動的に削除されます。`normal` ワークロードグループのライフサイクルはシステムがすべて管理するため、手動操作は不要です。
+4. **`normal` Workload Group のライフサイクル**。Doris には `normal` という名前のデフォルトの Workload Group があります。Compute Group を作成すると、システムは対応する `normal` Workload Group を自動的に作成します。Compute Group を削除すると、対応する `normal` Workload Group も自動的に削除されます。`normal` Workload Group のライフサイクル全体はシステムが管理するため、手動操作は不要です。

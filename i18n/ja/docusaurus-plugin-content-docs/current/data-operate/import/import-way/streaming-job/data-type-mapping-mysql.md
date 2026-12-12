@@ -2,69 +2,70 @@
 {
     "title": "データ型マッピング",
     "language": "ja",
-    "description": "Doris Streaming Job CDC のデータ型マッピング: 自動テーブル作成時に上流の MySQL 型が Doris の列型にどのようにマッピングされるか、および Doris に書き込む際に値がどのように変換されるか。"
+    "description": "Doris Streaming Job CDC のデータ型マッピング。テーブルの自動作成時に上流の MySQL の列型がどのように Doris の列型に対応付けられ、Doris への書き込み時に値がどのように変換されるかを説明します。"
 }
 ---
 
 :::caution 実験的機能
 
-Doris の継続的データロードは実験的機能であり、Doris 4.1.5 以降でサポートされています。
+Doris の継続データロードは実験的機能で、Doris 4.1.5 以降で利用できます。
 
 :::
 
 <!-- Knowledge type: Reference / data type mapping -->
 
-以下のテーブルは、上流 MySQL の各列型が Doris の列型にどのようにマッピングされるかを示します。マッピングは単一で、どちらの同期方式でも共有されます。違いはターゲットテーブルを作成する主体だけです。
+下の型マッピング表では、上流の MySQL の各列型に対応する Doris の列型を示します。どちらの同期方式でも同じマッピングを使います。方式によって異なるのは、ターゲットテーブルを作成する主体だけです。
 
-- **自動テーブル作成同期 (Auto Table Creation Sync)**: Doris は上流スキーマを読み取り、これらの Doris 列型でターゲットテーブルを自動的に作成します。
-- **SQL マッピング同期 (SQL Mapping Sync)**: 自分でターゲットテーブルを作成し、各列に互換性のある Doris 型を使用します。
+- **自動テーブル作成同期**では、Doris が上流のスキーマを読み取り、対応する Doris の列型を使ってターゲットテーブルを自動で作成します。
+- **SQL マッピング同期**では、各列に互換性のある Doris の型を指定し、ターゲットテーブルを手動で作成します。
 
-どちらの場合も、値は同じマッピングに従って書き込まれます。サポートされていない型については、[制限事項](./continuous-load-overview.md#limitations) を参照してください。
+どちらの方式でも、値は同じマッピングに従って書き込まれます。サポート対象外の型については、[制限事項](./continuous-load-overview.md#limitations)を参照してください。
 
 ## JDBC URL パラメータの正規化 {#jdbc-url-parameter-normalization}
 
-MySQL データソースで Streaming Job を作成する場合（または `cdc_stream()` テーブル関数を使用する場合）、`jdbc_url` に以下のパラメータを明示的に設定していない限り、Doris はそれらを自動的に追加します。
+MySQL をデータソースとする Streaming Job を作成するときや、`cdc_stream()` テーブル関数を使うとき、Doris は `jdbc_url` に明示的に指定されていないパラメータを以下の値で自動的に追加します。
 
-| パラメータ | 注入値 | 効果 |
+| パラメータ | 自動設定値 | 動作 |
 | --- | --- | --- |
-| `tinyInt1isBit` | `false` | `TINYINT(1)` は `BOOLEAN`（`true` / `false`）ではなく、`TINYINT`（`1` / `0`）として読み取られます |
-| `yearIsDateType` | `false` | `YEAR` は日付ではなく整数年として読み取られます |
+| `tinyInt1isBit` | `false` | `TINYINT(1)` を `TINYINT`（`1` / `0`）として読み取ります。`BOOLEAN`（`true` / `false`）への変換は無効になります |
+| `yearIsDateType` | `false` | `YEAR` を年を表す整数として読み取ります。日付への変換は無効になります |
 | `useUnicode` | `true` | Unicode エンコーディングを使用します |
-| `characterEncoding` | `utf-8` | 文字セットとして UTF-8 を使用します |
+| `characterEncoding` | `utf-8` | 文字セットに UTF-8 を使用します |
 
-これらのパラメータが `jdbc_url` に明示的に設定されている場合、Doris はその値を保持し、上書きしません。PostgreSQL の `jdbc_url` は正規化されません。
+これらのパラメータを `jdbc_url` に明示的に設定した場合は、指定した値がそのまま使われます。PostgreSQL の `jdbc_url` は正規化の対象外です。
 
-:::caution アップグレードの影響
+:::caution アップグレード時の影響
 
-`TINYINT(1)` を `BOOLEAN` として、または `YEAR` を日付として読み取るには、`jdbc_url` にそれぞれ `tinyInt1isBit=true` または `yearIsDateType=true` を明示的に設定します。
+`TINYINT(1)` を `BOOLEAN` として読み取る場合や、`YEAR` を日付として読み取る場合は、それぞれ `tinyInt1isBit=true` または `yearIsDateType=true` を `jdbc_url` に明示的に設定してください。
 
 :::
 
-## MySQL から Doris へ {#mysql-to-doris}
+## MySQL から Doris への型マッピング {#mysql-to-doris}
 
-| MySQL 型 | Doris 型 | 注記 |
+| MySQL の型 | Doris の型 | 備考 |
 | --- | --- | --- |
-| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | `TINYINT` にマッピングされます（値は `1` / `0`）。理由については [JDBC URL パラメータの正規化](#jdbc-url-parameter-normalization) を参照してください |
+| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | `TINYINT`（値は `1` / `0`）にマッピングされます。この動作の理由については [JDBC URL パラメータの正規化](#jdbc-url-parameter-normalization)を参照してください |
 | `TINYINT` | `TINYINT` | `UNSIGNED` → `SMALLINT` |
 | `SMALLINT` | `SMALLINT` | `UNSIGNED` → `INT` |
 | `MEDIUMINT` | `INT` | `UNSIGNED` → `INT` |
 | `INT` | `INT` | `UNSIGNED` → `BIGINT` |
 | `BIGINT` | `BIGINT` | `UNSIGNED` → `LARGEINT` |
-| `YEAR` | `SMALLINT` | 値は日付ではなく整数年として読み取られます。MySQL のゼロ年（`0000`）は `0` のまま保持されます |
-| `FLOAT` | `FLOAT` | |
-| `DOUBLE` | `DOUBLE` | |
-| `DECIMAL(p,s)` | `DECIMAL(p,s)` | 非常に高い精度の場合は `STRING` にフォールバックします |
+| `YEAR` | `SMALLINT` | 値は年を表す整数として読み取ります。MySQL で年が `0000` の場合は `0` として保持します |
+| `FLOAT` / `FLOAT UNSIGNED` | `FLOAT` | |
+| `DOUBLE` / `DOUBLE UNSIGNED` | `DOUBLE` | |
+| `DECIMAL(p,s)` | `DECIMAL(p,s)` / `STRING` | 精度が 38 を超える場合は `STRING` にマッピングされます |
+| `DECIMAL(p,s) UNSIGNED` | `DECIMAL(p+1,s)` / `STRING` | 精度を 1 桁拡張します。拡張後の精度が 38 を超える場合は `STRING` にマッピングされます |
 | `DATE` | `DATE` | |
-| `DATETIME` | `DATETIME(s)` | マイクロ秒スケール（0–6）を保持します |
+| `DATETIME` | `DATETIME(s)` | 小数秒の精度（0–6 桁）を保持します |
 | `TIMESTAMP` | `DATETIME(s)` | サーバーのタイムゾーンに正規化されます |
-| `TIME` | `STRING` | 文字列としてシリアル化されます。例: `12:34:56.000000` |
-| `CHAR` | `CHAR` | |
-| `VARCHAR` | `VARCHAR` | |
+| `TIME` | `STRING` | 文字列にシリアライズされます（`12:34:56.000000` など） |
+| `CHAR(n)` | `CHAR` / `VARCHAR` | UTF-8 に合わせて長さを 3 倍にし、255 を超える場合は `VARCHAR` にマッピングします |
+| `VARCHAR(n)` | `VARCHAR` / `STRING` | UTF-8 に合わせて長さを 3 倍にし、65533 を超える場合は `STRING` にマッピングします |
 | `TINYTEXT` / `TEXT` / `MEDIUMTEXT` / `LONGTEXT` | `STRING` | |
-| `BINARY` / `VARBINARY` / `TINYBLOB` / `BLOB` / `MEDIUMBLOB` / `LONGBLOB` | `STRING` | Base64 エンコードされた文字列 |
+| `BINARY` / `VARBINARY` / `TINYBLOB` / `BLOB` / `MEDIUMBLOB` / `LONGBLOB` | `STRING` | Base64 でエンコードした文字列 |
 | `BIT(1)` | `BOOLEAN` | |
-| `BIT(n>1)` | `STRING` | Base64 エンコードされた文字列 |
+| `BIT(n>1)` | `STRING` | Base64 でエンコードした文字列 |
 | `JSON` | `STRING` | JSON テキストとして格納されます |
-| `ENUM` | `STRING` | ラベル値に解決されます |
-| `SET` | `STRING` | カンマ区切りのラベルに解決されます |
-| 空間型（`GEOMETRY`、`POINT` など）およびその他の型 | サポート対象外 | このような列を含むテーブルでは自動テーブル作成が失敗します。SQL マッピング同期（`SELECT` でキャスト）を使用するか、列を除外してください |
+| `ENUM` | `STRING` | 対応するラベルに変換されます |
+| `SET` | `STRING` | ラベルをカンマで区切った文字列に変換されます |
+| 空間型（`GEOMETRY`、`POINT` など）およびその他の型 | サポート対象外 | |
