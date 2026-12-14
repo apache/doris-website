@@ -91,10 +91,26 @@ function checkFrontMatter(source, target, locale) {
         assert.equal(after.language,locale,`Set front matter language to ${locale}`);
 }
 
+function trimDocument(target, codeRanges = []) {
+    let range = 0;
+    const trimmed = target.replace(/[\t ]+$/gm, (whitespace, offset) => {
+        while (range < codeRanges.length && codeRanges[range].end <= offset) range++;
+        return codeRanges[range]?.start <= offset ? whitespace : '';
+    });
+    // An unclosed fence can include the final blank lines as code.
+    if (codeRanges.at(-1)?.end === target.length && /[\r\n]$/.test(target)) return trimmed;
+    return trimmed.replace(/(?:\r?\n)*$/, ending => ending.startsWith('\r\n') ? '\r\n' : '\n');
+}
+
 async function inspectDocument({source, translation, extension, glossary, targetLocale, targetScriptPattern,
     root, targetPath, preserveFormatting = false}) {
     let target = translation.replace(/^```(?:markdown|mdx?)\s*\n([\s\S]*)\n```\s*$/, '$1');
-    if (!preserveFormatting) target = target.replace(/[\t ]+$/gm, '').replace(/\n*$/, '\n');
+    if (!preserveFormatting) {
+        // Keep the original candidate when it cannot be parsed. The normal
+        // syntax check below reports the parser error in the issues array.
+        const formatted = await structure(target, extension).catch(() => null);
+        if (formatted) target = trimDocument(target, formatted.codeRanges);
+    }
     const issues = [];
     const check = async (name, fn) => {
         try {await fn();} catch (error) {issues.push({check: name, message: error.message});}

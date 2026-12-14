@@ -15,7 +15,7 @@ function withoutPositions(value) {
 }
 
 async function structure(raw, extension, anchorsMaintainCase = false) {
-    return buildCache.get('structure', [raw, extension, anchorsMaintainCase],
+    return buildCache.get('structure-v2', [raw, extension, anchorsMaintainCase],
         () => parseStructure(raw, extension, anchorsMaintainCase));
 }
 
@@ -45,6 +45,7 @@ async function parseStructure(raw, extension, anchorsMaintainCase) {
         else if (parseContent[i] !== '\\') throw new Error('Unexpected heading preprocessing change');
     }
     offsets[parseContent.length] = content.length;
+    const rawOffset = offset => raw.length - content.length + offsets[offset];
     const tree = processor.parse(parseContent);
     // Existing state records fingerprint this original parse. Keep its IDs and
     // protected nodes stable so a rendering fix does not invalidate translations;
@@ -70,9 +71,13 @@ async function parseStructure(raw, extension, anchorsMaintainCase) {
     });
     const protectedNodes = [];
     const proseNumbers = [];
+    const codeRanges = [];
     visit(tree, node => {
         if (['code', 'inlineCode', 'html', 'mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression'].includes(node.type)) {
             protectedNodes.push([node.type, node.lang ?? null, node.meta ?? null, node.value]);
+        }
+        if (node.type === 'code') {
+            codeRanges.push({start: rawOffset(node.position.start.offset), end: rawOffset(node.position.end.offset)});
         }
         if (['link', 'image', 'definition', 'linkReference', 'imageReference'].includes(node.type)) {
             protectedNodes.push([node.type, node.url ?? null, node.identifier ?? null]);
@@ -90,14 +95,13 @@ async function parseStructure(raw, extension, anchorsMaintainCase) {
         .filter(([key]) => !['title', 'description', 'sidebar_label'].includes(key))
         .sort(([a], [b]) => a.localeCompare(b)));
     return {
-        content, headings, format, protectedNodes, proseNumbers, technicalMetadata,
+        content, headings, format, protectedNodes, proseNumbers, technicalMetadata, codeRanges,
         // Raw top-level ranges let incremental translations keep untouched
         // target blocks, including their original Markdown formatting.
         blocks: [
             ...(raw.length > content.length ? [{kind: 'frontmatter', start: 0, end: raw.length - content.length}] : []),
             ...tree.children.map(node => ({kind: node.type === 'heading' ? `heading:${node.depth}` : node.type,
-                start: raw.length - content.length + offsets[node.position.start.offset],
-                end: raw.length - content.length + offsets[node.position.end.offset]})),
+                start: rawOffset(node.position.start.offset), end: rawOffset(node.position.end.offset)})),
         ],
         technicalHash: hash(JSON.stringify([technicalMetadata, protectedNodes, fingerprintHeadings])),
         // A secondary comparison for planning only. The state sourceHash stays
