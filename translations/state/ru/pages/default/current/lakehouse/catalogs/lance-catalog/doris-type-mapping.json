@@ -8,39 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "353814c70055c53fa9d1f469c0d4ddc66314f2ef1e7882cf13eac4df5ebfbb48",
-    "sourceTechnicalHash": "e3dc5a220b36eed7e8ebab8e0a08ecc3338c2b0ecb6c6027519af00113384f15",
-    "targetHash": "8541a70805dbdf27069743135e780a5b0213065afc1aa9027aee10aa976f6bc7",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+    "sourceTechnicalHash": "63b321c8a2ec75862946de9b68ee96dafc802fc06db509fbdfab660a8bffce12",
+    "targetHash": "81407d693e7fc718dedcf467c93dcc659d145c0d322d6d6c864ebbb680331f34",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:59:02.977Z",
+    "translatedAt": "2026-12-13T01:17:21.830Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
-      "modelCalls": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "353814c70055c53fa9d1f469c0d4ddc66314f2ef1e7882cf13eac4df5ebfbb48",
-      "targetHash": "8541a70805dbdf27069743135e780a5b0213065afc1aa9027aee10aa976f6bc7",
+      "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+      "targetHash": "81407d693e7fc718dedcf467c93dcc659d145c0d322d6d6c864ebbb680331f34",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 82: expected [\"inlineCode\",null,null,\"TIMESTAMPTZ(6)\"]; received [\"inlineCode\",null,null,\"TIMESTAMPTAMPTZ(6)\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "ddca6a38afb9e269e5c81fa7acaede2fe35ba1a9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "a8d4d702c71b7cca870a219b3f2325ea021e87a9"
+      }
     }
   }
 }
