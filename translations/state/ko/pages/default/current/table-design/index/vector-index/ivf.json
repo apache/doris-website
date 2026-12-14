@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/vector-index/ivf.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/table-design/index/vector-index/ivf.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "8d7110283bc5ca00a42f6ecdfef16850d0afbd50c65a43e2faff5a49f4e3ec38",
-    "sourceTechnicalHash": "416dbd8643dbb6d73e0de1c7c0b592e30b7fe6a5cd7fa9440a582dc03bace556",
-    "targetHash": "48dc9a8dce4ce144a1e635f802d61bc491313d2cc70a792988b10e76729f06dd",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "dff6bdbc59b188f030276e86d274b648ed78c943da737c4e1f9bd56ea8e4e415",
+    "sourceTechnicalHash": "2559dbfb3d6f8307ee5f759c9be73874da9567709b084418e4a1afb5d69bbc34",
+    "targetHash": "0730702cc95a4252ff3af9b469e38862810ff98e6f30ebbfacd909ac9ddce69b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T08:04:27.743Z",
+    "translatedAt": "2026-12-14T14:55:28.804Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "8d7110283bc5ca00a42f6ecdfef16850d0afbd50c65a43e2faff5a49f4e3ec38",
-      "targetHash": "48dc9a8dce4ce144a1e635f802d61bc491313d2cc70a792988b10e76729f06dd",
+      "sourceHash": "dff6bdbc59b188f030276e86d274b648ed78c943da737c4e1f9bd56ea8e4e415",
+      "targetHash": "0730702cc95a4252ff3af9b469e38862810ff98e6f30ebbfacd909ac9ddce69b",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/vector-index/ivf.md",
+        "blob": "204e3c6bb580d6803df43ec54352afb00a16bbe7"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/vector-index/ivf.md",
+        "blob": "10729b35c8adc813b2c6bc2260e65c66fedcc66a"
+      }
     }
   }
 }
