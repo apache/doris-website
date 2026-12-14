@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "eb7ba4c67a7a5051526b671b216c5f35c048ad518888df9e0e37a586e0139460",
-    "sourceTechnicalHash": "ffd7f07e4d1059141097ad632faa07690a2ba2f18a863eb2f13678da4818aba6",
-    "targetHash": "9832215ad026558632934f1fc7ba09afcf237254e4c5090a4ea19fff46062bdb",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+    "sourceTechnicalHash": "1fe28439f1f1b30dfac08549ac27057fb9e050a3bf95666ed4310c28f96ca8d5",
+    "targetHash": "7be591ff2669e42f050cff7eb0ea3f2be46b8bf0721ba5c9b85ad9c1c72520ea",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-05T13:03:37.630Z",
+    "translatedAt": "2026-12-14T17:37:25.527Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "eb7ba4c67a7a5051526b671b216c5f35c048ad518888df9e0e37a586e0139460",
-      "targetHash": "9832215ad026558632934f1fc7ba09afcf237254e4c5090a4ea19fff46062bdb",
+      "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+      "targetHash": "7be591ff2669e42f050cff7eb0ea3f2be46b8bf0721ba5c9b85ad9c1c72520ea",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Reference / data type mapping -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: справочная информация / сопоставление типов данных -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-        "blob": "6d449674101f25f59135aea5296f737b3e40238f"
+        "blob": "1a7155573efc2b069cc557b1b4dcea667d13c696"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-        "blob": "42c5859718c6c014c810756a8060d5cce02bfd29"
+        "blob": "fc335114c057c29cb5b0e27b5743d9f8be1b4a95"
       }
     }
   }

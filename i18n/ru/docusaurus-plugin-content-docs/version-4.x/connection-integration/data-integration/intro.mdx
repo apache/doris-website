@@ -2,7 +2,7 @@
 {
     "title": "Интеграция данных",
     "language": "ru",
-    "description": "Интеграция Apache Doris с инструментами BI, синхронизации данных, потоковой обработки, анализа журналов и наблюдаемости, разработки и администрирования, а также моделирования данных."
+    "description": "Интеграция Apache Doris с инструментами BI, синхронизации данных, потоковой обработки, анализа журналов и наблюдаемости, разработки и администрирования баз данных, а также моделирования данных."
 }
 ---
 
@@ -10,7 +10,7 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 
 # Интеграция данных {#data-integration}
 
-Apache Doris поддерживает интеграцию с широким спектром инструментов экосистемы данных. Выберите подходящий для вашей задачи инструмент, чтобы использовать Doris для визуализации данных, миграции и синхронизации данных, загрузки данных в реальном времени, анализа журналов и данных наблюдаемости, разработки и администрирования баз данных, а также моделирования и преобразования данных.
+Apache Doris поддерживает интеграцию со множеством инструментов для работы с данными. Выберите инструмент под свою задачу, чтобы использовать Doris для визуализации, миграции и синхронизации данных, загрузки данных в реальном времени, анализа журналов и данных наблюдаемости, разработки и администрирования баз данных, а также моделирования и преобразования данных.
 
 ## BI и визуальная аналитика {#bi-and-visual-analytics}
 
@@ -39,7 +39,7 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Power BI"
     icon="/images/next/connection-integration/data-integration/logos/powerbi.svg"
-    description="Выполняйте запросы к данным Doris или импортируйте их в Power BI Desktop через коннектор Doris"
+    description="Используйте коннектор Doris в Power BI Desktop, чтобы выполнять запросы к данным Doris или импортировать их"
     link="./powerbi"
 />
 
@@ -60,14 +60,14 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Quick BI"
     icon="/images/next/connection-integration/data-integration/logos/quickbi.png"
-    description="Создавайте источники и наборы данных Doris в Alibaba Cloud Quick BI для построения визуальных аналитических отчётов"
+    description="Создавайте источники данных Doris и наборы данных в Alibaba Cloud Quick BI для построения визуальных аналитических отчётов"
     link="./quickbi"
 />
 
 <GettingStartedCard
     title="Smartbi"
     icon="/images/next/connection-integration/data-integration/logos/smartbi.jpeg"
-    description="Интегрируйте Smartbi с Doris для подключения к данным, моделирования и визуальной аналитики"
+    description="Интегрируйте Smartbi с Doris, чтобы подключаться к данным, моделировать их и проводить визуальный анализ"
     link="./smartbi"
 />
 </div>
@@ -78,35 +78,35 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="DataGrip"
     icon="/images/next/connection-integration/data-integration/logos/datagrip.svg"
-    description="Используйте источник данных MySQL в DataGrip для подключения к Doris, выполнения запросов к внутреннему и внешнему Catalog и управления ими"
+    description="Подключитесь к Doris через источник данных MySQL в DataGrip, чтобы управлять внутренним и внешними каталогами (Catalog) и выполнять запросы к их данным"
     link="./datagrip"
 />
 
 <GettingStartedCard
     title="DBeaver"
     icon="/images/next/connection-integration/data-integration/logos/dbeaver.svg"
-    description="Подключайтесь к Doris через драйвер MySQL в DBeaver для выполнения SQL-запросов и визуального управления базами данных"
+    description="Подключитесь к Doris через драйвер MySQL в DBeaver, чтобы выполнять SQL-запросы и управлять базами данных в графическом интерфейсе"
     link="./dbeaver"
 />
 
 <GettingStartedCard
     title="CloudDM"
     icon="/images/next/connection-integration/data-integration/logos/clouddm.svg"
-    description="Управляйте источниками данных Doris с помощью CloudDM с поддержкой запросов, визуального редактирования, контроля доступа и CI/CD для баз данных"
+    description="Управляйте источниками данных Doris в CloudDM. CloudDM поддерживает запросы, визуальное редактирование, контроль доступа и CI/CD для баз данных"
     link="./clouddm"
 />
 
 <GettingStartedCard
     title="LibreDB Studio"
     icon="/images/next/connection-integration/data-integration/logos/libredb-studio.svg"
-    description="Подключайтесь к Doris, выбрав тип подключения MySQL в LibreDB Studio, чтобы просматривать внутренний Catalog и выполнять SQL из браузера"
+    description="Выберите тип подключения MySQL в LibreDB Studio, чтобы подключиться к Doris, просматривать внутренний каталог и выполнять команды SQL в браузере"
     link="./libredb-studio"
 />
 
 <GettingStartedCard
     title="DBine"
     icon="/images/next/connection-integration/data-integration/logos/dbine.svg"
-    description="Подключайтесь к Doris, выбрав тип подключения Apache Doris в DBine, чтобы просматривать внутренний Catalog и выполнять SQL в настольном приложении"
+    description="Выберите тип подключения Apache Doris в DBine, чтобы подключиться к Doris, просматривать внутренний каталог и выполнять команды SQL в настольном приложении"
     link="./dbine"
 />
 </div>
@@ -117,8 +117,14 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="CloudCanal"
     icon="/images/next/connection-integration/data-integration/logos/cloudcanal.svg"
-    description="Используйте CloudCanal для миграции или синхронизации данных из таких источников, как MySQL, Oracle, PostgreSQL и SQL Server, в Doris"
+    description="С помощью CloudCanal переносите данные из MySQL, Oracle, PostgreSQL, SQL Server и других источников в Doris или синхронизируйте их с Doris"
     link="./cloudcanal"
+/>
+
+<GettingStartedCard
+    title="OLake"
+    description="Используйте OLake Go для репликации данных из операционных баз данных в таблицы Apache Iceberg с помощью CDC. Затем выполняйте запросы к этим таблицам в Doris через Iceberg Catalog"
+    link="./olake"
 />
 
 <GettingStartedCard
@@ -145,21 +151,21 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Doris Streamloader"
     icon="/images/next/connection-integration/data-integration/logos/doris.png"
-    description="Используйте Doris Streamloader для параллельного импорта нескольких файлов через Stream Load с поддержкой возобновления передачи"
+    description="Загружайте несколько файлов параллельно через Stream Load с помощью Doris Streamloader. Передачу можно возобновить с места остановки"
     link="./doris-streamloader"
 />
 
 <GettingStartedCard
     title="Spark Load"
     icon="/images/next/connection-integration/data-integration/logos/spark.png"
-    description="Используйте внешние ресурсы Spark для предварительной обработки и загрузки больших объёмов исторических данных, снижая нагрузку на кластер Doris при импорте"
+    description="Используйте внешние ресурсы Spark для предварительной обработки и загрузки больших объёмов исторических данных, чтобы снизить нагрузку на кластер Doris"
     link="./spark-load"
 />
 
 <GettingStartedCard
     title="Hive UDF"
     icon="/images/next/connection-integration/data-integration/logos/hive.svg"
-    description="Создавайте и вычисляйте Bitmap и HLL непосредственно в таблицах Hive и загружайте их в Doris через Hive Catalog или Spark Load."
+    description="Создавайте Bitmap и HLL и выполняйте операции с ними непосредственно в таблицах Hive, а затем загружайте результаты в Doris через Hive Catalog или Spark Load."
     link="./hive-udf"
 />
 </div>
@@ -170,14 +176,14 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Flink Doris Connector"
     icon="/images/next/connection-integration/data-integration/logos/flink.png"
-    description="Читайте данные из Doris и записывайте их в Doris с помощью Flink с поддержкой потоковой и пакетной записи, Lookup Join и синхронизации всей базы данных на основе Flink CDC"
+    description="Читайте данные из Doris и записывайте их в Doris с помощью Flink. Коннектор поддерживает потоковую и пакетную запись, Lookup Join и синхронизацию всей базы данных с помощью Flink CDC"
     link="./flink-doris-connector"
 />
 
 <GettingStartedCard
     title="Spark Doris Connector"
     icon="/images/next/connection-integration/data-integration/logos/spark.png"
-    description="Читайте данные из Doris и записывайте их в Doris с помощью Spark через RDD, DataFrame или Spark SQL с поддержкой пакетной и потоковой записи"
+    description="Используйте RDD, DataFrame или Spark SQL для чтения данных из Doris и записи в Doris. Коннектор поддерживает пакетную и потоковую запись"
     link="./spark-doris-connector"
 />
 
@@ -191,7 +197,7 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="AutoMQ Load"
     icon="/images/next/connection-integration/data-integration/logos/automq.png"
-    description="Используйте Doris Routine Load для чтения данных из совместимых с Kafka топиков AutoMQ и загрузки данных в реальном времени"
+    description="Используйте Routine Load в Doris для загрузки данных в реальном времени из совместимых с Kafka топиков AutoMQ"
     link="./automq"
 />
 </div>
@@ -202,7 +208,7 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Filebeat"
     icon="/images/next/connection-integration/data-integration/logos/filebeat.svg"
-    description="Используйте плагин вывода Beats для Doris, чтобы собирать журналы, метрики или данные аудита и записывать их в Doris в реальном времени"
+    description="Используйте выходной плагин Doris для Beats, чтобы собирать журналы, метрики или данные аудита и записывать их в Doris в реальном времени"
     link="./beats"
 />
 
@@ -216,7 +222,7 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Logstash"
     icon="/images/next/connection-integration/data-integration/logos/logstash.svg"
-    description="Используйте плагин вывода Logstash для Doris, чтобы собирать и предварительно обрабатывать журналы и записывать их в Doris в реальном времени"
+    description="Используйте выходной плагин Doris для Logstash, чтобы собирать и предварительно обрабатывать журналы и записывать их в Doris в реальном времени"
     link="./logstash"
 />
 
@@ -230,21 +236,21 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="OpenTelemetry"
     icon="/images/next/connection-integration/data-integration/logos/opentelemetry.svg"
-    description="Экспортируйте журналы, трассировки и метрики OpenTelemetry в Doris для совместного анализа"
+    description="Экспортируйте журналы, трассировки и метрики OpenTelemetry в Doris, чтобы анализировать их вместе"
     link="./opentelemetry"
 />
 
 <GettingStartedCard
     title="Vector"
     icon="/images/next/connection-integration/data-integration/logos/vector.svg"
-    description="Используйте Vector Doris Sink для сбора, преобразования и маршрутизации журналов, метрик и данных трассировки в Doris"
+    description="Используйте Vector Doris Sink, чтобы собирать и преобразовывать журналы, метрики и данные трассировок и направлять их в Doris"
     link="./vector"
 />
 
 <GettingStartedCard
     title="Langfuse на Doris"
     icon="/images/next/connection-integration/data-integration/logos/langfuse.svg"
-    description="Разверните Langfuse с Doris в качестве аналитической серверной части для анализа данных наблюдаемости LLM-приложений"
+    description="Разверните Langfuse с Doris в качестве аналитического бэкенда, чтобы анализировать данные наблюдаемости LLM-приложений"
     link="./langfuse"
 />
 </div>
@@ -255,14 +261,14 @@ Apache Doris поддерживает интеграцию с широким с�
 <GettingStartedCard
     title="Адаптер dbt"
     icon="/images/next/connection-integration/data-integration/logos/dbt.svg"
-    description="Используйте dbt-for-apache-doris для выполнения моделей dbt в Doris, преобразований ELT и моделирования данных"
+    description="Используйте dbt-for-apache-doris для запуска моделей dbt в Doris, чтобы преобразовывать данные в рамках ELT и моделировать их"
     link="./dbt-doris-adapter"
 />
 
 <GettingStartedCard
     title="Kyuubi"
     icon="/images/next/connection-integration/data-integration/logos/kyuubi.png"
-    description="Используйте JDBC Engine в Apache Kyuubi для интеграции Doris в качестве источника данных для SQL-запросов"
+    description="Подключите Doris как источник данных для SQL-запросов через JDBC Engine в Apache Kyuubi"
     link="./kyuubi"
 />
 </div>

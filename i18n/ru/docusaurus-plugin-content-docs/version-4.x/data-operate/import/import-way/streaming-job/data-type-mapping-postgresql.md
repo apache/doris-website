@@ -2,47 +2,48 @@
 {
     "title": "Сопоставление типов данных",
     "language": "ru",
-    "description": "Сопоставление типов данных для CDC в Streaming Job Doris: как типы PostgreSQL из источника сопоставляются с типами столбцов Doris при автоматическом создании таблицы и как значения преобразуются при записи в Doris."
+    "description": "Сопоставление типов столбцов PostgreSQL с типами столбцов Doris при автоматическом создании таблиц и преобразование значений при записи в Doris в режиме CDC в Streaming Job."
 }
 ---
 
 :::caution Экспериментальная функция
 
-Непрерывная загрузка Doris является экспериментальной и поддерживается начиная с Doris 4.1.5.
+Непрерывная загрузка — экспериментальная функция, которая поддерживается начиная с Doris 4.1.5.
 
 :::
 
 <!-- Knowledge type: Reference / data type mapping -->
 
-В таблице ниже показано, как каждый тип столбца PostgreSQL сопоставляется с типом столбца Doris. Используется единое сопоставление для обоих методов синхронизации; различается только то, кто создаёт целевую таблицу:
+В таблице ниже показано, как типы столбцов в исходной базе данных PostgreSQL сопоставляются с типами столбцов Doris. Оба способа синхронизации используют одно и то же сопоставление. Единственное различие между ними — кто создаёт целевую таблицу.
 
-- **Синхронизация с автоматическим созданием таблицы**: Doris считывает схему источника и автоматически создаёт целевую таблицу с этими типами столбцов Doris.
-- **Синхронизация с сопоставлением через SQL**: вы самостоятельно создаёте целевую таблицу, используя совместимый тип Doris для каждого столбца.
+- **Синхронизация с автоматическим созданием таблицы**. Doris считывает схему источника и автоматически создаёт целевую таблицу с указанными типами столбцов.
+- **Синхронизация с сопоставлением через SQL**. Вы сами создаёте целевую таблицу, выбирая для каждого столбца совместимый тип Doris.
 
-В обоих случаях значения записываются согласно одному и тому же сопоставлению. Для неподдерживаемых типов см. [Ограничения](./continuous-load-overview.md#limitations).
+В обоих случаях значения записываются по одним и тем же правилам сопоставления. О неподдерживаемых типах см. в разделе [Ограничения](./continuous-load-overview.md#limitations).
 
-## PostgreSQL в Doris {#postgresql-to-doris}
+## Из PostgreSQL в Doris {#postgresql-to-doris}
 
 | Тип PostgreSQL | Тип Doris | Примечания |
 | --- | --- | --- |
-| `bool` | `BOOLEAN` | |
+| `bool` / `boolean` | `BOOLEAN` | |
 | `bit(1)` | `BOOLEAN` | |
-| `bit(n>1)` / `varbit` | `STRING` | |
-| `int2` / `smallserial` | `SMALLINT` | |
-| `int4` / `serial` | `INT` | |
-| `int8` / `bigserial` | `BIGINT` | |
-| `float4` | `FLOAT` | |
-| `float8` | `DOUBLE` | |
-| `numeric(p,s)` | `DECIMAL(min(p,38), s)` | Точность ограничена значением 38; если scale не указан, по умолчанию используется 9 |
-| `bpchar(n)` (то есть `CHAR(n)`) | `CHAR` / `VARCHAR` | Длина умножается на 3 для UTF-8; при значении `> 255` используется `VARCHAR` |
-| `varchar` / `text` | `STRING` | PostgreSQL `varchar` сопоставляется с `STRING` (без указания длины) |
+| `bit(n>1)` / `varbit` / `bit varying` | `STRING` | Строка в кодировке Base64 |
+| `int2` / `smallint` / `smallserial` | `SMALLINT` | |
+| `int4` / `integer` / `serial` | `INT` | |
+| `int8` / `bigint` / `bigserial` | `BIGINT` | |
+| `float4` / `real` | `FLOAT` | |
+| `float8` / `double precision` | `DOUBLE` | |
+| `numeric(p,s)` / `decimal(p,s)` | `DECIMAL(p,s)` / `STRING` | Если точность превышает 38, используется `STRING` |
+| `bpchar(n)` (то есть `CHAR(n)`) | `CHAR` / `VARCHAR` | Для UTF-8 длина умножается на 3. Если полученная длина превышает 255, используется `VARCHAR` |
+| `varchar` / `text` | `STRING` | Тип `varchar` в PostgreSQL сопоставляется с `STRING` без указания длины |
 | `date` | `DATE` | |
-| `timestamp` / `timestamptz` | `DATETIME(s)` | Значение scale — от 0 до 6; `timestamptz` нормализуется по часовому поясу сервера |
-| `time` / `timetz` / `interval` | `STRING` | `timetz` сохраняет своё смещение, нормализованное по UTC |
-| `uuid` / `inet` / `cidr` / `macaddr` / `macaddr8` | `STRING` | |
+| `timestamp` / `timestamp without time zone` / `timestamptz` / `timestamp with time zone` | `DATETIME(s)` | От 0 до 6 цифр в дробной части секунды. Значения `timestamptz` приводятся к часовому поясу сервера |
+| `time` / `time without time zone` / `timetz` / `time with time zone` / `interval` | `STRING` | Для `timetz` сохраняется смещение, нормализованное относительно UTC |
+| `uuid` | `UUID` | |
+| `inet` / `cidr` / `macaddr` / `macaddr8` | `STRING` | |
 | `bytea` | `STRING` | Строка в кодировке Base64 |
 | `xml` / `hstore` | `STRING` | |
-| `json` / `jsonb` | `JSON` | |
-| Геометрические типы (`point`, `line`, `polygon`, …) | `STRING` | Сериализуются в строку GeoJSON (`type` / `coordinates` / `srid`) |
-| Типы массивов (например, `int4[]`, `text[]`) | `ARRAY<T>` | Только одномерные |
-| Прочие / пользовательские типы | `STRING` | |
+| `json` / `jsonb` | `STRING` | Хранится в виде текста JSON |
+| `point` | `STRING` | Сериализуется в строку GeoJSON (`type` / `coordinates` / `srid`) |
+| Типы массивов | `ARRAY<T>` | Поддерживаются только одномерные массивы с элементами следующих типов: `int2`, `int4`, `int8`, `float4`, `float8`, `numeric(p,s)`, `bool`, `bpchar`, `varchar`, `text`, `date`, `timestamp`, `timestamptz`, `json`, `jsonb`, `uuid`. Для определения размерности нужно прочитать хотя бы один непустой массив из источника. Тип `bpchar[]` сопоставляется с `ARRAY<STRING>` |
+| Другие типы | Не поддерживаются | |

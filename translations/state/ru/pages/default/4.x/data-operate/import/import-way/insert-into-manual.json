@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/data-operate/import/import-way/insert-into-manual.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/insert-into-manual.md",
-    "sourceCommit": "3385bce4672ec271e2f5bb545314fd18d2ae6ca9",
-    "sourceHash": "b22c676279353bf82e159b9ddeaa8ff2e0d513063428be8f4f8afb1686fa77fe",
-    "sourceTechnicalHash": "2b1f3067087f9f9e66030746457b1a8157798af87fc8c587b80263c09dc11585",
-    "targetHash": "ff057925ae445e3f0d8f1ce4d942f70c9aa301d0ca4f7c1f587a4f251c0dd139",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
+    "sourceTechnicalHash": "e95ec6416467deab94dd650ac69d5aed0d40a759dee922e598fe089856f4eeae",
+    "targetHash": "00b73e41a5e0c391408945878882aeb3c22fb058fe8a42da2c98e5e4806837fd",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-21T10:14:46.150Z",
+    "translatedAt": "2026-12-14T17:32:48.490Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "b22c676279353bf82e159b9ddeaa8ff2e0d513063428be8f4f8afb1686fa77fe",
-      "targetHash": "ff057925ae445e3f0d8f1ce4d942f70c9aa301d0ca4f7c1f587a4f251c0dd139",
+      "sourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
+      "targetHash": "00b73e41a5e0c391408945878882aeb3c22fb058fe8a42da2c98e5e4806837fd",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Operation steps + Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- Тип сведений: порядок действий + параметры конфигурации -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Data import / ETL transformation / External data source integration -->\"]; received [\"html\",null,null,\"<!-- Сценарии применения: импорт данных / ETL-преобразование / интеграция с внешними источниками данных -->\"]\nprotected node 21: expected [\"html\",null,null,\"<!-- Knowledge type: Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- Тип сведений: параметры конфигурации -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "versioned_docs/version-4.x/data-operate/import/import-way/insert-into-manual.md",
-        "blob": "500dceb8014c6a67bea058a300de7884f28d829b"
+        "blob": "432333532b75611c7386513fe8e9e84a90ce4964"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/insert-into-manual.md",
-        "blob": "2d490006062960959649ae52197ee8acf509f470"
+        "blob": "21731f8d9afdff58aba44615abd3c7f1268d13c4"
       }
     }
   }
