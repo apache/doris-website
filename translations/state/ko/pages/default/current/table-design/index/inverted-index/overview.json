@@ -8,13 +8,13 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/inverted-index/overview.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/overview.md",
-    "sourceCommit": "8e67abf21c68f906197d311b397b7e39f92e619e",
-    "sourceHash": "3dbc99cdf17d79e84bbf68ac482c51e6c5ed5b5aa35286a4a70fb52f0a3ecaea",
-    "sourceTechnicalHash": "a7013fc4d2b2b506afc560eac7422a1141cd8243d68dea824a5889da95506beb",
-    "targetHash": "5b6a3f2481c0e5433b64f711550334740cd0cab02991fee875bcd834127bcd11",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "de353099ebbb9fb5f8d99889ad8fe6f4c76beb208d347ee2c1b88314a7f2def0",
+    "sourceTechnicalHash": "1141786b39dff90c7ad11aa4d2504f5550c6a62d3a39adbff6acfb49b1016e7c",
+    "targetHash": "0034c0f20e77299b6f59bafde06f52dc376af8c473f8b0721d9fabe2da0b1a5e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-19T18:30:32.724Z",
+    "translatedAt": "2026-12-14T01:37:38.027Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
@@ -22,8 +22,8 @@
       "reason": "chinese-reference-changed",
       "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "3dbc99cdf17d79e84bbf68ac482c51e6c5ed5b5aa35286a4a70fb52f0a3ecaea",
-      "targetHash": "5b6a3f2481c0e5433b64f711550334740cd0cab02991fee875bcd834127bcd11",
+      "sourceHash": "de353099ebbb9fb5f8d99889ad8fe6f4c76beb208d347ee2c1b88314a7f2def0",
+      "targetHash": "0034c0f20e77299b6f59bafde06f52dc376af8c473f8b0721d9fabe2da0b1a5e",
       "warnings": [],
       "history": [
         {
@@ -31,7 +31,7 @@
           "issues": [
             {
               "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature introduction + Quick start -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 기능 소개 + 빠른 시작 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Keyword search / Phrase matching / RAG hybrid retrieval / Relevance ranking -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 키워드 검색 / 구문 일치 / RAG 하이브리드 검색 / 관련성 순위 지정 -->\"]"
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature introduction + Quick start -->\"]; received [\"html\",null,null,\"<!-- 문서 유형: 기능 소개 + 빠른 시작 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Keyword search / Phrase matching / RAG hybrid retrieval / Relevance ranking -->\"]; received [\"html\",null,null,\"<!-- 활용 사례: 키워드 검색 / 구문 일치 / RAG 하이브리드 검색 / 관련성 기반 순위 산정 -->\"]"
             }
           ]
         },
@@ -44,11 +44,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/table-design/index/inverted-index/overview.md",
-        "blob": "b856863f2c62008ba6ed31ebc47ea8a68c59436c"
+        "blob": "d68b234cb2c1829ace184d9fa67bcf063bb9b6fb"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/overview.md",
-        "blob": "9874bab26c0c11e2b436858a2ac2a40659b918dd"
+        "blob": "651ec5b96d503ca0844e7f63f7ea77f878dacb09"
       }
     }
   }
