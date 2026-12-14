@@ -76,6 +76,46 @@ test('incremental generation cannot retain a damaged third changed block', async
     assert.equal(clean.generation.acceptedWithWarnings, false);
 });
 
+test('incremental replies report controls before removing wrappers or trimming block edges', async () => {
+    const previousSource = 'Alpha.\n\nBeta.\n\nGamma.\n\nDelta.\n';
+    const previousTarget = '甲。\n\n乙。\n\n丙。\n\n丁。\n';
+    const source = previousSource.replace('Gamma.', 'Updated.');
+    const replies = ['日本語。\x0B', '```markdown\n日本語。\n```\x0C', '\x0B\x0C'];
+    const attempts = [];
+    const adapter = {translateChanges: async ({changes, feedback}) => {
+        assert.deepEqual(changes.map(change => change.id), ['b2']);
+        assert.deepEqual(feedback, attempts);
+        return {translations: [{id: 'b2', text: replies[feedback.length]}]};
+    }};
+    await assert.rejects(translateManagedDocument({...options, source, previousSource, previousTarget, adapter,
+        onAttempt: attempt => attempts.push(attempt)}), /control character U\+000B/);
+    assert.deepEqual(attempts.map(({issues}) => issues.map(issue => issue.check)),
+        Array.from({length: 3}, () => ['control-characters']));
+    for (const [attempt, code] of [0x0B, 0x0C, 0x0B].entries()) {
+        assert.ok(attempts[attempt].issues[0].message.includes(label(code)));
+    }
+});
+
+test('raw incremental controls and reused controls share the current source document budget', async () => {
+    const previousSource = 'Alpha.\n\nBe\x0Bta.\n\nGamma.\n\nDelta.\n';
+    const previousTarget = '甲。\n\n乙。\n\n丙。\n\n丁。\n';
+    const source = previousSource.replace('Gamma.', 'Updated.');
+    const adapter = {translateChanges: async ({changes}) => ({
+        translations: [{id: changes[0].id, text: '```md\n日本語。\n```\x0B'}],
+    })};
+    const input = {...options, source, previousSource, previousTarget, adapter};
+    const allowed = await translateManagedDocument(input);
+    assert.equal(allowed.requests, 1);
+    assert.deepEqual(allowed.generation.warnings, []);
+    assert.equal(allowed.target, previousTarget.replace('丙。', '日本語。'));
+
+    const attempts = [];
+    await assert.rejects(translateManagedDocument({...input, previousTarget: previousTarget.replace('乙。', '乙\x0B。'),
+        onAttempt: attempt => attempts.push(attempt)}), /control character U\+000B/);
+    assert.equal(attempts.length, 3);
+    assert.ok(attempts.every(({issues}) => issues.length === 1 && controlIssue(issues)));
+});
+
 test('structured translation rejects controls in prose or a JSON string before serialization can hide them', async () => {
     const source = '---\n{\n  "title": "Guide"\n}\n---\n\nAn English paragraph.\n';
     const adapter = (title, prose) => ({translate: async ({units}) => ({translations: units.map(unit => ({

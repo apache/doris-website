@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const {hash} = require('./state.cjs');
 const {policy, inspectDocument} = require('./document-checks.cjs');
 const {planIncremental} = require('./incremental-document.cjs');
-const {controlCharacterCheck} = require('./control-characters.cjs');
+const {controlCharacterCheck, AddedControlCharacterError} = require('./control-characters.cjs');
 
 // Three total attempts. Ordinary validation warnings can be retained on the
 // last response. Added control characters always block the candidate.
@@ -16,7 +16,8 @@ async function translateCandidate(options, request, metadata = {}) {
             assert(typeof answer?.translation === 'string' && answer.translation.trim(), 'Model returned no translated document');
             result = await inspectDocument({...options, translation: answer.translation});
         } catch (error) {
-            const issues = [{check: 'request', message: error.message}];
+            const check = error instanceof AddedControlCharacterError ? controlCharacterCheck : 'request';
+            const issues = [{check, message: error.message}];
             history.push({attempt, issues});
             onAttempt({attempt, issues});
             feedback.push({attempt, issues});
