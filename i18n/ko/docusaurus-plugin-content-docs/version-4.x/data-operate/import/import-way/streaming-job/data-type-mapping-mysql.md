@@ -16,27 +16,27 @@ Doris 연속 데이터 적재는 실험적 기능이며 Doris 4.1.5부터 지원
 
 아래 표는 업스트림 MySQL의 각 열 타입이 Doris 열 타입에 어떻게 매핑되는지 보여줍니다. 두 동기화 방식은 동일한 매핑을 사용하며, 차이는 대상 테이블을 누가 생성하는지뿐입니다.
 
-- **자동 테이블 생성 동기화**: Doris가 업스트림 스키마를 읽고 이 Doris 열 타입을 사용해 대상 테이블을 자동으로 생성합니다.
+- **자동 테이블 생성 동기화**: Doris가 업스트림 스키마를 읽고 아래 표의 Doris 열 타입을 사용해 대상 테이블을 자동으로 생성합니다.
 - **SQL 매핑 동기화**: 각 열에 호환되는 Doris 타입을 사용해 대상 테이블을 직접 생성합니다.
 
 두 방식 모두 동일한 매핑에 따라 값을 기록합니다. 지원되지 않는 타입은 [제한 사항](./continuous-load-overview.md#limitations)을 참조하세요.
 
 ## JDBC URL 매개변수 정규화 {#jdbc-url-parameter-normalization}
 
-MySQL 데이터 소스로 Streaming Job을 생성하거나 `cdc_stream()` 테이블 함수를 사용할 때, 다음 매개변수를 명시적으로 설정하지 않았다면 Doris가 `jdbc_url`에 자동으로 추가합니다.
+MySQL 데이터 소스로 Streaming Job을 생성하거나 `cdc_stream()` 테이블 함수를 사용할 때, Doris는 명시적으로 설정하지 않은 다음 매개변수를 `jdbc_url`에 자동으로 추가합니다.
 
 | 매개변수 | 추가되는 값 | 효과 |
 | --- | --- | --- |
-| `tinyInt1isBit` | `false` | `TINYINT(1)`을 `BOOLEAN` (`true` / `false`) 대신 `TINYINT` (`1` / `0`)로 읽음 |
+| `tinyInt1isBit` | `false` | `TINYINT(1)`을 `TINYINT`(`1` / `0`)로 읽으며, `BOOLEAN`(`true` / `false`)으로는 읽지 않음 |
 | `yearIsDateType` | `false` | `YEAR`를 날짜 대신 정수 연도로 읽음 |
 | `useUnicode` | `true` | Unicode 인코딩 사용 |
 | `characterEncoding` | `utf-8` | 문자 집합으로 UTF-8 사용 |
 
-이 매개변수 중 하나라도 `jdbc_url`에 명시적으로 설정했다면 Doris는 해당 값을 유지하고 덮어쓰지 않습니다. PostgreSQL의 `jdbc_url`은 정규화하지 않습니다.
+이 매개변수 중 하나를 `jdbc_url`에 명시적으로 설정하면 Doris는 해당 값을 덮어쓰지 않고 유지합니다. PostgreSQL의 `jdbc_url`은 정규화하지 않습니다.
 
 :::caution 업그레이드 시 영향
 
-`TINYINT(1)`을 `BOOLEAN`으로 읽거나 `YEAR`를 날짜로 읽으려면 `jdbc_url`에 각각 `tinyInt1isBit=true` 또는 `yearIsDateType=true`를 명시적으로 설정하세요.
+`TINYINT(1)`을 `BOOLEAN`으로 읽거나 `YEAR`를 날짜로 읽으려면 각각 `tinyInt1isBit=true` 또는 `yearIsDateType=true`를 `jdbc_url`에 명시적으로 설정하세요.
 
 :::
 
@@ -50,16 +50,17 @@ MySQL 데이터 소스로 Streaming Job을 생성하거나 `cdc_stream()` 테이
 | `MEDIUMINT` | `INT` | `UNSIGNED` → `INT` |
 | `INT` | `INT` | `UNSIGNED` → `BIGINT` |
 | `BIGINT` | `BIGINT` | `UNSIGNED` → `LARGEINT` |
-| `YEAR` | `SMALLINT` | 날짜가 아닌 정수 연도로 읽음. MySQL의 영년(`0000`)은 `0`으로 유지됨 |
-| `FLOAT` | `FLOAT` | |
-| `DOUBLE` | `DOUBLE` | |
-| `DECIMAL(p,s)` | `DECIMAL(p,s)` | 정밀도가 매우 높으면 `STRING`으로 대체됨 |
+| `YEAR` | `SMALLINT` | 날짜 대신 정수 연도로 읽음. MySQL에서 연도가 `0000`이면 `0`으로 유지됨 |
+| `FLOAT` / `FLOAT UNSIGNED` | `FLOAT` | |
+| `DOUBLE` / `DOUBLE UNSIGNED` | `DOUBLE` | |
+| `DECIMAL(p,s)` | `DECIMAL(p,s)` / `STRING` | 정밀도가 38을 초과하면 `STRING`으로 매핑됨 |
+| `DECIMAL(p,s) UNSIGNED` | `DECIMAL(p+1,s)` / `STRING` | 정밀도를 1자리 늘림. 늘어난 정밀도가 38을 초과하면 `STRING`으로 매핑됨 |
 | `DATE` | `DATE` | |
-| `DATETIME` | `DATETIME(s)` | 마이크로초 정밀도(0–6)가 유지됨 |
-| `TIMESTAMP` | `DATETIME(s)` | 서버 시간대로 정규화됨 |
-| `TIME` | `STRING` | 문자열로 직렬화됨. 예: `12:34:56.000000` |
-| `CHAR` | `CHAR` | |
-| `VARCHAR` | `VARCHAR` | |
+| `DATETIME` | `DATETIME(s)` | 마이크로초 정밀도(소수점 이하 0–6자리)가 유지됨 |
+| `TIMESTAMP` | `DATETIME(s)` | 서버 시간대를 기준으로 정규화됨 |
+| `TIME` | `STRING` | `12:34:56.000000`과 같은 문자열로 직렬화됨 |
+| `CHAR(n)` | `CHAR` / `VARCHAR` | UTF-8을 지원하도록 길이를 3배로 늘림. 늘어난 길이가 255를 초과하면 `VARCHAR`로 매핑됨 |
+| `VARCHAR(n)` | `VARCHAR` / `STRING` | UTF-8을 지원하도록 길이를 3배로 늘림. 늘어난 길이가 65533을 초과하면 `STRING`으로 매핑됨 |
 | `TINYTEXT` / `TEXT` / `MEDIUMTEXT` / `LONGTEXT` | `STRING` | |
 | `BINARY` / `VARBINARY` / `TINYBLOB` / `BLOB` / `MEDIUMBLOB` / `LONGBLOB` | `STRING` | Base64로 인코딩된 문자열 |
 | `BIT(1)` | `BOOLEAN` | |
@@ -67,4 +68,4 @@ MySQL 데이터 소스로 Streaming Job을 생성하거나 `cdc_stream()` 테이
 | `JSON` | `STRING` | JSON 텍스트로 저장됨 |
 | `ENUM` | `STRING` | 레이블 값으로 변환됨 |
 | `SET` | `STRING` | 쉼표로 구분된 레이블로 변환됨 |
-| 공간 타입(`GEOMETRY`, `POINT` 등) 및 기타 타입 | 지원되지 않음 | 이러한 열이 포함된 테이블은 자동 테이블 생성에 실패함. SQL 매핑 동기화를 사용해 `SELECT`에서 타입을 변환하거나 해당 열을 제외하세요 |
+| 공간 타입(`GEOMETRY`, `POINT` 등) 및 기타 타입 | 지원되지 않음 | |

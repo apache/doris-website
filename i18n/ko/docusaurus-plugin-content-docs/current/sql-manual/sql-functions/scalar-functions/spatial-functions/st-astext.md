@@ -10,7 +10,13 @@
 
 기하 객체를 WKT (Well-Known Text) 텍스트 표현으로 변환합니다. WKT는 지리 공간 데이터를 표현하는 텍스트 기반 형식으로, 지리 정보 시스템(GIS)에서 널리 사용됩니다.
 
-현재 지원하는 기하 타입은 Point, LineString, Polygon, MultiPolygon, Circle입니다.
+기존 방식대로 문자열로 인코딩된 기하 객체는 Point, LineString, Polygon, MultiPolygon, Circle 타입을 지원합니다.
+
+:::tip[지원 버전]
+Doris 5.0.0부터 `GEOMETRY` 및 `GEOGRAPHY` 인수를 지원합니다.
+:::
+
+네이티브 `GEOMETRY` 또는 `GEOGRAPHY` 타입의 경우, 이 함수는 컬렉션과 `EMPTY`를 포함한 이차원(XY) 값을 받습니다. Z 또는 M 좌표가 있는 값을 전달하면 오류가 발생합니다. 원본 WKB 바이트를 가져오려면 [ST_AsBinary](st-asbinary.md#typed-spatial)를 사용합니다.
 
 ## 별칭 {#aliases}
 
@@ -19,18 +25,18 @@
 ## 구문 {#syntax}
 
 ```sql
-ST_ASTEXT( <geo>)
+ST_ASTEXT(<geo>)
 ```
 
 ## 매개변수 {#parameters}
 
 | 매개변수 | 설명     |
 | -- |----------|
-| `<geo>` | WKT 형식으로 변환할 기하 객체입니다. |
+| `<geo>` | 문자열로 인코딩된 기하 객체 또는 네이티브 `GEOMETRY`나 `GEOGRAPHY` 타입의 값입니다. |
 
 ## 반환값 {#return-value}
 
-기하 객체의 WKT 텍스트 표현을 반환합니다.
+기하 객체의 WKT 표현을 `VARCHAR`로 반환합니다.
 
 ST_ASTEXT는 다음과 같은 특수한 경우를 처리합니다.
 
@@ -105,4 +111,14 @@ mysql> SELECT ST_AsText(NULL);
 +-----------------+
 | NULL            |
 +-----------------+
+```
+
+`ST_AsWKT` 별칭으로 네이티브 공간 타입의 빈 컬렉션을 WKT로 변환합니다.
+
+```sql
+SELECT ST_AsWKT(ST_GeometryFromWKBTyped('010700000000000000'));
+```
+
+```text
+GEOMETRYCOLLECTION EMPTY
 ```

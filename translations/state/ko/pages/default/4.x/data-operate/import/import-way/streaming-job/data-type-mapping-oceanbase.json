@@ -8,66 +8,47 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "eb7ba4c67a7a5051526b671b216c5f35c048ad518888df9e0e37a586e0139460",
-    "sourceTechnicalHash": "ffd7f07e4d1059141097ad632faa07690a2ba2f18a863eb2f13678da4818aba6",
-    "targetHash": "39662663f04f55d38de524107b5870c0a3749bf8d9a083dc2a3ff1d73786bf4e",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+    "sourceTechnicalHash": "1fe28439f1f1b30dfac08549ac27057fb9e050a3bf95666ed4310c28f96ca8d5",
+    "targetHash": "83a2eb34eff450c0339b1a334ab8efa81fce0a187d53c8decb7e46225ddf30fd",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-05T20:26:42.484Z",
+    "translatedAt": "2026-12-10T15:01:19.946Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "eb7ba4c67a7a5051526b671b216c5f35c048ad518888df9e0e37a586e0139460",
-      "targetHash": "39662663f04f55d38de524107b5870c0a3749bf8d9a083dc2a3ff1d73786bf4e",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
-        }
-      ],
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+      "targetHash": "83a2eb34eff450c0339b1a334ab8efa81fce0a187d53c8decb7e46225ddf30fd",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
           "issues": [
             {
               "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"4.1.5\",\"6\",\"64\",\"64\",\"8\"]; received [\"0\",\"0\",\"4.1.5\",\"6\",\"64\",\"64\",\"8\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Reference / data type mapping -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 참조 / 데이터 유형 매핑 -->\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]"
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]; received [\"0\",\"0\",\"1\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]"
             }
           ]
         },
         {
           "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-        "blob": "6d449674101f25f59135aea5296f737b3e40238f"
+        "blob": "1a7155573efc2b069cc557b1b4dcea667d13c696"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-        "blob": "42c5859718c6c014c810756a8060d5cce02bfd29"
+        "blob": "fc335114c057c29cb5b0e27b5743d9f8be1b4a95"
       }
     }
   }
