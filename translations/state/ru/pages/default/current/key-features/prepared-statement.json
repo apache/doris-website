@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/prepared-statement.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/key-features/prepared-statement.mdx",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "fdc267dba9012490934edcf0689928200d0cedd68a99e0cb9b303c72551cbef7",
-    "sourceTechnicalHash": "5d345d872ccaf17ee319de64384c6f3e27537d8004f49fc3d7110b40f8dad499",
-    "targetHash": "5bacac9a3ed422acbd83b1e95156a4e264bdda10998766218406f277a2187f03",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "10a52b4a5f90b2e7d4e99d3da7527381b3a049528657abba8c5e3a2fd6adee76",
+    "sourceTechnicalHash": "85fb00ac670f0fa266241a714495bc4872b52f0f30a4dd5733eb90725bfbfc60",
+    "targetHash": "a9e20971b41f619d764fa2044e80883d918028e7c177ad39b799977a3483c9db",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:50:30.131Z",
+    "translatedAt": "2026-12-12T08:17:42.712Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "3b4808ba5e09a35a902847e37cffbe4f5b869968b12df181be59b2fc943340ce",
+      "previousTargetHash": "6571f6f17f1d7dfd75707f7b983a11dc305d52b8d4a26fb81679e00c18e66d4e",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 99,
+        "ratio": 0.010101010101010102
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "fdc267dba9012490934edcf0689928200d0cedd68a99e0cb9b303c72551cbef7",
-      "targetHash": "5bacac9a3ed422acbd83b1e95156a4e264bdda10998766218406f277a2187f03",
+      "sourceHash": "10a52b4a5f90b2e7d4e99d3da7527381b3a049528657abba8c5e3a2fd6adee76",
+      "targetHash": "a9e20971b41f619d764fa2044e80883d918028e7c177ad39b799977a3483c9db",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/prepared-statement.mdx",
+        "blob": "f308be00182e7344663c15dee5f5ef67b9003be2"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/prepared-statement.mdx",
+        "blob": null
+      }
     }
   }
 }

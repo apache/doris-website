@@ -8,30 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/best-practices/doris-iceberg.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/best-practices/doris-iceberg.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "25332d82eb124649b01b6ef4f670da32a40b59f60191ce1def3470439cd74775",
-    "sourceTechnicalHash": "cf1725b244e421138a6e021937a83771d3f82216974bff3079283761d5c37614",
-    "targetHash": "e6a2ddad129ec60d8d97846d4e4f53c55b892d33d8643b16659a3147542405ba",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "e04f1f79dd7309f02d668730d034b896ad8edd99ff9a1fef3cdcf09ec272ce90",
+    "sourceTechnicalHash": "24b0586b5d438c7793c75abd54af9fd23b573365b53dd8f6078a446d9bee8f13",
+    "targetHash": "9bf63ee567f3e173fd79d4c3eaec0451c0e68017c1ede085a9b2c2927a37542f",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:54:00.813Z",
+    "translatedAt": "2026-12-12T08:36:34.194Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
-      "acceptedWithWarnings": false,
-      "sourceHash": "25332d82eb124649b01b6ef4f670da32a40b59f60191ce1def3470439cd74775",
-      "targetHash": "e6a2ddad129ec60d8d97846d4e4f53c55b892d33d8643b16659a3147542405ba",
-      "warnings": [],
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "e04f1f79dd7309f02d668730d034b896ad8edd99ff9a1fef3cdcf09ec272ce90",
+      "targetHash": "9bf63ee567f3e173fd79d4c3eaec0451c0e68017c1ede085a9b2c2927a37542f",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 23: expected [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n                                                                                                                                                             \\n....                                                                                                                                                                                  \\n|   0:VICEBERG_SCAN_NODE(71)                                                                                                                                                          \\n|      table: taxis                                                                                                                                                           ; received [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n                             \\u001f                             \\u001f                             \\u001f                             \\u001f                             \\u001f\\n....                             \\u001f                             \\u001f                             \\u001f                             \\u001f                             \\u001f\\n|   0:VICEBERG_SCAN_NODE(71)                             \\u001f                             \\u001f                             \\u001f                             \\u001f                             \\u001f\\n|      table: taxis                             \\u001f                             \\u001f                             \\u001f              "
+        }
+      ],
       "history": [
         {
           "attempt": 1,
-          "issues": []
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 23: expected [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n                                                                                                                                                             \\n....                                                                                                                                                                                  \\n|   0:VICEBERG_SCAN_NODE(71)                                                                                                                                                          \\n|      table: taxis                                                                                                                                                           ; received [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n\\n....\\n|   0:VICEBERG_SCAN_NODE(71)\\n|      table: taxis\\n|      predicates: (ts[#5] < '2024-01-02 00:00:00'), (vendor_id[#0] = 2), (ts[#5] >= '2024-01-01 00:00:00')\\n|      inputSplitNum=1, totalFileSize=3539, scanRanges=1\\n|      partition=1/0\\n|      backends:\\n|        10002\\n|          s3://warehouse/wh/nyc/taxis/data/vendor_id=2/ts_day=2024-01-01/40e6ca404efa4a44-b888f23546d3a69c_5708e229-2f3d-4b68-a66b-44298a9d9815-0.zstd.parquet start: 0 length: 3539\\n|      cardinality=6, numNodes=1\\n|      pushdown agg=NONE\\n|      icebergPredicatePushdown=\\n|           ref(name=\\\"ts\\\") < 1704153600000000\\n|           ref(name=\\\"vendor_id\\\") == 2\\n|           ref(name=\\\"ts\\\") >= 1704067200000000\\n."
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 23: expected [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n                                                                                                                                                             \\n....                                                                                                                                                                                  \\n|   0:VICEBERG_SCAN_NODE(71)                                                                                                                                                          \\n|      table: taxis                                                                                                                                                           ; received [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n\\n....\\n|   0:VICEBERG_SCAN_NODE(71)\\n|      table: taxis\\n|      predicates: (ts[#5] < '2024-01-02 00:00:00'), (vendor_id[#0] = 2), (ts[#5] >= '2024-01-01 00:00:00')\\n|      inputSplitNum=1, totalFileSize=3539, scanRanges=1\\n|      partition=1/0\\n|      backends:\\n|        10002\\n|          s3://warehouse/wh/nyc/taxis/data/vendor_id=2/ts_day=2024-01-01/40e6ca404efa4a44-b888f23546d3a69c_5708e229-2f3d-4b68-a66b-44298a9d9815-0.zstd.parquet start: 0 length: 3539\\n|      cardinality=6, numNodes=1\\n|      pushdown agg=NONE\\n|      icebergPredicatePushdown=\\n|           ref(name=\\\"ts\\\") < 1704153600000000\\n|           ref(name=\\\"vendor_id\\\") == 2\\n|           ref(name=\\\"ts\\\") >= 1704067200000000\\n."
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 23: expected [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n                                                                                                                                                             \\n....                                                                                                                                                                                  \\n|   0:VICEBERG_SCAN_NODE(71)                                                                                                                                                          \\n|      table: taxis                                                                                                                                                           ; received [\"code\",null,null,\"mysql> SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |\\n+-----------+---------+---------------+-------------+--------------------+----------------------------+\\n1 row in set (0.06 sec)\\n\\nmysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';\\n                             \\u001f                             \\u001f                             \\u001f                             \\u001f                             \\u001f\\n....                             \\u001f                             \\u001f                             \\u001f                             \\u001f                             \\u001f\\n|   0:VICEBERG_SCAN_NODE(71)                             \\u001f                             \\u001f                             \\u001f                             \\u001f                             \\u001f\\n|      table: taxis                             \\u001f                             \\u001f                             \\u001f              "
+            }
+          ]
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/best-practices/doris-iceberg.md",
+        "blob": "e8f3273ccffaa901ff32d3dcbe3fc8e71698dc69"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/best-practices/doris-iceberg.md",
+        "blob": "e4e49fdfcd41a8292ecbaf892a11d101f383d2c8"
+      }
     }
   }
 }

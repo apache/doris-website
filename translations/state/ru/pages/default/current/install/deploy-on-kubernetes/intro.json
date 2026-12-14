@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/intro.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "981dc82e6bc7d141bd3021d323996f804ad46260680e13c23565b5bce65b86fa",
-    "sourceTechnicalHash": "128042a10a1bd37a89b7f3050bbd02e6ac2b4519fdc1269df5c4e43b6e14dfc9",
-    "targetHash": "cae5a2a147c8ab0be3b8dea901e8015a0e6d78dfad21289c19f8c3634ec7204e",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
+    "sourceTechnicalHash": "56f5f24ecf26370f7e990af4a3d6fc458cba4f44fb1e920ad30e62866f6b2312",
+    "targetHash": "0cbc4fd9001e99f0dcb1598f4554512cd4400dc58654f29a26e520dbf34e1fd0",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:32:43.120Z",
+    "translatedAt": "2026-12-12T08:12:49.919Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "981dc82e6bc7d141bd3021d323996f804ad46260680e13c23565b5bce65b86fa",
-      "targetHash": "cae5a2a147c8ab0be3b8dea901e8015a0e6d78dfad21289c19f8c3634ec7204e",
+      "sourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
+      "targetHash": "0cbc4fd9001e99f0dcb1598f4554512cd4400dc58654f29a26e520dbf34e1fd0",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 5: expected [\"inlineCode\",null,null,\"26.0.1\"]; received [\"link\",\"https://github.com/apache/doris-operator/tree/26.0.1\",null]\nprotected node 6: expected [\"link\",\"https://github.com/apache/doris-operator/tree/26.0.1\",null]; received [\"inlineCode\",null,null,\"26.0.1\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/intro.mdx",
+        "blob": "49d46a6a5b26e1716ad057179744f9bf5c1deb75"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
+        "blob": "7e28ddf269a30880838f07b7d901f97e2a9678d8"
+      }
     }
   }
 }

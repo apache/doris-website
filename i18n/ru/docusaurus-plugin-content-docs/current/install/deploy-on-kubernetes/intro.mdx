@@ -2,7 +2,7 @@
 {
     "title": "Развёртывание в Kubernetes",
     "language": "ru",
-    "description": "Развёртывание Apache Doris в Kubernetes с помощью Doris Operator."
+    "description": "Разверните Apache Doris в Kubernetes с помощью Doris Operator. Выберите режим с совмещением или разделением хранения и вычислений, ознакомьтесь с версиями компонентов в примерах, выполните предварительные проверки и проверьте чтение и запись данных по инструкциям."
 }
 ---
 
@@ -10,24 +10,61 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 
 # Развёртывание в Kubernetes {#deploy-on-kubernetes}
 
-В Kubernetes управление Apache Doris выполняет Doris Operator. Выберите руководство для архитектуры, которую вы хотите развернуть.
+В Kubernetes Apache Doris управляется с помощью Doris Operator. При первом развёртывании придерживайтесь следующего порядка действий.
+
+1. Выполните [предварительные проверки](doris-operator/preparation.mdx) прав доступа в кластере, ресурсов, StorageClass, возможности скачивания образов и политик безопасности Pod.
+2. Выберите режим с совмещением или разделением хранения и вычислений и разверните кластер по соответствующему руководству.
+3. Подключитесь к кластеру, как описано в руководстве, затем создайте таблицу, запишите в неё данные и выполните запрос к ней.
+
+## Выбор режима развёртывания {#choose-a-deployment-mode}
+
+| Критерий | Совмещение хранения и вычислений | Разделение хранения и вычислений |
+| --- | --- | --- |
+| Где хранятся данные | Локальные диски BE (PVC) | Объектное хранилище. Локальные диски BE используются только для кеширования |
+| Какие компоненты нужно развернуть | FE, BE | FE, MetaService (MS), вычислительные группы (BE) и FoundationDB для хранения метаданных |
+| Что подготовить перед развёртыванием | Кластер Kubernetes и StorageClass по умолчанию | То же, а также S3-совместимое объектное хранилище и учётные данные для доступа к нему |
+| Запрашиваемые в руководстве ресурсы | Около 5 CPU / 10Gi | Около 11 CPU / 16.25Gi |
+
+Если у вас пока нет объектного хранилища или вы хотите для начала опробовать Doris, выберите режим с совмещением хранения и вычислений. Подробное сравнение двух архитектур приведено в разделе [Выбор режима развёртывания](../choosing-deployment-mode.md#storage-compute-integrated-vs-storage-compute-decoupled).
+
+## Версии в примерах {#example-versions}
+
+Команды, конфигурации YAML и примеры вывода в руководствах основаны на указанных ниже версиях.
+
+| Компонент | Версия | Источник образа или файлов |
+| --- | --- | --- |
+| Doris Operator | 26.0.1 | Образ `apache/doris:operator-26.0.1`. Определения пользовательских ресурсов (CRD) и манифесты развёртывания взяты из версии с тегом `26.0.1` в репозитории [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) |
+| Doris (FE, BE, MS) | 4.1.5 | `apache/doris:fe-4.1.5`, `apache/doris:be-4.1.5`, `apache/doris:ms-4.1.5` |
+| FoundationDB Operator (только для режима с разделением хранения и вычислений) | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`, образ опубликован VeloDB |
+| FoundationDB (только для режима с разделением хранения и вычислений) | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`, образ опубликован VeloDB |
+| Kubernetes | v1.35.8 | Одноузловой кластер kind, arm64 |
+
+Все перечисленные образы Doris, Doris Operator и FoundationDB доступны для `linux/amd64` и `linux/arm64`. Если вы используете другую версию Doris, у FE, BE и MS должна быть одна и та же версия. В режиме с разделением хранения и вычислений также убедитесь, что встроенный в MetaService клиент FoundationDB совместим с вашей версией FoundationDB.
+
+## Начало работы {#get-started}
 
 <div className="cards-grid">
 <GettingStartedCard
     title="Подготовка к развёртыванию"
-    description="Узнайте о возможностях Doris Operator и его установке в сервисах Kubernetes различных облачных провайдеров"
-    link="doris-operator/intro"
+    description="Проверьте права доступа в кластере, архитектуру и ресурсы узлов, StorageClass, возможность скачивания образов, политики безопасности Pod и объектное хранилище"
+    link="doris-operator/preparation"
 />
 
 <GettingStartedCard
     title="Развёртывание с совмещением хранения и вычислений"
-    description="Разверните кластер Doris в Kubernetes в режиме совмещения хранения и вычислений"
+    description="Разверните кластер с 1 FE и 1 BE, затем проверьте чтение и запись данных"
     link="integrated-storage-compute/intro"
 />
 
 <GettingStartedCard
     title="Развёртывание с разделением хранения и вычислений"
-    description="Разверните кластер Doris в Kubernetes в режиме разделения хранения и вычислений"
+    description="Разверните FoundationDB, MetaService, FE и вычислительную группу, настройте Storage Vault, затем проверьте чтение и запись данных"
     link="separating-storage-compute/install-doris-cluster"
+/>
+
+<GettingStartedCard
+    title="Основные понятия и возможности Doris Operator"
+    description="Изучите архитектуру Doris Operator, модель ресурсов, жизненный цикл и способы диагностики по статусам ресурсов"
+    link="doris-operator/intro"
 />
 </div>

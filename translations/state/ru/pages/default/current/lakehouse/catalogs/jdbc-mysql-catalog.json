@@ -8,39 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-mysql-catalog.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-mysql-catalog.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "a8c7929d4965b2b80b7969b875fc26b08aa0f9ba8f06369da98c19b7b366b398",
-    "sourceTechnicalHash": "09a12719acea0d26a5ab73dfc597cb283c89b8fedbc13e499c69897e8ef2ee21",
-    "targetHash": "eca7d590aa2cc1e7a46401d37b976a359269d2f844e0adeaa74a2d0cc45f4856",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "7868b9e567d85e8ae7bae9806c6c4cc4b20d840b20438c20cc086642d307b32b",
+    "sourceTechnicalHash": "c7b517f9af29d2ddaa2b5ccdfa04d46b84a40a5d9c6c52fd438ccb6fb594e186",
+    "targetHash": "92321c4c9d78c2f5fe6ab3089e3c4872dfaaab10f8fdc49cbdc607f90d6cd413",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T18:02:41.337Z",
+    "translatedAt": "2026-12-12T09:29:27.043Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
-      "modelCalls": 2,
-      "acceptedWithWarnings": false,
-      "sourceHash": "a8c7929d4965b2b80b7969b875fc26b08aa0f9ba8f06369da98c19b7b366b398",
-      "targetHash": "eca7d590aa2cc1e7a46401d37b976a359269d2f844e0adeaa74a2d0cc45f4856",
-      "warnings": [],
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "7868b9e567d85e8ae7bae9806c6c4cc4b20d840b20438c20cc086642d307b32b",
+      "targetHash": "92321c4c9d78c2f5fe6ab3089e3c4872dfaaab10f8fdc49cbdc607f90d6cd413",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nnumeric values: expected [\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"0000\",\"0000\",\"1\",\"1\",\"10.11\",\"10.4\",\"10.7\",\"16\",\"2.0.13\",\"2.1.5\",\"3\",\"3.5.8\",\"3306\",\"4\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"5.7\",\"6\",\"686\",\"7\",\"8\",\"8\",\"8\",\"8\",\"8.0\",\"8.0.31\",\"8.0.31\",\"819\"]; received [\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"0000\",\"0000\",\"1\",\"1\",\"10.11\",\"10.4\",\"10.7\",\"16\",\"2.0\",\"2.0.13\",\"2.1\",\"2.1.5\",\"3\",\"3.5.8\",\"3306\",\"4\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"5.7\",\"6\",\"686\",\"7\",\"8\",\"8\",\"8\",\"8\",\"8.0\",\"8.0.31\",\"8.0.31\",\"819\"]\nprotected node 45: expected [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed: \\nCAUSED BY: SQLException: Zero date value prohibited\\nCAUSED BY: DataReadException: Zero date value prohibited\"]; received [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed:�\\nCAUSED BY: SQLException: Zero date value prohibited\\nCAUSED BY: DataReadException: Zero date value prohibited\"]\nprotected node 58: expected [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = PoolInitializationException: Failed to initialize pool: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: CommunicationsException: Communications link failure\\n    \\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: SSLHandshakeException\"]; received [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = PoolInitializationException: Failed to initialize pool: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: CommunicationsException: Communications link failure\\n������\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: SSLHandshakeException\"]"
+        }
+      ],
       "history": [
         {
           "attempt": 1,
           "issues": [
             {
-              "check": "request",
-              "message": "Codex attempted a tool call during text-only translation\n\n1 !== 0\n"
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 45: expected [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed: \\nCAUSED BY: SQLException: Zero date value prohibited\\nCAUSED BY: DataReadException: Zero date value prohibited\"]; received [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed:\\nCAUSED BY: SQLException: Zero date value prohibited\\nCAUSED BY: DataReadException: Zero date value prohibited\"]\nprotected node 58: expected [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = PoolInitializationException: Failed to initialize pool: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: CommunicationsException: Communications link failure\\n    \\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: SSLHandshakeException\"]; received [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = PoolInitializationException: Failed to initialize pool: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: CommunicationsException: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: SSLHandshakeException\"]\nprotected node 59: expected [\"code\",null,null,\"WARN: Establishing SSL connection without server's identity verification is not recommended. \\nAccording to MySQL 5.5.45+, 5.6.26+ and 5.7.6+ requirements SSL connection must be established by default if explicit option isn't set. \\nFor compliance with existing applications not using SSL the verifyServerCertificate property is set to 'false'. \\nYou need either to explicitly disable SSL by setting useSSL=false, or set useSSL=true and provide truststore for server certificate verification.\"]; received [\"code\",null,null,\"WARN: Establishing SSL connection without server's identity verification is not recommended.\\nAccording to MySQL 5.5.45+, 5.6.26+ and 5.7.6+ requirements SSL connection must be established by default if explicit option isn't set.\\nFor compliance with existing applications not using SSL the verifyServerCertificate property is set to 'false'.\\nYou need either to explicitly disable SSL by setting useSSL=false, or set useSSL=true and provide truststore for server certificate verification.\"]"
             }
           ]
         },
         {
           "attempt": 2,
-          "issues": []
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"0000\",\"0000\",\"1\",\"1\",\"10.11\",\"10.4\",\"10.7\",\"16\",\"2.0.13\",\"2.1.5\",\"3\",\"3.5.8\",\"3306\",\"4\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"5.7\",\"6\",\"686\",\"7\",\"8\",\"8\",\"8\",\"8\",\"8.0\",\"8.0.31\",\"8.0.31\",\"819\"]; received [\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"0000\",\"0000\",\"1\",\"1\",\"10.11\",\"10.4\",\"10.7\",\"16\",\"2.0.13\",\"2.1.5\",\"3\",\"3.5.8\",\"3306\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"5.7\",\"6\",\"686\",\"7\",\"8\",\"8\",\"8\",\"8\",\"8.0\",\"8.0.31\",\"8.0.31\",\"819\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"be.conf\"]; received [\"inlineCode\",null,null,\"JAVA_OPTS\"]\nprotected node 30: expected [\"inlineCode\",null,null,\"JAVA_OPTS\"]; received [\"inlineCode\",null,null,\"be.conf\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"0000\",\"0000\",\"1\",\"1\",\"10.11\",\"10.4\",\"10.7\",\"16\",\"2.0.13\",\"2.1.5\",\"3\",\"3.5.8\",\"3306\",\"4\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"5.7\",\"6\",\"686\",\"7\",\"8\",\"8\",\"8\",\"8\",\"8.0\",\"8.0.31\",\"8.0.31\",\"819\"]; received [\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"0000\",\"0000\",\"1\",\"1\",\"10.11\",\"10.4\",\"10.7\",\"16\",\"2.0\",\"2.0.13\",\"2.1\",\"2.1.5\",\"3\",\"3.5.8\",\"3306\",\"4\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"5.7\",\"6\",\"686\",\"7\",\"8\",\"8\",\"8\",\"8\",\"8.0\",\"8.0.31\",\"8.0.31\",\"819\"]\nprotected node 45: expected [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed: \\nCAUSED BY: SQLException: Zero date value prohibited\\nCAUSED BY: DataReadException: Zero date value prohibited\"]; received [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed:�\\nCAUSED BY: SQLException: Zero date value prohibited\\nCAUSED BY: DataReadException: Zero date value prohibited\"]\nprotected node 58: expected [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = PoolInitializationException: Failed to initialize pool: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: CommunicationsException: Communications link failure\\n    \\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: SSLHandshakeException\"]; received [\"code\",\"text\",null,\"ERROR 1105 (HY000): errCode = 2, detailMessage = PoolInitializationException: Failed to initialize pool: Communications link failure\\n\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: CommunicationsException: Communications link failure\\n������\\nThe last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.\\nCAUSED BY: SSLHandshakeException\"]"
+            }
+          ]
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-mysql-catalog.md",
+        "blob": "7a0cf05bd7a592ad4cac6edfd0e31aa78a03bd9a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-mysql-catalog.md",
+        "blob": "6a21018fe2b0b8ef12b2798db2eba26eb6694d2b"
+      }
     }
   }
 }

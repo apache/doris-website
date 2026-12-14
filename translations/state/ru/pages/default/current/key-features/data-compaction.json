@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/data-compaction.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/key-features/data-compaction.mdx",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "26b555a3006571847c66550e2677ddea60053a3a5555dc042856993dfeae95a6",
-    "sourceTechnicalHash": "11534b75ebe67a784b638483cb3178ee3dcdcfc6e4335efe12116a6229bc48cb",
-    "targetHash": "60eaf062249637141cd8a3d73c255c370e8c97d06b454bd001aef8113ef42b19",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8f0c1dc427dab5ea1cfdbbd22b68a834612e7d5b99208706f9b5aee284a91b0e",
+    "sourceTechnicalHash": "5590d618e8f6a6c7b29cc9c206d35a8d2edb0d17f2951e82e63b28aa84355367",
+    "targetHash": "e2180914b30769ad18bdbae8690a3de09b1bed3a81fa4a072a597d47e57fab51",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:46:00.015Z",
+    "translatedAt": "2026-12-12T08:17:27.442Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "26b555a3006571847c66550e2677ddea60053a3a5555dc042856993dfeae95a6",
+      "previousTargetHash": "60eaf062249637141cd8a3d73c255c370e8c97d06b454bd001aef8113ef42b19",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 88,
+        "ratio": 0.011363636363636364
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "26b555a3006571847c66550e2677ddea60053a3a5555dc042856993dfeae95a6",
-      "targetHash": "60eaf062249637141cd8a3d73c255c370e8c97d06b454bd001aef8113ef42b19",
+      "sourceHash": "8f0c1dc427dab5ea1cfdbbd22b68a834612e7d5b99208706f9b5aee284a91b0e",
+      "targetHash": "e2180914b30769ad18bdbae8690a3de09b1bed3a81fa4a072a597d47e57fab51",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/data-compaction.mdx",
+        "blob": "f53e3b2000c37e638daeadcb702193bac81dc936"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/data-compaction.mdx",
+        "blob": null
+      }
     }
   }
 }
