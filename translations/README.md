@@ -52,7 +52,9 @@ Russian is an optional, docs-first locale. Enable it with `DORIS_ENABLE_RU=true`
 or use `DORIS_ENABLE_LOCALES=ja,ko,ru` for all managed languages. The deployment
 workflows explicitly enable all three; default local builds still serve English
 and Chinese. Ordinary Russian pages retain Russian URLs and navigation; missing manual prose falls back to English.
-Russian translation runs twice daily and on manual dispatch, as described below.
+The Japanese, Korean and Russian translation workflows run on manual
+`workflow_dispatch`. The separate coverage audits run weekly. External
+pipelines such as the QA worker use their own schedules.
 
 The ja/ko/ru scopes explicitly enable DEV, 4X, COMMUNITY, COURSE and RELEASES in
 `automaticGroups`. Course bodies use the same source hashes, per-page state,
