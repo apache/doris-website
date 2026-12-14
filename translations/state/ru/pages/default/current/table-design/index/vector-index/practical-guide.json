@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/vector-index/practical-guide.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/index/vector-index/practical-guide.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "2b35afccd21be8e8eb7e5cb705d8b4db19a687c9805ef88b67dbd03623c0b468",
-    "sourceTechnicalHash": "0564f66877a2d0aeb7ff44bb49761ee828cd8340b3c1879f101a3812225afd7e",
-    "targetHash": "b8edd8899798e85d53555bff644432b4621598b5a9aa66babf23a8ed1582877b",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8a8e49d59cc8bf1988d853cc0cb605c5b8b351e529ae94006ed1ed74671da00b",
+    "sourceTechnicalHash": "dc07981cdc68de36970a5a3883af4644e7d1cf3bd92bdfc98798ea687f6e7c56",
+    "targetHash": "7f0041892018b51afb8a536437fae4dd0b6e9255ed91d5358d0f941c1a578524",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T14:00:34.316Z",
+    "translatedAt": "2026-12-14T01:15:06.467Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "2b35afccd21be8e8eb7e5cb705d8b4db19a687c9805ef88b67dbd03623c0b468",
-      "targetHash": "b8edd8899798e85d53555bff644432b4621598b5a9aa66babf23a8ed1582877b",
+      "sourceHash": "8a8e49d59cc8bf1988d853cc0cb605c5b8b351e529ae94006ed1ed74671da00b",
+      "targetHash": "7f0041892018b51afb8a536437fae4dd0b6e9255ed91d5358d0f941c1a578524",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/vector-index/practical-guide.md",
+        "blob": "9d1c19237d6240c8101dcfc08efc10b3638d0afa"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/vector-index/practical-guide.md",
+        "blob": "fc664c97f8df60b17381a8fe24f68ea24daa45ba"
+      }
     }
   }
 }

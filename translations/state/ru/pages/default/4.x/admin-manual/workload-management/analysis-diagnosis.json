@@ -8,42 +8,66 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/admin-manual/workload-management/analysis-diagnosis.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/admin-manual/workload-management/analysis-diagnosis.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "592e609505451698c8040d3d946e5bb4b2ae215d2a56572bfb99f20401ebe0db",
-    "sourceTechnicalHash": "3fa616c63f32f14754edde91575d7d8996d789ea820d7dadf8e46f61216f6081",
-    "targetHash": "5d7801263f44fcea12cea4c9d80808193c9f1b5686ebb1bc79165b88075949ae",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+    "sourceTechnicalHash": "cb86d5b98233ef3f12eb9194a2e106df694b15f9780f4656bfa3a9a3e2ecc413",
+    "targetHash": "9236e100657f6694da42fa5fff4396bcee6d8bd6d2cb66c77878ddab6b497ca7",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T14:19:57.758Z",
+    "translatedAt": "2026-12-14T01:22:41.505Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "copy",
-      "reason": "cross-version-copy",
-      "attempts": 1,
-      "modelCalls": 0,
-      "acceptedWithWarnings": false,
-      "sourceHash": "592e609505451698c8040d3d946e5bb4b2ae215d2a56572bfb99f20401ebe0db",
-      "targetHash": "5d7801263f44fcea12cea4c9d80808193c9f1b5686ebb1bc79165b88075949ae",
-      "warnings": [],
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+      "targetHash": "9236e100657f6694da42fa5fff4396bcee6d8bd6d2cb66c77878ddab6b497ca7",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 30: expected [\"code\",\"sql\",null,\"SELECT\\n    t1.query_id AS be_query_id,\\n    t1.query_type,\\n    t2.query_id,\\n    t2.workload_group_id,\\n    t1.scan_rows,\\n    t1.scan_bytes\\nFROM\\n    (SELECT query_id, query_type, sum(scan_rows) AS scan_rows, sum(scan_bytes) AS scan_bytes\\n     FROM backend_active_tasks\\n     GROUP BY query_id, query_type) t1\\nLEFT JOIN active_queries t2 ON t1.query_id = t2.query_id\\nORDER BY scan_rows DESC, scan_bytes DESC\\nLIMIT 10;\"]; received [\"code\",\"sql\",null,\"SELECT\\n    t1.query_id AS be_query_id,\\n    t1.query_type,\\n    t2.query_id,\\n    t2.workload_group_id,\\n    t1.scan_rows,\\n    t1.scan_bytes\\nFROM\\n    (SELECT query_id, query_type, sum(scan_rows) AS scan_rows, sum(scan_bytes) AS scan_bytes\\n     FROM backend_active_tasks\\n     GROUP BY query_id, query_type) t1\\nLEFT JOIN active_queries t2 ON t1.query_id = t2.query_id\\nORDER BY scan_rows DESC, scan_bytes DESC;\"]"
+        }
+      ],
       "history": [
         {
           "attempt": 1,
-          "operation": "copy",
-          "issues": []
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 22: expected [\"inlineCode\",null,null,\"queryId\"]; received [\"inlineCode\",null,null,\"active_queries\"]\nprotected node 24: expected [\"inlineCode\",null,null,\"active_queries\"]; received [\"inlineCode\",null,null,\"queryId\"]\nprotected node 25: expected [\"inlineCode\",null,null,\"queryId\"]; received [\"inlineCode\",null,null,\"active_queries\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 7: expected [\"html\",null,null,\"<!-- Knowledge type: Configuration parameters -->\"]; received [\"inlineCode\",null,null,\"max_cpu_percent\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"max_cpu_percent\"]; received [\"inlineCode\",null,null,\"min_cpu_percent\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"min_cpu_percent\"]; received [\"inlineCode\",null,null,\"read_bytes_per_second\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 30: expected [\"code\",\"sql\",null,\"SELECT\\n    t1.query_id AS be_query_id,\\n    t1.query_type,\\n    t2.query_id,\\n    t2.workload_group_id,\\n    t1.scan_rows,\\n    t1.scan_bytes\\nFROM\\n    (SELECT query_id, query_type, sum(scan_rows) AS scan_rows, sum(scan_bytes) AS scan_bytes\\n     FROM backend_active_tasks\\n     GROUP BY query_id, query_type) t1\\nLEFT JOIN active_queries t2 ON t1.query_id = t2.query_id\\nORDER BY scan_rows DESC, scan_bytes DESC\\nLIMIT 10;\"]; received [\"code\",\"sql\",null,\"SELECT\\n    t1.query_id AS be_query_id,\\n    t1.query_type,\\n    t2.query_id,\\n    t2.workload_group_id,\\n    t1.scan_rows,\\n    t1.scan_bytes\\nFROM\\n    (SELECT query_id, query_type, sum(scan_rows) AS scan_rows, sum(scan_bytes) AS scan_bytes\\n     FROM backend_active_tasks\\n     GROUP BY query_id, query_type) t1\\nLEFT JOIN active_queries t2 ON t1.query_id = t2.query_id\\nORDER BY scan_rows DESC, scan_bytes DESC;\"]"
+            }
+          ]
         }
-      ],
-      "reusedFrom": {
-        "origin": "published",
-        "version": "current",
-        "docId": "admin-manual/workload-management/analysis-diagnosis",
-        "sourcePath": "docs/admin-manual/workload-management/analysis-diagnosis.md",
-        "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
-        "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-        "sourceHash": "592e609505451698c8040d3d946e5bb4b2ae215d2a56572bfb99f20401ebe0db",
-        "targetHash": "5d7801263f44fcea12cea4c9d80808193c9f1b5686ebb1bc79165b88075949ae",
-        "commit": "8046b263706ddcdf890bf51f6efec7f3ea77bf66",
-        "pr": "https://github.com/apache/doris-website/pull/4433"
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "5d1054036d01ebb61a6ce1afad005add6a766854"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "824dde8acec8e32f4c7ea7bce4fe19cb7850d5d9"
       }
     }
   }
