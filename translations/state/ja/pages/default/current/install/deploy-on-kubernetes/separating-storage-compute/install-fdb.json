@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-    "sourceCommit": "d8f1f2a5c7a8462cb16d49d71719bb7d8fce9c43",
-    "sourceHash": "c1e71573d7d8480e7d15d7fc60f2ce642d297c41db6a1a63f236d225a1386f33",
-    "sourceTechnicalHash": "6523923552eb9af1097f0ba8764429bcff040a5fd0445af039f81c126728c72e",
-    "targetHash": "6d8ac8d10de99c97e8a910cbed7264dbcc2500fecc2cc319e467899fcdc86b57",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "69e06404a152a79d76b78f5b832d2d9e4455c02f68f2b5c3785ece490e8fb62c",
+    "sourceTechnicalHash": "1bc946d9fa6563d62d9fbbb79436f7eed0b9de822efba73cdfea103dbc389718",
+    "targetHash": "2e89b5025358c9ec1fbf4ad25ea2916e666155c4e3b3c611f4ba416c058250be",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-18T09:02:09.138Z",
+    "translatedAt": "2026-12-12T08:46:20.063Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 3,
       "acceptedWithWarnings": false,
-      "sourceHash": "c1e71573d7d8480e7d15d7fc60f2ce642d297c41db6a1a63f236d225a1386f33",
-      "targetHash": "6d8ac8d10de99c97e8a910cbed7264dbcc2500fecc2cc319e467899fcdc86b57",
+      "sourceHash": "69e06404a152a79d76b78f5b832d2d9e4455c02f68f2b5c3785ece490e8fb62c",
+      "targetHash": "2e89b5025358c9ec1fbf4ad25ea2916e666155c4e3b3c611f4ba416c058250be",
       "warnings": [],
       "history": [
         {
@@ -31,12 +31,21 @@
           "issues": [
             {
               "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"1000\",\"132\",\"16\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.35.0\",\"2.35.0\",\"2.35.0\",\"20\",\"200\",\"200\",\"256\",\"256\",\"256\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4.4\",\"4059\",\"5\",\"50\",\"500\",\"64\",\"64\",\"64\",\"64\",\"64\",\"7\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1.67\",\"7.1.67\",\"7.3\",\"7.3.69\",\"7.3.69\",\"8\",\"8\",\"8\",\"9\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"1000\",\"132\",\"16\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.35.0\",\"2.35.0\",\"2.35.0\",\"20\",\"200\",\"200\",\"256\",\"256\",\"256\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"4059\",\"5\",\"50\",\"500\",\"64\",\"64\",\"64\",\"64\",\"64\",\"7\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1.67\",\"7.1.67\",\"7.3\",\"7.3.69\",\"7.3.69\",\"8\",\"8\",\"8\",\"9\",\"9\",\"9\"]"
+              "message": "Restore protected source content:\nprotected node 6: expected [\"inlineCode\",null,null,\"d062b417991432f511bf907ba8649bf919ebc17d\"]; received [\"inlineCode\",null,null,\"branch-2.35.0\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"branch-2.35.0\"]; received [\"inlineCode\",null,null,\"d062b417991432f511bf907ba8649bf919ebc17d\"]"
             }
           ]
         },
         {
           "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"1000\",\"132\",\"16\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.35.0\",\"2.35.0\",\"20\",\"200\",\"200\",\"256\",\"256\",\"256\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"4059\",\"5\",\"50\",\"500\",\"64\",\"64\",\"64\",\"64\",\"64\",\"7\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1.67\",\"7.1.67\",\"7.3\",\"7.3.69\",\"7.3.69\",\"8\",\"8\",\"8\",\"9\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"1000\",\"132\",\"16\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.35.0\",\"2.35.0\",\"20\",\"200\",\"200\",\"256\",\"256\",\"256\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"4059\",\"5\",\"50\",\"500\",\"64\",\"64\",\"64\",\"64\",\"64\",\"7\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1.67\",\"7.1.67\",\"7.3\",\"7.3.69\",\"7.3.69\",\"8\",\"8\",\"8\",\"9\",\"9\",\"9\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
           "issues": []
         }
       ]
@@ -44,11 +53,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-        "blob": "0a1d92d974f7e5da22bf09ed7d9ba0220e943c37"
+        "blob": "fccc3dcbcc9d735deac6d6f9f25012ab3942a559"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-        "blob": "767e64dcf71e5b80a19a772c2676a31ab49348cf"
+        "blob": "51832a3534f0257fdd17a6945f80d906ec8a969a"
       }
     }
   }

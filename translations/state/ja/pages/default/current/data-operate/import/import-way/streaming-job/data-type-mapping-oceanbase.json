@@ -8,13 +8,13 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "eb7ba4c67a7a5051526b671b216c5f35c048ad518888df9e0e37a586e0139460",
-    "sourceTechnicalHash": "ffd7f07e4d1059141097ad632faa07690a2ba2f18a863eb2f13678da4818aba6",
-    "targetHash": "4468e35672a3d7334fe275689b1bcb38d57b10143951f62f995b959aa3a4ed5d",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+    "sourceTechnicalHash": "1fe28439f1f1b30dfac08549ac27057fb9e050a3bf95666ed4310c28f96ca8d5",
+    "targetHash": "f7707fa6814029e83da7ff1cfb926848b76729684cb534549ae5b77cc85316d4",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T17:11:31.597Z",
+    "translatedAt": "2026-12-12T08:12:01.022Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
@@ -22,8 +22,8 @@
       "reason": "chinese-reference-changed",
       "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "eb7ba4c67a7a5051526b671b216c5f35c048ad518888df9e0e37a586e0139460",
-      "targetHash": "4468e35672a3d7334fe275689b1bcb38d57b10143951f62f995b959aa3a4ed5d",
+      "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+      "targetHash": "f7707fa6814029e83da7ff1cfb926848b76729684cb534549ae5b77cc85316d4",
       "warnings": [],
       "history": [
         {
@@ -31,7 +31,7 @@
           "issues": [
             {
               "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Reference / data type mapping -->\"]; received [\"html\",null,null,\"<!-- 知識タイプ: リファレンス / データ型マッピング -->\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]"
+              "message": "Restore protected source content:\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
             }
           ]
         },
@@ -44,11 +44,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-        "blob": "6d449674101f25f59135aea5296f737b3e40238f"
+        "blob": "1a7155573efc2b069cc557b1b4dcea667d13c696"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-        "blob": "42c5859718c6c014c810756a8060d5cce02bfd29"
+        "blob": "fc335114c057c29cb5b0e27b5743d9f8be1b4a95"
       }
     }
   }
