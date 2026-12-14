@@ -55,7 +55,7 @@ pip install -U "cocoindex[doris,sentence_transformers]"
 CocoIndex 将自身状态（记录每次运行写入了哪些内容）保存在本地的 LMDB 数据库中。在项目目录的 `.env` 文件中设置其路径，`cocoindex` 命令行工具会自动加载该文件：
 
 ```bash
-echo "COCOINDEX_DB=./cocoindex.db" > .env
+echo "COCOINDEX_DB=./cocoindex.db" >> .env
 ```
 
 ## 快速开始：为 Markdown 文件建立索引

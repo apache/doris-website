@@ -55,7 +55,7 @@ pip install -U "cocoindex[doris,sentence_transformers]"
 CocoIndex keeps its own state, a record of what each run wrote, in a local LMDB database. Set its path in a `.env` file in the project directory, which the `cocoindex` command-line tool loads:
 
 ```bash
-echo "COCOINDEX_DB=./cocoindex.db" > .env
+echo "COCOINDEX_DB=./cocoindex.db" >> .env
 ```
 
 ## Quick Start: Index Markdown Files
