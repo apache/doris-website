@@ -2,7 +2,7 @@
 {
     "title": "ARRAY_MAP",
     "language": "ko",
-    "description": "배열의 요소에 lambda 표현식을 적용하고 새 배열을 반환합니다."
+    "description": "배열의 각 요소에 람다 표현식을 적용해 새 배열을 반환합니다."
 }
 ---
 
@@ -14,7 +14,7 @@
 
 ## 설명 {#description}
 
-배열의 요소에 lambda 표현식을 적용하고 새 배열을 반환합니다. 이 함수는 배열의 각 요소에 lambda 표현식을 적용하고 해당 결과를 반환합니다.
+배열의 각 요소에 람다 표현식을 적용합니다. 각 요소의 변환 결과를 같은 위치에 담은 새 배열을 반환합니다.
 
 ## 구문 {#syntax}
 
@@ -24,36 +24,39 @@ array_map(lambda, ARRAY<T> arr1, [ARRAY<T> arr2, ...])
 
 ### 매개변수 {#parameters}
 
-- `lambda`：변환 규칙을 정의하는 lambda 표현식
-- `arr1, arr2, ...`：변환할 ARRAY<T> 타입의 배열입니다. 하나 이상의 배열 매개변수를 지원합니다.
+- `lambda`는 변환 규칙을 정의하는 람다 표현식입니다.
+- `arr1, arr2, ...`는 변환할 ARRAY<T> 타입의 배열입니다. 배열을 하나 이상 전달할 수 있습니다.
 
-**T에 지원되는 타입:**
-- 숫자 타입: TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL
-- 문자열 타입: CHAR, VARCHAR, STRING
-- 날짜 및 시간 타입: DATE, DATETIME, DATEV2, DATETIMEV2, TIMESTAMP_NS
-- 불리언 타입: BOOLEAN
-- IP 타입: IPV4, IPV6
-- UUID: [UUID](../../../basic-element/sql-data-types/uuid.md)
-- 복합 타입: ARRAY, MAP, STRUCT
+**T에 사용할 수 있는 타입**
+
+- 숫자 타입(TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL)
+- 문자열 타입(CHAR, VARCHAR, STRING)
+- 날짜 및 시간 타입(DATE, DATETIME, DATEV2, DATETIMEV2, TIMESTAMP_NS)
+- 불리언 타입(BOOLEAN)
+- IP 타입(IPV4, IPV6)
+- [UUID](../../../basic-element/sql-data-types/uuid.md)
+- 복합 타입(ARRAY, MAP, STRUCT)
 
 ### 반환값 {#return-value}
 
-반환 타입: ARRAY<R>
+반환 타입은 ARRAY<R>입니다.
 
-반환값의 의미:
-- 입력 배열과 길이가 같은 새 배열을 반환하며, 각 위치에는 해당 요소에 lambda 표현식을 적용한 결과가 들어 있습니다.
+반환값의 구성
 
-사용 시 참고 사항:
-- lambda 표현식의 매개변수 개수는 배열 매개변수의 개수와 일치해야 합니다.
-- 입력 배열 매개변수로 NULL을 사용할 수 없습니다.
-- 배열 매개변수가 여러 개인 경우 모든 배열의 길이가 같아야 합니다.
-- lambda에서는 모든 스칼라 표현식을 사용할 수 있지만 집계 함수는 사용할 수 없습니다.
-- lambda 표현식에서 다른 고차 함수를 호출할 수 있지만 반환 타입이 호환되어야 합니다.
-- 배열 요소의 null 값 처리: null 요소는 처리를 위해 lambda 표현식에 전달되며, lambda에서 null 값 여부를 확인할 수 있습니다.
+- 반환 배열의 길이는 입력 배열과 같으며, 각 위치에는 해당 요소에 람다 표현식을 적용한 결과가 들어 있습니다.
 
-**쿼리 예제:**
+사용 시 참고 사항
 
-배열의 각 요소를 제곱합니다:
+- 람다 표현식의 매개변수 개수는 전달한 배열의 개수와 일치해야 합니다.
+- 입력 배열 매개변수에 NULL을 전달할 수 없습니다.
+- 배열을 여러 개 전달하는 경우 모든 배열의 길이가 같아야 합니다.
+- 람다 표현식에는 모든 스칼라 표현식을 사용할 수 있습니다. 집계 함수는 사용할 수 없습니다.
+- 람다 표현식에서 다른 고차 함수를 호출할 수 있습니다. 이때 반환 타입은 호환되어야 합니다.
+- 배열의 NULL 요소도 람다 표현식에 전달됩니다. 람다 표현식에서 요소가 NULL인지 확인할 수 있습니다.
+
+**쿼리 예제**
+
+배열의 각 요소를 제곱합니다.
 ```sql
 SELECT array_map(x -> x * x, [1, 2, 3, 4, 5]);
 +------------------------------------------+
@@ -63,7 +66,7 @@ SELECT array_map(x -> x * x, [1, 2, 3, 4, 5]);
 +------------------------------------------+
 ```
 
-부동소수점 배열의 각 요소를 반올림합니다:
+부동소수점 배열의 각 요소를 반올림합니다.
 ```sql
 SELECT array_map(x -> round(x), [1.1, 2.7, 3.3, 4.9, 5.5]);
 +--------------------------------------------------+
@@ -73,7 +76,21 @@ SELECT array_map(x -> round(x), [1.1, 2.7, 3.3, 4.9, 5.5]);
 +--------------------------------------------------+
 ```
 
-문자열 배열의 각 요소 길이를 계산합니다:
+배열의 각 정수를 문자열로 변환하고 입력 배열과 변환 결과를 함께 표시합니다.
+```sql
+SELECT
+    [1, 2, 3, 4, 5] AS c_array1,
+    array_map(x -> CAST(x AS STRING), [1, 2, 3, 4, 5]) AS mapped_array;
+```
+```text
++-----------------+---------------------------+
+| c_array1        | mapped_array              |
++-----------------+---------------------------+
+| [1, 2, 3, 4, 5] | ["1", "2", "3", "4", "5"] |
++-----------------+---------------------------+
+```
+
+문자열 배열에 있는 각 문자열의 길이를 계산합니다.
 ```sql
 SELECT array_map(x -> length(x), ['a', 'bb', 'ccc', 'dddd', 'eeeee']);
 +--------------------------------------------------+
@@ -83,7 +100,7 @@ SELECT array_map(x -> length(x), ['a', 'bb', 'ccc', 'dddd', 'eeeee']);
 +--------------------------------------------------+
 ```
 
-null 값이 포함된 배열을 처리합니다:
+요소에 NULL이 포함된 배열을 처리합니다.
 ```sql
 SELECT array_map(x -> x is not null, [1, null, 3, null, 5]);
 +--------------------------------------------------+
@@ -93,13 +110,13 @@ SELECT array_map(x -> x is not null, [1, null, 3, null, 5]);
 +--------------------------------------------------+
 ```
 
-array_map에 NULL을 전달하면 오류가 발생합니다:
+array_map의 배열 매개변수에 NULL을 전달하면 오류가 발생합니다.
 ```
 mysql> SELECT array_map(x->x>2, NULL);
 ERROR 1105 (HY000): errCode = 2, detailMessage = lambda argument must be array but is NULL
 ```
 
-여러 배열 매개변수를 사용하는 예제로, 두 배열에서 같은 위치의 요소를 더합니다:
+배열 두 개를 전달해 같은 위치에 있는 요소끼리 더합니다.
 ```sql
 SELECT array_map((x, y) -> x + y, [1, 2, 3, 4, 5], [10, 20, 30, 40, 50]);
 +--------------------------------------------------+
@@ -109,7 +126,7 @@ SELECT array_map((x, y) -> x + y, [1, 2, 3, 4, 5], [10, 20, 30, 40, 50]);
 +--------------------------------------------------+
 ```
 
-중첩 배열을 처리하여 각 하위 배열의 길이를 계산합니다:
+중첩 배열에서 각 하위 배열의 길이를 계산합니다.
 ```sql
 SELECT array_map(x -> size(x), [[1,2],[3,4,5],[6],[7,8,9,10]]);
 +--------------------------------------------------+
@@ -119,7 +136,7 @@ SELECT array_map(x -> size(x), [[1,2],[3,4,5],[6],[7,8,9,10]]);
 +--------------------------------------------------+
 ```
 
-Map 타입을 처리하여 각 Map에서 키가 'a'인 값을 추출합니다:
+MAP 타입의 각 요소에서 키 'a'에 해당하는 값을 추출합니다.
 ```sql
 SELECT array_map(x -> x['a'], [{'a':1,'b':2}, {'a':3,'b':4}, {'a':5,'b':6}]);
 +--------------------------------------------------+
@@ -129,19 +146,19 @@ SELECT array_map(x -> x['a'], [{'a':1,'b':2}, {'a':3,'b':4}, {'a':5,'b':6}]);
 +--------------------------------------------------+
 ```
 
-매개변수 개수가 잘못된 경우 발생하는 오류:
+매개변수 개수가 잘못되면 오류가 발생합니다.
 ```sql
 SELECT array_map();
 ERROR 1105 (HY000): errCode = 2, detailMessage = Can not found function 'array_map' which has 0 arity. Candidate functions are: [array_map(Expression, Expression...)]
 ```
 
-lambda 표현식의 매개변수 개수가 배열 매개변수의 개수와 일치하지 않는 경우 발생하는 오류:
+람다 표현식의 매개변수 개수가 전달한 배열의 개수와 일치하지 않으면 오류가 발생합니다.
 ```sql
 SELECT array_map(x -> x > 0, [1,2,3], [4,5,6], [7,8,9]);
 ERROR 1105 (HY000): errCode = 2, detailMessage = lambda x -> (x > 0) arguments' size is not equal parameters' size
 ```
 
-배열이 아닌 타입을 전달한 경우 발생하는 오류:
+배열이 아닌 값을 전달하면 오류가 발생합니다.
 ```sql
 SELECT array_map(x -> x * 2, 'not_an_array');
 ERROR 1105 (HY000): errCode = 2, detailMessage = Can not find the compatibility function signature: array_map(Expression, VARCHAR(12))
