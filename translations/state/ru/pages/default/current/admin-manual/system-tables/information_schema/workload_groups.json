@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/system-tables/information_schema/workload_groups.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/system-tables/information_schema/workload_groups.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "ccdaaca957c7171570744b5b569c5b7316888ef6584bbe645485afa7e94864d9",
-    "sourceTechnicalHash": "303a2e177c32207133ae194588b93cb64de0a3331f402ff654a81c6d5ac5127e",
-    "targetHash": "a29b1b1362769d7bce2a717ab1dc3af42fefdc8efb21696fa978a3fc34ca7679",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "92519932da95dd59e17a8d22c49bbfbaccaa5512e759dd5c3404a689c6aa727f",
+    "sourceTechnicalHash": "657a94b7ae6d788c3dd89dfa80004e41383296267b3a3bdeb3e72927c7b6a842",
+    "targetHash": "ddfb9a116fd91ecaec9f4b98b54167bbb8cd6e94657255f0bc3fb8765a2f44bc",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T16:44:42.588Z",
+    "translatedAt": "2026-12-12T00:06:45.409Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ccdaaca957c7171570744b5b569c5b7316888ef6584bbe645485afa7e94864d9",
-      "targetHash": "a29b1b1362769d7bce2a717ab1dc3af42fefdc8efb21696fa978a3fc34ca7679",
+      "sourceHash": "92519932da95dd59e17a8d22c49bbfbaccaa5512e759dd5c3404a689c6aa727f",
+      "targetHash": "ddfb9a116fd91ecaec9f4b98b54167bbb8cd6e94657255f0bc3fb8765a2f44bc",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/information_schema/workload_groups.md",
+        "blob": "8bf4382f983d4b4c543e38206e8b1bdaa24a3133"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/information_schema/workload_groups.md",
+        "blob": "319d99047e44189c4a223861a86a7531006c5ad8"
+      }
     }
   }
 }

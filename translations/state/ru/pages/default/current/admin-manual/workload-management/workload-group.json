@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/workload-group.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "c6697f5c69ba4b4ce3b1f4f153d53f38bc6ff29fc2beed3476dcd26bb50caf25",
-    "sourceTechnicalHash": "1aafa56a9549d285b374d043ecae0ddac1dfc78b83864160dcd642207676c551",
-    "targetHash": "0ed915e147c87c69b2ac7a84b785aa710beaf72bd3b83360d2af2656e4932464",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "339d6b80fbcb24461a7683d682d30556c495a2e8ef4edc6aec3a5395a5d10135",
+    "sourceTechnicalHash": "68c0c38049e347ae09dc4907fac330b0f019f86dfd5d4a4164dab631753a10ff",
+    "targetHash": "8fd6dd792252a93bd7586f435b17314a943f90677f58ca2161b042be7ea66b5f",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:02:06.840Z",
+    "translatedAt": "2026-12-12T00:40:40.644Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "c6697f5c69ba4b4ce3b1f4f153d53f38bc6ff29fc2beed3476dcd26bb50caf25",
-      "targetHash": "0ed915e147c87c69b2ac7a84b785aa710beaf72bd3b83360d2af2656e4932464",
+      "sourceHash": "339d6b80fbcb24461a7683d682d30556c495a2e8ef4edc6aec3a5395a5d10135",
+      "targetHash": "8fd6dd792252a93bd7586f435b17314a943f90677f58ca2161b042be7ea66b5f",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.2\",\"1.5\",\"10\",\"10\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"1033\",\"12\",\"12\",\"131\",\"15\",\"16\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0\",\"2.0\",\"2.1\",\"2.1\",\"2.1\",\"2.1\",\"2.1.6\",\"207\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"29\",\"29\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"30\",\"30\",\"30\",\"4\",\"4\",\"4\",\"4\",\"4.0\",\"40\",\"5\",\"50\",\"50\",\"6\",\"64\",\"64\",\"7\",\"75\",\"76\",\"7600\",\"8\",\"8\",\"837\",\"85\",\"9\",\"9223372036854775807\",\"9223372036854775807\",\"96\",\"96\",\"98\"]; received [\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.2\",\"1.5\",\"10\",\"10\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"100\",\"1033\",\"12\",\"12\",\"131\",\"15\",\"16\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0\",\"2.0\",\"2.1\",\"2.1\",\"2.1\",\"2.1\",\"2.1.6\",\"207\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"29\",\"29\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"30\",\"30\",\"30\",\"4\",\"4\",\"4\",\"4\",\"4.0\",\"40\",\"5\",\"50\",\"50\",\"6\",\"64\",\"64\",\"7\",\"75\",\"76\",\"7600\",\"8\",\"8\",\"837\",\"85\",\"9\",\"9223372036854775807\",\"9223372036854775807\",\"96\",\"96\",\"98\"]\nprotected node 91: expected [\"html\",null,null,\"<!-- Knowledge type: Operational steps -->\"]; received [\"code\",\"sql\",null,\"CREATE WORKLOAD GROUP IF NOT EXISTS g1\\nPROPERTIES (\\n    \\\"min_cpu_percent\\\" = \\\"10%\\\"\\n);\"]\nprotected node 92: expected [\"code\",\"sql\",null,\"CREATE WORKLOAD GROUP IF NOT EXISTS g1\\nPROPERTIES (\\n    \\\"min_cpu_percent\\\" = \\\"10%\\\"\\n);\"]; received [\"inlineCode\",null,null,\"normal\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/workload-group.md",
+        "blob": "946b2fc9ca73139908ce78c829e21480ad11d277"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group.md",
+        "blob": "d4d7ca6080d46c3d1678d562b0afc0e303168c88"
+      }
     }
   }
 }
