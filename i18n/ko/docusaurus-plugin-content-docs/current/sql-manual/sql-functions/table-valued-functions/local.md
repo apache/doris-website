@@ -19,7 +19,7 @@ LOCAL 테이블 반환 함수(TVF)를 사용하면 BE 노드의 로컬 파일을
 
 ```sql
 LOCAL(
-  "file_path" = "<file_path>",0
+  "file_path" = "<file_path>", 
   "backend_id" = "<backend_id>",
   "format" = "<format>"
   [, "<optional_property_key>" = "<optional_property_value>" [, ...] ]
@@ -94,8 +94,8 @@ select * from local(
 `${DORIS_HOME}/student.csv` 경로에 있는 CSV 파일을 읽습니다.
 ```sql
 select * from local(
-      "file_path" = "student.csv",0
-      "backend_id" = "10003",0
+      "file_path" = "student.csv", 
+      "backend_id" = "10003", 
       "format" = "csv");
 ```
 ```text
@@ -134,8 +134,8 @@ select * from local(
 LOCAL을 `desc function`과 함께 사용할 수 있습니다.
 ```sql
 desc function local(
-      "file_path" = "student.csv",0
-      "backend_id" = "10003",0
+      "file_path" = "student.csv", 
+      "backend_id" = "10003", 
       "format" = "csv");
 ```
 ```text

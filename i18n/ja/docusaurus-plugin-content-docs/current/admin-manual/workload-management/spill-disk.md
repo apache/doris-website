@@ -93,7 +93,7 @@ Doris のメモリ管理は、**プロセスレベル -> Workload Group レベ�
 | `fixed` | クエリごとのスロットメモリ割り当て枠は `slot_memory_budget x query_slot_count / max_concurrency` です。同時実行数に基づく固定割り当てです。 |
 | `dynamic` | メモリが逼迫すると、各クエリには `slot_memory_budget x query_slot_count / sum(running query slots)` に応じたメモリが割り当てられます（バイト単位の丸めは考慮しません）。メモリ使用量が低ウォーターマークを下回り、割り当ての強制的な引き締めも行われていない場合、クエリはより大きな共有の割り当て枠を利用できます。 |
 
-スロットから算出したメモリ割り当て枠にも `exec_mem_limit` が上限として適用されます。スロットポリシーを変えても、クエリに設定されたこの上限は変わりません。適用される割り当て枠を超えると、スピルが有効で対象の演算子が対応している場合はスピルが発生することがあり、クエリがキャンセルされることもあります。`slot_memory_policy` を設定する際は、`max_concurrency` に適切な正の値を指定してください。
+スロットから算出したメモリ割り当て枠にも `exec_mem_limit` が上限として適用されます。スロットポリシーを変えても、クエリに設定されたこの上限は変わりません。適用される割り当て枠を超えると、スピルが有効で対象の演算子が対応している場合はスピルが発生することがあり、クエリがキャンセルされることもあります。`max_concurrency` には、`slot_memory_policy` を設定する際に適切な正の値を指定してください。
 
 ## クエリのスピルを有効にする {#enable-query-spilling}
 
@@ -169,7 +169,7 @@ PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec3
       -  ExecTime:  6sec351ms
       -  InitTime:  5.751us
       -  InputRows:  6.001215M  (6001215)
-      -  MemoryUsage:  0.00 
+      -  MemoryUsage:  0.00  
       -  MemoryUsagePeak:  554.42  MB
       -  MemoryUsageReserved:  1024.00  KB
       -  OpenTime:  2.267ms

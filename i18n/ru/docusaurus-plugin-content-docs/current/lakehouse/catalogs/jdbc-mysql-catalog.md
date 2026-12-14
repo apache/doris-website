@@ -220,7 +220,7 @@ CREATE CATALOG mariadb_uuid PROPERTIES (
 2. Исключение при чтении значений DATE/DATETIME из MySQL
 
    ```text
-   ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed: 
+   ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed: 
    CAUSED BY: SQLException: Zero date value prohibited
    CAUSED BY: DataReadException: Zero date value prohibited
    ```
@@ -240,7 +240,7 @@ CREATE CATALOG mariadb_uuid PROPERTIES (
 
   The last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.
   CAUSED BY: CommunicationsException: Communications link failure
-      
+      
   The last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.
   CAUSED BY: SSLHandshakeException
   ```
@@ -248,9 +248,9 @@ CREATE CATALOG mariadb_uuid PROPERTIES (
   Проверьте, есть ли в журнале be.out узла BE следующее предупреждение.
 
   ```
-  WARN: Establishing SSL connection without server's identity verification is not recommended. 
-  According to MySQL 5.5.45+, 5.6.26+ and 5.7.6+ requirements SSL connection must be established by default if explicit option isn't set. 
-  For compliance with existing applications not using SSL the verifyServerCertificate property is set to 'false'. 
+  WARN: Establishing SSL connection without server's identity verification is not recommended. 
+  According to MySQL 5.5.45+, 5.6.26+ and 5.7.6+ requirements SSL connection must be established by default if explicit option isn't set. 
+  For compliance with existing applications not using SSL the verifyServerCertificate property is set to 'false'. 
   You need either to explicitly disable SSL by setting useSSL=false, or set useSSL=true and provide truststore for server certificate verification.
   ```
 
@@ -268,7 +268,7 @@ CREATE CATALOG mariadb_uuid PROPERTIES (
 
 * Результаты запроса через Doris отличаются от результатов того же запроса непосредственно в базе данных MySQL.
 
-  Сначала проверьте, учитывается ли регистр при сравнении значений в столбцах запроса. Например, в столбце `c_1` таблицы есть значения `"aaa"` и `"AAA"`. Если при инициализации базы данных MySQL не задано сравнение с учётом регистра, MySQL по умолчанию считает такие строки равными. Doris учитывает регистр, поэтому результаты различаются.
+  Сначала проверьте, учитывается ли регистр при сравнении значений в столбцах запроса. Например, значения `"aaa"` и `"AAA"` хранятся в столбце `c_1` таблицы. Если при инициализации базы данных MySQL не задано сравнение с учётом регистра, MySQL по умолчанию считает такие строки равными. Doris учитывает регистр, поэтому результаты различаются.
 
   ```text
   MySQL behavior:
@@ -310,4 +310,4 @@ CREATE CATALOG mariadb_uuid PROPERTIES (
 
   * Добавьте параметр `-Dcom.mysql.cj.disableAbandonedConnectionCleanup=true` в `JAVA_OPTS` файлов конфигурации FE и BE, чтобы отключить очистку соединений в драйвере JDBC для MySQL. Затем перезапустите кластер.
 
-	Примечание. Начиная с Doris 2.0.13 в ветке 2.0 и с Doris 2.1.5 в ветке 2.1 Doris по умолчанию отключает очистку соединений в драйвере JDBC для MySQL. В этих версиях достаточно обновить драйвер без добавления параметра. Чтобы завершить потоки, оставшиеся из-за утечки, перезапустите кластер Doris.
+	Примечание. В соответствующих ветках Doris, начиная с версий 2.0.13 и 2.1.5, очистка соединений в драйвере JDBC для MySQL отключена по умолчанию. Достаточно обновить драйвер, добавлять этот параметр не требуется. Чтобы завершить потоки, оставшиеся из-за утечки, перезапустите кластер Doris.

@@ -169,7 +169,7 @@ PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec3
       -  ExecTime:  6sec351ms
       -  InitTime:  5.751us
       -  InputRows:  6.001215M  (6001215)
-      -  MemoryUsage:  0.00
+      -  MemoryUsage:  0.00  
       -  MemoryUsagePeak:  554.42  MB
       -  MemoryUsageReserved:  1024.00  KB
       -  OpenTime:  2.267ms
