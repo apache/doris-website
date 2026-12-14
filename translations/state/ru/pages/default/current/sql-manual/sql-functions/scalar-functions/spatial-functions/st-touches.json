@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "5089b823f89364824f04f7d27437431aa8178f97e99a09f5970faa68bd7f7e61",
-    "sourceTechnicalHash": "bd6e0eece3d8aa504c92112b88bf8fa3e76b734817689b5295ab19e9584cef37",
-    "targetHash": "1bbdaaa81a8a85cd602884da2697e156dcc0c61c7af8503793c9cd6aa9fca326",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "cec4ddf53486a5f48e4a466a8f58e921aac944eafd12dc59c486b7adc4596cf0",
+    "sourceTechnicalHash": "d6cf4b05c512d9d3d79f4493fd8ed60ecf6dc5e048e52a180586f58fee214231",
+    "targetHash": "b8327ae6468c60ff79ec89b2b7f8b340b0a4ae2daabf96d93998f9f365edb769",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T11:38:30.461Z",
+    "translatedAt": "2026-12-13T08:58:52.630Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "5089b823f89364824f04f7d27437431aa8178f97e99a09f5970faa68bd7f7e61",
-      "targetHash": "1bbdaaa81a8a85cd602884da2697e156dcc0c61c7af8503793c9cd6aa9fca326",
+      "sourceHash": "cec4ddf53486a5f48e4a466a8f58e921aac944eafd12dc59c486b7adc4596cf0",
+      "targetHash": "b8327ae6468c60ff79ec89b2b7f8b340b0a4ae2daabf96d93998f9f365edb769",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md",
+        "blob": "fc76539ef0a716504ccf0235c769e1bbd9605d3f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md",
+        "blob": "b7ebbd09250d90966b99d1a31f533610fe02fbcd"
+      }
     }
   }
 }

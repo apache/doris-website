@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "c885be933902d9bdf622abb6b7b3fd4b2919e9a33911b5c8d9faf5197766605a",
-    "sourceTechnicalHash": "cff4b5a3f671038a81ea1f29b5cd77b222f98b6ac91fa462ec30565fc8615026",
-    "targetHash": "1d2415b249d11325142aefb0c088673749e9f46507c26918290acd094920949c",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "1456cae27ae42f8d3237b0520342b4f5bc941be4143205858ad85bdd97247f8f",
+    "sourceTechnicalHash": "5ee87fbb7b7f28046048ee20dc78e6acde11a1a0fcf89a49bbcce46f362d4885",
+    "targetHash": "e78ee30ba26af86f865ffbf358e825773d3214d906b36f8a68bdc17b26655078",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T11:36:33.252Z",
+    "translatedAt": "2026-12-13T08:55:14.346Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "c885be933902d9bdf622abb6b7b3fd4b2919e9a33911b5c8d9faf5197766605a",
-      "targetHash": "1d2415b249d11325142aefb0c088673749e9f46507c26918290acd094920949c",
+      "sourceHash": "1456cae27ae42f8d3237b0520342b4f5bc941be4143205858ad85bdd97247f8f",
+      "targetHash": "e78ee30ba26af86f865ffbf358e825773d3214d906b36f8a68bdc17b26655078",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 18: expected [\"code\",\"sql\",null,\"\\nmysql> SELECT ST_Contains(  ST_Polygon(\\\"POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))\\\"), ST_Point(0.5, 0.5));\\n+--------------------------------------------------------------------------------------+\\n| ST_Contains(  ST_Polygon(\\\"POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))\\\"), ST_Point(0.5, 0.5)) |\\n+--------------------------------------------------------------------------------------+\\n|                                                                                 NULL |\\n+--------------------------------------------------------------------------------------+\"]; received [\"code\",\"sql\",null,\"\\nmysql> SELECT ST_Contains(  ST_Polygon(\\\"POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))\\\"),  ST_Point(0.5, 0.5));\\n+--------------------------------------------------------------------------------------+\\n| ST_Contains(  ST_Polygon(\\\"POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))\\\"),  ST_Point(0.5, 0.5)) |\\n+--------------------------------------------------------------------------------------+\\n|                                                                                 NULL |\\n+--------------------------------------------------------------------------------------+\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md",
+        "blob": "12faa6bcb05f86f46149e27440b5a7c7e508620d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md",
+        "blob": "92a74eebf9c71405c4ac6dd4244941ec166e8d7f"
+      }
     }
   }
 }
