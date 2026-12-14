@@ -22,6 +22,37 @@ test('the real spill profile retains its two trailing spaces under default forma
     assert.equal(protectedIssue(result), false);
 });
 
+test('the real ST_ASBINARY page retains its license comment under default formatting', async () => {
+    const file = path.join(__dirname, '../../../docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-asbinary.md');
+    const source = fs.readFileSync(file, 'utf8');
+    const comment = /^<!--[\s\S]*?^-->/m;
+    const license = source.match(comment)?.[0];
+    assert.match(license, /^<!-- \n/);
+
+    const translation = source.replace('##  Description ', '## 日本語');
+    const result = await inspectDocument({...options, source, translation});
+    assert.deepEqual({license: result.target.match(comment)?.[0], protectedIssue: protectedIssue(result)},
+        {license, protectedIssue: false});
+});
+
+const commentWithWhitespace = ['<!-- ', 'License text  \t', ' \t', 'More license text\t', '-->'].join('\r\n');
+const sourceWithComment = `---\r\ntitle: Guide\r\n---\r\n\r\nBefore.\r\n\r\n${commentWithWhitespace}\r\n\r\nAfter.\r\n`;
+const translationWithComment = sourceWithComment.replace('Before.', '日本語の前。 \t').replace('After.', '日本語の後。\t ');
+
+test('default formatting preserves comment whitespace and trims the surrounding prose', async () => {
+    const result = await inspectDocument({...options, source: sourceWithComment, translation: translationWithComment});
+    assert.equal(result.target, sourceWithComment.replace('Before.', '日本語の前。').replace('After.', '日本語の後。'));
+    assert.deepEqual(result.issues, []);
+});
+
+test('modified comment text or removed comment whitespace is reported by protected-content', async () => {
+    for (const replacement of ['Changed text', 'License text\t']) {
+        const translation = translationWithComment.replace('License text  \t', replacement);
+        const result = await inspectDocument({...options, source: sourceWithComment, translation});
+        assert.equal(protectedIssue(result), true, JSON.stringify(replacement));
+    }
+});
+
 test('default formatting trims prose but retains raw nested fences and MDX offsets with CRLF', async () => {
     const fences = ['- List item', '', '  ````markdown  ', '  ```  ', '  select\t ', '  ````', '',
         '> ~~~sql', '> SELECT 1;  ', '> ~~~'].join('\r\n');

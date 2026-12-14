@@ -3,7 +3,7 @@ const {hash} = require('./state.cjs');
 const headingsPlugin = require('@docusaurus/mdx-loader/lib/remark/headings').default;
 const {escapeMarkdownHeadingIds} = require('@docusaurus/utils');
 const {getFormat} = require('@docusaurus/mdx-loader/lib/format.js');
-const {normalizedNumbers} = require('./protection.cjs');
+const {normalizedNumbers, isHtmlComment} = require('./protection.cjs');
 const {buildCache} = require('./build-cache.cjs');
 
 function withoutPositions(value) {
@@ -15,7 +15,7 @@ function withoutPositions(value) {
 }
 
 async function structure(raw, extension, anchorsMaintainCase = false) {
-    return buildCache.get('structure-v2', [raw, extension, anchorsMaintainCase],
+    return buildCache.get('structure-v3', [raw, extension, anchorsMaintainCase],
         () => parseStructure(raw, extension, anchorsMaintainCase));
 }
 
@@ -71,13 +71,13 @@ async function parseStructure(raw, extension, anchorsMaintainCase) {
     });
     const protectedNodes = [];
     const proseNumbers = [];
-    const codeRanges = [];
+    const verbatimRanges = [];
     visit(tree, node => {
         if (['code', 'inlineCode', 'html', 'mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression'].includes(node.type)) {
             protectedNodes.push([node.type, node.lang ?? null, node.meta ?? null, node.value]);
         }
-        if (node.type === 'code') {
-            codeRanges.push({start: rawOffset(node.position.start.offset), end: rawOffset(node.position.end.offset)});
+        if (node.type === 'code' || (node.type === 'html' && isHtmlComment(node.value))) {
+            verbatimRanges.push({start: rawOffset(node.position.start.offset), end: rawOffset(node.position.end.offset)});
         }
         if (['link', 'image', 'definition', 'linkReference', 'imageReference'].includes(node.type)) {
             protectedNodes.push([node.type, node.url ?? null, node.identifier ?? null]);
@@ -95,7 +95,7 @@ async function parseStructure(raw, extension, anchorsMaintainCase) {
         .filter(([key]) => !['title', 'description', 'sidebar_label'].includes(key))
         .sort(([a], [b]) => a.localeCompare(b)));
     return {
-        content, headings, format, protectedNodes, proseNumbers, technicalMetadata, codeRanges,
+        content, headings, format, protectedNodes, proseNumbers, technicalMetadata, verbatimRanges,
         // Raw top-level ranges let incremental translations keep untouched
         // target blocks, including their original Markdown formatting.
         blocks: [
