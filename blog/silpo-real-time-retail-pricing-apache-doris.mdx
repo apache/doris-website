@@ -1,0 +1,172 @@
+---
+title: 'From 10 Minutes to 75 Seconds: How Silpo Runs Real-Time Retail Pricing on Apache Doris'
+summary: 'Silpo moved its real-time retail pricing engine from SQL Server and Spark to Apache Doris, cutting each 15-million-cell run from 10 minutes to 75 seconds while consolidating six workloads onto one cluster.'
+description: 'How Silpo (Fozzy Group) runs real-time retail pricing, Iceberg lakehouse queries, CDC ingestion, audit analytics, and hybrid search for its data catalog on a single Apache Doris 4.0 cluster.'
+keywords:
+  - 'Apache Doris'
+  - 'Silpo'
+  - 'real-time pricing'
+  - 'Apache Iceberg'
+  - 'Apache Flink'
+  - 'Unique Key'
+  - 'workload groups'
+  - 'hybrid search'
+  - 'Doris Summit 2026'
+date: '2026-12-14'
+author: 'Silpo · Vitalii Kalmykov'
+tags:
+  - 'Best Practice'
+image: '/images/blogs/silpo-real-time-retail-pricing-apache-doris/cover.jpg'
+---
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements. See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership. The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License. You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied. See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+<YouTube
+  videoId="UMQ4Gx4AmyY"
+  title="From 10 Minutes to 75 Seconds: How Silpo Runs Real-Time Retail Pricing on Apache Doris"
+  poster="/images/blogs/silpo-real-time-retail-pricing-apache-doris/video-poster.jpg"
+/>
+
+*This article is based on a Doris Summit 2026 talk by Vitalii Kalmykov, Data Platform Lead at Silpo (Fozzy Group). Prices, assortments, and promotions change throughout the day, and Silpo's real-time pricing engine has to keep calculating the final price of every product, in every store, for every delivery type. On SQL Server, each run took about 10 minutes, plus hidden lag. Apache Doris was already the SQL layer that Silpo's BI tools used to query the Iceberg lakehouse, so the team moved the same pricing SQL onto it, with Flink guaranteeing complete inputs and Temporal orchestrating the steps. A full run now takes about 75 seconds. The same cluster also handles CDC ingest and audit analytics for the whole platform and serves hybrid search for the data catalog.*
+
+In a supermarket chain, prices change many times a day. Promotions start and end, marketing programs take effect one after another, and the assortment each store carries that day grows or shrinks. Silpo's pricing engine, Priceflow, has to take all of these changes into account and produce a final price for every product in every store and for every delivery type, without missing a single price change.
+
+This calculation used to run on stored procedures in SQL Server, where each run took about 10 minutes, plus a stretch of hidden lag. It now runs on Apache Doris and takes about 75 seconds per run. **Doris first came to Silpo only so that BI tools could query the Iceberg lakehouse. Today, the same cluster runs real-time pricing, handles data ingest and audit analytics for the entire platform, and powers search in the data catalog.**
+
+These workloads draw on three capabilities that Doris provides as a unified real-time database:
+
+- **Real-time updates.** Every change in the source systems flows through Kafka and Flink into Unique Key tables, where a new value for a primary key replaces the old one as soon as it is written. Every pricing run reads fresh, complete data, and no price change is missed.
+- **Querying Iceberg in place.** Doris accesses the lakehouse through an Iceberg Catalog, and the pricing SQL joins Doris internal tables with Iceberg tables in the same query, so lakehouse data does not have to be copied first.
+- **Hybrid search.** The data catalog combines full-text search on inverted indexes and semantic search on vector indexes in a single SQL query that returns the results together, so no separate search cluster is needed.
+
+<YouTube
+  videoId="moQx2ohl8W4"
+  title="Apache Doris as a Unified Data Platform Engine"
+  poster="/images/blogs/silpo-real-time-retail-pricing-apache-doris/talk-video-poster.jpg"
+/>
+
+## Pricing That Keeps Pace with the Business Day
+
+Silpo is a supermarket chain operated by Fozzy Group, one of Ukraine's largest retail groups. Its data platform team of eight engineers serves more than 70 analysts. The platform is built on a lakehouse and covers streaming, batch processing, orchestration, and querying, with components such as Kafka, Flink, and Spark. Apache Iceberg is the main table format of the lakehouse. The lake holds more than 10,000 Iceberg tables and about 5,000 dbt models, and Trino is the main compute engine.
+
+Priceflow operates at a large scale. Pricing covers hundreds of stores and two delivery types, core and express. The price of one product, in one store, for one delivery type counts as one price cell, and each run recalculates about 15 million price cells. **The difficulty is that prices, assortments, promotions, and marketing programs change throughout the day, and every result still has to be correct.**
+
+Part of the pricing input already comes from the data platform, such as which products can be sold through e-commerce channels and which products are eligible for additional promotions. Since these datasets were already being produced in the lakehouse, moving the whole pricing process onto the data platform was the logical next step.
+
+## One Pricing Job, Three Systems
+
+The original pricing process ran on Microsoft SQL Server. It consisted of 20 to 30 stored procedures, relied on cross-server synchronization and change tables, and kept much of its logic hidden in views. It began as a small process, and promotions, marketing programs, and pricing rules of all kinds were layered onto it over time. **Each run took about 10 minutes, plus hidden lag, and the process had become hard to understand, change, and maintain.**
+
+With the data already centralized in the lakehouse, the team first turned to Spark, which is well suited to processing large tables. The plan was to run the new process on a dedicated Spark/EMR cluster, at considerable cost. In practice, Spark remained a heavyweight batch process: each run still took about 10 minutes, so the calculation became neither faster nor real-time.
+
+At that point, the team already had a Doris cluster in operation, and Doris could compute in near real time. The team ran the same pricing SQL on Doris, and it performed well from the start. **Silpo did not add a new system for pricing; it used the Doris cluster that was already serving BI.** Under an orchestrator, the SQL steps run in sequence, and each step can be observed and retried. The new process reached complete parity with the old one: it reproduces the full pricing logic and produces the same prices.
+
+![Three horizontal time bars. SQL Server (20–30 stored procedures) takes about 10 minutes, followed by a dashed tail labeled + lag. Spark (batch processing) also takes about 10 minutes plus lag. Doris + Temporal (ordered SQL steps) takes only about 75 seconds and is labeled ordered, observable, and retriable. A time axis from 0 to 10 minutes runs along the bottom.](/images/blogs/silpo-real-time-retail-pricing-apache-doris/three-systems-comparison.jpg)
+
+*Figure 1: Time per run for the same pricing job on three systems. This reflects Silpo's migration path, not a benchmark on equal hardware. Drawn for this article based on the talk.*
+
+## The Pricing Pipeline on Doris
+
+Correct prices require complete, fresh inputs, and a reliable process requires controlled execution. Silpo designed its pricing pipeline around these two requirements. The three numbers in Figure 2 correspond to the three subsections below.
+
+![The pricing pipeline from left to right. Changes from source systems pass through Kafka into Flink, labeled exactly-once, and land in Unique Key tables in Apache Doris (1). Iceberg data marts at the lower left feed into the same SQL steps (2). Inside Doris, pricing SQL steps 1, 2, 3, and onward run in order, each driven by Temporal below, which is labeled retry and restart (3). On the right are the final prices, about 15 million price cells.](/images/blogs/silpo-real-time-retail-pricing-apache-doris/pricing-pipeline.jpg)
+
+*Figure 2: The pricing pipeline on Doris. (1) Changes are written through Kafka and Flink into Unique Key tables with exactly-once semantics. (2) Data marts in Iceberg are joined in the same SQL. (3) Temporal drives the SQL steps one after another to produce the final price cells. Drawn for this article based on the talk.*
+
+### Fresh, Complete Inputs
+
+Data changes in the source systems are captured through Kafka. Silpo first used Kafka Connect to write these changes into Doris, and it worked without problems. But pricing cannot afford to miss a single price change, so the team needed more control: every pipeline had to be monitored and recoverable after failures, with disaster recovery and high availability in place. Silpo therefore moved ingestion to Apache Flink.
+
+Flink writes into Doris through [Stream Load](https://doris.apache.org/docs/4.x/data-operate/import/import-way/stream-load-manual/) and uses two-phase commit to achieve [exactly-once semantics](https://doris.apache.org/docs/4.x/connection-integration/data-integration/flink-doris-connector/). Strict mode is enabled, so rows that fail type conversion are filtered out rather than written as NULL values. The target tables are [Unique Key tables](https://doris.apache.org/docs/4.x/key-features/unique-key/) with Merge-on-Write: once a new value is written for a primary key, queries always read the latest version. **Kafka Connect itself was not the problem; Silpo moved to Flink to stay in control of every price change.**
+
+### Reading the Lakehouse in the Same Query
+
+Some of the data marts that pricing depends on are stored in Iceberg. Doris accesses these tables directly through an [Iceberg Catalog](https://doris.apache.org/docs/4.x/lakehouse/catalogs/iceberg-catalog/), and the pricing SQL joins Doris internal tables with Iceberg tables in the same query, without an ETL job to copy lakehouse data first. Changes from the source systems are written into Doris tables by Flink, while the data marts in Iceberg are read in place. **Pricing can use what the lakehouse has already computed, without moving the data.**
+
+### Ordered Steps with Full Visibility
+
+The team considered materialized views, which it had used before. However, the pricing process is large, the order of computation needs precise control, and the execution of every step must be clearly visible, which materialized views could not readily provide. Silpo instead built a workflow in [Temporal](https://temporal.io/) that runs the required pricing SQL step by step, with retries, logs, and restarts. **Doris handles the computation, while Temporal handles execution order and failure recovery.**
+
+## About 75 Seconds per Run
+
+After the move to Doris, a full pricing run went from about 10 minutes to about 75 seconds, and the whole process is observable. **Across 286 recorded runs, the average run time was 74 seconds, with zero failures.** (As of the latest update, the system is handling around 1,000 runs per week with zero failures.) The real-time pricing process now runs continuously in production. With Temporal's restart mechanism and visibility into which step each run has reached, the team has full control over the process.
+
+**Each run is still a full recalculation, and it now completes in about 75 seconds.** Beyond the shorter run time, the pricing logic has moved from scattered stored procedures to a set of SQL steps that run in sequence, each of them visible.
+
+## Multiple Workloads and Resource Isolation on One Cluster
+
+Pricing is only one of the workloads. Today, the same Doris cluster runs all of the following:
+
+| Workload | What Doris does | Scale |
+| --- | --- | --- |
+| Real-time pricing | Runs the pricing SQL orchestrated by Temporal, joining Doris internal tables with Iceberg tables in the same query | About 75 seconds per run |
+| BI gateway | Lets Power BI, Superset, Metabase, and Data Studio (formerly Looker Studio) read the Iceberg lakehouse through Doris, with no extracts and no cubes | Not specified |
+| Streaming ingest | Receives CDC data from across the platform through Flink, exactly-once | 59 streams |
+| Platform analytics and audit | Logs every query and event across the data platform and powers an internal console | Millions of records per day |
+| Data catalog | Serves substring, keyword, and semantic search, plus lineage queries through bounded JOINs | 680,000 datasets and 87,000 lineage edges |
+| Customer attributes model | Builds attributes for Silpo's guests (customers) from Iceberg tables and Doris internal tables and serves them through an API | 20+ million guests |
+
+![An Apache Doris 4.0 cluster in the center, drawn as 3 FE nodes above 6 BE nodes. Three cards on each side connect to it: Real-time pricing, about 75 seconds per run; BI tools, reading Iceberg with no extracts; CDC ingest, 59 streams, exactly-once; Platform audit, millions of events per day; Catalog search, 680K datasets; Customer attributes, 19.7M guests.](/images/blogs/silpo-real-time-retail-pricing-apache-doris/six-workloads-one-cluster.jpg)
+
+*Figure 3: Six workloads share the same Doris 4.0 cluster. Drawn for this article based on the talk.*
+
+The ingestion approach used in the pricing pipeline also serves the rest of the platform. Fifty-nine CDC streams are written into Doris through Flink with two-phase commit, bringing in changes from business systems in near real time.
+
+Platform audit is another major workload. Every query and event across the data platform is written to Doris, adding up to millions of records a day. With this data, the team can see who is reading which data, for what purpose, and how queries perform, and it delivers cost, waste, and trend analysis to platform users through an internal web console. Doris is more than storage here; it is also the backend of that web application.
+
+**Sharing one cluster among this many workloads means resource contention has to be managed.** Every workload in the table runs on a single Apache Doris 4.0 cluster. Three frontend (FE) nodes, which manage metadata and plan queries, run on m7g.2xlarge instances (8 vCPUs, 32 GB) in a high-availability configuration. Six backend (BE) nodes, which store data and execute queries, run on r7g.2xlarge instances (8 vCPUs, 64 GB), for a total of 48 vCPUs and about 370 GB of memory across the BEs. All workloads share the same storage, the same protocol, and the same version.
+
+To keep workloads from slowing each other down, Silpo configured eight [workload groups](https://doris.apache.org/docs/4.x/key-features/workload-group/). In Doris 4.0, each workload group can have a CPU floor (`min_cpu_percent`), a CPU cap (`max_cpu_percent`), and a limit on concurrent queries. **Serving workloads for users and applications get a guaranteed CPU floor, pricing and ad hoc analysis have hard caps, and no single workload can monopolize the cluster.**
+
+![A panel for an Apache Doris 4.0 cluster, labeled 6 BE, 48 vCPU, about 370 GB of memory, and 8 workload groups. It contains eight CPU bars. The Serving bar has a floor marker labeled guaranteed floor. The Pricing and Ad hoc bars stop partway at markers labeled hard cap. The other five bars are unlabeled. A note says the CPU shares are illustrative.](/images/blogs/silpo-real-time-retail-pricing-apache-doris/workload-groups-isolation.jpg)
+
+*Figure 4: Each of Silpo's eight workload groups has a CPU floor, a CPU cap, and a concurrency limit. Only the serving, pricing, and ad hoc groups are labeled, and the CPU shares are illustrative. Drawn for this article based on the talk.*
+
+## A Doris-Based Data Catalog with Hybrid Search
+
+Silpo began using Doris about three years ago. Even before then, the team had read that Doris could replace Elasticsearch as a search engine. The platform had no need for search at the time, however, so the idea was set aside.
+
+Later, a need for search emerged in the data catalog. Silpo's previous catalog was built on DataHub, which also required running MSK, Postgres, Elasticsearch, Airflow, and related services, at a cost of about $3,500 a month. Silpo then built its own catalog on Doris, reusing the existing cluster. Storage, search, and serving all happen inside Doris, so the catalog no longer needs its own Postgres and Elasticsearch. The catalog crawls metadata from Silpo's various platforms and data sources and currently covers about 680,000 datasets and 87,000 lineage edges.
+
+The catalog offers three kinds of search. Substring search is backed by an [NGram BloomFilter index](https://doris.apache.org/docs/4.x/table-design/index/ngram-bloomfilter-index/), keyword search uses an [inverted index](https://doris.apache.org/docs/4.x/table-design/index/inverted-index/overview/), and semantic search uses an [IVF vector index](https://doris.apache.org/docs/4.x/ai/vector-search/overview/) on embeddings generated by Qwen3, in both Ukrainian and English. IVF is one of the ANN (approximate nearest neighbor) index types built into Doris. With Doris [hybrid search](https://doris.apache.org/docs/4.x/key-features/hybrid-search/), full-text search and vector similarity search can be written into the same SQL query, and the results come back together. Lineage between datasets is queried with depth-bounded JOINs. **The same engine that runs the pricing SQL also serves catalog search, so Silpo does not need a separate search cluster.**
+
+![On the left, tiles labeled BEFORE: DataHub, MSK, Postgres, Elasticsearch, Airflow, and a dashed + services, with about $3.5K per month underneath. An arrow points to a panel labeled NOW, Doris-native catalog: Substring maps to an NGram BloomFilter index, Keyword to an inverted index, Semantic to an IVF vector index tagged UA and EN, and Lineage to bounded JOINs. A dashed box labeled Hybrid search, one SQL query, surrounds the Keyword and Semantic rows.](/images/blogs/silpo-real-time-retail-pricing-apache-doris/doris-native-data-catalog.jpg)
+
+*Figure 5: The data catalog, consolidated from a set of separate systems into Doris. Each search mode has its own index, keyword and semantic search can be combined in one SQL query, and lineage is queried with depth-bounded JOINs. Drawn for this article based on the talk.*
+
+Looking back, **the search capability Silpo once set aside became its most recently shipped feature**. Each capability Silpo moved onto Doris retired a system it had been paying for and operating. This holds for both the data catalog and pricing. Pricing no longer needs the dedicated Spark/EMR cluster from the original plan; it runs as SQL on the existing cluster instead, at a much lower cost.
+
+## Lessons from Consolidating on One Cluster
+
+Silpo brought in Doris for a single purpose. Every workload added since then was first validated on a real task before it joined the cluster. The BI gateway let existing tools query Iceberg directly over the MySQL protocol. Pricing also began as a trial run of the same SQL on the existing cluster, and the full pipeline was built only after the trial succeeded. **Start from an entry point the platform already needs, and let each new workload prove itself on a real task. That is how Silpo expanded the role of Doris, one step at a time.**
+
+Consolidation also has its limits. **Consolidate wherever a system can be retired, but keep the tools that do their own jobs: Flink for ingestion, Temporal for orchestration, Iceberg as the lakehouse, and Doris as the engine they share.** As workloads multiply, isolation has to come before the next workload. Workload groups guarantee a floor for serving workloads and cap pricing and ad hoc analysis, so new workloads can be added with confidence.
+
+Silpo continues to move more processes onto this Doris cluster, especially complex and expensive ones.
+
+Thanks to Vitalii Kalmykov and the Silpo data platform team for sharing how they moved pricing onto Doris and grew one cluster into a shared engine for the platform. If you also use Apache Doris to query lakehouse data, run business calculations such as pricing, or host multiple workloads on one cluster, join the Doris community and share your use case and experience.
+
+Watch Vitalii Kalmykov's full Doris Summit 2026 talk, [*Apache Doris as a Unified Data Platform Engine*](https://apache-doris-summit.org/watch/unified-data-platform), for more details on Silpo's practices.
+
+Get involved with the community:
+
+- Website: [https://doris.apache.org](https://doris.apache.org)
+- Contribute: [https://doris.apache.org/community/how-to-contribute/contribute-to-doris](https://doris.apache.org/community/how-to-contribute/contribute-to-doris)
+- GitHub: [github.com/apache/doris](https://github.com/apache/doris)
+- Slack: [doris.apache.org/slack](https://doris.apache.org/slack)
