@@ -1,6 +1,6 @@
 ---
 {
-    "title": "Insert Into Select",
+    "title": "INSERT INTO SELECT를 사용한 데이터 적재",
     "language": "ko",
     "description": "INSERT INTO SELECT는 Doris의 동기식 데이터 적재 방식입니다. 테이블 간 ETL, Multi-Catalog를 통한 외부 테이블 데이터 적재, TVF를 통한 파일 적재를 지원하며, 데이터 적재의 원자성을 보장합니다.",
     "keywords": [
@@ -20,7 +20,7 @@
 <!-- Knowledge type: Operation steps + Configuration parameters -->
 <!-- Applicable scenarios: Data import / ETL transformation / External data source integration -->
 
-INSERT INTO를 사용하면 Doris 쿼리 결과를 다른 테이블에 적재할 수 있습니다. **동기식 데이터 적재** 방식으로, 실행 직후 결과를 반환하므로 반환값으로 성공 여부를 확인할 수 있습니다. INSERT INTO는 데이터 적재 작업의 **원자성**을 보장합니다. 즉, 전체 작업이 성공하거나 전체 작업이 실패합니다.
+INSERT INTO를 사용하면 Doris 쿼리 결과를 다른 테이블에 적재할 수 있습니다. **동기식 데이터 적재** 방식이므로 실행이 끝나는 즉시 결과가 반환되며, 반환값으로 성공 여부를 확인할 수 있습니다. INSERT INTO는 데이터 적재 작업의 **원자성**을 보장합니다. 작업은 전체가 성공하거나 전체가 실패합니다.
 
 ## 사용 사례 {#use-cases}
 
@@ -30,7 +30,7 @@ INSERT INTO SELECT는 주로 다음 세 가지 상황에서 사용합니다.
 | --- | --- |
 | 테이블 간 ETL 변환 | Doris 테이블의 데이터에 ETL 변환을 적용한 후 다른 Doris 테이블에 기록합니다. |
 | 외부 테이블 데이터 적재 | Multi-Catalog를 통해 MySQL이나 Hive 같은 외부 시스템의 테이블을 매핑한 다음, INSERT INTO SELECT로 외부 데이터를 Doris 테이블에 적재합니다. |
-| 파일 직접 적재 | Table Value Function(TVF)을 사용해 객체 스토리지나 HDFS의 파일을 테이블처럼 쿼리하고, 그 결과를 Doris 테이블에 기록합니다. 이때 열 타입은 자동으로 추론됩니다. |
+| 파일 직접 적재 | 테이블 값 함수(TVF)를 사용해 객체 스토리지나 HDFS의 파일을 테이블처럼 쿼리하고, 그 결과를 Doris 테이블에 기록합니다. 이때 열 타입은 자동으로 추론됩니다. |
 
 ## 기본 원리 {#basic-principles}
 
@@ -38,11 +38,11 @@ INSERT INTO는 MySQL 프로토콜을 통해 FE 노드에 데이터 적재 작업
 
 1. FE가 SQL을 수신하고 실행 계획을 생성합니다. 실행 계획의 앞부분은 쿼리 관련 연산자로 구성되며, 마지막 연산자인 `OlapTableSink`가 쿼리 결과를 대상 테이블에 기록합니다.
 2. 실행 계획이 BE 노드로 전달되어 실행됩니다.
-3. Doris는 BE 하나를 Coordinator 노드로 선택합니다. 이 노드는 데이터를 수신하고 다른 BE 노드에 분배하는 역할을 합니다.
+3. Doris는 BE 하나를 Coordinator 노드로 선택합니다. 이 노드는 데이터를 수신하고 다른 BE 노드에 분배합니다.
 
 ## 빠른 시작 {#quick-start}
 
-INSERT INTO는 MySQL 프로토콜을 통해 제출되고 전송됩니다. 다음 예제에서는 MySQL 명령줄을 사용해 전체 흐름을 보여 줍니다.
+INSERT INTO 문은 MySQL 프로토콜을 통해 제출하고 전송합니다. 다음 예제에서는 MySQL 명령줄을 사용해 전체 흐름을 보여 줍니다.
 
 자세한 구문은 [INSERT INTO](../../../sql-manual/sql-statements/data-modification/DML/INSERT)를 참조하세요.
 
@@ -104,7 +104,7 @@ MySQL> SELECT * FROM testdb.test_table2 ORDER BY age;
 3 rows in set (0.02 sec)
 ```
 
-**고급 사용법:**
+**고급 사용법**
 
 - [JOB](../../../admin-manual/workload-management/job-scheduler)을 사용하면 INSERT를 비동기식으로 실행할 수 있습니다.
 - 데이터 원본으로 [TVF](../../../lakehouse/file-analysis.md)나 [Catalog](../../../lakehouse/catalog-overview)의 테이블을 사용할 수 있습니다.
@@ -154,8 +154,8 @@ SELECT 문은 일반 쿼리와 동일하며 `WHERE`, `JOIN` 등의 연산을 포
 | 매개변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | insert_timeout | 14400 (4시간) | SQL 문으로 실행되는 INSERT INTO의 제한 시간으로, 단위는 초입니다. |
-| enable_insert_strict | true | true로 설정하면 유효하지 않은 데이터가 발견될 경우 데이터 적재가 실패합니다. false로 설정하면 유효하지 않은 행을 무시하며, 행이 하나 이상 올바르게 적재되면 데이터 적재가 성공한 것으로 간주합니다. 2.1.4 이하 버전에서는 INSERT INTO의 오류 비율을 제어할 수 없습니다. 이 매개변수로 엄격한 검사를 설정하거나 오류 데이터를 모두 무시하도록 설정할 수만 있습니다. 유효하지 않은 데이터가 발생하는 일반적인 원인으로는 원본 열 길이가 대상 열 길이를 초과하는 경우, 열 타입 불일치, 파티션 불일치, 열 순서 불일치 등이 있습니다. |
-| insert_max_filter_ratio | 1.0 | 2.1.5 버전부터 지원됩니다. `enable_insert_strict`가 false인 경우에만 적용됩니다. `INSERT INTO FROM S3/HDFS/LOCAL()`의 오류 허용 비율을 제어합니다. 기본값 1.0은 모든 오류를 허용한다는 의미입니다. 값의 범위는 0부터 1까지이며, 오류 행의 비율이 이 값을 초과하면 INSERT 작업이 실패합니다. |
+| enable_insert_strict | true | true로 설정하면 유효하지 않은 데이터가 발견될 경우 데이터 적재가 실패합니다. false로 설정하면 유효하지 않은 행을 무시하며, 행이 하나 이상 올바르게 적재되면 데이터 적재가 성공한 것으로 간주합니다. 2.1.4 이하 버전에서는 INSERT INTO의 오류 비율을 제어할 수 없습니다. 이 매개변수로 엄격하게 검사하거나 오류 데이터를 모두 무시하도록 설정할 수 있습니다. 대표적인 오류 원인으로는 원본 열 길이가 대상 열 길이를 초과하는 경우, 열 타입 불일치, 파티션 불일치, 열 순서 불일치가 있습니다. |
+| insert_max_filter_ratio | 1.0 | 2.1.5 버전부터 지원되며 `enable_insert_strict = false`일 때만 적용됩니다. `INSERT INTO ... VALUES`와 `INSERT INTO ... SELECT`에서 필터링으로 제외할 수 있는 최대 행 비율을 제어합니다. Doris 테이블이나 외부 테이블을 쿼리하거나 S3, HDFS, LOCAL 등의 파일 TVF를 쿼리하는 경우에도 적용됩니다. 범위는 0부터 1까지이며, 기본값은 1.0입니다. `filtered_rows / (loaded_rows + filtered_rows)`가 이 값을 초과하면 INSERT가 실패합니다. 1.0으로 설정하면 모든 행이 필터링될 수 있습니다. 다른 실행 오류는 이 값과 관계없이 보고됩니다. |
 
 ### 데이터 적재 반환값 {#import-return-values}
 
@@ -193,11 +193,11 @@ Query OK, 2 rows affected, 2 warnings (0.31 sec)
 {'label':'INSERT_f0747f0e-7a35-46e2-affa-13a235f4020d', 'status':'committed', 'txnId':'4005'}
 ```
 
-필드 설명:
+각 필드의 의미는 다음과 같습니다.
 
-- `Query OK`: 실행이 성공했습니다.
-- `4 rows affected`: 총 4개의 행이 적재되었습니다.
-- `2 warnings`: 필터링으로 제외된 행의 수입니다.
+- `Query OK`는 실행이 성공했음을 나타냅니다.
+- `4 rows affected`는 총 4개 행이 적재되었음을 나타냅니다.
+- `2 warnings`는 필터링으로 제외된 행의 수를 나타냅니다.
 
 JSON 문자열도 함께 반환됩니다.
 
@@ -213,7 +213,7 @@ JSON 문자열도 함께 반환됩니다.
 | -------- | ---- |
 | TxnId    | 데이터 적재 트랜잭션의 ID입니다. |
 | Label    | 데이터 적재 작업의 레이블입니다. `INSERT INTO tbl WITH LABEL label ...`로 지정할 수 있습니다. |
-| Status   | 적재된 데이터의 가시성을 나타냅니다.<p>- `visible`: 데이터 적재가 성공했으며 데이터를 조회할 수 있습니다.</p><p>- `committed`: 데이터 적재가 완료되었습니다. 데이터를 조회할 수 있기까지 약간의 지연이 발생할 수 있으며, 재시도할 필요는 없습니다.</p><p>- `Label Already Exists`: 레이블이 중복되므로 다른 레이블을 사용해야 합니다.</p><p>- `Fail`: 데이터 적재가 실패했습니다.</p> |
+| Status   | 적재된 데이터를 조회할 수 있는지 나타냅니다.<p>- `visible`: 데이터 적재가 성공했으며 데이터를 조회할 수 있습니다.</p><p>- `committed`: 데이터 적재가 완료되었습니다. 데이터를 조회할 수 있기까지 약간의 시간이 걸릴 수 있으며, 재시도할 필요는 없습니다.</p><p>- `Label Already Exists`: 레이블이 중복되므로 다른 레이블을 사용해야 합니다.</p><p>- `Fail`: 데이터 적재가 실패했습니다.</p> |
 | Err      | 데이터 적재 오류 메시지입니다. |
 
 필터링으로 제외된 행을 확인하려면 [SHOW LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-LOAD) 문을 사용하세요.
@@ -224,7 +224,7 @@ SHOW LOAD WHERE label="xxx";
 
 반환값의 `URL` 필드를 사용하면 오류 데이터를 조회할 수 있습니다. 아래의 [오류 행 조회](#view-error-rows)를 참조하세요.
 
-`committed` 상태는 일시적이며, 데이터는 최종적으로 조회 가능한 상태가 됨을 보장합니다. [SHOW TRANSACTION](../../../sql-manual/sql-statements/transaction/SHOW-TRANSACTION) 문으로 가시성 상태를 조회할 수 있습니다.
+`committed`는 일시적인 상태이며, 적재된 데이터는 결국 조회할 수 있게 됩니다. 데이터 조회가 가능한 상태인지 확인하려면 [SHOW TRANSACTION](../../../sql-manual/sql-statements/transaction/SHOW-TRANSACTION) 문을 사용하세요.
 
 ```sql
 SHOW TRANSACTION WHERE id=4005;
@@ -247,7 +247,7 @@ mysql> INSERT INTO tbl1 SELECT * FROM tbl2 WHERE k1 = "a";
 ERROR 1064 (HY000): all partitions have no load data. url: http://10.74.167.16:8042/api/_load_error_log?file=_shard_2/error_loginsert_stmt_ba8bb9e158e4879-ae8de8507c0bf8a2_ba8bb9e158e4879_ae8de8507c0bf8a2
 ```
 
-- `ERROR 1064 (HY000): all partitions have no load data`: 실패 원인입니다.
+- `ERROR 1064 (HY000): all partitions have no load data`는 실패 원인을 나타냅니다.
 - 반환된 URL을 사용하면 오류 데이터를 조회할 수 있습니다. 아래의 [오류 행 조회](#view-error-rows)를 참조하세요.
 
 ## 권장 사용법 {#best-practices}
@@ -273,20 +273,20 @@ INSERT INTO 반환값에 `url` 필드가 있으면 다음 명령으로 오류 �
 SHOW LOAD WARNINGS ON "url";
 ```
 
-예제:
+다음은 사용 예제입니다.
 
 ```sql
 SHOW LOAD WARNINGS ON "http://ip:port/api/_load_error_log?file=_shard_13/error_loginsert_stmt_d2cac0a0a16d482d-9041c949a4b71605_d2cac0a0a16d482d_9041c949a4b71605";
 ```
 
-**일반적인 오류 원인:**
+**일반적인 오류 원인**
 
 - 원본 열 길이가 대상 열 길이를 초과합니다.
 - 열 타입이 일치하지 않습니다.
 - 파티션이 일치하지 않습니다.
 - 열 순서가 일치하지 않습니다.
 
-세션 변수 `enable_insert_strict`로 INSERT INTO의 오류 행 무시 여부를 제어할 수 있습니다.
+세션 변수 `enable_insert_strict`로 INSERT INTO가 오류 행을 무시할지 제어할 수 있습니다.
 
 ## Multi-Catalog를 통한 외부 테이블 데이터 적재 {#importing-external-table-data-via-multi-catalog}
 
@@ -328,7 +328,7 @@ PROPERTIES (
 );
 ```
 
-테이블 생성에 대한 자세한 내용은 [CREATE-TABLE](../../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE) 구문 참조를 확인하세요.
+테이블을 생성하는 방법은 [CREATE-TABLE](../../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE) 구문 문서를 참조하세요.
 
 ### 3단계: 데이터 적재 실행 {#step-3-execute-the-import}
 
@@ -338,19 +338,21 @@ PROPERTIES (
 INSERT INTO target_tbl SELECT k1,k2,k3 FROM  hive.db1.source_tbl limit 100;
 ```
 
-INSERT는 동기식 명령입니다. 성공 결과가 반환되면 데이터 적재가 성공한 것입니다.
+INSERT는 동기식 명령입니다. 성공 결과가 반환되면 데이터 적재가 완료된 것입니다.
 
 ### 주의 사항 {#notes}
 
-- 외부 데이터 원본과 Doris 클러스터 사이에 네트워크가 연결되어 있어야 합니다. 특히 BE 노드와 외부 데이터 원본 간의 연결을 확인해야 합니다.
+- 외부 데이터 원본과 Doris 클러스터가 네트워크를 통해 통신할 수 있어야 합니다. 특히 BE 노드와 외부 데이터 원본 간의 연결을 확인하세요.
 
 ## TVF를 통한 파일 데이터 적재 {#importing-file-data-via-tvf}
 
 <!-- Applicable scenarios: Direct import of files from object storage / HDFS -->
 
-Doris는 Table Value Function(TVF)을 통해 객체 스토리지나 HDFS의 파일을 테이블처럼 직접 쿼리하고 분석할 수 있습니다. 열 타입 자동 추론과 여러 파일의 적재를 지원합니다. 자세한 내용은 [레이크하우스 / TVF 문서](../../../lakehouse/file-analysis)를 참조하세요.
+Doris는 테이블 값 함수(TVF)를 사용해 객체 스토리지나 HDFS의 파일을 테이블처럼 직접 쿼리하고 분석할 수 있습니다. 열 타입 자동 추론과 여러 파일의 적재를 지원합니다. 자세한 내용은 [레이크하우스 / TVF 문서](../../../lakehouse/file-analysis)를 참조하세요.
 
 TVF는 파일 경로에서 와일드카드(`*`, `?`, `[...]`)와 범위 패턴(`{1..10}`)을 지원합니다. 전체 구문은 [파일 경로 패턴](../../../sql-manual/basic-element/file-path-pattern)을 참조하세요.
+
+Amazon S3에서 파일 스키마를 확인하거나 데이터를 적재할 때 액세스 키 또는 [IAM 역할](#s3-iam-role)을 사용할 수 있습니다.
 
 ### 파일 열 타입 자동 추론 {#automatic-file-column-type-inference}
 
@@ -379,7 +381,7 @@ DESC FUNCTION s3 (
 +---------------+--------------+------+-------+---------+-------+
 ```
 
-참고 사항:
+참고 사항
 
 - 이 예제에서는 파일 경로, 연결 정보, 인증 정보를 지정합니다.
 - `DESC FUNCTION`으로 파일 스키마를 확인할 수 있습니다.
@@ -388,31 +390,59 @@ DESC FUNCTION s3 (
 
 ### INSERT INTO SELECT로 데이터 적재 {#importing-with-insert-into-select}
 
-```Plain
-// 1. Create a Doris internal table
-CREATE TABLE IF NOT EXISTS test_table
-(
-    id int,
-    name varchar(50),
-    age int
+다음 예제에서는 다른 Parquet 파일인 `people.parquet`를 사용합니다. 이 파일에는 `id`, `name`, `age` 세 열이 있습니다. 대상 테이블을 생성한 뒤 Doris 사용자에게 해당 테이블의 `LOAD_PRIV` 권한이 있는지 확인하세요. 아래 인증 방식 중 하나를 선택해 파일을 적재하세요. 버킷, 객체 키, 리전, 엔드포인트, 인증 속성은 환경에 맞는 값으로 바꾸세요.
+
+```sql
+CREATE TABLE IF NOT EXISTS test_table (
+    id INT,
+    name VARCHAR(50),
+    age INT
 )
 DISTRIBUTED BY HASH(id) BUCKETS 4
 PROPERTIES("replication_num" = "1");
+```
 
-// 2. Insert data using the S3 Table Value Function
-INSERT INTO test_table (id,name,age)
-SELECT cast(id as INT) as id, name, cast (age as INT) as age
-FROM s3(
-    "uri" = "http://127.0.0.1:9312/test2/test.snappy.parquet",
-    "s3.access_key"= "ak",
-    "s3.secret_key" = "sk",
+#### 액세스 키로 데이터 적재 {#import-with-access-keys}
+
+```sql
+INSERT INTO test_table (id, name, age)
+SELECT CAST(id AS INT), name, CAST(age AS INT)
+FROM S3(
+    "uri" = "s3://<bucket>/people.parquet",
+    "s3.region" = "us-west-2",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
+    "s3.access_key" = "<access-key>",
+    "s3.secret_key" = "<secret-key>",
+    "format" = "parquet"
+);
+```
+
+#### IAM 역할로 Amazon S3에서 데이터 적재 {#s3-iam-role}
+
+Doris는 임시 AWS STS 자격 증명으로 S3 파일을 읽을 수 있습니다. 예를 들어 Doris를 EC2에서 실행할 경우 FE 및 BE 노드에 연결된 인스턴스 역할이 소스 역할입니다. 데이터를 적재하기 전에 [AWS 인증 및 권한 부여를 구성하세요](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-authentication-and-authorization).
+
+1. 각 소스 역할에 대상 IAM 역할에 대한 `sts:AssumeRole` 호출을 허용하세요. 대상 역할의 신뢰 정책에 각 소스 역할을 추가하세요.
+2. 대상 역할에 소스 버킷의 객체 목록을 조회하고 소스 객체를 읽을 수 있는 권한을 부여하세요.
+
+`s3.role_arn`에 대상 역할의 ARN을 설정하고 `s3.access_key`와 `s3.secret_key`는 생략하세요. 신뢰 정책에서 `sts:ExternalId`를 요구한다면 `"s3.external_id" = "<external-id>"`를 `S3()`에 추가하고 정책과 일치하는 값을 지정하세요.
+
+액세스 권한을 확인하고 데이터를 미리 보려면 SQL 문의 `SELECT` 부분에 `LIMIT 10`을 붙여 실행하세요. 전체 문을 실행하면 쿼리 결과가 `test_table`에 기록됩니다.
+
+```sql
+INSERT INTO test_table (id, name, age)
+SELECT CAST(id AS INT), name, CAST(age AS INT)
+FROM S3(
+    "uri" = "s3://<bucket>/people.parquet",
     "format" = "parquet",
-    "use_path_style" = "true");
+    "s3.region" = "us-west-2",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
+    "s3.role_arn" = "arn:aws:iam::<account-id>:role/<role-name>"
+);
 ```
 
 ### 주의 사항 {#notes-1}
 
-- `S3 / hdfs` TVF에 지정한 URI와 일치하는 파일이 없거나 일치하는 모든 파일이 비어 있으면 TVF는 빈 결과 집합을 반환합니다. 이 경우 `DESC FUNCTION`으로 스키마를 확인하면 `__dummy_col`이라는 가상 열 하나가 반환되며, 이 열은 무시해도 됩니다.
+- `S3 / hdfs` TVF에 지정한 URI와 일치하는 파일이 없거나 일치하는 모든 파일이 비어 있으면 TVF는 빈 결과 집합을 반환합니다. 이 경우 `DESC FUNCTION`으로 스키마를 확인하면 `__dummy_col`이라는 더미 열 하나가 반환되며, 이 열은 무시해도 됩니다.
 - TVF 형식을 CSV로 지정했을 때 `The first line is empty, can not parse column numbers` 오류가 발생하면 파일의 첫 번째 줄에서 스키마를 파싱할 수 없다는 의미입니다.
 
 ## 자주 묻는 질문 {#faq}
@@ -421,29 +451,29 @@ FROM s3(
 
 **Q1: INSERT INTO는 동기식인가요, 비동기식인가요?**
 
-INSERT INTO는 기본적으로 **동기식**이며 실행 직후 결과를 반환합니다. 비동기식으로 실행하려면 [JOB](../../../admin-manual/workload-management/job-scheduler)과 함께 사용할 수 있습니다.
+INSERT INTO는 기본적으로 **동기식**이며 실행 직후 결과를 반환합니다. 비동기식으로 실행하려면 [JOB](../../../admin-manual/workload-management/job-scheduler)을 사용하세요.
 
 **Q2: INSERT INTO가 실패하면 일부 데이터가 기록되나요?**
 
-아니요. INSERT INTO는 **원자성**을 보장합니다. 즉, 전체 작업이 성공하거나 전체 작업이 실패합니다.
+INSERT INTO는 **원자성**을 보장합니다. 작업은 전체가 성공하거나 전체가 실패하므로, 실패 시 일부 데이터만 기록되는 경우는 없습니다.
 
 **Q3: 데이터 적재 시간 초과는 어떻게 처리하나요?**
 
 `Import timeout >= Data volume / Estimated import speed` 조건을 충족하도록 다음 두 매개변수를 조정하세요.
 
-- FE 구성: `insert_load_default_timeout_second`
-- 세션 변수: `insert_timeout`
+- FE 구성 매개변수 `insert_load_default_timeout_second`
+- 세션 변수 `insert_timeout`
 
 **Q4: 오류 데이터의 허용 범위는 어떻게 제어하나요?**
 
-- `enable_insert_strict = true`: 유효하지 않은 데이터가 발견되면 즉시 실패합니다.
-- `enable_insert_strict = false`: 유효하지 않은 행을 무시합니다(2.1.4 이하 버전).
-- 2.1.5 버전부터는 `insert_max_filter_ratio`로 오류 허용 범위를 비율로 제어할 수 있습니다. 이 매개변수는 `enable_insert_strict = false`인 경우에만 적용되며, `INSERT INTO FROM S3/HDFS/LOCAL()`에만 사용할 수 있습니다.
+- `enable_insert_strict = true`로 설정하면 유효하지 않은 데이터가 발견되는 즉시 실패합니다.
+- `enable_insert_strict = false`로 설정하면 유효하지 않은 행을 무시합니다(2.1.4 이하 버전).
+- 2.1.5 버전부터는 `insert_max_filter_ratio`로 허용할 오류 행 비율을 제어할 수 있습니다. 이 매개변수는 `enable_insert_strict = false`일 때만 적용됩니다. Doris 테이블, 외부 테이블, 파일 TVF에서 데이터를 가져오는 경우를 포함해 `INSERT INTO ... VALUES`와 `INSERT INTO ... SELECT`에 모두 적용됩니다.
 
 **Q5: 반환된 상태가 `committed`이고 `visible`이 아니면 어떻게 해야 하나요?**
 
-`committed`는 데이터 적재가 완료되었음을 의미하며, 데이터는 최종적으로 조회 가능한 상태가 됨을 보장하므로 재시도할 필요가 없습니다. [SHOW TRANSACTION](../../../sql-manual/sql-statements/transaction/SHOW-TRANSACTION)을 사용해 `TransactionStatus`가 `visible`로 변경되었는지 확인할 수 있습니다.
+`committed`는 데이터 적재가 완료되었음을 의미하며, 데이터는 결국 조회할 수 있게 되므로 재시도할 필요가 없습니다. [SHOW TRANSACTION](../../../sql-manual/sql-statements/transaction/SHOW-TRANSACTION)을 사용해 `TransactionStatus`가 `visible`로 변경되었는지 확인할 수 있습니다.
 
 ## 추가 도움말 {#more-help}
 
-INSERT INTO의 자세한 구문은 [INSERT INTO](../../../sql-manual/sql-statements/data-modification/DML/INSERT) 명령 참조를 확인하세요. MySQL 클라이언트 명령줄에서 `HELP INSERT`를 입력해 추가 도움말을 볼 수도 있습니다.
+INSERT INTO의 자세한 구문은 [INSERT INTO](../../../sql-manual/sql-statements/data-modification/DML/INSERT) 명령 문서를 참조하세요. MySQL 클라이언트 명령줄에서 `HELP INSERT`를 입력해 도움말을 볼 수도 있습니다.
