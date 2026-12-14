@@ -11,6 +11,13 @@
             "items": [
                 {
                     "type": "category",
+                    "label": "v4.2",
+                    "items": [
+                        "v4.2/release-4.2.0"
+                    ]
+                },
+                {
+                    "type": "category",
                     "label": "v4.1",
                     "items": [
                         "v4.1/release-4.1.5",

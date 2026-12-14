@@ -51,7 +51,7 @@ export const TOOL_RELEASE_NOTES: Record<ToolsEnum, string> = {
  * See community/release-and-verify/release-versioning: the project maintains
  * the two most recent minor branches, labelled Latest and Stable.
  */
-export const ACTIVE_CORE_BRANCHES: string[] = ['4.1', '4.0'];
+export const ACTIVE_CORE_BRANCHES: string[] = ['4.2', '4.1'];
 
 /**
  * Maintained lines per ecosystem tool. An entry is either a major line ('26')
@@ -86,6 +86,46 @@ export type AllVersionOption = {
 };
 
 export const ALL_VERSIONS: AllVersionOption[] = [
+    {
+        label: '4.2',
+        value: '4.2',
+        children: [
+            {
+                label: '4.2.0',
+                value: '4.2.0',
+                majorVersion: '4.2',
+                items: [
+                    {
+                        label: CPUEnum.X64,
+                        value: CPUEnum.X64,
+                        gz: `${ORIGIN}apache-doris-4.2.0-bin-x64.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.2.0-bin-x64.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.2.0-bin-x64.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.2/4.2.0/',
+                        version: '4.2.0',
+                    },
+                    {
+                        label: CPUEnum.X64NoAvx2,
+                        value: CPUEnum.X64NoAvx2,
+                        gz: `${ORIGIN}apache-doris-4.2.0-bin-x64-noavx2.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.2.0-bin-x64-noavx2.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.2.0-bin-x64-noavx2.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.2/4.2.0/',
+                        version: '4.2.0',
+                    },
+                    {
+                        label: CPUEnum.ARM64,
+                        value: CPUEnum.ARM64,
+                        gz: `${ORIGIN}apache-doris-4.2.0-bin-arm64.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.2.0-bin-arm64.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.2.0-bin-arm64.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.2/4.2.0/',
+                        version: '4.2.0',
+                    },
+                ],
+            },
+        ],
+    },
     {
         label: '4.1',
         value: '4.1',
