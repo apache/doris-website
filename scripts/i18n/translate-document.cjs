@@ -2,9 +2,10 @@ const assert = require('node:assert/strict');
 const {hash} = require('./state.cjs');
 const {policy, inspectDocument} = require('./document-checks.cjs');
 const {planIncremental} = require('./incremental-document.cjs');
+const {controlCharacterCheck} = require('./control-characters.cjs');
 
-// Three total attempts. Content validation on the last usable response is
-// advisory; transport failures with no document cannot produce a candidate.
+// Three total attempts. Ordinary validation warnings can be retained on the
+// last response. Added control characters always block the candidate.
 async function translateCandidate(options, request, metadata = {}) {
     const {source, onAttempt = () => {}} = options;
     const feedback = [], history = [];
@@ -24,6 +25,8 @@ async function translateCandidate(options, request, metadata = {}) {
         }
         history.push({attempt, issues: result.issues});
         onAttempt({attempt, issues: result.issues});
+        const controlIssue = result.issues.find(issue => issue.check === controlCharacterCheck);
+        if (attempt === 3 && controlIssue) throw new Error(`No usable document after three attempts: ${controlIssue.message}`);
         if (!result.issues.length || attempt === 3) {
             const generation = {policy, ...metadata, attempts: attempt, acceptedWithWarnings: result.issues.length > 0,
                 sourceHash: hash(source), targetHash: hash(result.target), warnings: result.issues, history};

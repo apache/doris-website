@@ -7,15 +7,17 @@ const {structure, alignHeadings} = require('./structure.cjs');
 const {collect} = require('./inventory.cjs');
 const {protectionSignature} = require('./protection.cjs');
 const {signature, isDocumentGeneration, acceptedFallback, checkFrontMatter} = require('./document-checks.cjs');
+const {checkControlCharacters} = require('./control-characters.cjs');
+
+const excludedBlog = page => page.pluginId === 'blog' && page.eligibility?.kind !== 'eligible';
 
 async function checkTranslations({root, locale = pipelineLocale(root), pages, reports = [], files, records, previousRecords = new Map()}) {
     const changed = new Set(files);
     const stateChanged = files.some(file => file === `translations/state/${locale}/docs.json`
         || file.startsWith(`translations/state/${locale}/pages/`));
-    const selected = pages.filter(page => !(page.pluginId === 'blog' && page.eligibility?.kind !== 'eligible')
-        && (changed.has(page.targetPath)
-        || (stateChanged
-            && JSON.stringify(records.get(identity(page))) !== JSON.stringify(previousRecords.get(identity(page))))));
+    const selected = pages.filter(page => changed.has(page.targetPath)
+        || (!excludedBlog(page) && stateChanged
+            && JSON.stringify(records.get(identity(page))) !== JSON.stringify(previousRecords.get(identity(page)))));
     const errors = [];
     const warnings = [];
     const exceptionFile = path.join(root,`translations/protection-exceptions/${locale}.json`);
@@ -47,12 +49,23 @@ async function checkTranslations({root, locale = pipelineLocale(root), pages, re
             errors.push({path:exceptionFile,message:'Protection exception is not bound to the merged T01 PoC bytes'});
     }
     for (const page of selected) {
-        const record = require('./source-revisions.cjs').resolveRecord(root,page,records.get(identity(page)));
-        if (!record && !fs.existsSync(path.join(root, page.targetPath))) continue; // Intentional removal of both.
         try {
-            if (page.status !== 'current' || !record) throw new Error(`Translation must match its current source/state (${page.status})`);
-            const source = fs.readFileSync(path.join(root,page.sourcePath),'utf8');
-            const target = fs.readFileSync(path.join(root,page.targetPath),'utf8');
+            const historicalBlog = excludedBlog(page);
+            const record = historicalBlog ? undefined
+                : require('./source-revisions.cjs').resolveRecord(root, page, records.get(identity(page)));
+            const targetFile = path.join(root, page.targetPath);
+            if (!record && !fs.existsSync(targetFile)) continue; // Intentional removal of both.
+            if (!historicalBlog && (page.status !== 'current' || !record)) {
+                throw new Error(`Translation must match its current source/state (${page.status})`);
+            }
+            const target = fs.readFileSync(targetFile, 'utf8');
+            const englishPath = page.englishPath ?? page.sourcePath;
+            const english = fs.readFileSync(path.join(root, englishPath), 'utf8');
+            checkControlCharacters(english, target);
+            // Edited historical blogs share the character guard but stay out
+            // of the automatic translation state and protection checks.
+            if (historicalBlog) continue;
+            const source = englishPath === page.sourcePath ? english : fs.readFileSync(path.join(root,page.sourcePath),'utf8');
             const ext = path.extname(page.sourcePath);
             const parsed = await structure(source, ext);
             const fallback = acceptedFallback(record, source, target);

@@ -9,6 +9,7 @@ const {spawnSync} = require('node:child_process');
 const {hash} = require('./state.cjs');
 const {structure, alignHeadings} = require('./structure.cjs');
 const {protectionSignature, protectedContent} = require('./protection.cjs');
+const {controlCharacterCheck, checkControlCharacters} = require('./control-characters.cjs');
 
 const policy = 'whole-document-v1';
 const signature = parsed => protectionSignature(parsed, {normalizeProseNumbers: true});
@@ -122,6 +123,10 @@ async function inspectDocument({source, translation, extension, glossary, target
         // Older targets rely on the render-time heading bridge. Validate the
         // same aligned view without adding anchors to untouched target blocks.
         if (!preserveFormatting) target = aligned;
+    });
+    await check(controlCharacterCheck, () => {
+        checkControlCharacters(source, translation);
+        if (target !== translation) checkControlCharacters(source, target);
     });
     await check('syntax', () => checkSyntax(target, extension));
     await check('frontmatter', () => checkFrontMatter(source, target, targetLocale));
