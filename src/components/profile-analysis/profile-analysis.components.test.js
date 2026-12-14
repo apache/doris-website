@@ -106,14 +106,12 @@ test('states the supported Doris version before a Profile is chosen', () => {
     assert.match(styles, /&__version-notice[\s\S]*?{[^}]*border-left:\s*4px solid var\(--ifm-color-warning\)/);
 });
 
-test('disables both tab actions without a file and keeps visualization available during AI processing', () => {
-    const analyzerSource = fs.readFileSync(path.join(__dirname, 'ProfileAnalyzer.tsx'), 'utf8');
+test('disables each action without a file and keeps visualization independent of AI processing', () => {
+    const graphSource = fs.readFileSync(path.join(__dirname, 'ProfileExecutionGraph.tsx'), 'utf8');
 
-    assert.match(analyzerSource, /disabled=\{!analysis\.file \|\| localDag\.isBusy\}/);
-    assert.match(analyzerSource, /localDag\.isBusy \? translate\(/);
-    assert.match(analyzerSource, /message:\s*['"]Visualizing…['"]/);
-    // The AI job never disables the local visualization button.
-    assert.doesNotMatch(analyzerSource, /disabled=\{[^}]*isAiBusy[^}]*\}\s*\n\s*onClick=\{handleVisualize\}/);
+    assert.match(graphSource, /disabled=\{!file \|\| localDag\.isBusy\}/);
+    assert.match(graphSource, /localDag\.isBusy\s*\? translate\(/);
+    assert.match(graphSource, /message:\s*['"]Visualizing…['"]/);
 
     assert.match(renderAiForm(), /<button[^>]*disabled=""[^>]*>Analyze with AI<\/button>/);
 
@@ -153,9 +151,9 @@ test('keeps local file selection independent from unchecked AI consent and displ
     assert.match(markup, /profile-analysis__privacy-notice-icon" aria-hidden="true">!</);
     assert.doesNotMatch(renderUploader(), /type="file"[^>]*disabled=""/);
 
-    const analyzerSource = fs.readFileSync(path.join(__dirname, 'ProfileAnalyzer.tsx'), 'utf8');
-    assert.match(analyzerSource.replace(/\s+/g, ' '), /The file is not uploaded for this action\./);
-    assert.match(analyzerSource, /button button--primary profile-analysis__action-button/);
+    const graphSource = fs.readFileSync(path.join(__dirname, 'ProfileExecutionGraph.tsx'), 'utf8');
+    assert.match(graphSource, /Your file stays on your device\./);
+    assert.match(graphSource, /button button--primary profile-analysis__action-button/);
 
     const styles = fs.readFileSync(path.join(__dirname, 'ProfileAnalysis.scss'), 'utf8');
     assert.match(styles, /&__panel-intro\s*{[^}]*color:\s*var\(--ifm-color-emphasis-700\)/s);
@@ -245,14 +243,17 @@ test('renders runtime Markdown while discarding raw HTML and unsafe links', () =
     assert.match(markup, /aria-labelledby="profile-analysis-result-title"/);
 });
 
-test('the page composes the analyzer inside the Doris Layout without adding navigation changes', () => {
+test('the page mounts only the local visualizer inside the Doris Layout', () => {
     const pageSource = fs.readFileSync(path.join(__dirname, '../../pages/profile-analysis/index.tsx'), 'utf8');
+    const visualizerSource = fs.readFileSync(path.join(__dirname, 'ProfileVisualizer.tsx'), 'utf8');
     assert.match(pageSource, /import Layout from '@theme\/Layout'/);
-    assert.match(pageSource, /<ProfileAnalyzer \/>/);
+    assert.match(pageSource, /<ProfileVisualizer \/>/);
     assert.match(pageSource, /<main className="container margin-vert--lg">/);
+    assert.match(visualizerSource, /<ProfileExecutionGraph /);
+    assert.doesNotMatch(`${pageSource}\n${visualizerSource}`, /ProfileAnalyzer['"]|useProfileAnalysis|AiAnalysisForm|role="tablist"/);
 });
 
-test('adds English action tabs and configures the execution graph as read-only', () => {
+test('retains the AI workspace tabs and configures the execution graph as read-only', () => {
     const analyzerSource = fs.readFileSync(path.join(__dirname, 'ProfileAnalyzer.tsx'), 'utf8');
     const dagSource = fs.readFileSync(path.join(__dirname, 'ProfileDag.tsx'), 'utf8');
     const dagNodeSource = fs.readFileSync(path.join(__dirname, 'ProfileDagNode.tsx'), 'utf8');

@@ -5,15 +5,14 @@ import { AiAnalysisForm } from './AiAnalysisForm';
 import { AnalysisResult } from './AnalysisResult';
 import { AnalysisStatus } from './AnalysisStatus';
 import { ProfileUploader } from './ProfileUploader';
-import { ProfileDag } from './ProfileDag';
+import { ProfileExecutionGraph, useProfileExecutionGraph } from './ProfileExecutionGraph';
 import { useProfileAnalysis } from './use-profile-analysis';
-import { useLocalProfileDag } from './use-local-profile-dag';
-import type { ProfileParserWorker } from './profile-analysis.parser-client';
 import {localizeProfileMessage} from './profile-analysis.messages';
 import './ProfileAnalysis.scss';
 
 type ProfileAnalysisTab = 'visualize' | 'ai';
 
+// Retained AI workspace. The public page only mounts ProfileVisualizer.
 export function ProfileAnalyzer(): JSX.Element {
     const { siteConfig, i18n: {currentLocale} } = useDocusaurusContext();
     const configuredApiBaseUrl = siteConfig.customFields?.profileAnalysisApiBaseUrl;
@@ -22,15 +21,7 @@ export function ProfileAnalyzer(): JSX.Element {
     const hcaptchaSiteKey =
         typeof configuredHCaptchaSiteKey === 'string' ? configuredHCaptchaSiteKey : '';
     const analysis = useProfileAnalysis(apiBaseUrl, currentLocale === 'zh-CN' ? 'zh-CN' : 'en');
-    const createParserWorker = useCallback(
-        () =>
-            new Worker(new URL('./profile-analysis.parser.worker.ts', import.meta.url), {
-                type: 'module',
-                name: 'doris-profile-parser',
-            }) as ProfileParserWorker,
-        [],
-    );
-    const localDag = useLocalProfileDag(createParserWorker);
+    const localDag = useProfileExecutionGraph();
     const [activeTab, setActiveTab] = useState<ProfileAnalysisTab>('visualize');
     const tabChosenRef = useRef(false);
     const tabIdPrefix = useId();
@@ -63,11 +54,6 @@ export function ProfileAnalyzer(): JSX.Element {
         },
         [analysis.selectFile, localDag.reset],
     );
-
-    const handleVisualize = useCallback(() => {
-        if (!analysis.file) return;
-        void localDag.buildGraph(analysis.file);
-    }, [analysis.file, localDag.buildGraph]);
 
     const handleAnalyze = useCallback(
         (hcaptchaToken: string, resetCaptcha: () => void) => {
@@ -142,20 +128,7 @@ export function ProfileAnalyzer(): JSX.Element {
                     hidden={activeTab !== 'visualize'}
                     className="profile-analysis__tab-panel"
                 >
-                    <div className="profile-analysis__panel">
-                        <p className="profile-analysis__panel-intro">
-                            {translate({id: "landing.ProfileAnalyzer.007", message: "Visualize the Profile. Select Visualize Execution to parse the file in your browser and render its execution graph as an interactive diagram. The file is not uploaded for this action."})}
-                        </p>
-                        <button
-                            className="button button--primary profile-analysis__action-button"
-                            type="button"
-                            disabled={!analysis.file || localDag.isBusy}
-                            onClick={handleVisualize}
-                        >
-                            {localDag.isBusy ? translate({id: "landing.ProfileAnalyzer.008", message: "Visualizing…"}) : translate({id: "landing.ProfileAnalyzer.009", message: "Visualize Execution"})}
-                        </button>
-                    </div>
-                    <ProfileDag state={localDag.state} dag={localDag.dag} error={localDag.error} />
+                    <ProfileExecutionGraph file={analysis.file} localDag={localDag} />
                 </div>
                 <div
                     id={`${tabIdPrefix}-ai-panel`}

@@ -3869,10 +3869,10 @@
     "message": "Slack に参加"
   },
   "homepage.slackcommunitynudge.013": {
-    "message": "10 月 21～22 日 · オンライン開催"
+    "message": "開催は終了しました"
   },
   "homepage.slackcommunitynudge.014": {
-    "message": "Summit を見る"
+    "message": "アーカイブを見る"
   },
   "homepage.slackcommunitynudge.015": {
     "message": "ドキュメントに問題がありますか？"
@@ -7568,7 +7568,7 @@
     "message": "インスタンス別の実行 Profile を除去しても 10 MiB を超えています。集約済みの Profile を用意してください。"
   },
   "landing.profile.error.prepare": {
-    "message": "Profile のアップロード準備に失敗しました。"
+    "message": "Profile を処理できませんでした。"
   },
   "landing.profile.error.storage": {
     "message": "このブラウザーでは、ページを更新した後に分析を復元できません。"
@@ -7702,11 +7702,14 @@
   "landing.profile.status.queueMany": {
     "message": "待機中 · 前に {count} 件のジョブ"
   },
+  "landing.ProfileVisualizer.graphTitle": {
+    "message": "実行グラフ"
+  },
   "landing.ProfileUploader.001": {
     "message": "Query Profile を選択"
   },
   "landing.ProfileUploader.002": {
-    "message": "100 MiB 以下の UTF-8 .txt ファイルを 1 つ選択します。10 MiB を超える場合、ローカル表示や AI へのアップロード前に、集約済み Profile セクションだけに縮小します。"
+    "message": "100 MiB 以下の UTF-8 .txt ファイルを 1 つ選択します。10 MiB を超えるファイルは、集約済み Profile セクションだけに縮小されます。"
   },
   "landing.ProfileUploader.003": {
     "message": "Apache Doris 4.1 以降で生成した Profile を使用してください。それ以前のバージョンでは解析に失敗する場合があります。"
@@ -7937,7 +7940,7 @@
     "message": "AI 支援分析"
   },
   "landing.ProfileAnalyzer.007": {
-    "message": "Profile を可視化します。「実行を可視化」を選択すると、ブラウザー内でファイルを解析し、実行グラフを操作可能な図として表示します。この操作ではファイルはアップロードされません。"
+    "message": "演算子間の依存関係を確認し、最も時間のかかる演算子を特定できます。ファイルはお使いの端末内で処理されます。"
   },
   "landing.ProfileAnalyzer.008": {
     "message": "可視化中…"
@@ -7952,7 +7955,7 @@
     "message": "Profile 分析 - Apache Doris"
   },
   "landing.profileanalysis.002": {
-    "message": "AI 支援による診断ワークフローで Apache Doris Query Profile を分析します。"
+    "message": "Apache Doris Query Profile をブラウザーで可視化し、実行グラフを確認して時間のかかる演算子を特定できます。"
   },
   "landing.trackB.task.B1.title": {
     "message": "全文検索 + BM25"

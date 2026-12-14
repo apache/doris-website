@@ -132,8 +132,8 @@
     "homepage.slackcommunitynudge.009": "Building with Doris?",
     "homepage.slackcommunitynudge.010": "Join Slack for setup help, performance tips, and answers from Apache Doris users and maintainers.",
     "homepage.slackcommunitynudge.011": "Join Slack",
-    "homepage.slackcommunitynudge.013": "October 21–22 · Virtual event",
-    "homepage.slackcommunitynudge.014": "Explore Summit",
+    "homepage.slackcommunitynudge.013": "The event has ended",
+    "homepage.slackcommunitynudge.014": "Watch Replays",
     "homepage.slackcommunitynudge.015": "Found a documentation issue?",
     "homepage.slackcommunitynudge.016": "Share your feedback and help us improve the quality of the Apache Doris documentation.",
     "homepage.slackcommunitynudge.017": "Report a docs issue",
@@ -176,7 +176,7 @@
     "theme.SearchPage.noResultsText": "No documents were found",
     "theme.SearchPage.searchSource": "Search the source documents"
   },
-  "sourceHash": "fcb54288bc7f5875a678619accd4f7ed878f9e5ba57acf98c62cf175791c9b25",
+  "sourceHash": "2e3fd42c4393c74816244894373397b6b19667d5e06de1d3f6300f65e358ed3d",
   "entryFiles": [
     "src/components/home-next/NavbarNext.tsx",
     "src/components/home-next/SlackCommunityNudge.tsx",
