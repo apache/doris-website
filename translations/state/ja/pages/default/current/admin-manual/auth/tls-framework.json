@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/auth/tls-framework.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/auth/tls-framework.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "4ea294e089419c085e46dae72f52ae8b751035202fc0a573639e9f27b8135a6d",
-    "sourceTechnicalHash": "67992242190d81f957842223e23c04ea92718900e2e5399c7961bdcffbca2472",
-    "targetHash": "1752159c01a89d5df4cd172b5d906cf0d101f56f7b4b996c15e5e6433f0f4110",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8c1f206becf5a9dec4dba810e6435c61becfb6564e56aad0a9d6b4397cdbbb06",
+    "sourceTechnicalHash": "76205bf326d2435596618fe064f95efd916ef20c7fc9331a926dbc48b52adb01",
+    "targetHash": "15c405791dcb8dd9a93b03a83d4e5a9815cca653d10a3c81dccd568c20524cc8",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-07T16:52:43.362Z",
+    "translatedAt": "2026-12-12T00:08:05.369Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "no-previous-translation",
-      "attempts": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "4ea294e089419c085e46dae72f52ae8b751035202fc0a573639e9f27b8135a6d",
-      "targetHash": "1752159c01a89d5df4cd172b5d906cf0d101f56f7b4b996c15e5e6433f0f4110",
+      "sourceHash": "8c1f206becf5a9dec4dba810e6435c61becfb6564e56aad0a9d6b4397cdbbb06",
+      "targetHash": "15c405791dcb8dd9a93b03a83d4e5a9815cca653d10a3c81dccd568c20524cc8",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Configuration parameters / Extension contract -->\"]; received [\"html\",null,null,\"<!-- ナレッジの種類: 設定パラメータ / 拡張契約 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: TLS module integration / Configuration compatibility -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: TLS モジュールの統合 / 設定の互換性 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/admin-manual/auth/tls-framework.md",
-        "blob": "395b9f863ba1d9999658fb5921ee61383ec70604"
+        "blob": "fdda6bda76c49a7c5d3db5a52c31871cfba31730"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/auth/tls-framework.md",
-        "blob": "39ade6574fed4d7665eee8d8d12ad4bbbe00e655"
+        "blob": "4e1f9c122eb1900071530a09bee310bd533bbb3c"
       }
     }
   }
