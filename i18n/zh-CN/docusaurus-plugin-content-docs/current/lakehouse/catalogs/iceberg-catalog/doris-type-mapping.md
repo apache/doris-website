@@ -38,6 +38,8 @@
 
 ## 使用说明
 
+自 Doris 5.0.0 版本起，`CREATE TABLE` 和 `CREATE TABLE AS SELECT` 都将 `VARBINARY` 和 `VARBINARY(n)` 映射为 Iceberg 的 `BINARY`。只有读取已有的 `FIXED(n)` 列时，Doris 才会保留长度并映射为 `VARBINARY(n)`。示例见[创建二进制列](../iceberg-catalog.mdx#iceberg-binary-columns)。
+
 复合类型的子字段递归使用上述映射。`TIMESTAMPTZ` 表示时间点，按会话 `time_zone` 展示。
 
 `timestamp` 和 `timestamptz` 使用微秒精度；只有不带时区的 `timestamp_ns` 映射为 `TIMESTAMP_NS`。`TIMESTAMP_NS` 的范围为 `1677-09-21 00:12:43.145224192` 至 `2262-04-11 23:47:16.854775807`，超出范围的值不能表示。
