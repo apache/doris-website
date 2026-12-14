@@ -1,44 +1,67 @@
 ---
 {
-    "title": "API Iceberg Rest Catalog",
+    "title": "API Iceberg REST Catalog",
     "language": "ru",
-    "description": "В этом документе описаны поддерживаемые параметры подключения и доступа к сервисам метаданных, реализующим интерфейс Iceberg Rest Catalog "
+    "description": "Поддерживаемые параметры подключения к сервисам метаданных с интерфейсом Iceberg REST Catalog и доступа к ним"
 }
 ---
 
-В этом документе описаны поддерживаемые параметры подключения и доступа к сервисам метаданных, реализующим интерфейс Iceberg Rest Catalog, с помощью оператора `CREATE CATALOG`.
+Здесь описаны поддерживаемые параметры оператора `CREATE CATALOG` для подключения к сервисам метаданных с интерфейсом Iceberg REST Catalog и доступа к ним.
 
 ## Обзор параметров {#parameter-overview}
 
-| Имя свойства | Прежнее имя | Описание | Значение по умолчанию | Обязательный |
-| --- | --- | --- | --- | --- | 
-| iceberg.rest.uri | uri | Задаёт адрес сервиса Rest | - | Да |
-| warehouse | warehouse | Задаёт хранилище Iceberg | - | Да |
-| iceberg.rest.security.type | | Задаёт метод аутентификации сервиса Rest. Поддерживается `oauth2`, по умолчанию используется `none` (без аутентификации) | `none` | Нет |
-| iceberg.rest.oauth2.token | | Токен Bearer при использовании аутентификации `oauth2` | - | Нет |
-| iceberg.rest.oauth2.scope | | Задаёт область ресурсов и уровень прав, доступные пользователям после авторизации при использовании аутентификации `oauth2` | - | Нет |
-| iceberg.rest.oauth2.credential | | Учётные данные `oauth2`, используемые для обращения к `server-uri` и получения токена | - | Нет |
-| iceberg.rest.oauth2.server-uri | | URI для получения токена `oauth2`, используется совместно с `iceberg.rest.oauth2.credential` | - | Нет |
-| iceberg.rest.vended-credentials-enabled | | Определяет, следует ли включить функцию `vended-credentials`. Если она включена, учётные данные для доступа к системе хранения, такие как `access-key` и `secret-key`, будут получены от сервера Rest, поэтому указывать их вручную не потребуется. Сервер Rest должен поддерживать эту возможность. | `false` | Нет |
-| iceberg.rest.nested-namespace-enabled | | (Поддерживается начиная с версии 3.1.2+) Определяет, следует ли включить поддержку вложенных пространств имён (Nested Namespace). Значение по умолчанию: `false`. При значении `true` вложенные пространства имён представляются в плоском виде и отображаются как имена баз данных, например `parent_ns.child_ns`. Некоторые сервисы Rest Catalog, например AWS Glue, не поддерживают вложенные пространства имён, поэтому для этого параметра следует установить значение `false` | Нет |
+| Имя свойства | Прежнее имя | Описание | Значение по умолчанию | Обязательно |
+| --- | --- | --- | --- | --- |
+| iceberg.rest.uri | uri | Адрес REST-сервиса | - | Да |
+| warehouse | warehouse | Хранилище Iceberg | - | Да |
+| iceberg.rest.security.type | | Способ аутентификации в REST-сервисе. Поддерживается `oauth2`. По умолчанию используется `none` (без аутентификации). | `none` | Нет |
+| iceberg.rest.oauth2.token | | Токен типа Bearer для аутентификации через `oauth2` | - | Нет |
+| iceberg.rest.oauth2.scope | | При аутентификации через `oauth2` определяет, к каким ресурсам пользователь получает доступ после авторизации и какими правами он при этом обладает. | - | Нет |
+| iceberg.rest.oauth2.credential | | Учётные данные `oauth2` для обращения к `server-uri` за токеном | - | Нет |
+| iceberg.rest.oauth2.server-uri | | URI для получения токена `oauth2`. Используется вместе с `iceberg.rest.oauth2.credential`. | - | Нет |
+| iceberg.rest.vended-credentials-enabled | | Включает функцию `vended-credentials`. При её включении Doris автоматически получает от REST-сервера учётные данные для доступа к хранилищу, например `access-key` и `secret-key`. Для этого REST-сервер должен поддерживать выдачу учётных данных. | `false` | Нет |
+| iceberg.rest.drop-with-purge-enabled | | Логический параметр. Определяет, отправляется ли при удалении таблицы запрос на удаление файлов данных и метаданных. При значении `false` запись о таблице удаляется из Catalog, а её файлы сохраняются. Поддерживается с версии 4.1.6 в ветке 4.1 и с версии 4.2.0. | `true` | Нет |
+| iceberg.rest.nested-namespace-enabled | | Включает поддержку вложенных пространств имён (в версиях 3.1.2+). Для сервисов REST Catalog, которые не поддерживают вложенные пространства имён, например AWS Glue, укажите `false`. При значении `true` вложенное пространство имён отображается как одно имя базы данных, например `parent_ns.child_ns`. | `false` | Нет |
 
-> Примечание:
+> Примечание
 >
-> 1. Аутентификация OAuth2 и функция `vended-credentials` поддерживаются начиная с версии 3.1.0.
+> 1. Аутентификация OAuth2 и функция `vended-credentials` поддерживаются с версии 3.1.0.
 >
-> 2. Для версий до 3.1.0 используйте прежние имена параметров.
+> 2. В версиях до 3.1.0 используйте прежние имена свойств.
 >
-> 3. Для AWS Glue Rest Catalog см. [документацию AWS Glue](./aws-glue.md)
+> 3. Подробнее о REST Catalog для AWS Glue см. в [документации AWS Glue](./aws-glue.md).
+
+## Сохранение файлов при удалении таблиц {#retaining-files-when-dropping-tables}
+
+Поддерживается с версии 4.1.6 в ветке 4.1 и с версии 4.2.0.
+
+В Iceberg REST Catalog свойство `iceberg.rest.drop-with-purge-enabled` необязательно, принимает логическое значение и по умолчанию равно `true`.
+
+- При значении `true` удаление таблицы сопровождается запросом на удаление файлов данных и метаданных.
+- При значении `false` из REST Catalog удаляется запись о таблице, а файлы данных и метаданных сохраняются.
+
+В примере ниже REST Catalog и таблица уже существуют, а у пользователя есть право `ALTER_PRIV` на Catalog и право `DROP_PRIV` на таблицу.
+
+```sql
+ALTER CATALOG iceberg_rest SET PROPERTIES (
+    "iceberg.rest.drop-with-purge-enabled" = "false"
+);
+DROP TABLE iceberg_rest.example_db.example_table;
+```
+
+После успешного удаления таблицы её запись исчезает из Catalog. Файлы остаются в хранилище, и их жизненным циклом нужно управлять отдельно.
+
+Это свойство также применяется к каждой таблице, которую удаляет `DROP DATABASE ... FORCE`. Оно действует только для Iceberg REST Catalog и не предоставляет дополнительных прав в Doris или REST-сервисе.
 
 ## Вложенные пространства имён {#nested-namespace}
 
-Начиная с версии 3.1.2, для полноценного доступа к вложенным пространствам имён помимо установки параметра `iceberg.rest.nested-namespace-enabled` в значение `true` в свойствах Catalog необходимо также включить следующий глобальный параметр:
+Начиная с версии 3.1.2 для полноценного доступа к вложенным пространствам имён задайте для `iceberg.rest.nested-namespace-enabled` значение `true` в свойствах Catalog и включите указанный ниже глобальный параметр.
 
 ```
 SET GLOBAL enable_nested_namespace=true;
 ```
 
-Если Catalog называется "ice", пространство имён называется "ns1.ns2", а таблица называется "tbl1", обращаться к вложенному пространству имён можно следующими способами:
+Следующие команды показывают, как работать с вложенным пространством имён «ns1.ns2» и таблицей «tbl1» в Catalog «ice».
 
 ```sql
 mysql> USE ice.ns1.ns2;
@@ -51,9 +74,9 @@ mysql> REFRESH DATABASE ice.`ns1.ns2`;
 mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
 ```
 
-## Примеры конфигураций {#example-configurations}
+## Примеры конфигурации {#example-configurations}
 
-- Сервис Rest Catalog без аутентификации
+- Сервис REST Catalog без аутентификации
 
     ```sql
     CREATE CATALOG minio_iceberg PROPERTIES (
@@ -67,7 +90,7 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-- Подключение к AWS Glue Rest Catalog
+- Подключение к REST Catalog AWS Glue
 
     ```sql
     CREATE CATALOG glue_iceberg PROPERTIES (
@@ -83,7 +106,7 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-- Подключение к Databricks Unity Iceberg Rest Catalog
+- Подключение к Iceberg REST Catalog в Databricks Unity
 
     ```sql
     CREATE CATALOG unity_iceberg properties(
@@ -99,7 +122,7 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-- Подключение к Apache Polaris Rest Catalog
+- Подключение к REST Catalog Apache Polaris
 
     ```sql
     -- Enable vended-credentials
@@ -134,7 +157,7 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-- Подключение к Snowflake Open Catalog (начиная с версии 3.1.2)
+- Подключение к Snowflake Open Catalog (с версии 3.1.2)
 
     ```sql
     -- Enable vended-credentials
@@ -171,7 +194,7 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-- Подключение к Apache Gravitino Rest Catalog
+- Подключение к REST Catalog Apache Gravitino
 
     ```sql
     -- Enable vended-credentials
@@ -199,7 +222,7 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-- Подключение к SeaweedFS Rest Catalog
+- Подключение к REST Catalog SeaweedFS
 
     ```sql
     CREATE CATALOG seaweedfs_iceberg PROPERTIES (
@@ -216,4 +239,4 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-    Бакеты таблиц SeaweedFS предоставляют Iceberg REST Catalog для работы с метаданными таблиц и хранят данные таблиц в виде файлов Parquet за тем же шлюзом S3. Подробное пошаговое руководство см. в разделе [Интеграция с SeaweedFS](../best-practices/doris-seaweedfs.md).
+    Бакеты таблиц SeaweedFS предоставляют метаданные таблиц через Iceberg REST Catalog и хранят данные таблиц в файлах Parquet. Метаданные и данные доступны через один и тот же шлюз S3. Пошаговая настройка описана в руководстве [«Интеграция с SeaweedFS»](../best-practices/doris-seaweedfs.md).
