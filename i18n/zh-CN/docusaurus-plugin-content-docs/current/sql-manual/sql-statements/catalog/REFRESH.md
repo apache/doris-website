@@ -50,9 +50,9 @@ REFRESH TABLE [[<catalog_name>.]<database_name>.]<table_name>;
 
 `invalid_cache` 当前用于 `REFRESH CATALOG`。
 
-以下行为需在对应的开发版本实现合入后使用；当前 master、4.x 和 3.x 均尚未支持。合入该实现后，`REFRESH TABLE` 将已存在的外部数据库中的表名作为元数据缓存失效的目标。即使远端表已被删除，或指定的表名从未存在，该语句也会成功。Catalog 或数据库不存在、指定内部 Catalog，或权限不足时仍会报错。
+自 5.0.0 版本起，`REFRESH TABLE` 将已存在的外部数据库中的表名作为元数据缓存失效的目标。即使远端表已被删除，或指定的表名从未存在，该语句也会成功。Catalog 或数据库不存在、指定内部 Catalog，或权限不足时仍会报错。在 5.0.0 之前的版本中，找不到指定的表时 `REFRESH TABLE` 会报错，例如 `Table <table_name> does not exist in db <database_name>`。
 
-表刷新成功不表示远端表存在，也不会立即重新加载其 schema。Doris 会在后续访问时重新加载元数据，因此查询已删除的表仍可能失败。这使多 FE 集群能够清除旧表的查找缓存，即使 master 尚未缓存该表。
+表刷新成功不表示远端表存在，也不会立即重新加载其 schema。Doris 会在后续访问时重新加载元数据，因此查询已删除的表仍会失败。这使多 FE 集群能够清除旧表的查找缓存，即使 master 尚未缓存该表。
 
 ## 示例
 
