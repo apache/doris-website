@@ -168,15 +168,15 @@ WHERE Name = 's3_event_job';
 | 字段 | 通知模式下的含义 |
 | --- | --- |
 | `LagBytes` | `-1`，无法获取 SQS 中积压对象的字节数。 |
-| `EndOffset.lagMessages` | SQS 近似可见消息数，不包含正在处理或延迟投递的消息，也不等于待导入文件数。 |
+| `EndOffset.lagMessages` | SQS 队列中当前可接收的消息数（估计值），不含正在处理和延迟投递的消息，也不等于待导入文件数。 |
 | `LastSourceEventTimestamp` | 最近已提交批次中最大的 S3 事件时间戳（Unix 秒），不能用来推断更早事件均已处理。 |
+| `LastTaskSuccessTime` | 最近一次 Task 成功完成的时间。 |
 
-FE 也提供以下按作业统计的指标：
+`EndOffset.lagMessages` 取自 SQS `GetQueueAttributes` 接口返回的 [`ApproximateNumberOfMessages`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_GetQueueAttributes.html) 属性。在 CloudWatch 中，可查看同一队列的 [`ApproximateNumberOfMessagesVisible`](https://docs.aws.amazon.com/zh_cn/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html) 指标。两者都是估计值，采样时间不同，数值可能有差异。
 
-```text
-doris_fe_streaming_job_per_job_lag_messages
-doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds
-```
+`EndOffset.lagMessages` 对应 FE 指标 `doris_fe_streaming_job_per_job_lag_messages`。如果 FE 无法读取队列属性，查询结果中会缺少该字段，FE 也不会输出该指标。即使值为 `0`，也可能仍有批次正在处理。
+
+`LastSourceEventTimestamp` 对应 FE 指标 `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds`。完整指标列表见[监控指标](./continuous-load-overview.md#监控指标)。
 
 ## 通知确认与使用限制
 
