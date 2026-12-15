@@ -8,42 +8,45 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/key-features/workload-group.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/key-features/workload-group.mdx",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
-    "sourceTechnicalHash": "bd89463937611cd1d65e7a6e69a26fc5d0dc5c7d0941d1d01246977287c560c4",
-    "targetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+    "sourceTechnicalHash": "1302c49dc30291fa3119e7724f36ddc3175194aeb09bd12ef13829aa0abaf00c",
+    "targetHash": "5d8ab8996caec9fdc742ec87342a5af36a5f4573d1f46239e6ad6f8bb7a5ac3a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T14:48:33.966Z",
+    "translatedAt": "2026-12-14T23:55:59.188Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "copy",
-      "reason": "cross-version-copy",
+      "previousSourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
+      "previousTargetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 19,
+        "totalLines": 92,
+        "ratio": 0.20652173913043478
+      },
       "attempts": 1,
-      "modelCalls": 0,
       "acceptedWithWarnings": false,
-      "sourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
-      "targetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
+      "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+      "targetHash": "5d8ab8996caec9fdc742ec87342a5af36a5f4573d1f46239e6ad6f8bb7a5ac3a",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "operation": "copy",
           "issues": []
         }
-      ],
-      "reusedFrom": {
-        "origin": "published",
-        "version": "current",
-        "docId": "key-features/workload-group",
-        "sourcePath": "docs/key-features/workload-group.mdx",
-        "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
-        "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-        "sourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
-        "targetHash": "010cb16f759590f7caa158cf5750dc6364412bb86dd7d3088c8bcb0f722f8ef9",
-        "commit": "a5843f63bf94f5e0e534d0671c9d6d8c5a44d4f6",
-        "pr": "https://github.com/apache/doris-website/pull/4437"
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/key-features/workload-group.mdx",
+        "blob": "c203e45ebff533cc20caa23d473a93e989c2cf14"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/key-features/workload-group.mdx",
+        "blob": null
       }
     }
   }
