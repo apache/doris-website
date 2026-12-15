@@ -247,12 +247,14 @@ The example uses protocol `v1` at `/api/v1/convert`. FE sends HTTP POST with `Co
   "to": "doris",
   "source": "text",
   "case_sensitive": "0",
-  "enable_sql_convertor_features": [],
+  "enable_sql_convertor_features": [""],
   "config": "{}"
 }
 ```
 
 `sql_query` contains the SQL to convert. The `from` and `to` fields map to SQLGlot's `read` and `write` parameters. The HTTP service handles the remaining fields according to the interface contract.
+
+`enable_sql_convertor_features` comes from the session variable of the same name, split on commas (allowed values: `ctas`, `delete_all_comment`); with the variable's default empty value, FE sends `[""]`, which the example service below treats as no feature enabled. `config` comes from the session variable `sql_convertor_config` and is sent as a string (default `'{}'`).
 
 On success, return HTTP 200 with:
 
@@ -452,6 +454,10 @@ After testing, restore the session dialect to `doris`. To remove the service URL
 
 The referenced `HttpDialectUtils` logs failures and returns the original SQL when an HTTP request fails, the response `code` is nonzero, the protocol version does not match, or a request exception occurs. Doris may then parse the original SQL as native syntax. Client errors may come from that later stage; check both service responses and FE logs.
 
+:::caution
+FE sets no connect or read timeout on its HTTP request to the conversion service. If the service accepts the connection but never responds, the statement waits indefinitely and does not fall back to the original SQL. Keep the conversion service highly available and monitor it.
+:::
+
 When using this fallback behavior:
 
 - `unsupported_level=RAISE` controls conversion errors inside the service only. Configure database read/write permissions in Doris.
@@ -477,6 +483,6 @@ Implement these production capabilities on top of the example. Conversion covera
 - [SQLGlot supported dialects](https://github.com/tobymao/sqlglot#supported-dialects)
 - [Doris HTTP protocol and failure fallback](https://github.com/apache/doris/blob/master/fe/fe-core/src/main/java/org/apache/doris/plugin/dialect/HttpDialectUtils.java)
 - [Doris HTTP conversion plugin](https://github.com/apache/doris/blob/master/fe/fe-core/src/main/java/org/apache/doris/plugin/dialect/HttpDialectConverterPlugin.java)
-- [Doris global variable definitions](https://github.com/apache/doris/blob/master/fe/fe-core/src/main/java/org/apache/doris/qe/GlobalVariable.java)
+- [Doris global variable definitions](https://github.com/apache/doris/blob/master/fe/fe-common/src/main/java/org/apache/doris/qe/GlobalVariable.java)
 - [FastAPI introduction](https://fastapi.tiangolo.com/tutorial/first-steps/)
 - [Pydantic fields and aliases](https://docs.pydantic.dev/latest/concepts/fields/)

@@ -271,4 +271,22 @@ Apache Doris 支持与多类数据生态工具集成。您可以按照使用场�
     description="通过 Apache Kyuubi 的 JDBC Engine 将 Doris 作为 SQL 查询数据源接入"
     link="./kyuubi"
 />
+
+<GettingStartedCard
+    title="SQLGlot"
+    icon="/images/next/connection-integration/data-integration/logos/sqlglot.png"
+    description="使用 SQLGlot 将 PostgreSQL、ClickHouse、Hive 等方言的 SQL 转换为 Doris SQL，并开发 HTTP 转换服务接入 Doris"
+    link="./sqlglot"
+/>
 </div>
+
+{/* Official wordmark: https://github.com/tobymao/sqlglot/blob/main/sqlglot.png.
+    Keep the original asset; display its left-hand symbol in the square card icon. */}
+<style>{`
+    .getting-started-card img[src$="/logos/sqlglot.png"] {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        object-position: left center;
+    }
+`}</style>

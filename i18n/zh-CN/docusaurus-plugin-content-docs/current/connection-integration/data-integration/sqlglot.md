@@ -247,12 +247,14 @@ HTTP 服务接收 SQL 文本并返回转换结果，无需配置数据库连接�
   "to": "doris",
   "source": "text",
   "case_sensitive": "0",
-  "enable_sql_convertor_features": [],
+  "enable_sql_convertor_features": [""],
   "config": "{}"
 }
 ```
 
 `sql_query` 为待转换的 SQL。`from` 和 `to` 分别对应 SQLGlot 的 `read` 和 `write` 参数。其他字段由 HTTP 服务按接口约定处理。
+
+`enable_sql_convertor_features` 取自同名会话变量，按逗号拆分为数组（可选值为 `ctas`、`delete_all_comment`）；该变量默认为空字符串，此时 FE 发送 `[""]`，下文示例服务将其视为未启用任何功能。`config` 取自会话变量 `sql_convertor_config`，以字符串形式发送（默认值为 `'{}'`）。
 
 转换成功时，返回 HTTP 200，响应体如下：
 
@@ -451,6 +453,10 @@ SET sql_dialect = 'doris';
 ### 失败回退与生产实现注意事项
 
 注意：所引用版本的 `HttpDialectUtils` 在 HTTP 请求失败、响应 `code` 非零、协议版本不匹配或请求异常时，会记录日志并返回原 SQL。Doris 随后可能继续按原生语法解析。客户端收到的错误可能来自后续解析阶段，排查时请同时检查服务响应和 FE 日志。
+
+:::caution 注意
+FE 调用转换服务的 HTTP 请求未设置连接超时和读取超时。如果服务已接受连接但始终不返回响应，语句会一直等待，不会回退到原 SQL。请保证转换服务高可用，并对其进行监控。
+:::
 
 使用该回退机制时，请注意：
 
