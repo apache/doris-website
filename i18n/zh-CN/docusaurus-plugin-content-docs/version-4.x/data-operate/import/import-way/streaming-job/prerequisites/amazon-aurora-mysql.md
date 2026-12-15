@@ -168,4 +168,4 @@ A：会占用更多存储空间。建议结合实际故障恢复时间窗口设�
 | `log_bin` 仍为 `OFF` | 未绑定自定义集群参数组，或未重启写入实例 | 按 [步骤三](#步骤三应用集群参数组并重启) 绑定参数组并重启写入实例 |
 | `binlog_format` 不是 `ROW` | 修改了实例参数组而非集群参数组 | 在 **DB Cluster Parameter Group** 中修改 `binlog_format = ROW` |
 | Doris 同步报找不到 Binlog 文件 | `binlog retention hours` 过小，Binlog 已被回收 | 通过 `mysql.rds_set_configuration` 调大保留时长，至少 72 小时 |
-| 同步用户认证失败 | 用户主机限制或权限不足 | 确认用户主机为 `'%'` 或 Doris BE 出口 IP，并已授予 `REPLICATION SLAVE, REPLICATION CLIENT` |
+| 同步用户认证失败 | 用户主机限制或权限不足 | 确认用户主机为 `'%'` 或 Doris FE 和 BE 节点的出口 IP，并已授予 `REPLICATION SLAVE, REPLICATION CLIENT` |
