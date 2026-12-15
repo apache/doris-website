@@ -31,7 +31,7 @@ COLLECT_LIST(<expr> [,<max_size>])
 
 Returns ARRAY type, containing all non-NULL values. If there is no valid data in the group, returns an empty array.
 
-The order of elements in the returned array is not guaranteed. Use `array_sort` to sort the result, but when `max_size` is specified, which elements are retained is still not guaranteed. The results below show one possible output; sorting the result does not fix which elements are selected.
+The order of elements in the returned array is not guaranteed. Use `array_sort` to sort the result, but when `max_size` is specified, which elements are retained is still not guaranteed. The results below show one possible output; sorting the result does not determine which elements are kept.
 
 ## Example
 
