@@ -172,15 +172,15 @@ Example `CurrentOffset`: `{"fileName":"data/a.csv"}`. Example `EndOffset`: `{"fi
 | Field | Meaning in notification mode |
 | --- | --- |
 | `LagBytes` | `-1`: the byte size of queued objects is unavailable. |
-| `EndOffset.lagMessages` | Approximate visible SQS messages, excluding in-flight and delayed messages. It is not a file count. |
+| `EndOffset.lagMessages` | Approximate number of SQS messages available for retrieval. This count excludes in-flight and delayed messages. The number of files to load may differ. |
 | `LastSourceEventTimestamp` | Maximum S3 event timestamp in the most recently committed batch, in Unix seconds. It does not prove that all earlier events have been processed. |
+| `LastTaskSuccessTime` | Time when the last successful task finished. |
 
-FE also exposes per-job metrics:
+The FE sets `EndOffset.lagMessages` to the value of [`ApproximateNumberOfMessages`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_GetQueueAttributes.html) in the SQS `GetQueueAttributes` response. In CloudWatch, check [`ApproximateNumberOfMessagesVisible`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html) for the same queue. The two values can differ because they are approximate and sampled at different times.
 
-```text
-doris_fe_streaming_job_per_job_lag_messages
-doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds
-```
+The FE exports `EndOffset.lagMessages` as `doris_fe_streaming_job_per_job_lag_messages`. If the FE cannot read the queue attribute, it omits both the field and the metric. Even when the value is `0`, a batch may still be in progress.
+
+The FE also exports `LastSourceEventTimestamp` as `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds`. For the full list, see [Monitoring Metrics](./continuous-load-overview.md#monitoring-metrics).
 
 ## Acknowledgment and limitations
 
