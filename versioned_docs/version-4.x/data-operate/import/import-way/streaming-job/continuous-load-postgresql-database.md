@@ -54,6 +54,8 @@ Follow the steps below to create and check the status of a PostgreSQL Auto Table
 
 ### Step 1: Create a Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the PostgreSQL source.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job:
 
 ```sql
@@ -63,8 +65,8 @@ FROM POSTGRES (
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "include_tables" = "test_tbls",
@@ -96,8 +98,8 @@ PostgreSQL source parameters configure the JDBC connection, sync scope, and full
 | jdbc_url             | -       | PostgreSQL JDBC connection string                                                                                                                                                 |
 | driver_url           | -       | Path to the JDBC driver jar. Supports file name, local absolute path, and HTTP URL. See [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) for details |
 | driver_class         | -       | JDBC driver class name                                                                                                                                                            |
-| user                 | -       | Database user name                                                                                                                                                                |
-| password             | -       | Database password                                                                                                                                                                 |
+| user                 | -       | Username of the sync account on the source database.                                                                                                                              |
+| password             | -       | Password for the same sync account.                                                                                                                                               |
 | database             | -       | Database name                                                                                                                                                                     |
 | schema               | -       | Schema name                                                                                                                                                                       |
 | include_tables       | -       | Tables to sync, separated by commas. If left empty, all tables are synced by default                                                                                              |

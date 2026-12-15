@@ -223,6 +223,8 @@ Doris 提供了内置的 Streaming Job 能力，支持以持续运行的方式�
 
 ### 多表同步示例
 
+请使用 MySQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。用户名中不要包含 `@主机` 部分。
+
 ```sql
 CREATE JOB multi_table_sync
 ON STREAMING
@@ -230,8 +232,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-j-8.0.31.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"

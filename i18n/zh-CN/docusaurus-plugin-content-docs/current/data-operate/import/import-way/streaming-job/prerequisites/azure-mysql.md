@@ -58,12 +58,14 @@ SHOW SESSION VARIABLES LIKE 'binlog_row_image';
 
 ## 步骤三：创建同步用户
 
-使用服务器管理员账号连接，将 `source_db` 替换为源数据库名，并为同步用户设置密码。
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。填写 `user` 时，省略 `@主机` 部分。
+
+使用服务器管理员账号连接，将 `source_db` 替换为源数据库名。
 
 ```sql
-CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>' REQUIRE SSL;
-GRANT SELECT ON source_db.* TO 'doris_sync'@'%';
-GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>' REQUIRE SSL;
+GRANT SELECT ON source_db.* TO '<sync-user>'@'%';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
 ```
 
 `SELECT` 用于读取全量数据，`REPLICATION SLAVE` 用于读取 Binlog 事件，`REPLICATION CLIENT` 用于查询 Binlog 状态。

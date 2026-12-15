@@ -62,6 +62,8 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 
 ### 第一步：创建导入作业
 
+请使用 MySQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。用户名中不要包含 `@主机` 部分。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业：
 
 ```sql
@@ -71,8 +73,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"
@@ -100,7 +102,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING"
       ExecuteType: STREAMING
 RecurringStrategy: \N
            Status: RUNNING
-       ExecuteSql: FROM MYSQL('include_tables'='user_info,order_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
+       ExecuteSql: FROM MYSQL('include_tables'='user_info,order_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='<sync-user>' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
        CreateTime: 2025-12-10 10:19:35
  SucceedTaskCount: 1
   FailedTaskCount: 0
@@ -127,8 +129,8 @@ CanceledTaskCount: 0
 ```sql
 ALTER JOB <job_name>
 FROM MYSQL (
-    "user" = "root",
-    "password" = "123456"
+    "user" = "<sync-user>",
+    "password" = "<sync-password>"
 )
 TO DATABASE target_test_db
 ```
@@ -146,8 +148,8 @@ MySQL 源端 (`FROM MYSQL`) 支持的参数如下：
 | jdbc_url             | -       | MySQL JDBC 连接串                                                                                                   |
 | driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) |
 | driver_class         | -       | JDBC 驱动类名                                                                                                       |
-| user                 | -       | 数据库用户名                                                                                                        |
-| password             | -       | 数据库密码                                                                                                          |
+| user                 | -       | 源端同步账号的用户名。省略 `@主机` 部分。                                                                           |
+| password             | -       | 该同步账号的密码。                                                                                                  |
 | database             | -       | 数据库名                                                                                                            |
 | include_tables       | -       | 需要同步的表名，多个表用逗号分隔，不填默认所有的表                                                                  |
 | offset               | latest  | `latest`：仅增量同步；`initial`：全量 + 增量同步                                                                    |

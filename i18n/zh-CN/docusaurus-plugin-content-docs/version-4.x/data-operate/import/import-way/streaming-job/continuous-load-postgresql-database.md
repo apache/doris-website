@@ -54,6 +54,8 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 
 ### 步骤 1：创建导入作业
 
+请使用 PostgreSQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业：
 
 ```sql
@@ -63,8 +65,8 @@ FROM POSTGRES (
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "include_tables" = "test_tbls",
@@ -96,8 +98,8 @@ PostgreSQL 源端参数用于配置 JDBC 连接、同步范围以及全量切片
 | jdbc_url             | -       | PostgreSQL JDBC 连接串                                                                                                                            |
 | driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) |
 | driver_class         | -       | JDBC 驱动类名                                                                                                                                     |
-| user                 | -       | 数据库用户名                                                                                                                                      |
-| password             | -       | 数据库密码                                                                                                                                        |
+| user                 | -       | 源端同步账号的用户名。                                                                                                                            |
+| password             | -       | 该同步账号的密码。                                                                                                                                |
 | database             | -       | 数据库名                                                                                                                                          |
 | schema               | -       | Schema 名称                                                                                                                                       |
 | include_tables       | -       | 需要同步的表名，多个表用逗号分隔，不填默认所有的表                                                                                                |

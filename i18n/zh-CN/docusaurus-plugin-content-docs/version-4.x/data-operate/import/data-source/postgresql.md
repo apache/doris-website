@@ -119,6 +119,8 @@ Streaming Job 通过集成 Flink CDC 持续读取 PostgreSQL 的 WAL 并写入 D
 - [Amazon Aurora PostgreSQL 配置指南](../import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md)
 - 各模式的注意事项与权限要求详见 [持续导入概览](../import-way/streaming-job/continuous-load-overview.md)
 
+请使用 PostgreSQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。
+
 ### 操作示例：自动建表同步
 
 自动建表同步使用 `FROM POSTGRES ... TO DATABASE ...` 语法，目标是一个 Doris database，首次同步时由 Doris 自动创建下游表。
@@ -154,8 +156,8 @@ FROM POSTGRES (
     "jdbc_url"       = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url"     = "postgresql-42.5.1.jar",
     "driver_class"   = "org.postgresql.Driver",
-    "user"           = "postgres",
-    "password"       = "postgres",
+    "user"           = "<sync-user>",
+    "password"       = "<sync-password>",
     "database"       = "postgres",
     "schema"         = "public",
     "include_tables" = "students",
@@ -226,8 +228,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url"     = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url"   = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user"         = "postgres",
-    "password"     = "postgres",
+    "user"         = "<sync-user>",
+    "password"     = "<sync-password>",
     "database"     = "postgres",
     "schema"       = "public",
     "table"        = "students",

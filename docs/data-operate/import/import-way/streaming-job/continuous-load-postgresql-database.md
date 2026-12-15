@@ -54,6 +54,8 @@ Follow the steps below to create and check the status of a PostgreSQL Auto Table
 
 ### Step 1: Create a Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the PostgreSQL source.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job:
 
 ```sql
@@ -63,8 +65,8 @@ FROM POSTGRES (
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "include_tables" = "test_tbls",
@@ -96,8 +98,8 @@ PostgreSQL source parameters configure the JDBC connection, sync scope, and full
 | `jdbc_url` | Yes | - | PostgreSQL JDBC connection string. |
 | `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `org.postgresql.Driver`. |
-| `user` | Yes | - | Database user name. |
-| `password` | Yes | - | Database password. |
+| `user` | Yes | - | Username of the sync account on the source database. |
+| `password` | Yes | - | Password for the same sync account. |
 | `database` | Yes | - | PostgreSQL database name. It must match the database name in the JDBC URL and cannot exceed 63 bytes after UTF-8 encoding. |
 | `schema` | Yes | - | Schema name. |
 | `include_tables` | No | - | Names of the tables to sync, separated by commas. If not set, all tables in the Schema are synced. |

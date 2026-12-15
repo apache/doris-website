@@ -53,18 +53,20 @@ max_wal_senders = 12
 
 ## 步骤二：创建同步用户
 
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。
+
 使用数据库管理员或具备授权能力的角色创建带 `REPLICATION` 属性的登录账号，并授予源库和 Schema 的访问权限。
 
 ```sql
-CREATE ROLE doris_sync WITH LOGIN REPLICATION PASSWORD '<password>';
-GRANT CONNECT ON DATABASE source_db TO doris_sync;
+CREATE ROLE "<sync-user>" WITH LOGIN REPLICATION PASSWORD '<sync-password>';
+GRANT CONNECT ON DATABASE source_db TO "<sync-user>";
 ```
 
 连接 `source_db` 后再授予 Schema 和表权限。按实际情况替换 `public`，并为作业需要同步的表授予 `SELECT`。
 
 ```sql
-GRANT USAGE ON SCHEMA public TO doris_sync;
-GRANT SELECT ON TABLE public.orders, public.customers TO doris_sync;
+GRANT USAGE ON SCHEMA public TO "<sync-user>";
+GRANT SELECT ON TABLE public.orders, public.customers TO "<sync-user>";
 ```
 
 ## 步骤三：配置 Publication

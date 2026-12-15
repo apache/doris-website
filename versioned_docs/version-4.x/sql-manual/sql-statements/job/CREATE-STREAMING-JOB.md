@@ -72,8 +72,8 @@ TO DATABASE <target_db> (
 | jdbc_url       | -       | JDBC connection string (MySQL/PostgreSQL)                    |
 | driver_url     | -       | JDBC driver jar path                                         |
 | driver_class   | -       | JDBC driver class name                                       |
-| user           | -       | Database username                                            |
-| password       | -       | Database password                                            |
+| user           | -       | Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| password       | -       | Password for the same sync account.                          |
 | database       | -       | Database name                                                |
 | schema         | -       | Schema name (PostgreSQL)                                     |
 | include_tables | -       | Tables to synchronize, comma separated. If not specified, all tables will be synchronized by default. |
@@ -150,8 +150,8 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "source_db",
         "table" = "source_table",
         "offset" = "initial"
@@ -170,8 +170,8 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "table" = "source_table",
@@ -190,8 +190,8 @@ The user executing this SQL command must have at least the following privileges:
             "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
             "driver_url" = "mysql-connector-java-8.0.25.jar",
             "driver_class" = "com.mysql.cj.jdbc.Driver",
-            "user" = "root",
-            "password" = "123456",
+            "user" = "<sync-user>",
+            "password" = "<sync-password>",
             "database" = "test",
             "include_tables" = "user_info,order_info",
             "offset" = "initial"
@@ -210,8 +210,8 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "include_tables" = "test_tbls", 

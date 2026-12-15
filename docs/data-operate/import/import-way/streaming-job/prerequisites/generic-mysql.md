@@ -64,12 +64,14 @@ Restart MySQL during a maintenance window to apply the option file, then rerun t
 
 ## Step 3: Create a Sync User
 
-Run the following statements as a MySQL administrator. Replace `source_db` with the database to sync, `192.0.2.10` with the client IP that MySQL sees, and `<password>` with the account password. If Doris connects from multiple client IPs, allow each required client address.
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`. Enter only the username in `user`, without the `@host` suffix.
+
+Run the following statements as a MySQL administrator. Replace `source_db` with the database to sync and `192.0.2.10` with the client IP that MySQL sees. If Doris connects from multiple client IPs, allow each required client address.
 
 ```sql
-CREATE USER 'doris_sync'@'192.0.2.10' IDENTIFIED BY '<password>';
-GRANT SELECT ON source_db.* TO 'doris_sync'@'192.0.2.10';
-GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'192.0.2.10';
+CREATE USER '<sync-user>'@'192.0.2.10' IDENTIFIED BY '<sync-password>';
+GRANT SELECT ON source_db.* TO '<sync-user>'@'192.0.2.10';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'192.0.2.10';
 ```
 
 Connect as the sync user and run `SHOW BINARY LOG STATUS;` on MySQL 8.4 or later, or `SHOW MASTER STATUS;` on earlier versions. The result should contain a binary log file and position. To verify snapshot access, run a `SELECT` against a source table as the same user.

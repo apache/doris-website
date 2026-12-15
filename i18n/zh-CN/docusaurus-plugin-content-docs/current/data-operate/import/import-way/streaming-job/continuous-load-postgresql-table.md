@@ -58,6 +58,8 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 ### 步骤 1：创建导入作业
 
+请使用 PostgreSQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业，将 PostgreSQL 中 `public.source_table` 同步到 Doris 的 `db1.tbl1`：
 
 ```sql
@@ -70,8 +72,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "table" = "source_table",
@@ -103,8 +105,8 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | `jdbc_url` | 是 | - | PostgreSQL JDBC 连接串。 |
 | `driver_url` | 是 | - | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。 |
 | `driver_class` | 是 | - | JDBC 驱动类名，例如 `org.postgresql.Driver`。 |
-| `user` | 是 | - | 数据库用户名。 |
-| `password` | 是 | - | 数据库密码。 |
+| `user` | 是 | - | 源端同步账号的用户名。 |
+| `password` | 是 | - | 该同步账号的密码。 |
 | `database` | 否 | JDBC URL 中的数据库名 | PostgreSQL 数据库名。显式设置时覆盖 JDBC URL 中的数据库名；UTF-8 编码后不能超过 63 字节。 |
 | `schema` | 是 | - | Schema 名称。 |
 | `table` | 是 | - | 需要同步的表名。SQL Mapping 每个作业只支持一张源表。 |
@@ -131,8 +133,8 @@ FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "schema" = "public",
     "table" = "source_table",
     "offset" = "initial",
