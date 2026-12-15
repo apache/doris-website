@@ -160,7 +160,7 @@ DISTRIBUTED BY RANDOM BUCKETS AUTO
 properties("estimate_partition_size" = "20G")
 ```
 
-在创建分桶时，可以通过 `estimate_partition_size` 属性来调整前期估算的分区大小。此参数为可选设置，若未给出，Doris 将默认取值为 10GB。请注意，该参数与后期系统通过历史分区数据推算出的未来分区大小无关。
+在创建分桶时，可以通过 `estimate_partition_size` 属性来调整前期估算的分区大小。此参数为可选设置，若未给出，Doris 将默认取值为 10GB。请注意，该参数与后期系统通过历史分区数据推算出的未来分区大小无关。`estimate_partition_size` 只能在建表时设置，不能通过 `ALTER TABLE ... SET` 修改；尝试修改会报错 `You can not modify estimate partition size`。
 
 ## 维护数据分桶
 

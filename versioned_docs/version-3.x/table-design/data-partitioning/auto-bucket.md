@@ -33,7 +33,7 @@ To summarize, there are a few principles.
 - If the overall data volume is large, the number of buckets should be related to the total number of disk blocks, so as to fully utilize the capacity of each BE machine and each disk
 
 :::tip
-propertie estimate_partition_size not support alter
+The `estimate_partition_size` property does not support `ALTER` operations.
 :::
 
 ## Initial bucketing projection
