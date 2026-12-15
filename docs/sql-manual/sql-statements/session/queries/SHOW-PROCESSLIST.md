@@ -48,6 +48,7 @@ SHOW [FULL] PROCESSLIST
 | Info             | Generally, the statement executed by the thread is recorded, and only the first 100 characters are displayed by default         |
 | FE               | The FE that the connection is on |
 | CloudCluster     | In compute-storage decoupled mode, the compute group recorded for the connection; NULL if none is recorded |
+| Protocol         | Protocol that the connection uses: `MySQL` or `ArrowFlightSQL`. Since 5.0.0 |
 
 Common Command types are as follows:
 
@@ -73,12 +74,12 @@ SHOW PROCESSLIST
 ```
 
 ```text
-+------------------+----+------+-----------------+---------------------+----------+------+---------+------+-------+-----------------------------------+---------+-----------------------+------------+--------------+
-| CurrentConnected | Id | User | Host            | LoginTime           | Catalog  | Db   | Command | Time | State | QueryId                           | TraceId | Info                  | FE         | CloudCluster |
-+------------------+----+------+-----------------+---------------------+----------+------+---------+------+-------+-----------------------------------+---------+-----------------------+------------+--------------+
-| Yes              |  0 | root | 127.0.0.1:34650 | 2025-01-21 12:01:02 | internal | test | Query   |    0 | OK    | c84e397193a54fe7-bbe9bc219318b75e |         | select 1              | 10.16.10.6 | NULL         |
-| No               |  1 | root | 127.0.0.1:34776 | 2025-01-21 12:01:07 | internal |      | Sleep   |   29 | EOF   | 886ffe2894314f50-8dd73a6ca06699e4 |         | show full processlist | 10.16.10.6 | NULL         |
-+------------------+----+------+-----------------+---------------------+----------+------+---------+------+-------+-----------------------------------+---------+-----------------------+------------+--------------+
++------------------+----+------+-----------------+---------------------+----------+------+---------+------+-------+-----------------------------------+---------+-----------------------+------------+--------------+----------+
+| CurrentConnected | Id | User | Host            | LoginTime           | Catalog  | Db   | Command | Time | State | QueryId                           | TraceId | Info                  | FE         | CloudCluster | Protocol |
++------------------+----+------+-----------------+---------------------+----------+------+---------+------+-------+-----------------------------------+---------+-----------------------+------------+--------------+----------+
+| Yes              |  0 | root | 127.0.0.1:34650 | 2025-01-21 12:01:02 | internal | test | Query   |    0 | OK    | c84e397193a54fe7-bbe9bc219318b75e |         | select 1              | 10.16.10.6 | NULL         | MySQL    |
+| No               |  1 | root | 127.0.0.1:34776 | 2025-01-21 12:01:07 | internal |      | Sleep   |   29 | EOF   | 886ffe2894314f50-8dd73a6ca06699e4 |         | show full processlist | 10.16.10.6 | NULL         | MySQL    |
++------------------+----+------+-----------------+---------------------+----------+------+---------+------+-------+-----------------------------------+---------+-----------------------+------------+--------------+----------+
 ```
 
 
