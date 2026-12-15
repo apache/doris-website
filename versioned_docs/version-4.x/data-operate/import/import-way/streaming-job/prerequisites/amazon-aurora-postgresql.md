@@ -112,6 +112,8 @@ Modifying the `rds.logical_replication` parameter requires restarting the Aurora
 
 <!-- Knowledge type: Procedure -->
 
+**Purpose:** Create a dedicated account for Doris streaming ingestion, and grant the minimum privileges required for reading data and performing replication.
+
 Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
 
 1. Create a dedicated user:
@@ -179,7 +181,7 @@ No. Currently, Doris only supports a Publication named `dbz_publication` with `F
 
 **Q4: Must I use a superuser account for synchronization?**
 
-No. It is recommended to use a dedicated sync account and grant privileges as described in this document. Only when the account has superuser privileges (such as `rds_superuser`) does Doris create the Publication automatically.
+No. It is recommended to use a dedicated non-superuser sync account and grant privileges as described in this document. Only when the account has superuser privileges (such as `rds_superuser`) does Doris create the Publication automatically.
 
 ## Troubleshooting
 

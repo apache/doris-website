@@ -122,6 +122,8 @@ Modifying the `rds.logical_replication` parameter requires restarting the RDS in
 
 <!-- Knowledge type: Procedure / Configuration parameters -->
 
+**Purpose**: Create a database account dedicated to Doris streaming ingestion, and grant the required read and replication privileges.
+
 Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
 
 ### 1. Create the User

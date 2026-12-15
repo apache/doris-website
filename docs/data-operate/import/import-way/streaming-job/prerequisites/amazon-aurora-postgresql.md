@@ -113,6 +113,8 @@ Modifying the `rds.logical_replication` parameter requires restarting the Aurora
 
 <!-- Knowledge type: Procedure -->
 
+**Purpose:** Create a dedicated account for Doris streaming ingestion, and grant the minimum privileges required for reading data and performing replication.
+
 Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
 
 1. Create a dedicated user:

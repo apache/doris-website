@@ -123,6 +123,8 @@ SHOW rds.logical_replication;
 
 <!-- 知识类型: 操作步骤 / 配置参数 -->
 
+**目的**：创建专用于 Doris 持续导入的数据库账号，并授予所需的读权限与复制权限。
+
 请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。
 
 ### 1. 创建用户
