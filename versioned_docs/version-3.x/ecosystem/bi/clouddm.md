@@ -2,61 +2,80 @@
 {
     "title": "CloudDM",
     "language": "en",
-    "description": "CloudDM, developed by Clougence, is a powerful cross-platform database management tool designed for both teams and individual users."
+    "description": "Use CloudDM to connect to Apache Doris and manage Doris data sources, with support for data access, masking, visual editing, and database CI/CD."
 }
 ---
 
 ## Introduction
-CloudDM, developed by Clougence, is a powerful cross-platform database management tool designed for both teams and individual users.
 
-It provides dedicated support for key features of Apache Doris, offering capabilities such as data access, data masking, visual editing, and database CI/CD workflows.
+<!-- Knowledge type: Scenario description -->
+<!-- Applicable scenario: Use CloudDM to connect to and manage Apache Doris data sources -->
+
+CloudDM is an open-source database management tool for teams and individual users, with support for over 40 data sources. It helps users make database changes and manage databases securely, efficiently, and in compliance with requirements.
+
+For Apache Doris, CloudDM provides dedicated support for Doris features, including data access, data masking, visual editing, and database CI/CD. After reading this article, you can complete the following tasks:
+
+- Add a Doris data source in CloudDM.
+- Enable data management for a Doris instance and test the connection.
+- Use CloudDM to access and manage Doris data.
 
 ## Preconditions
-Install CloudDM. You can download and install CloudDM from https://www.cdmgr.com/.
+
+<!-- Knowledge type: Prerequisites -->
+<!-- Applicable scenario: Check the CloudDM installation and verified version before connecting to Doris -->
+
+| Item | Requirement |
+|-------|------|
+| CloudDM | CloudDM is installed. You can visit the [CloudDM official website](https://www.cdmgr.com/) to download and install it. |
+| Verified version | The instructions in this article were verified with CloudDM 4.9.0. |
 
 ## Add data source
 
-:::info Note
-CloudDM version should be 2.8.0.0 or above.
-:::
+<!-- Knowledge type: Procedure -->
+<!-- Applicable scenario: Create a Doris data source connection in CloudDM -->
+
+### 1. Add a Doris data source
 
 1. Log in to CloudDM.
-2. Click **DataSources** > **Add DataSources**.
-3. Select **Doris** for the Type.
+2. In the workspace, click **Instances** > **New**.
+3. Select the Doris data source.
 
-   ![add datasource](/images/clouddm1-en.png)
+![Add a data source](/images/clouddm1-en.png)
 
-4. Enter the following required information to connect to the Doris instance. 
-   - Client Address: The FE query port of the Doris cluster, for example: hostID:9030. 
-   - Account: Username used to log in to the Doris cluster, for example: admin. 
-   - Password: Password used to log in to the Doris cluster.
+### 2. Configure connection information
 
-  :::tip
-  CloudDM can manage both internal catalogs and external catalogs in Doris.
-  :::
+On the Add DataSource page, configure the following connection information:
 
-  :::info Note
-  Managing the external catalog connected to Doris through the Database form of catalog.db requires Doris version 2.1.0 and above.
-  :::
+| Item | Description |
+|-------|------|
+| Address | The FE query endpoint of the Doris cluster, for example, `hostID:9030`. |
+| Account | The username used to log in to the Doris cluster, for example, `admin`. |
+| Password | The password of the user used to log in to the Doris cluster. |
 
-5. Click **Query Settings** in the top navigation bar. Then enable **Data Management**. 
+After entering the connection information, click **Test Connection**. Once the connection succeeds, click **Add DataSource**.
 
-   ![enable data manage](/images/clouddm2-en.png)
+![Configure connection information](/images/clouddm2-en.png)
 
-6. Access data.     
-   In the database connection navigation panel on the left, you can view the added Doris connection. Then you can start to manage the data through **CloudDM**.
+:::tip
+CloudDM can manage both `internal catalog` and `external catalog` in Doris.
 
-   ![connect to data source](/images/clouddm3-en.png)
+To manage a Doris `external catalog` using the `catalog.db` database format, Doris must be version 2.1.0 or later.
+:::
+
+### 3. Access Doris data
+
+On the SQL Query page, you can view the connected data sources in the database connection navigator on the left and use CloudDM to connect to and manage databases.
+
+![Access Doris data](/images/clouddm3-en.png)
 
 ## Function support
-- Query Client
-  - Visually manage database objects in Doris
-  - Write and execute SQL in the console
-  - Export query results
 
-- Team Collaboration
-  - Statement-level authorization with table-level granularity
-  - Workflow and approval for SQL requests
-  - Database CI/CD
-  - Data masking for sensitive information
-  - SQL review rules
+<!-- Knowledge type: Feature support -->
+<!-- Applicable scenario: Understand which Doris management capabilities CloudDM supports -->
+
+CloudDM supports the following two categories of Doris features:
+
+| Scenario | Supported capabilities |
+|---------|---------|
+| Data queries | Visually manage database objects in Doris; write SQL in the console to operate Doris; use the AI assistant to help write SQL; export query results. |
+| Team usage | Statement-level authorization down to the table level; multi-level work order approval for teams; database CI/CD; sensitive data masking; SQL review rules. |
