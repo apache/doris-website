@@ -217,7 +217,7 @@ brokers:
 	]
 }
 
-If no body is provided, all parameters in the body use default values.
+If no body is provided, all parameters in the body use default values.  
 
 conf_name is used to specify which configuration items' information to return, defaults to returning all configuration items' information;
 
@@ -228,7 +228,7 @@ node is used to specify which nodes' configuration item information to return, d
 
 `GET /rest/v2/manager/node/configuration_name`
 
-```
+``` 
 {
     "msg": "success",
     "code": 0,
@@ -246,7 +246,7 @@ node is used to specify which nodes' configuration item information to return, d
 
 `GET /rest/v2/manager/node/node_list`
 
-```
+``` 
 {
     "msg": "success",
     "code": 0,
@@ -393,7 +393,7 @@ fe 또는 be 노드의 설정 값을 변경합니다.
 
 `GET /rest/v2/manager/node/configuration_name`
 
-```
+``` 
 {
 	"msg": "",
 	"code": 0,

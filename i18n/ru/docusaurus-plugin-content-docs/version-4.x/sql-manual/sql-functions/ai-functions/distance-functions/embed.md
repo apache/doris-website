@@ -6,7 +6,7 @@
 }
 ---
 
-<!--
+<!-- 
 Licensed to the Apache Software Foundation (ASF) under one
 or more contributor license agreements.  See the NOTICE file
 distributed with this work for additional information
@@ -212,7 +212,7 @@ INSERT INTO knowledge_base (id, title, content, embedding) VALUES
 
 1. Поиск ответов на вопросы (с `COSINE_DISTANCE`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     COSINE_DISTANCE(embedding, EMBED("How to apply for travel reimbursement?")) AS score
 FROM knowledge_base
@@ -231,7 +231,7 @@ LIMIT 2;
 
 2. Сопоставление для анализа проблем (с `L2_DISTANCE`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     L2_DISTANCE(embedding, EMBED("How to access the company intranet")) AS distance
 FROM knowledge_base
@@ -250,7 +250,7 @@ LIMIT 2;
 
 3. Сопоставление релевантности текста и рекомендации на основе содержания статьи (с `INNER PRODUCT`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     INNER_PRODUCT(embedding, EMBED("Leave system request leader approval")) AS score
 FROM knowledge_base
@@ -270,7 +270,7 @@ LIMIT 2;
 
 4. Поиск содержимого с минимальными различиями (с `L1_DISTANCE`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     L1_DISTANCE(embedding, EMBED("Procurement application process")) AS distance
 FROM knowledge_base

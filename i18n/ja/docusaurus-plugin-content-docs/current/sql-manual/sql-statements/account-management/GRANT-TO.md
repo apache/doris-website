@@ -27,20 +27,20 @@ GRANT コマンドは、次の操作に使用します。
 **ユーザーまたはロールに指定した権限を付与する**
 
 ```sql
-GRANT <privilege_list>
-ON { <priv_level>
-    | RESOURCE <resource_name>
-    | WORKLOAD GROUP <workload_group_name>
-    | COMPUTE GROUP <compute_group_name>
+GRANT <privilege_list> 
+ON { <priv_level> 
+    | RESOURCE <resource_name> 
+    | WORKLOAD GROUP <workload_group_name> 
+    | COMPUTE GROUP <compute_group_name> 
     | STORAGE VAULT <storage_vault_name>
-   }
+   } 
 TO { <user_identity> | ROLE <role_name> }
 ```
 
 **ユーザーに指定したロールを付与する**
 
 ```sql
-GRANT <role_list> TO <user_identity>
+GRANT <role_list> TO <user_identity> 
 ```
 
 ## 必須パラメータ {#required-parameters}

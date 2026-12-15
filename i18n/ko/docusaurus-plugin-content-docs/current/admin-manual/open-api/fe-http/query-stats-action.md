@@ -9,13 +9,13 @@
 ## 요청 {#request}
 
 ```
-View
-get api/query_stats/<catalog_name>
-get api/query_stats/<catalog_name>/<db_name>
-get api/query_stats/<catalog_name>/<db_name>/<tbl_name>
-
-Clear
-delete api/query_stats/<catalog_name>/<db_name>
+View  
+get api/query_stats/<catalog_name>  
+get api/query_stats/<catalog_name>/<db_name>  
+get api/query_stats/<catalog_name>/<db_name>/<tbl_name>  
+  
+Clear  
+delete api/query_stats/<catalog_name>/<db_name>  
 delete api/query_stats/<catalog_name>/<db_name>/<tbl_name>
 ```
 

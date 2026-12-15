@@ -67,7 +67,7 @@ BE 노드의 전체 compaction 상태와 지정한 tablet의 compaction 상태�
             "path id": "2",
             "last create time": "2019-12-16 18:11:15.110 +0800",
             "path list": "2-> [0-24] -> [25-48]"
-        },
+        }, 
         {
             "path id": "1",
             "last create time": "2019-12-16 18:13:15.110 +0800",

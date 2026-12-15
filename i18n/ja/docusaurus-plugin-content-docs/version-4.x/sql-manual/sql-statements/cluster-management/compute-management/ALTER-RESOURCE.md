@@ -17,7 +17,7 @@
 ```sql
 ALTER RESOURCE '<resource_name>'
 PROPERTIES (
-  `<property>`,
+  `<property>`, 
   [ , ... ]
 );
 ```

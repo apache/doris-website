@@ -279,8 +279,8 @@ PROPERTIES (
 
 ### 쿼리 단계 {#query-phase}
 
-- **매우 넓은 `VARIANT` 열의 주요 쿼리 패턴으로 `SELECT *`를 사용하지 마세요.** DOC mode가 없으면 `SELECT *` 또는 `SELECT variant_col`은 모든 하위 열에서 큰 JSON을 재구성해야 하므로 `SELECT v['path']`와 같이 경로를 지정하는 것보다 훨씬 느립니다.
-- **필터에서 하위 경로를 저장된 타입으로 CAST하세요.** `v['id'] = 123`과 같은 비교는 경로를 암시적으로 CAST하고 행별로 평가하므로 zone map, BloomFilter, 인덱스를 사용할 수 없습니다. 경로가 저장된 타입( `SET describe_extend_variant_column = true` 실행 후 `DESC`로 확인)으로 `CAST(v['id'] AS BIGINT) = 123`과 같이 작성하세요. 문자열 경로를 문자열 리터럴과 비교할 때는 CAST가 필요하지 않습니다.
+- **`SELECT *`를 매우 넓은 `VARIANT` 열의 주된 조회 방식으로 사용하지 마세요.** DOC mode가 없으면 `SELECT *` 또는 `SELECT variant_col`은 모든 하위 열에서 큰 JSON을 재구성해야 하므로 `SELECT v['path']`와 같이 경로를 지정하는 것보다 훨씬 느립니다.
+- **필터에서 하위 경로를 저장된 타입으로 CAST하세요.** `v['id'] = 123`과 같은 비교는 경로를 암시적으로 CAST하고 행별로 평가하므로 zone map, BloomFilter, 인덱스를 사용할 수 없습니다. `CAST(v['id'] AS BIGINT) = 123`처럼 경로가 저장된 타입으로 변환하세요. 저장된 타입은 `DESC`로 확인할 수 있습니다. 이 명령을 사용하기 전에 `SET describe_extend_variant_column = true`를 실행하세요. 문자열 경로를 문자열 리터럴과 비교할 때는 CAST가 필요하지 않습니다.
 - **어떤 비교 의미 체계를 사용하는지 알아야 합니다.** 경로를 리터럴과 비교하면 리터럴에서 선택한 타입으로 경로가 CAST됩니다. 두 VARIANT 값을 비교하거나 VARIANT 값으로 그룹화, 조인, 정렬하면 대신 VARIANT 의미 체계를 사용합니다. 숫자는 문자열보다 먼저 정렬되고 `1`은 절대 `"1"`과 같지 않습니다. [비교, 그룹화, 정렬](./VARIANT.md#comparison-grouping-and-ordering)을 참조하세요.
 
 ### 운영 단계 {#operations-phase}
@@ -294,20 +294,20 @@ PROPERTIES (
 테이블을 만든 후 다음 최소 시퀀스로 모든 것이 정상인지 확인하세요.
 
 ```sql
--- 샘플 데이터를 삽입합니다. INSERT는 일반 문자열을 VARIANT 문자열로 저장하므로 JSON 텍스트를 파싱해야 합니다.
+-- Insert sample data. INSERT stores a plain string as a VARIANT string, so parse the JSON text.
 INSERT INTO event_log VALUES
-    ('2025-01-01 10:00:00', 1001, 'click', PARSE_TO_VARIANT('{\"page\": \"home\", \"user_id\": 42, \"duration_ms\": 320}')),
-    ('2025-01-01 10:00:01', 1002, 'purchase', PARSE_TO_VARIANT('{\"item\": \"widget\", \"price\": 9.99, \"user_id\": 42}')),
-    ('2025-01-01 10:00:02', 1003, 'click', PARSE_TO_VARIANT('{\"page\": \"search\", \"user_id\": 99, \"query\": \"doris variant\"}'));
+    ('2025-01-01 10:00:00', 1001, 'click', PARSE_TO_VARIANT('{"page": "home", "user_id": 42, "duration_ms": 320}')),
+    ('2025-01-01 10:00:01', 1002, 'purchase', PARSE_TO_VARIANT('{"item": "widget", "price": 9.99, "user_id": 42}')),
+    ('2025-01-01 10:00:02', 1003, 'click', PARSE_TO_VARIANT('{"page": "search", "user_id": 99, "query": "doris variant"}'));
 
--- 데이터 확인
+-- Verify data
 SELECT payload['user_id'], payload['page'] FROM event_log;
 
--- Subcolumnization 결과 확인
+-- Check Subcolumnization results
 SET describe_extend_variant_column = true;
 DESC event_log;
 
--- 한 경로의 타입을 행별로 확인
+-- Check the type of one path, row by row
 SELECT variant_type(payload['user_id']) FROM event_log;
 ```
 

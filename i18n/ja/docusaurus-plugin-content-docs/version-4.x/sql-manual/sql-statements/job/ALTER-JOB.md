@@ -15,7 +15,7 @@
 ```SQL
 Alter Job <job_name>
 [job_properties]
-DO <Insert_Command>
+DO <Insert_Command> 
 ```
 
 ## 必須パラメータ {#required-parameters}
@@ -47,14 +47,14 @@ DO <Insert_Command>
    ```SQL
     Alter Job my_job
     PROPERTIES(
-    "session.insert_max_filter_ratio"="0.5"
+    "session.insert_max_filter_ratio"="0.5" 
     )
     ```
 - my_job の SQL ステートメントを変更する
 
    ```SQL
     Alter Job my_job
-    INSERT INTO db1.tbl1
+    INSERT INTO db1.tbl1 
     SELECT * FROM S3
     (
         "uri" = "s3://bucket/*.csv",
@@ -64,16 +64,16 @@ DO <Insert_Command>
         "s3.endpoint" = "<s3_endpoint>",
         "format" = "<format>"
     );
-    ```
+    ```  
 
 - my_job の Properties と SQL ステートメントを同時に変更する。
 
     ```SQL
     Alter Job my_job
     PROPERTIES(
-    "session.insert_max_filter_ratio"="0.5"
+    "session.insert_max_filter_ratio"="0.5" 
     )
-    INSERT INTO db1.tbl1
+    INSERT INTO db1.tbl1 
     select * from S3(
         "uri" = "s3://bucket/*.csv",
         "s3.access_key" = "<s3_access_key>",
@@ -82,7 +82,7 @@ DO <Insert_Command>
         "s3.endpoint" = "<s3_endpoint>",
         "format" = "<format>"
     )
-    ```
+    ``` 
 
 - my_job の同期の進捗を変更する
 

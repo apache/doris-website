@@ -30,7 +30,7 @@ CREATE JOB <job_name>
 ]
 ON STREAMING
 [ COMMENT <comment> ]
-DO <Insert_Command>
+DO <Insert_Command> 
 ```
 
 ### マルチテーブル CDC モード {#multi-table-cdc-mode}
@@ -124,7 +124,7 @@ TO DATABASE <target_db> (
     ```sql
     CREATE JOB my_job
     ON STREAMING
-    DO
+    DO 
     INSERT INTO db1.`tbl1`
     SELECT * FROM S3
     (
@@ -214,7 +214,7 @@ TO DATABASE <target_db> (
         "password" = "postgres",
         "database" = "postgres",
         "schema" = "public",
-        "include_tables" = "test_tbls",
+        "include_tables" = "test_tbls", 
         "offset" = "latest"
     )
     TO DATABASE target_test_db (

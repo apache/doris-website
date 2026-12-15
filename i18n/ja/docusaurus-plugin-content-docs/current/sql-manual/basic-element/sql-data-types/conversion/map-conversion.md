@@ -22,7 +22,7 @@ MAP 型は、さまざまな基本型のキーと値を含むキーと値のペ�
 ##### BNF 定義 {#bnf-definition}
 
 ```xml
-<map>          ::= "{" <map-content>? "}" | <empty-map>
+<map>          ::= "{" <map-content>? "}" | <empty-map> 
 
 <empty-map>    ::= "{}"
 
@@ -35,7 +35,7 @@ MAP 型は、さまざまな基本型のキーと値を含むキーと値のペ�
 <value-token>  ::= <key-token>
 
 <inner-sequence>    ::= .*
-<collection-delim>  ::= ","
+<collection-delim>  ::= "," 
 <map_key_delimiter> ::= ":"
 ```
 
@@ -70,7 +70,7 @@ MAP 形式に合わない場合、またはキーと値のペアに含まれる�
 ##### BNF 定義 {#bnf-definition-1}
 
 ```xml
-<map>          ::= "{" <map-content>? "}" | <empty-map>
+<map>          ::= "{" <map-content>? "}" | <empty-map> 
 
 <empty-map>    ::= "{}"
 
@@ -83,7 +83,7 @@ MAP 形式に合わない場合、またはキーと値のペアに含まれる�
 <value-token>  ::= <key-token>
 
 <inner-sequence>    ::= .*
-<collection-delim>  ::= ","
+<collection-delim>  ::= "," 
 <map_key_delimiter> ::= ":"
 ```
 

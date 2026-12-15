@@ -66,7 +66,7 @@
 
     ```
     GET /api/example_db/get_load_state?label=my_label
-
+    
     {
     	"msg": "success",
     	"code": 0,

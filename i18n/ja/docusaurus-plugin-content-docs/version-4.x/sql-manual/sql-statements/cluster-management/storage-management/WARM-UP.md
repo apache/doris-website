@@ -56,9 +56,9 @@ warm_up_item ::= TABLE <table_name> [PARTITION <partition_name>];
 2. destination_group という名前のコンピュートグループを使用して、テーブル sales_data と customer_info、およびテーブル orders のパーティション q1_2024 をウォームアップします。
 
 ```sql
-    WARM UP COMPUTE GROUP destination_group WITH
-        TABLE sales_data
-        AND TABLE customer_info
+    WARM UP COMPUTE GROUP destination_group WITH 
+        TABLE sales_data 
+        AND TABLE customer_info 
         AND TABLE orders PARTITION q1_2024;
 
 ```

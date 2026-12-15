@@ -105,7 +105,7 @@ RecurringStrategy: \N
  SucceedTaskCount: 1
   FailedTaskCount: 0
 CanceledTaskCount: 0
-          Comment:
+          Comment: 
        Properties: \N
     CurrentOffset: {"ts_sec":"1765284495","file":"binlog.000002","pos":"9350","kind":"SPECIFIC","splitId":"binlog-split","row":"1","event":"2","server_id":"1"}
         EndOffset: \N

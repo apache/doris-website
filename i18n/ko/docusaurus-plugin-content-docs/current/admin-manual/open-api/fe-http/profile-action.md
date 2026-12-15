@@ -143,7 +143,7 @@ Query:
 
     ```
     GET /api/profile?query_id=f732084bc8e74f39-8313581c9c3c0b58
-
+    
     Response:
     {
     	"msg": "success",
@@ -157,7 +157,7 @@ Query:
 2. 지정한 쿼리 ID의 쿼리 프로파일을 텍스트로 가져오기
     ```
     GET /api/profile/text?query_id=f732084bc8e74f39-8313581c9c3c0b58
-
+    
     Response:
         Summary:
         - Profile ID: 48bdf6d75dbb46c9-998b9c0368f4561f

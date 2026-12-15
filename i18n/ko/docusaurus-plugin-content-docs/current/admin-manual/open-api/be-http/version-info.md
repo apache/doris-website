@@ -52,5 +52,5 @@ BE 버전 정보를 제공합니다
 
     ```
     curl http://127.0.0.1:8040/api/be_version_info
-
+    
     ```

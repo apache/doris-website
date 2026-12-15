@@ -64,9 +64,9 @@ HEAD 요청은 지정한 로그 유형의 로그 파일 목록을 가져오는 �
 
     ```
     HEAD /api/get_log_file?type=fe.audit.log
-
+    
     Response:
-
+    
     HTTP/1.1 200 OK
     file_infos: {"fe.audit.log":24759,"fe.audit.log.20190528.1":132934}
     content-type: text/html
@@ -79,9 +79,9 @@ HEAD 요청은 지정한 로그 유형의 로그 파일 목록을 가져오는 �
 
     ```
     GET /api/get_log_file?type=fe.audit.log&file=fe.audit.log.20190528.1
-
+    
     Response:
-
+    
     < HTTP/1.1 200
     < Vary: Origin
     < Vary: Access-Control-Request-Method
@@ -89,6 +89,6 @@ HEAD 요청은 지정한 로그 유형의 로그 파일 목록을 가져오는 �
     < Content-Disposition: attachment;fileName=fe.audit.log
     < Content-Type: application/octet-stream;charset=UTF-8
     < Transfer-Encoding: chunked
-
+    
     ... File Content ...
     ```

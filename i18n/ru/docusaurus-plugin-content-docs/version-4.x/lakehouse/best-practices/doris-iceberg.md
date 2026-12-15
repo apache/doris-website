@@ -153,7 +153,7 @@ Query OK, 4 rows affected (0.25 sec)
 	|         2 | 1000372 |           2.5 |       22.15 | N                  | 2024-01-02 12:10:11.000000 |
 	+-----------+---------+---------------+-------------+--------------------+----------------------------+
 	4 rows in set (0.37 sec)
-
+	
 	mysql> SELECT * FROM iceberg.nyc.taxis2;
 	+-----------+---------+---------------+-------------+--------------------+----------------------------+
 	| vendor_id | trip_id | trip_distance | fare_amount | store_and_fwd_flag | ts                         |
@@ -176,24 +176,24 @@ Query OK, 4 rows affected (0.25 sec)
 	|         2 | 1000373 |           0.9 |        9.01 | N                  | 2024-01-01 03:25:15.000000 |
 	+-----------+---------+---------------+-------------+--------------------+----------------------------+
 	1 row in set (0.06 sec)
-
+	
 	mysql> EXPLAIN VERBOSE SELECT * FROM iceberg.nyc.taxis where vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02';
-	                                                            345670020                                                            345670020                                  345670020
-	....                                                            345670020                                                            345670020                                                       345670020
-	|   0:VICEBERG_SCAN_NODE(71)                                                            345670020                                                            345670020                               345670020
-	|      table: taxis                                                            345670020                                                            345670020                                        345670020
-	|      predicates: (ts[#5] < '2024-01-02 00:00:00'), (vendor_id[#0] = 2), (ts[#5] >= '2024-01-01 00:00:00')                                                            345670020             345670020
-	|      inputSplitNum=1, totalFileSize=3539, scanRanges=1                                                            345670020                                                            345670020   345670020
-	|      partition=1/0                                                            345670020                                                            345670020                                       345670020
-	|      backends:                                                            345670020                                                            345670020                                           345670020
-	|        10002                                                            345670020                                                            345670020                                             345670020
-	|          s3://warehouse/wh/nyc/taxis/data/vendor_id=2/ts_day=2024-01-01/40e6ca404efa4a44-b888f23546d3a69c_5708e229-2f3d-4b68-a66b-44298a9d9815-0.zstd.parquet start: 0 length: 3539345670020
-	|      cardinality=6, numNodes=1                                                            345670020                                                            345670020                           345670020
-	|      pushdown agg=NONE                                                            345670020                                                            345670020                                   345670020
-	|      icebergPredicatePushdown=                                                            345670020                                                            345670020                           345670020
-	|           ref(name="ts") < 1704153600000000                                                            345670020                                                            345670020              345670020
-	|           ref(name="vendor_id") == 2                                                            345670020                                                            345670020                     345670020
-	|           ref(name="ts") >= 1704067200000000                                                            345670020                                                            345670020             345670020
+	                                                                                                                                                             
+	....                                                                                                                                                                                  
+	|   0:VICEBERG_SCAN_NODE(71)                                                                                                                                                          
+	|      table: taxis                                                                                                                                                                   
+	|      predicates: (ts[#5] < '2024-01-02 00:00:00'), (vendor_id[#0] = 2), (ts[#5] >= '2024-01-01 00:00:00')                                                                           
+	|      inputSplitNum=1, totalFileSize=3539, scanRanges=1                                                                                                                              
+	|      partition=1/0                                                                                                                                                                  
+	|      backends:                                                                                                                                                                      
+	|        10002                                                                                                                                                                        
+	|          s3://warehouse/wh/nyc/taxis/data/vendor_id=2/ts_day=2024-01-01/40e6ca404efa4a44-b888f23546d3a69c_5708e229-2f3d-4b68-a66b-44298a9d9815-0.zstd.parquet start: 0 length: 3539 
+	|      cardinality=6, numNodes=1                                                                                                                                                      
+	|      pushdown agg=NONE                                                                                                                                                              
+	|      icebergPredicatePushdown=                                                                                                                                                      
+	|           ref(name="ts") < 1704153600000000                                                                                                                                         
+	|           ref(name="vendor_id") == 2                                                                                                                                                
+	|           ref(name="ts") >= 1704067200000000                                                                                                                                        
 	....
 	```
 

@@ -57,7 +57,7 @@ GET /rest/v1/log
 		}
 	},
 	"count": 0
-}
+}  
 ```
 
 여기서 `data.LogContents.log`는 `fe.warn.log`에서 가장 최근에 기록된 로그 내용을 나타냅니다.

@@ -46,7 +46,7 @@ create table t1(
         k_array array<int>
 ) distributed by hash (k1) buckets 1
 properties ("replication_num"="1");
-insert into t1 values
+insert into t1 values 
     (1, 'apple', 10.01, [10, 20, 30]),
     (1, 'banana', 20.02, [10, 20]),
     (2, 'orange', 30.03, [10, 20, 40]),
@@ -55,7 +55,7 @@ insert into t1 values
 ```
 
 ```text
-テーブルが作成され、データが正常に挿入されました。
+Table created and data inserted successfully.
 ```
 
 ```sql

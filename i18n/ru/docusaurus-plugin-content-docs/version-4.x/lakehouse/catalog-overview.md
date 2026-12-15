@@ -345,7 +345,7 @@ Doris также позволяет отключить кэширование м
 ALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;
 
 -- Modify properties of a catalog
-ALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']); 20
+ALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']); 
 
 -- Modify the comment of a catalog
 ALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';

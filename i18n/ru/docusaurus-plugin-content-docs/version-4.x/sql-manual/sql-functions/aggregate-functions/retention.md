@@ -40,15 +40,15 @@ RETENTION(<event_1> [, <event_2>, ... , <event_n>]);
 
 ```sql
 CREATE TABLE retention_test(
-    `uid` int COMMENT 'user id',
-    `date` datetime COMMENT 'date time'
-) DUPLICATE KEY(uid)
+    `uid` int COMMENT 'user id', 
+    `date` datetime COMMENT 'date time' 
+) DUPLICATE KEY(uid) 
 DISTRIBUTED BY HASH(uid) BUCKETS AUTO
-PROPERTIES (
+PROPERTIES ( 
     "replication_allocation" = "tag.location.default: 1"
 );
 
-INSERT into retention_test values
+INSERT into retention_test values 
 (0, '2022-10-12'),
 (0, '2022-10-13'),
 (0, '2022-10-14'),
@@ -60,13 +60,13 @@ INSERT into retention_test values
 2. Расчёт удержания пользователей
 
 ```sql
-SELECT
-    uid,
+SELECT 
+    uid,     
     RETENTION(date = '2022-10-12') AS r,
     RETENTION(date = '2022-10-12', date = '2022-10-13') AS r2,
-    RETENTION(date = '2022-10-12', date = '2022-10-13', date = '2022-10-14') AS r3
-FROM retention_test
-GROUP BY uid
+    RETENTION(date = '2022-10-12', date = '2022-10-13', date = '2022-10-14') AS r3 
+FROM retention_test 
+GROUP BY uid 
 ORDER BY uid ASC;
 ```
 
@@ -84,12 +84,12 @@ ORDER BY uid ASC;
 
 ```sql
 CREATE TABLE retention_test2(
-    `uid` int,
+    `uid` int, 
     `flag` boolean,
     `flag2` boolean
-) DUPLICATE KEY(uid)
+) DUPLICATE KEY(uid) 
 DISTRIBUTED BY HASH(uid) BUCKETS AUTO
-PROPERTIES (
+PROPERTIES ( 
     "replication_allocation" = "tag.location.default: 1"
 );
 

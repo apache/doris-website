@@ -52,7 +52,7 @@ insert into tbl values
 ```
 
 ```text
-テーブルの作成とデータの挿入に成功しました。
+Table created and data inserted successfully.
 ```
 
 ```sql

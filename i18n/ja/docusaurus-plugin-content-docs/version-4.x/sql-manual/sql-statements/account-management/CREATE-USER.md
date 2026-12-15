@@ -16,7 +16,7 @@
 CREATE USER [IF EXISTS] <user_identity> [IDENTIFIED BY <password>]
 [DEFAULT ROLE <role_name>]
 [<password_policy>]
-[<comment>]
+[<comment>]  
 
 password_policy:
     1. PASSWORD_HISTORY { <n> | DEFAULT }

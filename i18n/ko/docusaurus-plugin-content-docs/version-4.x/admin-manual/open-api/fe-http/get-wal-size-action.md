@@ -45,7 +45,7 @@
 
     ```
     curl -u root: "127.0.0.1:8038/api/get_wal_size"
-
+    
     Response:
     {
     "msg": "OK",
@@ -61,7 +61,7 @@
 
     ```
     curl -u root: "127.0.0.1:8038/api/get_wal_size?host_ports=192.168.10.11:9050"
-
+    
     Response:
     {
     "msg": "OK",

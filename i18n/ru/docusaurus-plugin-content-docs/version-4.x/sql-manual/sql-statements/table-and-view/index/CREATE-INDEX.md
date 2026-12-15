@@ -14,7 +14,7 @@
 
 
 ```sql
-CREATE INDEX [IF NOT EXISTS] <index_name>
+CREATE INDEX [IF NOT EXISTS] <index_name> 
              ON <table_name> (<column_name> [, ...])
              [USING {INVERTED | NGRAM_BF | ANN}]
              [PROPERTIES ("<key>" = "<value>"[ , ...])]

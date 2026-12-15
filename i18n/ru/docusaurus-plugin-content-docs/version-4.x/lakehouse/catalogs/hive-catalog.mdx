@@ -289,7 +289,7 @@ ORDER BY entry_name;
                 's3.region'   = 'us-east-1',
                 's3.role_arn' = 'arn:aws:iam::543815668950:role/role'
             );
-            ```
+            ``` 
         </TabItem>
         <TabItem value='OSS' label='OSS'>
             Доступ к HMS без аутентификации Kerberos
@@ -591,7 +591,7 @@ ORDER BY entry_name;
 
             Получение учётных данных для доступа к S3 с помощью IAM Assumed Role (начиная с 3.1.2+)
             ```sql
-            CREATE CATALOG `glue_hive_iamrole` PROPERTIES (
+            CREATE CATALOG `glue_hive_iamrole` PROPERTIES ( 
                 'type' = 'hms',
                 'hive.metastore.type' = 'glue',
                 'glue.region' = 'us-east-1',
@@ -883,7 +883,7 @@ CTAS позволяет указывать формат файлов, спосо
 CREATE TABLE hive_ctas ENGINE=hive
 PARTITION BY LIST (pt1, pt2) ()
 AS SELECT col1, pt1, pt2 FROM part_ctas_src WHERE col1 > 0;
-
+    
 CREATE TABLE hive_ctl.hive_db.hive_ctas (col1, col2, pt1) ENGINE=hive
 PARTITION BY LIST (pt1) ()
 PROPERTIES (
@@ -971,7 +971,7 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
   PROPERTIES (
     'file_format'='parquet'
   );
-
+  
   -- Create partitioned hive table
   -- The partition columns must be in table's column definition list
   CREATE TABLE partition_table (
@@ -987,7 +987,7 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
     'file_format'='orc',
     'compression'='zlib'
   );
-
+  
   -- Create text format table(Since 2.1.7 & 3.0.3)
   CREATE TABLE text_table (
       `id` INT,

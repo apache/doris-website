@@ -272,12 +272,12 @@ properties("estimate_partition_size" = "20G")
 
 ```sql
 -- Modify hash bucket table
-ALTER TABLE demo.hash_bucket_tbl
+ALTER TABLE demo.hash_bucket_tbl 
 ADD PARTITION p250103 VALUES LESS THAN("2025-01-03")
 DISTRIBUTED BY HASH(region) BUCKETS 16;
 
 -- Modify random bucket table
-ALTER TABLE demo.random_bucket_tbl
+ALTER TABLE demo.random_bucket_tbl 
 ADD PARTITION p250103 VALUES LESS THAN("2025-01-03")
 DISTRIBUTED BY RANDOM BUCKETS 16;
 

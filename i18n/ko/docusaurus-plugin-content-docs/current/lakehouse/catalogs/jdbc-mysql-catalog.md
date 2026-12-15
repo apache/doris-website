@@ -220,7 +220,7 @@ MySQL의 timestamp 타입을 읽을 때는 JDBC URL에 `connectionTimeZone=LOCAL
 2. MySQL의 DATE/DATETIME 타입을 읽을 때 예외가 발생하는 경우
 
    ```text
-   ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed:
+   ERROR 1105 (HY000): errCode = 2, detailMessage = (10.16.10.6)[INTERNAL_ERROR]UdfRuntimeException: get next block failed: 
    CAUSED BY: SQLException: Zero date value prohibited
    CAUSED BY: DataReadException: Zero date value prohibited
    ```
@@ -240,7 +240,7 @@ MySQL의 timestamp 타입을 읽을 때는 JDBC URL에 `connectionTimeZone=LOCAL
 
   The last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.
   CAUSED BY: CommunicationsException: Communications link failure
-
+      
   The last packet successfully received from the server was 7 milliseconds ago.  The last packet sent successfully to the server was 4 milliseconds ago.
   CAUSED BY: SSLHandshakeException
   ```
@@ -248,9 +248,9 @@ MySQL의 timestamp 타입을 읽을 때는 JDBC URL에 `connectionTimeZone=LOCAL
   BE의 be.out 로그에 다음 메시지가 있는지 확인합니다.
 
   ```
-  WARN: Establishing SSL connection without server's identity verification is not recommended.
-  According to MySQL 5.5.45+, 5.6.26+ and 5.7.6+ requirements SSL connection must be established by default if explicit option isn't set.
-  For compliance with existing applications not using SSL the verifyServerCertificate property is set to 'false'.
+  WARN: Establishing SSL connection without server's identity verification is not recommended. 
+  According to MySQL 5.5.45+, 5.6.26+ and 5.7.6+ requirements SSL connection must be established by default if explicit option isn't set. 
+  For compliance with existing applications not using SSL the verifyServerCertificate property is set to 'false'. 
   You need either to explicitly disable SSL by setting useSSL=false, or set useSSL=true and provide truststore for server certificate verification.
   ```
 

@@ -14,25 +14,25 @@
 
 
 ```sql
-CREATE MATERIALIZED VIEW
+CREATE MATERIALIZED VIEW 
 [ IF NOT EXISTS ] <materialized_view_name>
-    [ (<columns_definition>) ]
+    [ (<columns_definition>) ] 
     [ BUILD <build_mode> ]
     [ REFRESH <refresh_method> [<refresh_trigger>]]
     [ [DUPLICATE] KEY (<key_cols>) ]
     [ COMMENT '<table_comment>' ]
     [ PARTITION BY (
-        { <partition_col>
+        { <partition_col> 
             | DATE_TRUNC(<partition_col>, <partition_unit>) }
         )]
     [ DISTRIBUTED BY { HASH (<distribute_cols>) | RANDOM }
         [ BUCKETS { <bucket_count> | AUTO } ]
-    ]
+    ]               
     [ PROPERTIES (
           -- Table property
           <table_property>
           -- Additional table properties
-          [ , ... ])
+          [ , ... ]) 
     ]
     AS <query>
 ```
@@ -43,7 +43,7 @@ CREATE MATERIALIZED VIEW
 ```sql
 columns_definition
   : -- Column definition
-    <col_name>
+    <col_name> 
       [ COMMENT '<col_comment>' ]
 refresh_trigger
   : ON MANUAL
@@ -138,7 +138,7 @@ refresh_trigger
 | partition_date_format            | 基テーブルのパーティションフィールドが文字列型の場合に `partition_sync_limit` を使用するには、`partition_date_format` の設定に従ってパーティション時刻を解析する日付形式を設定します。 |
 | enable_nondeterministic_function | マテリアライズドビュー定義 SQL に、current_date()、now()、random() などの非決定的関数を含めることを許可するかどうか。true に設定すると含めることができ、それ以外では許可されません。デフォルトでは許可されません。 |
 | use_for_rewrite                  | このマテリアライズドビューが透過的な書き換えに参加するかどうかを示します。false に設定すると参加しません。デフォルトは true です。データモデリングのシナリオで、マテリアライズドビューを直接クエリにのみ使用する場合、このプロパティを設定して透過的な書き換えへの参加を無効にすることで、クエリ応答速度を向上できます。 |
-| compute_group | 4.1.5 以降でサポートされています。オプションの文字列で、デフォルトでは省略されます。コンピュートとストレージの分離モードでのみサポートされ、更新 Compute Group を明示的にバインドします。セッションまたは手動更新で選択されたグループより優先されます。作成および変更時には操作者の `USAGE` 権限を確認し、更新時にはグループの存在を確認します。更新段階では現在、作成者として権限を再確認しないため、作成者の `USAGE` だけを取り消しても更新は阻止されません。`DEFAULT` は予約語であり、拒否されます。`ALTER MATERIALIZED VIEW ... SET (\"compute_group\" = \"cg_refresh\")` でバインドを変更します。 |
+| compute_group | 4.1.5 以降でサポートされています。オプションの文字列で、デフォルトでは省略されます。コンピュートとストレージの分離モードでのみサポートされ、更新 Compute Group を明示的にバインドします。セッションまたは手動更新で選択されたグループより優先されます。作成および変更時には操作者の `USAGE` 権限を確認し、更新時にはグループの存在を確認します。更新段階では現在、作成者として権限を再確認しないため、作成者の `USAGE` だけを取り消しても更新は阻止されません。`DEFAULT` は予約語であり、拒否されます。`ALTER MATERIALIZED VIEW ... SET ("compute_group" = "cg_refresh")` でバインドを変更します。 |
 
 :::caution 注意
 DISTRIBUTED BY 句は Apache Doris 2.1.10 より前では必須です。省略するとエラーになります。
@@ -171,9 +171,9 @@ Apache Doris 2.1.10/3.0.6 より前では、excluded_trigger_tables プロパテ
 
   > マテリアライズドビューの SQL 定義とパーティションフィールドが次の条件を満たす場合に、パーティション単位の増分更新を実行できます。
   >
-  > 1. マテリアライズドビューで使用する基テーブルの少なくとも 1 つがパーティションテーブルであること。
+  > 1. マテリアライズドビューで使用する基テーブルの少なくとも一つがパーティションテーブルであること。
   > 2. マテリアライズドビューで使用するパーティション基テーブルが、List または Range パーティション戦略を使用していること。
-  > 3. マテリアライズドビュー定義 SQL の Partition By 句には、パーティションフィールドを 1 つだけ指定できること。
+  > 3. マテリアライズドビュー定義 SQL の Partition By 句には、パーティションフィールドを一つだけ指定できること。
   > 4. マテリアライズドビュー SQL の Partition By 句のパーティションフィールドが、Select 句の後に現れること。
   > 5. マテリアライズドビュー定義 SQL で Group By を使用する場合、パーティションフィールドが Group By 句の後に現れること。
   > 6. マテリアライズドビュー定義 SQL で Window 関数を使用する場合、パーティションフィールドが Partition By 句の後に現れること。
@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS orders (
 DUPLICATE KEY (o_orderkey, o_custkey)
 PARTITION BY RANGE (o_orderdate) (FROM ('2023-10-16') TO ('2023-11-30') INTERVAL 1 DAY)
 DISTRIBUTED BY HASH (o_orderkey) BUCKETS 1
-PROPERTIES (\"replication_num\" = \"1\");
+PROPERTIES ("replication_num" = "1");
 
 CREATE TABLE IF NOT EXISTS lineitem (
   l_orderkey      INT NOT NULL,
@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS lineitem (
 )
 DUPLICATE KEY (l_orderkey, l_partkey, l_suppkey, l_linenumber)
 DISTRIBUTED BY HASH (l_orderkey) BUCKETS 1
-PROPERTIES (\"replication_num\" = \"1\");
+PROPERTIES ("replication_num" = "1");
 
 CREATE TABLE IF NOT EXISTS partsupp (
   ps_partkey    INT NOT NULL,
@@ -232,7 +232,7 @@ CREATE TABLE IF NOT EXISTS partsupp (
 )
 DUPLICATE KEY (ps_partkey, ps_suppkey)
 DISTRIBUTED BY HASH (ps_partkey) BUCKETS 1
-PROPERTIES (\"replication_num\" = \"1\");
+PROPERTIES ("replication_num" = "1");
 ```
 
 1. 非パーティション化マテリアライズドビュー
@@ -249,7 +249,7 @@ REFRESH AUTO
 ON SCHEDULE EVERY 1 DAY STARTS '2099-01-01 20:30:00'
 DISTRIBUTED BY HASH (orderkey) BUCKETS 2
 PROPERTIES
-(\"replication_num\" = \"1\")
+("replication_num" = "1")
 AS
 SELECT
 o_orderdate,
@@ -272,7 +272,8 @@ o_custkey        integer not null,
 o_orderstatus    char(1) not null,
 o_totalprice     decimalv3(15,2) not null,
 o_orderdate      date not null,
-o_orderpriority  char(15) not null,  \no_clerk          char(15) not null,
+o_orderpriority  char(15) not null,  
+o_clerk          char(15) not null,
 o_shippriority   integer not null,
 o_comment        varchar(79) not null
 )
@@ -282,7 +283,7 @@ FROM ('2023-10-16') TO ('2023-11-30') INTERVAL 1 DAY
 )
 DISTRIBUTED BY HASH(o_orderkey) BUCKETS 3
 PROPERTIES (
-\"replication_num\" = \"3\"
+"replication_num" = "3"
 );
 ```
 
@@ -294,7 +295,7 @@ ON SCHEDULE EVERY 1 DAY STARTS '2099-01-01 20:30:00'
 PARTITION BY (DATE_TRUNC(o_orderdate, 'MONTH'))
 DISTRIBUTED BY HASH (l_orderkey) BUCKETS 2
 PROPERTIES
-(\"replication_num\" = \"3\")
+("replication_num" = "3")
 AS
 SELECT
 o_orderdate,
@@ -317,7 +318,7 @@ ON SCHEDULE EVERY 1 DAY STARTS '2099-01-01 20:30:00'
 PARTITION BY (DATE_TRUNC(min_orderdate, 'MONTH'))
 DISTRIBUTED BY HASH (l_orderkey) BUCKETS 2
 PROPERTIES
-(\"replication_num\" = \"3\")
+("replication_num" = "3")
 AS
 SELECT
 min(o_orderdate) AS min_orderdate,
@@ -340,8 +341,8 @@ l_partkey;
 ```sql
 ALTER MATERIALIZED VIEW partition_mv
 SET (
-\"grace_period\" = \"10\",
-\"excluded_trigger_tables\" = \"lineitem,partsupp\"
+"grace_period" = "10",
+"excluded_trigger_tables" = "lineitem,partsupp"
 );
 ```
 

@@ -120,7 +120,7 @@ CREATE REPOSITORY `minio_repo`
 WITH S3
 ON LOCATION "s3://minio_repo"
 PROPERTIES
-(
+( 
     "s3.endpoint" = "AWS_ENDPOINT",
     "s3.access_key" = "AWS_TEMP_ACCESS_KEY",
     "s3.secret_key" = "AWS_TEMP_SECRET_KEY",
