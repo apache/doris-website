@@ -113,31 +113,28 @@ Where a VARIANT column can be used in a table:
 
 ### Parse errors
 
-[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md), [TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md), and load jobs use the same JSON parser. Load jobs handle errors like `TRY_PARSE_TO_VARIANT`:
+[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) fails the query on a parse error. [TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) returns SQL `NULL` for that row. Load jobs such as Stream Load use the same JSON parser and handle parse errors like `TRY_PARSE_TO_VARIANT`: the value is loaded as SQL `NULL`. For how a `NOT NULL` column handles such rows, see [Load VARIANT data](../../../../data-operate/import/complex-types/variant.md).
 
 | Input | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` and load jobs |
 | --- | --- | --- |
 | Valid JSON | The parsed value | The parsed value |
-| Text that is not valid JSON, such as `hello` or `{"id":` | Kept as a VARIANT string | Kept as a VARIANT string |
-| JSON that contains an integer outside [-2^63, 2^64 - 1] or a number outside the `DOUBLE` range, such as `{"a": 1, "n": 100000000000000000000}` | The whole text is kept as a VARIANT string, so `v['a']` returns `NULL` | The whole text is kept as a VARIANT string |
-| Empty string | An empty object `{}` | An empty object `{}` |
+| SQL `NULL` | SQL `NULL` | SQL `NULL` |
+| Empty input `''` or malformed JSON such as `'{"id":'` | Error | SQL `NULL` |
+| JSON with a number outside the parser's supported range, such as `{"a": 1, "n": 100000000000000000000}` | Error | SQL `NULL` |
 | Nesting deeper than 128 levels | Error | SQL `NULL` |
 | An object key longer than `variant_max_json_key_length` bytes (BE configuration, default 255) | Error | SQL `NULL` |
 | Duplicate keys in one object | Error | SQL `NULL` |
 | A string that is not valid UTF-8 | Error | SQL `NULL` |
 
-A document nested so deeply that the JSON parser itself rejects it (about 1,000 levels) is invalid JSON, so it is kept as a string.
-
-Two BE configurations change these rules:
-
-- `variant_throw_exeception_on_invalid_json` (default `false`): when `true`, text that the parser rejects, including JSON with out-of-range numbers, is an error for `PARSE_TO_VARIANT` and SQL `NULL` for `TRY_PARSE_TO_VARIANT` and load jobs, instead of a VARIANT string.
-- `variant_enable_duplicate_json_path_check` (default `false`): when `true`, a key that repeats in an object keeps its first value instead of causing an error. It also keeps a write from failing when a key with a dot repeats a nested path; only one of the values is stored.
+:::info Version
+These rules apply since Doris 4.2.0. In 4.2.x, they apply in full only when the FE configuration `enable_variant_v2` is `true`. Before 4.2.0, text that is not valid JSON, including JSON with an out-of-range number, is kept as a VARIANT string, and an empty string becomes an empty object `{}`. The BE configurations `variant_throw_exeception_on_invalid_json` and `variant_enable_duplicate_json_path_check` could change those rules; both are removed in 4.2.0.
+:::
 
 To keep a document with out-of-range integers structured, convert it through JSON: `CAST(CAST(text AS JSON) AS VARIANT)`. Integers with up to 38 digits stay exact numbers, larger integers within the `LARGEINT` range become strings, and larger ones become `DOUBLE`. `PARSE_TO_VARIANT(CAST(text AS JSON))` does not help, because it parses the JSON text again.
 
 ```sql
 SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
-       VARIANT_TYPE(PARSE_TO_VARIANT('{"id":'))    AS invalid_json,  -- string
+       TRY_PARSE_TO_VARIANT('{"id":') IS NULL     AS invalid_json,  -- 1
        VARIANT_TYPE(CAST('{"id": 1}' AS VARIANT))  AS string_cast;   -- string
 ```
 
@@ -155,10 +152,35 @@ Writing a value into a table normalizes it. The value read back can differ from 
 | A root empty array `[]` or empty object `{}` | Kept |
 | `DATE` and `DATETIME` values in the root value, such as `CAST(date_col AS VARIANT)`, or on a path that also holds values of other types | Stored as their text, so they read back as strings. On an object path that holds only dates, they keep their type. |
 | Booleans and numbers mixed on one path | Booleans can read back as `1` or `0`, depending on the order of values within a write and on compaction |
-| A key that contains a dot, such as `{"a.b": 1}` | Stored as a nested path: `{"a":{"b":1}}`. Both `v['a.b']` and `v['a']['b']` return `1`. A document that has both a key `a.b` and a key `b` inside `a` makes the whole INSERT or load job fail, unless `variant_enable_duplicate_json_path_check` is `true`. |
+| A key that contains a dot, such as `{"a.b": 1}` | By default, Doris treats the dot as a path separator and reads back `{"a":{"b":1}}`; both `v['a.b']` and `v['a']['b']` return `1`. A document that has both a key `a.b` and a key `b` inside `a` makes the whole INSERT or load job fail. To preserve dots in keys, set the table property `"variant_escape_dots_in_keys" = "true"` when creating the table; see [Keep dotted keys distinct](#keep-dotted-keys-distinct). |
 | Object keys | Returned in byte order |
 
 These rules depend on the other rows written together and on DOC mode, so do not rely on `null` values or empty containers surviving storage. Paths declared in a Schema Template are converted to the declared type instead; see [Schema Template](#schema-template).
+
+### Keep dotted keys distinct
+
+Since 4.2.0, the table property `variant_escape_dots_in_keys` (default `false`) stores a key that contains a dot as one key instead of a nested path, in every VARIANT column of the table. A document can then hold both a key `a.b` and a key `b` inside `a`:
+
+```sql
+CREATE TABLE dotted_keys (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES (1, PARSE_TO_VARIANT('{"a.b": 1, "a": {"b": 2}}'));
+
+SELECT v,                         -- {"a":{"b":2},"a.b":1}
+       v['a.b']    AS dotted,     -- 1
+       v['a']['b'] AS nested      -- 2
+FROM dotted_keys;
+```
+
+- The property can only be set when a table is created: in `CREATE TABLE`, in CTAS, or for an asynchronous materialized view. `ALTER TABLE ... SET` rejects it, and so does the `properties(...)` of a VARIANT column.
+- CTAS that does not set the property enables it when an OLAP table that the query uses has it enabled. An asynchronous materialized view takes the value of its OLAP base tables that have VARIANT columns; it cannot be created when these tables use different values, or when an explicit value differs from theirs.
+- A table with the property enabled cannot enable NestedGroup (`variant_enable_nested_group`) on its VARIANT columns.
+- Schema Template paths, the `field_pattern` of an index, and the paths that `DESC` shows with `describe_extend_variant_column` use the stored form of each key, in which `%` is written as `%25` and a dot inside a key as `%2E`. For example, the path `'a%2Eb'` matches the key `a.b`, and the path `'a.b'` matches `b` inside `a`.
+- Versions before 4.2.0 cannot read such tables. Create them only after all FE and BE nodes are upgraded, and do not downgrade to an earlier version afterwards.
+- In 4.2.x, the property can only be set when the FE configurations `enable_variant_v2` and `enable_variant_escape_dots_in_keys` are both `true`. While `enable_variant_escape_dots_in_keys` is `true`, `CREATE TABLE` and CTAS enable the property for a table with VARIANT columns unless the statement sets it to `false`.
 
 ## Type inference and type conflicts
 
@@ -169,7 +191,7 @@ Without a Schema Template, Doris infers a type for each value when it parses JSO
 | Integer within the `BIGINT` range | `tinyint`, `smallint`, `int`, or `bigint`, the smallest that fits |
 | Integer above the `BIGINT` range, up to 18446744073709551615 | `decimal` |
 | Number with a fraction or an exponent | `double` |
-| Integer outside [-2^63, 2^64 - 1], or a number outside the `DOUBLE` range | Not a number: the whole text is invalid JSON (see [Parse errors](#parse-errors)) |
+| Integer outside [-2^63, 2^64 - 1], or a number outside the `DOUBLE` range | A parse error (see [Parse errors](#parse-errors)) |
 | String | `string` |
 | `true`, `false` | `bool` |
 | `null` | `null` |
@@ -194,7 +216,7 @@ A `JSONB` path keeps every value, but it loses typed storage: indexes and typed 
 
 - `v['key']` and `v['a']['b']` read object members. `v['arr'][1]` reads an array element: indexes start from 1, and `-1` is the last element. [ELEMENT_AT](../../../sql-functions/scalar-functions/variant-functions/element-at.md) is equivalent.
 - The result is a `VARIANT` value. A missing key, index `0`, an out-of-range index, a string key on an array, an integer index on an object, and a key on a scalar value all return SQL `NULL`.
-- In a computed value, a key that contains a dot is a single key: `v['a.b']` reads the key `a.b`, while `v['a']['b']` reads `b` inside `a`. Storage does not keep this distinction; see [What storage keeps](#what-storage-keeps).
+- For a computed value or a table with `variant_escape_dots_in_keys` enabled, `v['a.b']` reads the key `a.b`, and `v['a']['b']` reads `b` inside `a`. See [What storage keeps](#what-storage-keeps) for the default storage behavior.
 - A path does not map over arrays. For `{"a": [{"b": 1}]}`, `v['a']['b']` returns `NULL`; use `v['a'][1]['b']`.
 
 ```sql
@@ -311,6 +333,40 @@ VARIANT has two kinds of null:
 | `CAST(v AS STRING)` | SQL `NULL` | The string `null` |
 
 After a value is stored, a `null` member of an object outside arrays is removed, so reading it returns SQL `NULL`, and a root `null` reads back as `{}` (see [What storage keeps](#what-storage-keeps)). On stored data, `v['a'] IS NULL` therefore cannot tell a missing member from a `null` member.
+
+### Empty objects and empty strings
+
+For an empty object written with `PARSE_TO_VARIANT('{}')`, `CAST(v AS STRING)` returns the two-character string `'{}'`. A value written as the SQL string literal `'{}'` gives the same result, and `VARIANT_TYPE(v)` distinguishes `object` from `string`. `INSERT` of the SQL string `''` stores an empty VARIANT string, whose length is 0, and SQL `NULL` remains `NULL`.
+
+An empty string is not valid JSON, so it is parsed differently: `PARSE_TO_VARIANT('')` raises an error, `TRY_PARSE_TO_VARIANT('')` returns SQL `NULL`, and a load job loads an empty field as SQL `NULL`. Use `PARSE_TO_VARIANT('""')` to parse an empty string value.
+
+```sql
+CREATE TABLE variant_empty (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO variant_empty VALUES
+    (1, PARSE_TO_VARIANT('{}')),
+    (2, '{}'),
+    (3, ''),
+    (4, NULL);
+
+SELECT k, CAST(v AS STRING) AS text, LENGTH(CAST(v AS STRING)) AS len, VARIANT_TYPE(v) AS type
+FROM variant_empty
+ORDER BY k;
+```
+
+```text
++------+------+------+--------+
+| k    | text | len  | type   |
++------+------+------+--------+
+|    1 | {}   |    2 | object |
+|    2 | {}   |    2 | string |
+|    3 |      |    0 | string |
+|    4 | NULL | NULL | NULL   |
++------+------+------+--------+
+```
 
 ## Comparison, grouping, and ordering
 
@@ -609,11 +665,9 @@ The **ALTER** column tells whether `ALTER TABLE ... MODIFY COLUMN` can change th
 
 | Configuration | Default | Description |
 | --- | --- | --- |
-| `variant_max_json_key_length` | `255` | Maximum length in bytes of a JSON object key. A longer key is a parse error. Range 1 to 65535. |
-| `variant_throw_exeception_on_invalid_json` | `false` | When `false`, text that the JSON parser rejects is kept as a VARIANT string. When `true`, it is a parse error. |
-| `variant_enable_duplicate_json_path_check` | `false` | When `false`, a key that repeats in an object is a parse error. When `true`, the first value is kept and the repeats are ignored. |
+| `variant_max_json_key_length` | `255` | Maximum length in bytes of a JSON object key parsed by `PARSE_TO_VARIANT`, `TRY_PARSE_TO_VARIANT`, or a load job. A longer key is a parse error. Range 1 to 65535. |
 
-All three can be changed at runtime. See [Parse errors](#parse-errors) for how a parse error is reported.
+This setting can be changed at runtime. See [Parse errors](#parse-errors) for how a parse error is handled.
 
 ## Variant indexes
 
@@ -909,8 +963,8 @@ A modified ClickBench (43 queries):
    - No. A JSON `null` computed in a query is a VARIANT `null` value, while a missing path is SQL `NULL`. After the value is stored, `null` members of objects outside arrays are removed and read back as SQL `NULL`. See [NULL semantics](#null-semantics).
 2. Why does `v['a']` return `NULL` after `INSERT INTO t VALUES (1, '{"a": 1}')`?
    - `INSERT` stores a string as a VARIANT string without parsing it, and so does `INSERT INTO ... SELECT` from `s3()`, `hdfs()`, or another string column. Use `PARSE_TO_VARIANT('{"a": 1}')`, or load the data with a load job such as Stream Load. See [Write data](#write-data).
-3. Why is a whole JSON document stored as a string, although it is valid JSON?
-   - The document probably contains an integer outside [-2^63, 2^64 - 1] or a number outside the `DOUBLE` range. The parser rejects such a document, and by default it is kept as a string. See [Parse errors](#parse-errors).
+3. Why does `PARSE_TO_VARIANT` reject a syntactically valid JSON document?
+   - Check whether a number exceeds the supported range, an object has duplicate keys, or a key exceeds the configured byte limit. See [Parse errors](#parse-errors).
 4. Why doesn’t my query/index work?
    - Check whether you CAST paths to their stored types (implicit numeric comparisons cannot use indexes), whether the type was promoted to JSONB due to conflicts, and whether you mistakenly expect an index on the whole VARIANT instead of on subpaths.
 5. Why does `ORDER BY v['a']` put `"10"` after `9`, or `GROUP BY v['a']` separate `1` and `"1"`?

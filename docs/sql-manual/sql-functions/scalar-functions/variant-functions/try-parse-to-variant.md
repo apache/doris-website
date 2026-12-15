@@ -2,13 +2,13 @@
 {
     "title": "TRY_PARSE_TO_VARIANT",
     "language": "en",
-    "description": "Tries to parse one JSON value into VARIANT. Over-long or duplicate keys return SQL NULL instead of an error; text that is not valid JSON is kept as a string."
+    "description": "TRY_PARSE_TO_VARIANT parses one complete JSON value into VARIANT and returns SQL NULL on a parse error, such as empty input, malformed JSON, or duplicate object keys."
 }
 ---
 
 ## Description
 
-`TRY_PARSE_TO_VARIANT` tries to parse one complete JSON value into `VARIANT`. The `TRY_` prefix means that a parse error returns SQL `NULL` instead of failing the query. By default, text that is not valid JSON is not a parse error; see Return Value. This function is available in Doris 4.1.4 and later; this page describes its behavior in Doris 5.0.0 and later.
+`TRY_PARSE_TO_VARIANT` tries to parse one complete JSON value into `VARIANT`. The `TRY_` prefix means that a parse error returns SQL `NULL` instead of failing the query. This function is available in Doris 4.1.4 and later. This page describes its behavior in Doris 5.0.0 and later; the parse errors under [Return Value](#return-value) apply since Doris 4.2.0.
 
 ## Syntax
 
@@ -27,11 +27,15 @@ TRY_PARSE_TO_VARIANT(<json_value>)
 Returns a nullable `VARIANT` value.
 
 - Valid input returns the parsed VARIANT value.
-- These parse errors return SQL `NULL`: an object key longer than `variant_max_json_key_length` bytes (BE configuration, default 255), duplicate keys in one object (unless the BE configuration `variant_enable_duplicate_json_path_check` is `true`, which keeps the first value), nesting deeper than 128 levels, and a string that is not valid UTF-8.
-- Text that is not valid JSON, and JSON that contains an integer outside [-2^63, 2^64 - 1] or a number outside the `DOUBLE` range, are returned as a VARIANT string, the same as [PARSE_TO_VARIANT](./parse-to-variant.md). They return SQL `NULL` only when the BE configuration `variant_throw_exeception_on_invalid_json` is `true` (default `false`).
-- An empty string returns an empty object `{}`.
+- Malformed JSON, including an empty SQL string `''`, and numbers outside the parser's supported range return SQL `NULL`.
+- Duplicate object keys, keys longer than `variant_max_json_key_length` bytes (BE configuration, default 255), nesting deeper than 128 levels, and invalid UTF-8 also return SQL `NULL`.
+- `TRY_PARSE_TO_VARIANT('{}')` returns an empty object. `TRY_PARSE_TO_VARIANT('""')` returns an empty string value.
 - SQL `NULL` input returns SQL `NULL`.
 - The JSON literal `null` returns a VARIANT `null`, not SQL `NULL`.
+
+:::info Version
+These parse errors apply since Doris 4.2.0. In 4.2.x, they apply in full only when the FE configuration `enable_variant_v2` is `true`. Before 4.2.0, text that is not valid JSON, including JSON with an out-of-range number, is returned as a VARIANT string; it becomes SQL `NULL` only when the BE configuration `variant_throw_exeception_on_invalid_json` (removed in 4.2.0) is `true`. An empty string returns an empty object `{}`.
+:::
 
 ## Example
 
@@ -71,19 +75,20 @@ SELECT CAST(
 +------------+
 ```
 
-JSON `null` is not SQL `NULL`, and text that is not valid JSON is kept as a string:
+Compare a valid JSON `null` with two inputs that fail to parse.
 
 ```sql
 SELECT TRY_PARSE_TO_VARIANT('null') IS NULL AS json_null_is_sql_null,
-       VARIANT_TYPE(TRY_PARSE_TO_VARIANT('{"id":')) AS invalid_json_type;
+       TRY_PARSE_TO_VARIANT('') IS NULL AS empty_input_is_null,
+       TRY_PARSE_TO_VARIANT('{"id":') IS NULL AS malformed_is_null;
 ```
 
 ```text
-+-----------------------+-------------------+
-| json_null_is_sql_null | invalid_json_type |
-+-----------------------+-------------------+
-|                     0 | string            |
-+-----------------------+-------------------+
++-----------------------+---------------------+-------------------+
+| json_null_is_sql_null | empty_input_is_null | malformed_is_null |
++-----------------------+---------------------+-------------------+
+|                     0 |                   1 |                 1 |
++-----------------------+---------------------+-------------------+
 ```
 
 ## Usage Notes

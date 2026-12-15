@@ -8,7 +8,7 @@
 
 ## Description
 
-`PARSE_TO_VARIANT` parses one complete JSON value into `VARIANT`. It accepts JSON objects, arrays, strings, numbers, booleans, and the JSON literal `null`. This function is available in Doris 4.1.4 and later; this page describes its behavior in Doris 5.0.0 and later.
+`PARSE_TO_VARIANT` parses one complete JSON value into `VARIANT`. It accepts JSON objects, arrays, strings, numbers, booleans, and the JSON literal `null`. This function is available in Doris 4.1.4 and later. This page describes its behavior in Doris 5.0.0 and later; the parse errors under [Return Value](#return-value) apply since Doris 4.2.0.
 
 ## Syntax
 
@@ -28,10 +28,13 @@ Returns a `VARIANT` value.
 
 - SQL `NULL` input returns SQL `NULL`.
 - The JSON literal `null` returns a VARIANT `null`, which is different from SQL `NULL`.
-- Text that is not valid JSON is returned as a VARIANT string. So is JSON that contains an integer outside [-2^63, 2^64 - 1] or a number outside the `DOUBLE` range: the whole text becomes one string. This is controlled by the BE configuration `variant_throw_exeception_on_invalid_json` (default `false`); when it is `true`, such input makes the query fail.
-- An empty string returns an empty object `{}`.
-- A document nested so deeply that the JSON parser itself rejects it (about 1,000 levels) is invalid JSON and is also returned as a string.
-- The query fails when an object key is longer than `variant_max_json_key_length` bytes (BE configuration, default 255), when an object contains duplicate keys (unless the BE configuration `variant_enable_duplicate_json_path_check` is `true`, which keeps the first value), when nesting is deeper than 128 levels, or when a string is not valid UTF-8.
+- The query fails on malformed JSON, including an empty SQL string `''`, or when a number exceeds the parser's supported range.
+- The query also fails on duplicate object keys, keys longer than `variant_max_json_key_length` bytes (BE configuration, default 255), nesting deeper than 128 levels, or invalid UTF-8.
+- Use `PARSE_TO_VARIANT('{}')` for an empty object and `PARSE_TO_VARIANT('""')` for an empty string value.
+
+:::info Version
+These parse errors apply since Doris 4.2.0. In 4.2.x, they apply in full only when the FE configuration `enable_variant_v2` is `true`. Before 4.2.0, text that is not valid JSON, including JSON with an out-of-range number, is returned as a VARIANT string; it makes the query fail only when the BE configuration `variant_throw_exeception_on_invalid_json` (removed in 4.2.0) is `true`. An empty string returns an empty object `{}`.
+:::
 
 ## Example
 
@@ -100,19 +103,19 @@ SELECT PARSE_TO_VARIANT(NULL) IS NULL AS is_sql_null;
 +-------------+
 ```
 
-Text that is not valid JSON is kept as a string:
+Parse an empty JSON object and a JSON string with no characters.
 
 ```sql
-SELECT CAST(PARSE_TO_VARIANT('{"id":') AS STRING) AS value,
-       VARIANT_TYPE(PARSE_TO_VARIANT('{"id":'))    AS type;
+SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{}')) AS object_type,
+       LENGTH(CAST(PARSE_TO_VARIANT('""') AS STRING)) AS string_length;
 ```
 
 ```text
-+--------+--------+
-| value  | type   |
-+--------+--------+
-| {"id": | string |
-+--------+--------+
++-------------+---------------+
+| object_type | string_length |
++-------------+---------------+
+| object      |             0 |
++-------------+---------------+
 ```
 
 Duplicate keys return an error:
