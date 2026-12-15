@@ -27,13 +27,15 @@ TRY_PARSE_TO_VARIANT(<json_value>)
 Returns a nullable `VARIANT` value.
 
 - Valid input returns the parsed VARIANT value.
-- Invalid JSON or another parsing or validation error returns SQL `NULL`.
+- Since 4.2.0, invalid JSON returns SQL `NULL`. Before 4.2.0, invalid JSON is returned as a VARIANT string; it becomes SQL `NULL` only when the BE configuration `variant_throw_exeception_on_invalid_json` (default `false`, removed in 4.2.0) is `true`.
+- An empty string returns an empty object `{}`. In 4.2.x, when the FE configuration `enable_variant_v2` is `true`, an empty string is treated as invalid JSON and returns SQL `NULL`.
+- Another parsing or validation error returns SQL `NULL`.
 - SQL `NULL` input returns SQL `NULL`.
 - The valid JSON literal `null` returns Variant/JSON `null`, not SQL `NULL`.
 
 ## Example
 
-Keep valid values and convert invalid JSON to SQL `NULL`:
+Keep valid values and convert invalid JSON to SQL `NULL` (since 4.2.0; before 4.2.0, `invalid_is_null` is `0` by default):
 
 ```sql
 SELECT CAST(
@@ -69,7 +71,7 @@ SELECT CAST(
 +------------+
 ```
 
-JSON `null` and SQL `NULL` remain distinct:
+JSON `null` and SQL `NULL` remain distinct (since 4.2.0; before 4.2.0, `error_is_sql_null` is `0` by default):
 
 ```sql
 SELECT TRY_PARSE_TO_VARIANT('null') IS NULL AS json_null_is_sql_null,

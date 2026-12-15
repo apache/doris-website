@@ -28,7 +28,9 @@ Returns a `VARIANT` value.
 
 - SQL `NULL` input returns SQL `NULL`.
 - The JSON literal `null` returns Variant/JSON `null`, which is different from SQL `NULL`.
-- Invalid JSON, duplicate object keys rejected by the current validation settings, unsupported depth, or another validation error causes the query to fail.
+- Since 4.2.0, invalid JSON causes the query to fail. Before 4.2.0, invalid JSON is returned as a VARIANT string; it makes the query fail only when the BE configuration `variant_throw_exeception_on_invalid_json` (default `false`, removed in 4.2.0) is `true`.
+- An empty string returns an empty object `{}`. In 4.2.x, when the FE configuration `enable_variant_v2` is `true`, an empty string is treated as invalid JSON and causes the query to fail.
+- Duplicate object keys rejected by the current validation settings, unsupported depth, or another validation error causes the query to fail.
 
 ## Example
 
@@ -97,7 +99,7 @@ SELECT PARSE_TO_VARIANT(NULL) IS NULL AS is_sql_null;
 +-------------+
 ```
 
-Invalid JSON returns an error:
+Since 4.2.0, invalid JSON returns an error. Before 4.2.0, the same query returns the input text as a VARIANT string by default.
 
 ```sql
 SELECT PARSE_TO_VARIANT('{"id":');

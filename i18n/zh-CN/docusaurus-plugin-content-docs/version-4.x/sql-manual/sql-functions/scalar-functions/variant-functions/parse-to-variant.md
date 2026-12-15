@@ -28,7 +28,9 @@ PARSE_TO_VARIANT(<json_value>)
 
 - 输入为 SQL `NULL` 时返回 SQL `NULL`。
 - 输入为 JSON 字面量 `null` 时返回 Variant/JSON `null`，它与 SQL `NULL` 不同。
-- JSON 非法、对象 key 重复且当前校验设置不允许、嵌套深度超限或发生其他校验错误时，查询失败。
+- 自 4.2.0 版本起，JSON 非法时查询失败。4.2.0 之前，非法 JSON 会作为 VARIANT 字符串返回，只有 BE 配置 `variant_throw_exeception_on_invalid_json`（默认 `false`，已在 4.2.0 中移除）为 `true` 时才会使查询失败。
+- 输入为空字符串时返回空对象 `{}`。在 4.2.x 中，如果 FE 配置 `enable_variant_v2` 为 `true`，空字符串按非法 JSON 处理，查询失败。
+- 对象 key 重复且当前校验设置不允许、嵌套深度超限或发生其他校验错误时，查询失败。
 
 ## 示例
 
@@ -97,7 +99,7 @@ SELECT PARSE_TO_VARIANT(NULL) IS NULL AS is_sql_null;
 +-------------+
 ```
 
-非法 JSON 会报错：
+自 4.2.0 版本起，非法 JSON 会报错。4.2.0 之前，默认情况下同一查询会把输入文本作为 VARIANT 字符串返回。
 
 ```sql
 SELECT PARSE_TO_VARIANT('{"id":');

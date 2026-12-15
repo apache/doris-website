@@ -2,13 +2,13 @@
 {
     "title": "TRY_PARSE_TO_VARIANT",
     "language": "en",
-    "description": "TRY_PARSE_TO_VARIANT parses a complete JSON value into VARIANT and returns SQL NULL on a parse error, including malformed or empty JSON input."
+    "description": "TRY_PARSE_TO_VARIANT parses one complete JSON value into VARIANT and returns SQL NULL on a parse error, such as empty input, malformed JSON, or duplicate object keys."
 }
 ---
 
 ## Description
 
-`TRY_PARSE_TO_VARIANT` tries to parse one complete JSON value into `VARIANT`. The `TRY_` prefix means that a parse error returns SQL `NULL` instead of failing the query. This function is available in Doris 4.1.4 and later; this page describes its behavior in Doris 5.0.0 and later.
+`TRY_PARSE_TO_VARIANT` tries to parse one complete JSON value into `VARIANT`. The `TRY_` prefix means that a parse error returns SQL `NULL` instead of failing the query. This function is available in Doris 4.1.4 and later. This page describes its behavior in Doris 5.0.0 and later; the parse errors under [Return Value](#return-value) apply since Doris 4.2.0.
 
 ## Syntax
 
@@ -32,6 +32,10 @@ Returns a nullable `VARIANT` value.
 - `TRY_PARSE_TO_VARIANT('{}')` returns an empty object. `TRY_PARSE_TO_VARIANT('""')` returns an empty string value.
 - SQL `NULL` input returns SQL `NULL`.
 - The JSON literal `null` returns a VARIANT `null`, not SQL `NULL`.
+
+:::info Version
+These parse errors apply since Doris 4.2.0. In 4.2.x, they apply in full only when the FE configuration `enable_variant_v2` is `true`. Before 4.2.0, text that is not valid JSON, including JSON with an out-of-range number, is returned as a VARIANT string; it becomes SQL `NULL` only when the BE configuration `variant_throw_exeception_on_invalid_json` (removed in 4.2.0) is `true`. An empty string returns an empty object `{}`.
+:::
 
 ## Example
 
@@ -91,4 +95,4 @@ SELECT TRY_PARSE_TO_VARIANT('null') IS NULL AS json_null_is_sql_null,
 
 - Use [PARSE_TO_VARIANT](./parse-to-variant.md) when a parse error should fail the query and expose the data-quality problem.
 - This function converts only parse errors to SQL `NULL`; it does not change the meaning of a valid JSON `null` value.
-- For the SQL parsing rules, see [Parse errors](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#parse-errors).
+- Load jobs such as Stream Load parse JSON text with the same rules as this function. See [Parse errors](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#parse-errors).

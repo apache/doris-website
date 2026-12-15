@@ -113,9 +113,9 @@ VARIANT 列在表中的使用范围：
 
 ### 解析错误 {#parse-errors}
 
-[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) 遇到解析错误会使查询失败。[TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 对解析失败的行返回 SQL `NULL`。下表适用于这两个 SQL 函数。导入行为参见[导入 VARIANT 数据](../../../../data-operate/import/complex-types/variant.md)。
+[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) 遇到解析错误会使查询失败。[TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 对解析失败的行返回 SQL `NULL`。Stream Load 等导入作业使用同一个 JSON 解析器，处理解析错误的方式与 `TRY_PARSE_TO_VARIANT` 相同：该值导入为 SQL `NULL`。`NOT NULL` 列如何处理这类行，参见[导入 VARIANT 数据](../../../../data-operate/import/complex-types/variant.md)。
 
-| 输入 | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` |
+| 输入 | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` 与导入作业 |
 | --- | --- | --- |
 | 合法 JSON | 解析后的值 | 解析后的值 |
 | SQL `NULL` | SQL `NULL` | SQL `NULL` |
@@ -125,6 +125,10 @@ VARIANT 列在表中的使用范围：
 | 对象 key 超过 `variant_max_json_key_length` 字节（BE 配置，默认 255） | 报错 | SQL `NULL` |
 | 同一对象中有重复 key | 报错 | SQL `NULL` |
 | 不是合法 UTF-8 的字符串 | 报错 | SQL `NULL` |
+
+:::info 版本说明
+上述规则自 Doris 4.2.0 版本起适用。在 4.2.x 中，只有 FE 配置 `enable_variant_v2` 为 `true` 时才完整适用。4.2.0 之前，非法 JSON 文本（包括含超范围数值的 JSON）保留为 VARIANT 字符串，空字符串变为空对象 `{}`。BE 配置 `variant_throw_exeception_on_invalid_json` 和 `variant_enable_duplicate_json_path_check` 可以改变这些规则，二者均已在 4.2.0 中移除。
+:::
 
 如需让含超范围整数的文档保持结构，可以先转换为 JSON：`CAST(CAST(text AS JSON) AS VARIANT)`。不超过 38 位的整数保持为精确的数值，更大但仍在 `LARGEINT` 范围内的整数变为字符串，再大的整数变为 `DOUBLE`。`PARSE_TO_VARIANT(CAST(text AS JSON))` 无法解决这个问题，因为它会重新解析 JSON 文本。
 
@@ -148,10 +152,35 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 | 根值为空数组 `[]` 或空对象 `{}` | 保留 |
 | 根值中的 `DATE`、`DATETIME` 值（如 `CAST(date_col AS VARIANT)`），以及所在路径上还有其他类型值的日期 | 以文本形式存储，读回时是字符串。只存日期的对象路径会保留日期类型。 |
 | 同一路径上混有布尔值和数值 | 布尔值可能读回为 `1` 或 `0`，取决于同一次写入中值的先后顺序以及 Compaction |
-| 含 `.` 的 key，如 `{"a.b": 1}` | 默认把点号当作路径分隔符，读回 `{"a":{"b":1}}`。如需保留 key 中的点号，建表时设置表属性 `"variant_escape_dots_in_keys" = "true"`。 |
+| 含 `.` 的 key，如 `{"a.b": 1}` | 默认把点号当作路径分隔符，读回 `{"a":{"b":1}}`，`v['a.b']` 和 `v['a']['b']` 都返回 `1`。如果一个文档同时包含 key `a.b` 和 `a` 下的 key `b`，整条 INSERT 或整个导入作业都会失败。如需保留 key 中的点号，建表时设置表属性 `"variant_escape_dots_in_keys" = "true"`，参见[保留 key 中的点号](#keep-dotted-keys-distinct)。 |
 | 对象 key | 按字节序返回 |
 
 这些规则会受同一次写入的其他行以及 DOC mode 影响，因此不要依赖 `null` 值或空容器在写入后仍然保留。在 Schema Template 中声明过的路径会转换为声明的类型，参见 [Schema Template](#schema-template)。
+
+### 保留 key 中的点号 {#keep-dotted-keys-distinct}
+
+自 4.2.0 版本起，表属性 `variant_escape_dots_in_keys`（默认 `false`）会把含 `.` 的 key 作为一个完整的 key 存储，而不是拆成嵌套路径，作用于表中所有 VARIANT 列。这样，一个文档可以同时包含 key `a.b` 和 `a` 下的 key `b`：
+
+```sql
+CREATE TABLE dotted_keys (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES (1, PARSE_TO_VARIANT('{"a.b": 1, "a": {"b": 2}}'));
+
+SELECT v,                         -- {"a":{"b":2},"a.b":1}
+       v['a.b']    AS dotted,     -- 1
+       v['a']['b'] AS nested      -- 2
+FROM dotted_keys;
+```
+
+- 该属性只能在建表时设置：`CREATE TABLE`、CTAS，或创建异步物化视图时。`ALTER TABLE ... SET` 会拒绝该属性，在 VARIANT 列的 `properties(...)` 中设置也会被拒绝。
+- CTAS 没有设置该属性时，只要查询用到的某张 OLAP 表启用了该属性，新表也会启用。异步物化视图沿用其含 VARIANT 列的 OLAP 基表的取值；这些基表的取值不一致，或显式指定的值与基表不同时，无法创建。
+- 启用该属性的表，其 VARIANT 列不能开启 NestedGroup（`variant_enable_nested_group`）。
+- Schema Template 路径、索引的 `field_pattern`，以及开启 `describe_extend_variant_column` 后 `DESC` 显示的路径，都使用 key 的存储形式：`%` 写作 `%25`，key 中的点号写作 `%2E`。例如，路径 `'a%2Eb'` 匹配 key `a.b`，路径 `'a.b'` 匹配 `a` 下的 `b`。
+- 4.2.0 之前的版本无法读取这类表。请在所有 FE 和 BE 节点都升级后再创建，创建后不要降级到更早的版本。
+- 在 4.2.x 中，只有 FE 配置 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys` 都为 `true` 时才能设置该属性。`enable_variant_escape_dots_in_keys` 为 `true` 期间，`CREATE TABLE` 和 CTAS 会为含 VARIANT 列的表启用该属性，除非语句中显式设置为 `false`。
 
 ## 类型推断与类型冲突 {#type-inference-and-type-conflicts}
 
@@ -162,7 +191,7 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 | `BIGINT` 范围内的整数 | `tinyint`、`smallint`、`int` 或 `bigint` 中能容纳该值的最小类型 |
 | 超出 `BIGINT` 范围、不超过 18446744073709551615 的整数 | `decimal` |
 | 带小数部分或指数的数值 | `double` |
-| 超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值 | SQL 解析函数按解析错误处理，参见[解析错误](#parse-errors) |
+| 超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值 | 按解析错误处理，参见[解析错误](#parse-errors) |
 | 字符串 | `string` |
 | `true`、`false` | `bool` |
 | `null` | `null` |
@@ -307,7 +336,37 @@ VARIANT 中有两种 null：
 
 ### 空对象与空字符串 {#empty-objects-and-empty-strings}
 
-用 `PARSE_TO_VARIANT('{}')` 写入空对象后，`CAST(v AS STRING)` 返回长度为 2 的字符串 `'{}'`。直接写入字符串字面量 `'{}'` 的转换结果相同，可以用 `VARIANT_TYPE(v)` 区分 `object` 和 `string`。空字符串长度为 0，SQL `NULL` 转换后仍是 `NULL`。
+用 `PARSE_TO_VARIANT('{}')` 写入空对象后，`CAST(v AS STRING)` 返回长度为 2 的字符串 `'{}'`。直接写入字符串字面量 `'{}'` 的转换结果相同，可以用 `VARIANT_TYPE(v)` 区分 `object` 和 `string`。用 `INSERT` 写入 SQL 字符串 `''` 时，存储的是长度为 0 的空 VARIANT 字符串；SQL `NULL` 转换后仍是 `NULL`。
+
+空字符串不是合法的 JSON，因此解析时的处理不同：`PARSE_TO_VARIANT('')` 报错，`TRY_PARSE_TO_VARIANT('')` 返回 SQL `NULL`，导入作业把空字段导入为 SQL `NULL`。如需解析出空字符串值，请使用 `PARSE_TO_VARIANT('""')`。
+
+```sql
+CREATE TABLE variant_empty (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO variant_empty VALUES
+    (1, PARSE_TO_VARIANT('{}')),
+    (2, '{}'),
+    (3, ''),
+    (4, NULL);
+
+SELECT k, CAST(v AS STRING) AS text, LENGTH(CAST(v AS STRING)) AS len, VARIANT_TYPE(v) AS type
+FROM variant_empty
+ORDER BY k;
+```
+
+```text
++------+------+------+--------+
+| k    | text | len  | type   |
++------+------+------+--------+
+|    1 | {}   |    2 | object |
+|    2 | {}   |    2 | string |
+|    3 |      |    0 | string |
+|    4 | NULL | NULL | NULL   |
++------+------+------+--------+
+```
 
 ## 比较、分组与排序 {#comparison-grouping-and-ordering}
 
@@ -606,9 +665,9 @@ CREATE TABLE example_table (
 
 | 配置项 | 默认值 | 描述 |
 | --- | --- | --- |
-| `variant_max_json_key_length` | `255` | `PARSE_TO_VARIANT` 或 `TRY_PARSE_TO_VARIANT` 解析 JSON 时允许的对象 key 最大字节数。超过该限制会触发解析错误，取值范围为 1 到 65535。 |
+| `variant_max_json_key_length` | `255` | `PARSE_TO_VARIANT`、`TRY_PARSE_TO_VARIANT` 或导入作业解析 JSON 时允许的对象 key 最大字节数。超过该限制会触发解析错误，取值范围为 1 到 65535。 |
 
-该配置支持运行时修改。SQL 函数如何处理解析错误，参见[解析错误](#parse-errors)。
+该配置支持运行时修改。解析错误的处理方式参见[解析错误](#parse-errors)。
 
 ## Variant 索引 {#variant-indexes}
 

@@ -27,13 +27,15 @@ TRY_PARSE_TO_VARIANT(<json_value>)
 返回可为 NULL 的 `VARIANT` 值。
 
 - 合法输入返回解析后的 VARIANT 值。
-- 非法 JSON 或其他解析、校验错误返回 SQL `NULL`。
+- 自 4.2.0 版本起，非法 JSON 返回 SQL `NULL`。4.2.0 之前，非法 JSON 会作为 VARIANT 字符串返回，只有 BE 配置 `variant_throw_exeception_on_invalid_json`（默认 `false`，已在 4.2.0 中移除）为 `true` 时才返回 SQL `NULL`。
+- 输入为空字符串时返回空对象 `{}`。在 4.2.x 中，如果 FE 配置 `enable_variant_v2` 为 `true`，空字符串按非法 JSON 处理，返回 SQL `NULL`。
+- 其他解析、校验错误返回 SQL `NULL`。
 - 输入为 SQL `NULL` 时返回 SQL `NULL`。
 - 合法的 JSON 字面量 `null` 返回 Variant/JSON `null`，不是 SQL `NULL`。
 
 ## 示例
 
-保留合法值，并把非法 JSON 转换为 SQL `NULL`：
+保留合法值，并把非法 JSON 转换为 SQL `NULL`（自 4.2.0 版本起；4.2.0 之前，默认情况下 `invalid_is_null` 为 `0`）：
 
 ```sql
 SELECT CAST(
@@ -69,7 +71,7 @@ SELECT CAST(
 +------------+
 ```
 
-JSON `null` 与 SQL `NULL` 仍然不同：
+JSON `null` 与 SQL `NULL` 仍然不同（自 4.2.0 版本起；4.2.0 之前，默认情况下 `error_is_sql_null` 为 `0`）：
 
 ```sql
 SELECT TRY_PARSE_TO_VARIANT('null') IS NULL AS json_null_is_sql_null,
