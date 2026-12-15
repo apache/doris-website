@@ -148,7 +148,7 @@ Commit Message 书写要点如下：
 
 ![create PR](/images/create-pr3.png)
 
-至此 PR 创建完成。更多关于 PR 的内容请参考 [collaborating-with-issues-and-pull-requests](https://help.github.com/categories/collaborating-with-issues-and-pull-requests/)。
+至此 PR 创建完成。更多关于 PR 的内容请参考 [collaborating-with-issues-and-pull-requests](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/)。
 
 ### （5）等待 CI 检查通过
 
