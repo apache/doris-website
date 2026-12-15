@@ -7,6 +7,7 @@ const {hash, identity} = require('./state.cjs');
 const {structure, alignHeadings} = require('./structure.cjs');
 const {protectionSignature} = require('./protection.cjs');
 const {scriptUnits, serialize, textFields, containers, reportEsm} = require('./code-prose.cjs');
+const {checkControlCharacters} = require('./control-characters.cjs');
 
 const visibleAttributes = new Set(['alt', 'title', 'aria-label', 'description', 'label', 'caption']);
 const translatableFields = new Set(['title', 'description', 'sidebar_label']);
@@ -381,14 +382,23 @@ async function translateDocument({source, extension, adapter, glossary, previous
             translated.set(unit.id, value);
         }
     }
-    let target = source;
-    for (const unit of [...units].reverse()) {
+    const sourceParts = [], translatedParts = [], renderedParts = [];
+    let end = 0;
+    for (const unit of units) {
+        const gap = source.slice(end, unit.start);
         let value = translated.get(unit.id);
+        sourceParts.push(gap, unit.text);
+        translatedParts.push(gap, value);
         if (unit.kind === 'script:text') value = serialize(unit, value);
         else if (unit.quote === 'json-"') value = JSON.stringify(value).slice(1, -1);
         else if (unit.quote === "json-'") value = value.replace(/\\/g, '\\\\');
-        target = target.slice(0, unit.start) + value + target.slice(unit.end);
+        renderedParts.push(gap, value);
+        end = unit.end;
     }
+    // Check the complete decoded text before serialization hides controls in
+    // string escapes. The unchanged suffix contributes equally to both counts.
+    checkControlCharacters(sourceParts.join(''), translatedParts.join(''));
+    let target = renderedParts.join('') + source.slice(end);
     const headerEnd = target.indexOf('\n---', 4);
     if (headerEnd >= 0) {
         const header = target.slice(0, headerEnd);
@@ -400,6 +410,7 @@ async function translateDocument({source, extension, adapter, glossary, previous
     // Source documents may end in blank lines, but new PR files must pass
     // git diff --check before the draft branch is pushed.
     target = target.replace(/\n{2,}$/, '\n');
+    checkControlCharacters(source, target);
     const targetStructure = await structure(target, extension);
     assert.equal(protectionSignature(targetStructure,{blog}), protectionSignature(sourceStructure,{blog}),
         'Protected content changed (code, links, numbers, MDX, anchors, or metadata)');

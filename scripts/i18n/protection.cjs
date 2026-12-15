@@ -3,6 +3,7 @@ const {hash} = require('./state.cjs');
 const {textFields, containers, canonicalScript, reportEsm} = require('./code-prose.cjs');
 const translatable = new Set(['title', 'description', 'sidebar_label', 'keywords', 'language']);
 const visibleAttribute = name => ['alt', 'title', 'aria-label', 'description', 'label', 'caption'].includes(name);
+const isHtmlComment = value => value.trim().startsWith('<!--');
 
 function normalizedNumbers(text) {
     return text.normalize('NFKC').replace(/(?<=\d),(?=\d{3}(?:,\d{3})*(?!\d))/g, '')
@@ -22,7 +23,7 @@ function protectedContent(parsed, {normalizeProseNumbers = false, blog = false} 
             nodes.push([...node.slice(0, 3), canonical.code, canonical.protectedText]);
             continue;
         }
-        if (node[0] === 'html' && !node[3].trim().startsWith('<!--')) {
+        if (node[0] === 'html' && !isHtmlComment(node[3])) {
             const $ = cheerio.load(node[3], {decodeEntities:false}, false);
             $('*').contents().each((i, child) => {
                 if (child.type === 'text') {
@@ -60,4 +61,4 @@ function protectedContent(parsed, {normalizeProseNumbers = false, blog = false} 
 function protectionSignature(parsed, options) {
     return hash(JSON.stringify(protectedContent(parsed, options)));
 }
-module.exports = {protectionSignature, protectedContent, normalizedNumbers};
+module.exports = {protectionSignature, protectedContent, normalizedNumbers, isHtmlComment};

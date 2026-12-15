@@ -52,7 +52,8 @@ Russian is an optional, docs-first locale. Enable it with `DORIS_ENABLE_RU=true`
 or use `DORIS_ENABLE_LOCALES=ja,ko,ru` for all managed languages. The deployment
 workflows explicitly enable all three; default local builds still serve English
 and Chinese. Ordinary Russian pages retain Russian URLs and navigation; missing manual prose falls back to English.
-Russian translation runs twice daily and on manual dispatch, as described below.
+The Japanese, Korean and Russian translation workflows run on manual
+`workflow_dispatch`. The separate coverage audits run weekly.
 
 The ja/ko/ru scopes explicitly enable DEV, 4X, COMMUNITY, COURSE and RELEASES in
 `automaticGroups`. Course bodies use the same source hashes, per-page state,
@@ -247,10 +248,12 @@ The loop is implemented separately in its own worktree.
 
 The trusted-master Codex workflow translates whole documents or eligible changed
 blocks, with at most three attempts and cumulative feedback. A third-attempt
-candidate can retain content warnings: inspect `generation.acceptedWithWarnings`,
-`generation.warnings` and `generation.history` before publication. This is a
-review candidate, not a language/technical quality pass. Review status remains
-machine until actual human proofreading.
+candidate can retain content warnings, but not added control characters: a third
+response that still adds one fails the page without a candidate. Inspect
+`generation.acceptedWithWarnings`, `generation.warnings` and
+`generation.history` before publication. This is a review candidate, not a
+language/technical quality pass. Review status remains machine until actual
+human proofreading.
 
 The independent `translate-docs.cjs --provider openai` entry uses protected text
 units and its own validation; it is not the Codex workflow. It stages live bytes
@@ -753,6 +756,21 @@ as a candidate with warnings. The state record binds its attempt history and
 warnings to the exact source and target hashes. The PR translation gate recognizes
 that recorded fallback, and the PR body lists its warnings for review. Three
 requests that return no usable document remain an operational failure.
+
+Added control characters are the exception. The check covers C0 control
+characters other than tab, line feed and carriage return, DEL (U+007F) and C1
+control characters (U+0080–U+009F). A translation may contain each of them at
+most as many times as its source document does. The generator counts the raw
+response, before wrapper removal and whitespace trimming, and the formatted
+page; for changed blocks it counts the assembled page, including reused target
+blocks. An excess is a `control-characters` issue that the next attempt
+receives. If the third response still adds one, the page fails like three
+requests without a usable document: it gets no candidate, is listed as a failed
+task and stays pending. PR admission (`scripts/i18n/check-translations.cjs`,
+which the publisher's preflight also runs) applies the same count to every
+target whose file or state record the PR changes, against its English source
+page. Neither a recorded third-attempt fallback nor a protection exception
+exempts it; targets the PR does not touch are not rechecked.
 
 Master usually moves while a batch waits for a runner or for the model.
 Generation checks it before the first model call, before each page and after the
