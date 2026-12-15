@@ -71,7 +71,7 @@ FE의 설정을 동적으로 변경하는 데 사용합니다. 이 명령은 `AD
 
     ```
     GET /api/_set_config?storage_min_left_capacity_bytes=1024&replica_ack_policy=SIMPLE_MAJORITY&agent_task_resend_wait_time_ms=true
-
+    
     Response:
     {
     "msg": "success",
@@ -97,8 +97,8 @@ FE의 설정을 동적으로 변경하는 데 사용합니다. 이 명령은 `AD
     "count": 0
     }
 
-	storage_min_left_capacity_bytes  Successfully;
-	replica_ack_policy  Failed, because the configuration item does not support dynamic modification.
+	storage_min_left_capacity_bytes  Successfully;    
+	replica_ack_policy  Failed, because the configuration item does not support dynamic modification.  
 	agent_task_resend_wait_time_ms  Failed, failed to set the boolean type because the configuration item is of type long.
     ```
 
@@ -106,7 +106,7 @@ FE의 설정을 동적으로 변경하는 데 사용합니다. 이 명령은 `AD
 
     ```
     GET /api/_set_config?max_bytes_per_broker_scanner=21474836480&persist=true&reset_persist=false
-
+    
     Response:
     {
     "msg": "success",

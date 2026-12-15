@@ -48,7 +48,7 @@ GET /api/meta/namespaces/<ns_name>/databases
 	"msg": "OK",
 	"code": 0,
 	"data": [
-	   "db1", "db2", "db3", ...
+	   "db1", "db2", "db3", ...  
 	],
 	"count": 3
 }
@@ -95,7 +95,7 @@ GET /api/meta/namespaces/<ns_name>/databases/<db_name>/tables
 	"msg": "OK",
 	"code": 0,
 	"data": [
-	   "tbl1", "tbl2", "tbl3", ...
+	   "tbl1", "tbl2", "tbl3", ...  
 	],
 	"count": 0
 }

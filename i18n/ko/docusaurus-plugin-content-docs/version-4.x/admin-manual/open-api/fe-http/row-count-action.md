@@ -53,7 +53,7 @@
 
     ```
     GET /api/rowcount?db=example_db&table=tbl1
-
+    
     Response:
     {
     	"msg": "success",

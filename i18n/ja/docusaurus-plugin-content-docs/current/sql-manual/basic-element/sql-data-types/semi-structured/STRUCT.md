@@ -79,7 +79,7 @@ STRUCT 型は、複数のフィールドを単一の構造にまとめるため�
   );
 
   ALTER TABLE struct_table MODIFY COLUMN struct_varchar STRUCT<name: VARCHAR(20), age: INT>;
-  ```
+  ``` 
 
 - `STRUCT` 型の内部にあるサブカラムは削除できませんが、末尾に新しいサブカラムを追加できます。
 

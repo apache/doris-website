@@ -15,8 +15,8 @@
 ## 構文: {#syntax}
 
 ```sql
-RECOVER { DATABASE <db_name> [<db_id>] [AS <new_db_name>]
-        | TABLE [<db_name>.]<table_name> [<table_id>] [AS <new_table_name>]
+RECOVER { DATABASE <db_name> [<db_id>] [AS <new_db_name>] 
+        | TABLE [<db_name>.]<table_name> [<table_id>] [AS <new_table_name>] 
         | PARTITION <partition_name> [<partition_id>] FROM [<db_name>.]<table_name> [AS <new_partition_name>] }
 ```
 

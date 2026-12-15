@@ -64,7 +64,7 @@ Doris의 행 수준 정책을 사용하면 민감한 데이터에 대한 접근�
 1. 사용자 `test`가 `table1`에서 `c1='a'`인 행만 쿼리할 수 있도록 제한합니다:
 
     ```sql
-    CREATE ROW POLICY test_row_policy_1 ON test.table1
+    CREATE ROW POLICY test_row_policy_1 ON test.table1 
     AS RESTRICTIVE TO test USING (c1 = 'a');
     ```
 

@@ -55,7 +55,7 @@
 
     ```
     GET /api/_get_ddl?db=db1&table=tbl1
-
+    
     Response
     {
     	"msg": "OK",

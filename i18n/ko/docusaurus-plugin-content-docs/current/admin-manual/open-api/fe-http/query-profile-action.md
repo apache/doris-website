@@ -58,28 +58,28 @@
 
 ```json
 {
-   "msg": "success",
-    "code": 0,
-    "data": {
-        "column_names": [
-            "Query ID",
-            "FE Node",
-            "Query User",
-            "Execution Database",
-            "Sql",
-            "Query Type",
-            "Start Time",
-            "End Time",
-            "Execution Duration",
-            "Status"
-        ],
-        "rows": [
-            [
-                ...
-            ]
-        ]
-    },
-    "count": 0
+   "msg": "success",  
+    "code": 0,  
+    "data": {  
+        "column_names": [  
+            "Query ID",  
+            "FE Node",  
+            "Query User",  
+            "Execution Database",  
+            "Sql",  
+            "Query Type",  
+            "Start Time",  
+            "End Time",  
+            "Execution Duration",  
+            "Status"  
+        ],  
+        "rows": [  
+            [  
+                ...  
+            ]  
+        ]  
+    },  
+    "count": 0  
 }
 ```
 
@@ -97,37 +97,37 @@ Doris 1.2 버전부터 Admin 및 Root 사용자는 모든 쿼리를 볼 수 있�
 GET /rest/v2/manager/query/query_info
 
 {
-    "msg": "success",
-    "code": 0,
-    "data": {
-        "column_names": [
-            "Query ID",
-            "FE Node",
-            "Query User",
-            "Execution Database",
-            "Sql",
-            "Query Type",
-            "Start Time",
-            "End Time",
-            "Execution Duration",
-            "Status"
-        ],
-        "rows": [
-            [
-                "d7c93d9275334c35-9e6ac5f295a7134b",
-                "127.0.0.1:8030",
-                "root",
-                "default_cluster:testdb",
-                "select c.id, c.name, p.age, p.phone, c.date, c.cost from cost c join people p on c.id = p.id where p.age > 20 order by c.id",
-                "Query",
-                "2021-07-29 16:59:12",
-                "2021-07-29 16:59:12",
-                "109ms",
-                "EOF"
-            ]
-        ]
-    },
-    "count": 0
+    "msg": "success",  
+    "code": 0,  
+    "data": {  
+        "column_names": [  
+            "Query ID",  
+            "FE Node",  
+            "Query User",  
+            "Execution Database",  
+            "Sql",  
+            "Query Type",  
+            "Start Time",  
+            "End Time",  
+            "Execution Duration",  
+            "Status"  
+        ],  
+        "rows": [  
+            [  
+                "d7c93d9275334c35-9e6ac5f295a7134b",  
+                "127.0.0.1:8030",  
+                "root",  
+                "default_cluster:testdb",  
+                "select c.id, c.name, p.age, p.phone, c.date, c.cost from cost c join people p on c.id = p.id where p.age > 20 order by c.id",  
+                "Query",  
+                "2021-07-29 16:59:12",  
+                "2021-07-29 16:59:12",  
+                "109ms",  
+                "EOF"  
+            ]  
+        ]  
+    },  
+    "count": 0  
 }
 ```
 
@@ -157,9 +157,9 @@ Trace ID로 쿼리 ID를 가져옵니다.
 
 ```json
 {
-    "msg": "success",
-    "code": 0,
-    "data": "fb1d9737de914af1-a498d5c5dec638d3",
+    "msg": "success", 
+    "code": 0, 
+    "data": "fb1d9737de914af1-a498d5c5dec638d3", 
     "count": 0
 }
 ```
@@ -170,8 +170,8 @@ Doris 1.2 버전부터 admin 및 root 사용자는 모든 쿼리를 볼 수 있�
 
 ```json
 {
-    "msg": "Bad Request",
-    "code": 403,
+    "msg": "Bad Request", 
+    "code": 403, 
     "data": "error messages",
     "count": 0
 }
@@ -231,8 +231,8 @@ Doris 1.2 버전부터 admin 및 root 사용자는 모든 쿼리를 볼 수 있�
 
 ```json
 {
-    "msg": "Bad Request",
-    "code": 403,
+    "msg": "Bad Request", 
+    "code": 403, 
     "data": "error messages",
     "count": 0
 }
@@ -246,7 +246,7 @@ Doris 1.2 버전부터 admin 및 root 사용자는 모든 쿼리를 볼 수 있�
 
     ```json
     GET /rest/v2/manager/query/sql/d7c93d9275334c35-9e6ac5f295a7134b
-
+    
     Response:
     {
         "msg": "success",
@@ -312,8 +312,8 @@ Doris 1.2 버전부터 admin 및 root 사용자는 모든 쿼리를 볼 수 있�
 
 ```json
 {
-    "msg": "Bad Request",
-    "code": 403,
+    "msg": "Bad Request", 
+    "code": 403, 
     "data": "error messages",
     "count": 0
 }
@@ -415,8 +415,8 @@ Doris 1.2 버전부터 admin 및 root 사용자는 모든 쿼리를 볼 수 있�
 
 ```json
 {
-    "msg": "Bad Request",
-    "code": 403,
+    "msg": "Bad Request", 
+    "code": 403, 
     "data": "error messages",
     "count": 0
 }

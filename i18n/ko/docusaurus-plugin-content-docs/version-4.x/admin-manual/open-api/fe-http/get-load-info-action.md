@@ -57,7 +57,7 @@
 
     ```
     GET /api/example_db/_load_info?label=my_label
-
+    
     Response
     {
     	"msg": "success",

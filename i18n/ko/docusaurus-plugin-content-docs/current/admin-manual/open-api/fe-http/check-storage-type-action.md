@@ -52,7 +52,7 @@
 
     ```
     GET /api/_check_storagetype
-
+    
     Response:
     {
     	"msg": "success",

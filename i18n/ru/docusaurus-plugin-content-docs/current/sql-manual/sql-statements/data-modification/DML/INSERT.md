@@ -122,15 +122,15 @@ INSERT INTO test WITH LABEL `label1` (c1, c2) SELECT * from test2;
          mysql> insert into tbl1 select * from tbl2;
          Query OK, 4 rows affected (0.38 sec)
          {'label':'insert_8510c568-9eda-4173-9e36-6adc7d35291c', 'status':'visible', 'txnId':'4005'}
-
+         
          mysql> insert into tbl1 with label my_label1 select * from tbl2;
          Query OK, 4 rows affected (0.38 sec)
          {'label':'my_label1', 'status':'visible', 'txnId':'4005'}
-
+         
          mysql> insert into tbl1 select * from tbl2;
          Query OK, 2 rows affected, 2 warnings (0.31 sec)
          {'label':'insert_f0747f0e-7a35-46e2-affa-13a235f4020d', 'status':'visible', 'txnId':'4005'}
-
+         
          mysql> insert into tbl1 select * from tbl2;
          Query OK, 2 rows affected, 2 warnings (0.31 sec)
          {'label':'insert_f0747f0e-7a35-46e2-affa-13a235f4020d', 'status':'committed', 'txnId':'4005'}

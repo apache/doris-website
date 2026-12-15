@@ -42,7 +42,7 @@ brpc 연결 캐시를 초기화합니다.
     ```
     curl http://127.0.0.1:8040/api/reset_rpc_channel/all
     ```
-
+    
     ```
     curl http://127.0.0.1:8040/api/reset_rpc_channel/1.1.1.1:8080,2.2.2.2:8080
     ```

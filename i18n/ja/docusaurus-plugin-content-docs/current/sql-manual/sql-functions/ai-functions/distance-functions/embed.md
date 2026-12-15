@@ -6,7 +6,7 @@
 }
 ---
 
-<!--
+<!-- 
 Licensed to the Apache Software Foundation (ASF) under one
 or more contributor license agreements.  See the NOTICE file
 distributed with this work for additional information
@@ -212,7 +212,7 @@ INSERT INTO knowledge_base (id, title, content, embedding) VALUES
 
 1. 質疑応答検索（`COSINE_DISTANCE` を使用）
 ```sql
-SELECT
+SELECT 
     id, title, content,
     COSINE_DISTANCE(embedding, EMBED("How to apply for travel reimbursement?")) AS score
 FROM knowledge_base
@@ -231,7 +231,7 @@ LIMIT 2;
 
 2. 問題分析のマッチング（`L2_DISTANCE` を使用）
 ```sql
-SELECT
+SELECT 
     id, title, content,
     L2_DISTANCE(embedding, EMBED("How to access the company intranet")) AS distance
 FROM knowledge_base
@@ -250,7 +250,7 @@ LIMIT 2;
 
 3. 記事の内容に基づくテキスト関連性のマッチングと推薦（`INNER PRODUCT` を使用）
 ```sql
-SELECT
+SELECT 
     id, title, content,
     INNER_PRODUCT(embedding, EMBED("Leave system request leader approval")) AS score
 FROM knowledge_base
@@ -270,7 +270,7 @@ LIMIT 2;
 
 4. 差異が最小のコンテンツを検索（`L1_DISTANCE` を使用）
 ```sql
-SELECT
+SELECT 
     id, title, content,
     L1_DISTANCE(embedding, EMBED("Procurement application process")) AS distance
 FROM knowledge_base

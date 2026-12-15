@@ -155,7 +155,8 @@ FROM
      FROM backend_active_tasks
      GROUP BY query_id, query_type) t1
 LEFT JOIN active_queries t2 ON t1.query_id = t2.query_id
-ORDER BY scan_rows DESC, scan_bytes DESC;
+ORDER BY scan_rows DESC, scan_bytes DESC
+LIMIT 10;
 ```
 
 **5. Суммарный объём отсканированных данных по группам рабочей нагрузки**

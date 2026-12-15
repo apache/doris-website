@@ -82,7 +82,7 @@
 
     ```
     GET /api/show_meta_info?action=show_db_size
-
+    
     Response:
     {
     	"msg": "success",
@@ -99,7 +99,7 @@
 
     ```
     GET /api/show_meta_info?action=show_ha
-
+    
     Response:
     {
     	"msg": "success",

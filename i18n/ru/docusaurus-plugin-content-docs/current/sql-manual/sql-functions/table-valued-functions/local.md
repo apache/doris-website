@@ -19,7 +19,7 @@
 
 ```sql
 LOCAL(
-  "file_path" = "<file_path>",
+  "file_path" = "<file_path>", 
   "backend_id" = "<backend_id>",
   "format" = "<format>"
   [, "<optional_property_key>" = "<optional_property_value>" [, ...] ]
@@ -94,8 +94,8 @@ select * from local(
 Чтение файла CSV по пути `${DORIS_HOME}/student.csv`
 ```sql
 select * from local(
-      "file_path" = "student.csv",
-      "backend_id" = "10003",
+      "file_path" = "student.csv", 
+      "backend_id" = "10003", 
       "format" = "csv");
 ```
 ```text
@@ -134,8 +134,8 @@ select * from local(
 Использование LOCAL с командой `desc function`
 ```sql
 desc function local(
-      "file_path" = "student.csv",
-      "backend_id" = "10003",
+      "file_path" = "student.csv", 
+      "backend_id" = "10003", 
       "format" = "csv");
 ```
 ```text

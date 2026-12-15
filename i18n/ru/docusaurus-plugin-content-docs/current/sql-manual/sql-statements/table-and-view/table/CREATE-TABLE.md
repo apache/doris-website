@@ -44,7 +44,7 @@ CREATE [ TEMPORARY | EXTERNAL ] TABLE [ IF NOT EXISTS ] <table_name>
           -- Table property
           <table_property>
           -- Additional table properties
-          [ , ... ])
+          [ , ... ]) 
     ]
 ```
 
@@ -78,7 +78,7 @@ indexes_definition
             -- Table property
             <index_property>
             -- Additional table properties
-            [ , ... ])
+            [ , ... ]) 
       ]
       [ COMMENT '<index_comment>' ]
     -- Additional index definitions
@@ -155,7 +155,7 @@ CREATE
     [ <rollup_definitions> ]
     [ PROPERTIES (
           "<table_properties>"
-          [ , ... ]
+          [ , ... ] 
     ) ]
 [ AS ] <query>;
 ```
@@ -317,11 +317,11 @@ CREATE TABLE <new_table_name> LIKE <existing_table_name>
 
 **VALUES IN {**
 
-          **(<partition_value> [, <partition_value> [ ... ] ])**
+​          **(<partition_value> [, <partition_value> [ ... ] ])**
 
-          **| <partition_value>**
+​          **| <partition_value>**
 
-      **}**
+​      **}**
 
 > Секционирование LIST. Строки, в которых значение столбца секционирования равно `<partition_value>`, относятся к этой секции.
 >
@@ -632,7 +632,7 @@ PROPERTIES(
 
     ```sql
     -- Non-partitioned table
-    CREATE TABLE IF NOT EXISTS create_table_use_created_policy
+    CREATE TABLE IF NOT EXISTS create_table_use_created_policy 
     (
         k1 BIGINT,
         k2 LARGEINT,
@@ -742,7 +742,7 @@ PROPERTIES(
     "dynamic_partition.start" = "-3",
     "dynamic_partition.end" = "3",
     "dynamic_partition.prefix" = "p",
-    "dynamic_partition.buckets" = "32"
+    "dynamic_partition.buckets" = "32" 
 );
 ```
 

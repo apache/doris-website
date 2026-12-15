@@ -119,12 +119,12 @@ mysql> SHOW LOAD FROM testdb\G
  EtlFinishTime: 2024-11-20 16:44:08
  LoadStartTime: 2024-11-20 16:44:08
 LoadFinishTime: 2024-11-20 16:44:08
-           URL: 
+           URL: 
     JobDetails: {"Unfinished backends":{},"ScannedRows":0,"TaskNumber":0,"LoadBytes":0,"All backends":{},"FileNumber":0,"FileSize":0}
  TransactionId: 61071
   ErrorTablets: {}
           User: root
-       Comment: 
+       Comment: 
 1 row in set (0.00 sec)
 ```
 
@@ -224,7 +224,7 @@ LoadFinishTime: 2024-11-20 16:35:40
  TransactionId: 61068
   ErrorTablets: {}
           User: root
-       Comment: 
+       Comment: 
 1 row in set (0.00 sec)
 ```
 
@@ -251,11 +251,11 @@ mysql> SHOW TRANSACTION WHERE id=61074\G
         CommitTime: 2024-11-20 16:51:54
        PublishTime: 2024-11-20 16:51:54
         FinishTime: 2024-11-20 16:51:54
-            Reason: 
+            Reason: 
 ErrorReplicasCount: 0
         ListenerId: -1
          TimeoutMs: 14400000
-            ErrMsg: 
+            ErrMsg: 
 1 row in set (0.00 sec)
 ```
 
@@ -292,7 +292,7 @@ mysql> SHOW LOAD WARNINGS ON "http://10.16.10.7:8743/api/_load_error_log?file=__
 *************************** 1. row ***************************
          JobId: -1
          Label: NULL
-ErrorMsgDetail: Reason: column_name[user_id], null value for not null column, type=BIGINT. src line []; 
+ErrorMsgDetail: Reason: column_name[user_id], null value for not null column, type=BIGINT. src line []; 
 1 row in set (0.00 sec)
 ```
 

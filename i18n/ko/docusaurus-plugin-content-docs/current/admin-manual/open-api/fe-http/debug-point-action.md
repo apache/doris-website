@@ -31,9 +31,9 @@ private Status foo() {
 	if (DebugPointUtil.isEnable("dbug_fe_foo_do_nothing")) {
       	return Status.Nothing;
     }
-
+      	
     do_foo_action();
-
+    
     return Status.Ok;
 }
 ```
@@ -45,9 +45,9 @@ void Status foo() {
      // dbug_be_foo_do_nothing is the debug point name
      // when it's active, DBUG_EXECUTE_IF will execute the code block
      DBUG_EXECUTE_IF("dbug_be_foo_do_nothing",  { return Status.Nothing; });
-
+   
      do_foo_action();
-
+     
      return Status.Ok;
 }
 ```

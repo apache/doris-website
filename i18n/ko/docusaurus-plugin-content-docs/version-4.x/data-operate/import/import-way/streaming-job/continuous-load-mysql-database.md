@@ -23,8 +23,8 @@ Doris 지속적 데이터 적재는 실험적 기능이며 Doris 4.1.5부터 지
 
 :::
 
-<!-- 지식 유형: 절차 + 구성 매개변수 -->
-<!-- 적용 시나리오: MySQL 전체 데이터베이스를 Doris로 미러 동기화 -->
+<!-- Knowledge type: Procedure + Configuration parameters -->
+<!-- Applicable scenario: Mirror sync of a whole MySQL database to Doris -->
 
 자동 테이블 생성 동기화는 네이티브 `FROM MYSQL (...) TO DATABASE (...)` DDL을 통해 구현됩니다. **대상은 Doris 데이터베이스 컨테이너이며 Doris가 다운스트림 테이블을 자동으로 생성합니다.** `include_tables`를 사용하여 한 테이블, 여러 테이블 또는 모든 테이블을 동기화할지 제어할 수 있습니다. 첫 동기화 시 Doris는 다운스트림 기본 키 테이블을 자동으로 생성하고 업스트림과 기본 키를 일관되게 유지합니다. SQL 처리가 필요하지 않고 다운스트림 테이블 스키마가 업스트림을 자동으로 따라야 하는 미러 복제 시나리오에 적합합니다.
 
@@ -58,7 +58,7 @@ Doris 지속적 데이터 적재는 실험적 기능이며 Doris 4.1.5부터 지
 
 ## 빠른 시작 {#quick-start}
 
-<!-- 지식 유형: 절차 -->
+<!-- Knowledge type: Procedure -->
 
 ### 1단계: 적재 작업 만들기 {#step-1-create-a-load-job}
 
@@ -105,7 +105,7 @@ RecurringStrategy: \N
  SucceedTaskCount: 1
   FailedTaskCount: 0
 CanceledTaskCount: 0
-          Comment:
+          Comment: 
        Properties: \N
     CurrentOffset: {"ts_sec":"1765284495","file":"binlog.000002","pos":"9350","kind":"SPECIFIC","splitId":"binlog-split","row":"1","event":"2","server_id":"1"}
         EndOffset: \N
@@ -137,7 +137,7 @@ TO DATABASE target_test_db
 
 ## 데이터 소스 매개변수 {#data-source-parameters}
 
-<!-- 지식 유형: 구성 매개변수 -->
+<!-- Knowledge type: Configuration parameters -->
 
 MySQL 소스 측(`FROM MYSQL`)은 다음 매개변수를 지원합니다.
 
@@ -158,7 +158,7 @@ MySQL 소스 측(`FROM MYSQL`)은 다음 매개변수를 지원합니다.
 
 ### 적재 문 {#load-statement}
 
-<!-- 지식 유형: 구문 참조 -->
+<!-- Knowledge type: Syntax reference -->
 
 자동 테이블 생성 동기화 작업을 만드는 구문은 다음과 같습니다.
 
@@ -187,7 +187,7 @@ TO DATABASE <target_db> (
 
 ### Doris 대상 데이터베이스 구성 매개변수 {#doris-target-database-configuration-parameters}
 
-<!-- 지식 유형: 구성 매개변수 -->
+<!-- Knowledge type: Configuration parameters -->
 
 `TO DATABASE`는 다음 매개변수를 지원합니다.
 
@@ -199,7 +199,7 @@ TO DATABASE <target_db> (
 
 ## FAQ {#faq}
 
-<!-- 지식 유형: FAQ -->
+<!-- Knowledge type: FAQ -->
 
 **Q1: 자동 테이블 생성 동기화는 기본 키가 아닌 테이블을 지원하나요?**
 
@@ -224,7 +224,7 @@ TO DATABASE <target_db> (
 
 ## 문제 해결 {#troubleshooting}
 
-<!-- 지식 유형: 문제 해결 -->
+<!-- Knowledge type: Troubleshooting -->
 
 | 증상                                  | 가능한 원인                                              | 진단 및 해결                                                                                              |
 | ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |

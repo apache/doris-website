@@ -6,7 +6,7 @@
 }
 ---
 
-<!--
+<!-- 
 Licensed to the Apache Software Foundation (ASF) under one
 or more contributor license agreements.  See the NOTICE file
 distributed with this work for additional information
@@ -100,7 +100,10 @@ SET file_presigned_url_ttl_seconds = 7200;
 SELECT ARRAY_SIZE(
     EMBED(
         'multimodal_embed_resource',
-        CAST('{\n            "uri": "https://example.com/images/product.png",\n            "content_type": "image/png"\n        }' AS JSON)
+        CAST('{
+            "uri": "https://example.com/images/product.png",
+            "content_type": "image/png"
+        }' AS JSON)
     )
 ) AS image_embedding_dimension;
 ```
@@ -119,7 +122,14 @@ SELECT ARRAY_SIZE(
 SELECT ARRAY_SIZE(
     EMBED(
         'multimodal_embed_resource',
-        CAST('{\n            "uri": "s3://example-bucket/videos/demo.mp4",\n            "content_type": "video/mp4",\n            "endpoint": "s3.us-east-1.amazonaws.com",\n            "region": "us-east-1",\n            "ak": "<access_key>",\n            "sk": "<secret_key>"\n        }' AS JSON)
+        CAST('{
+            "uri": "s3://example-bucket/videos/demo.mp4",
+            "content_type": "video/mp4",
+            "endpoint": "s3.us-east-1.amazonaws.com",
+            "region": "us-east-1",
+            "ak": "<access_key>",
+            "sk": "<secret_key>"
+        }' AS JSON)
     )
 ) AS video_embedding_dimension;
 ```
@@ -138,7 +148,14 @@ SELECT ARRAY_SIZE(
 SELECT ARRAY_SIZE(
     EMBED(
         'multimodal_embed_resource',
-        CAST('{\n            "uri": "s3://example-bucket/images/product.png",\n            "content_type": "image/png",\n            "endpoint": "s3.us-east-1.amazonaws.com",\n            "region": "us-east-1",\n            "role_arn": "arn:aws:iam::<account_id>:role/<role_name>",\n            "external_id": "<external_id>"\n        }' AS JSON)
+        CAST('{
+            "uri": "s3://example-bucket/images/product.png",
+            "content_type": "image/png",
+            "endpoint": "s3.us-east-1.amazonaws.com",
+            "region": "us-east-1",
+            "role_arn": "arn:aws:iam::<account_id>:role/<role_name>",
+            "external_id": "<external_id>"
+        }' AS JSON)
     )
 ) AS image_embedding_dimension;
 ```
@@ -195,7 +212,7 @@ INSERT INTO knowledge_base (id, title, content, embedding) VALUES
 
 1. Поиск ответа на вопрос (с `COSINE_DISTANCE`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     COSINE_DISTANCE(embedding, EMBED("How to apply for travel reimbursement?")) AS score
 FROM knowledge_base
@@ -214,7 +231,7 @@ LIMIT 2;
 
 2. Сопоставление для анализа проблем (с `L2_DISTANCE`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     L2_DISTANCE(embedding, EMBED("How to access the company intranet")) AS distance
 FROM knowledge_base
@@ -233,7 +250,7 @@ LIMIT 2;
 
 3. Сопоставление релевантности текста и рекомендации на основе содержимого статьи (с `INNER PRODUCT`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     INNER_PRODUCT(embedding, EMBED("Leave system request leader approval")) AS score
 FROM knowledge_base
@@ -253,7 +270,7 @@ LIMIT 2;
 
 4. Поиск содержимого с минимальными различиями (с `L1_DISTANCE`)
 ```sql
-SELECT
+SELECT 
     id, title, content,
     L1_DISTANCE(embedding, EMBED("Procurement application process")) AS distance
 FROM knowledge_base
