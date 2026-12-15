@@ -102,7 +102,7 @@ Streaming Job 在运行过程中会在以下状态之间迁移，**SQL 映射同
 
 作业进入 `PAUSED` 后，调度器会按**指数退避策略**定时尝试恢复，恢复时回到 `PENDING` 继续创建子任务。**无需人工介入临时故障（网络抖动、上游短暂不可用等）会被自动消化。**
 
-检测到不支持的 Schema Change 时，作业以 `[SCHEMA_CHANGE_UNSUPPORTED]` 暂停，**不会自动恢复**。需先检查并准备兼容的目标表，再手动执行 `RESUME JOB` 确认接受本轮变更。
+自 4.1.6 / 4.2.0 版本起，检测到不支持的 Schema Change 时，作业以 `[SCHEMA_CHANGE_UNSUPPORTED]` 暂停，**不会自动恢复**。需先检查并准备兼容的目标表，再手动执行 `RESUME JOB` 确认接受本轮变更。
 
 不同场景下应使用的命令：
 
@@ -300,13 +300,17 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 
 ### Schema Change（DDL）
 
-DDL 同步仅适用于[自动建表方式同步](#能力对比)，SQL 映射方式不同步 DDL。默认自动同步支持的新增列、删除列操作；检测到不支持的列或主键变更时暂停作业，需手动处理后恢复。自行维护目标表结构时，可通过 `schema_change_behavior=ignore` 关闭结构同步。
+DDL 同步仅适用于[自动建表方式同步](#能力对比)，SQL 映射方式不同步 DDL。默认自动同步支持的新增列、删除列操作。自 4.1.6 / 4.2.0 版本起，检测到不支持的列或主键变更时暂停作业，需手动处理后恢复；自行维护目标表结构时，可通过 `schema_change_behavior=ignore` 关闭结构同步。4.1.5 版本会跳过不支持的变更，且未提供关闭结构同步的参数。
 
 支持范围、开关配置和恢复步骤见 [MySQL](./schema-change-mysql.md)、[PostgreSQL](./schema-change-postgresql.md) 和 [OceanBase](./schema-change-oceanbase.md) Schema Change 同步。
 
 ## FAQ
 
 <!-- 知识类型: 常见问题 / 故障排查 -->
+
+### 如何恢复因不支持的源端 Schema 变更而暂停的作业？ {#recover-from-an-unsupported-source-schema-change}
+
+自 4.1.6 / 4.2.0 版本起，自动建表作业遇到 Doris 无法自动应用的源端 Schema 变更时，可能暂停并报告 `CANNOT_RESUME_ERR`，错误信息包含 `[SCHEMA_CHANGE_UNSUPPORTED]`。该错误不会触发自动恢复，需先检查并按需调整 Doris 目标表，再手动执行 [`RESUME JOB`](#恢复导入作业)。具体步骤见 [MySQL](./schema-change-mysql.md#不支持变更后的恢复)、[PostgreSQL](./schema-change-postgresql.md#不支持变更后的恢复) 和 [OceanBase](./schema-change-oceanbase.md#不支持变更后的恢复) Schema Change 同步中的恢复步骤。
 
 ### MySQL 连接报错 Public Key Retrieval is not allowed
 

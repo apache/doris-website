@@ -100,6 +100,8 @@ A Streaming Job transitions between the following states during execution. **SQL
 
 After a job enters `PAUSED`, the scheduler periodically tries to recover it using an **exponential backoff strategy**. On recovery, the job returns to `PENDING` and continues to create subtasks. **No manual intervention is required: transient failures (network jitter, brief upstream unavailability, and so on) are absorbed automatically.**
 
+Since 4.1.6 / 4.2.0, when Doris detects an unsupported schema change, the job pauses with `[SCHEMA_CHANGE_UNSUPPORTED]` and **is not resumed automatically**. Check and prepare a compatible target table first, and then run `RESUME JOB` manually to accept the changes of this round.
+
 Use the appropriate command for each scenario:
 
 - **Resume immediately, or start manually after troubleshooting**: use [`RESUME JOB`](#resume-a-load-job)
@@ -296,15 +298,17 @@ Only upstream tables **with a primary key** can be synchronized (both sync metho
 
 ### Schema Change (DDL)
 
-DDL sync applies **only to the [Auto Table Creation Sync method](#capability-comparison)**; the [SQL Mapping Sync method](#capability-comparison) does not sync any DDL — the `cdc_stream()` table function always forces `schema_change_enabled` to `false`.
+DDL sync applies only to [Auto Table Creation Sync](#capability-comparison); SQL Mapping Sync does not sync DDL. By default, supported column additions and drops are synchronized automatically. Since 4.1.6 / 4.2.0, the job pauses when Doris detects an unsupported column or primary key change, and you must handle the change manually before resuming the job. If you maintain the target table schema yourself, you can disable schema synchronization with `schema_change_behavior=ignore`. Doris 4.1.5 skips unsupported changes and does not provide a parameter to disable schema synchronization.
 
-- **MySQL, PostgreSQL, and OceanBase**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and primary key / constraint / index / partition changes are NOT synced** — apply them manually in Doris. For source-specific behavior and limitations, see Schema Change Sync for [MySQL](./schema-change-mysql.md), [PostgreSQL](./schema-change-postgresql.md), and [OceanBase](./schema-change-oceanbase.md).
-
-Auto Table Creation Sync enables Schema Change Sync by default. Doris currently does not provide a SQL property to disable it.
+For supported changes, configuration, and recovery steps, see Schema Change Sync for [MySQL](./schema-change-mysql.md), [PostgreSQL](./schema-change-postgresql.md), and [OceanBase](./schema-change-oceanbase.md).
 
 ## FAQ
 
 <!-- Knowledge type: FAQ / troubleshooting -->
+
+### How do I recover from an unsupported source schema change? {#recover-from-an-unsupported-source-schema-change}
+
+Since 4.1.6 / 4.2.0, an auto table creation job can pause with `[SCHEMA_CHANGE_UNSUPPORTED]` and report `CANNOT_RESUME_ERR` when Doris cannot apply a source schema change automatically. This error does not trigger automatic recovery. Check the Doris target table and adjust it if needed, and then run [`RESUME JOB`](#resume-a-load-job) manually. For the detailed steps, see the recovery steps in Schema Change Sync for [MySQL](./schema-change-mysql.md#recovery-after-an-unsupported-change), [PostgreSQL](./schema-change-postgresql.md#recovery-after-an-unsupported-change), and [OceanBase](./schema-change-oceanbase.md#recovery-after-an-unsupported-change).
 
 ### MySQL Connection Error: Public Key Retrieval is not allowed
 
