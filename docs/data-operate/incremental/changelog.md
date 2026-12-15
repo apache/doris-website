@@ -165,7 +165,8 @@ In a database whose default enables changelog, `SHOW CREATE TABLE` of a table wi
 | Restriction | Notes |
 |---|---|
 | Auto-increment columns | Not supported; both `CREATE TABLE` and `ADD COLUMN` reject them |
-| VARIANT columns | Not supported; both `CREATE TABLE` and `ADD COLUMN` reject them |
+
+VARIANT columns are supported. A statement that reads the changelog of a table with a VARIANT column does not support `SEARCH` or `MATCH` on a VARIANT subpath, including on other tables in the statement.
 
 ### Deployment modes
 
