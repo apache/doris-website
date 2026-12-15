@@ -21,8 +21,8 @@ COSINE_SIMILARITY(<array1>, <array2>)
 
 | Parameter | Description |
 | -- | -- |
-| `<array1>` | The first vector. Supported array element types are TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, and DOUBLE. The whole array can be `NULL` or empty (`[]`); a non-empty array must not contain `NULL` elements. |
-| `<array2>` | The second vector. Supported array element types are TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, and DOUBLE. The whole array can be `NULL` or empty (`[]`); a non-empty array must not contain `NULL` elements. |
+| `<array1>` | The first vector. Supported array element types are TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, and DOUBLE. A non-empty array must not contain `NULL` elements. Since 4.2.1, the whole array can be `NULL` or empty (`[]`). |
+| `<array2>` | The second vector. Supported array element types are TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, and DOUBLE. A non-empty array must not contain `NULL` elements. Since 4.2.1, the whole array can be `NULL` or empty (`[]`). |
 
 When both arrays are non-empty, they must have the same number of elements.
 
@@ -35,6 +35,8 @@ Returns the cosine similarity between two vectors as a nullable `FLOAT`. Array i
 - Two non-empty arrays with different numbers of elements raise an error.
 
 When both arrays are valid and non-empty, a zero vector such as `[0, 0]` still produces `0.0`; it is different from an empty array.
+
+Since 4.2.1, the result is nullable, and a `NULL` or empty array returns `NULL`. Before 4.2.1, the return type is a non-nullable `FLOAT`, a `NULL` array raises an error such as `First argument for function cosine_similarity cannot be null`, and an empty array raises a size-mismatch error unless the other array is also empty; `COSINE_SIMILARITY([], [])` returns `0`.
 
 ## Example
 
@@ -84,7 +86,7 @@ SELECT COSINE_SIMILARITY([0, 0, 0], [1, 2, 3]);
 A zero vector has no valid direction, so the result is `0`.
 
 ```sql
--- An empty array returns NULL
+-- Since 4.2.1, an empty array returns NULL (0 in earlier versions)
 SELECT COSINE_SIMILARITY([], []);
 ```
 
@@ -105,7 +107,7 @@ SELECT COSINE_SIMILARITY([1, NULL, 3], [1, 2, 3]);
 ERROR 1105 (HY000): errCode = 2, detailMessage = (127.0.0.1)[INVALID_ARGUMENT]First argument for function cosine_similarity cannot have null
 ```
 
-The following examples show empty-array and NULL input behavior:
+Since 4.2.1, empty-array and `NULL` inputs return `NULL`:
 
 ```sql
 SELECT COSINE_SIMILARITY(CAST([] AS ARRAY<FLOAT>), [1, 2]) AS empty_result,
