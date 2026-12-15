@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/vector-index/ivf-on-disk.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/table-design/index/vector-index/ivf-on-disk.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "e3d2bfde910e7c6a80f9b460d7ea4cf2549849a734b5a93daf321db9a81bb395",
-    "sourceTechnicalHash": "416d7571a352f41a107970a72ab03c8f332ea7d206155c9e73edf9fd590e085c",
-    "targetHash": "87df15880ef9599744b132ec53de96ae2ea361875991dd969c2082aae84eac24",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "1005eaa38b834457dd20894e8f5db78086d5720c27320e9d0d094bc7a0cea757",
+    "sourceTechnicalHash": "9f5b0c5f0cc84bc37bb999b075aeb400f0cf90709f7233425ceed4b448c1c022",
+    "targetHash": "8f09658aa5fa38d4cdede42a645685201915f200e17ec54455edd4e4659d5b97",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T08:03:54.157Z",
+    "translatedAt": "2026-12-14T14:51:27.659Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "e3d2bfde910e7c6a80f9b460d7ea4cf2549849a734b5a93daf321db9a81bb395",
-      "targetHash": "87df15880ef9599744b132ec53de96ae2ea361875991dd969c2082aae84eac24",
+      "sourceHash": "1005eaa38b834457dd20894e8f5db78086d5720c27320e9d0d094bc7a0cea757",
+      "targetHash": "8f09658aa5fa38d4cdede42a645685201915f200e17ec54455edd4e4659d5b97",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 21: expected [\"inlineCode\",null,null,\"ivf_on_disk\"]; received [\"inlineCode\",null,null,\"ivf\"]\nprotected node 22: expected [\"inlineCode\",null,null,\"ivf\"]; received [\"inlineCode\",null,null,\"ivf_on_disk\"]\nprotected node 23: expected [\"inlineCode\",null,null,\"ivf\"]; received [\"inlineCode\",null,null,\"ivf_on_disk\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/vector-index/ivf-on-disk.md",
+        "blob": "05bb95eb2e13dbbf22d31e710470ad6a92fedd4b"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/vector-index/ivf-on-disk.md",
+        "blob": "7d7bbeeb7a18f1159654d968c29eb13d639b4fa6"
+      }
     }
   }
 }
