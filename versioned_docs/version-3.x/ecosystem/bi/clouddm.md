@@ -15,8 +15,7 @@ CloudDM is an open-source database management tool for teams and individual user
 
 For Apache Doris, CloudDM provides dedicated support for Doris features, including data access, data masking, visual editing, and database CI/CD. After reading this article, you can complete the following tasks:
 
-- Add a Doris data source in CloudDM.
-- Enable data management for a Doris instance and test the connection.
+- Connect to a Doris data source in CloudDM.
 - Use CloudDM to access and manage Doris data.
 
 ## Preconditions
@@ -26,7 +25,7 @@ For Apache Doris, CloudDM provides dedicated support for Doris features, includi
 
 | Item | Requirement |
 |-------|------|
-| CloudDM | CloudDM is installed. You can visit the [CloudDM official website](https://www.cdmgr.com/) to download and install it. |
+| CloudDM | CloudDM is installed. You can visit the [CloudDM official website](https://www.cdmgr.com/en/) to download and install it. |
 | Verified version | The instructions in this article were verified with CloudDM 4.9.0. |
 
 ## Add data source
@@ -46,11 +45,16 @@ For Apache Doris, CloudDM provides dedicated support for Doris features, includi
 
 On the Add DataSource page, configure the following connection information:
 
-| Item | Description |
-|-------|------|
-| Address | The FE query endpoint of the Doris cluster, for example, `hostID:9030`. |
+| Parameter | Description |
+| --- | --- |
+| Data source name | The name used to identify this connection in CloudDM. |
+| Environment | Select the environment that the data source belongs to based on your usage scenario. |
+| Address | The IP address of the Doris FE host. |
+| Port | The FE query port, for example, `9030`. |
 | Account | The username used to log in to the Doris cluster, for example, `admin`. |
-| Password | The password of the user used to log in to the Doris cluster. |
+| Password | The password of the Doris user. |
+
+For other connection options, refer to [CloudDM Data Source Management](https://www.cdmgr.com/en/docs/operation/dsmanager/).
 
 After entering the connection information, click **Test Connection**. Once the connection succeeds, click **Add DataSource**.
 
