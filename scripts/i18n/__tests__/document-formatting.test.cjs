@@ -1,7 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const {inspectDocument} = require('../document-checks.cjs');
 const {translateWholeDocument, translateManagedDocument} = require('../translate-document.cjs');
 
@@ -12,25 +10,37 @@ const japanese = source.replace('Guide', '日本語').replace('Details.', '日�
 
 const protectedIssue = ({issues}) => issues.some(issue => issue.check === 'protected-content');
 
-test('the real spill profile retains its two trailing spaces under default formatting', async () => {
-    const file = path.join(__dirname, '../../../docs/admin-manual/workload-management/spill-disk.md');
-    const source = fs.readFileSync(file, 'utf8');
-    const result = await inspectDocument({...options, source, translation: source});
-    const sourceLine = source.split('\n')[171];
-    assert.match(sourceLine, /0\.00 {2}$/);
-    assert.equal(result.target.split('\n')[171], sourceLine);
+// The next two fixtures copy the shapes of published pages that exposed these
+// cases (a Query Profile excerpt and an ASF license header). They stay inline so
+// edits to those pages cannot change what the tests exercise.
+const profileLine = '      -  MemoryUsage:  0.00  ';
+const profilePage = ['---', '{', '    "title": "Spill Query Intermediate Results to Disk"', '}', '---', '',
+    '<!-- Knowledge type: monitoring and operations -->', '', '### Query Profile', '',
+    'After a query triggers spilling, counters prefixed with `Spill` appear in the Profile:', '',
+    '```', 'PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)',
+    '      -  Spilled:  true', profileLine, '      -  MemoryUsagePeak:  554.42  MB', '```', '',
+    '| Field | Description |', '|------|------|',
+    '| `SpillWriteBytesToLocalStorage` | Total data written to disk during spilling (bytes). |', ''].join('\n');
+
+test('a profile code fence retains its two trailing spaces under default formatting', async () => {
+    const index = profilePage.split('\n').indexOf(profileLine);
+    assert.ok(index > 0);
+    const result = await inspectDocument({...options, source: profilePage, translation: profilePage});
+    assert.equal(result.target.split('\n')[index], profileLine);
     assert.equal(protectedIssue(result), false);
 });
 
-test('the real ST_ASBINARY page retains its license comment under default formatting', async () => {
-    const file = path.join(__dirname, '../../../docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-asbinary.md');
-    const source = fs.readFileSync(file, 'utf8');
-    const comment = /^<!--[\s\S]*?^-->/m;
-    const license = source.match(comment)?.[0];
-    assert.match(license, /^<!-- \n/);
+const license = ['<!-- ', 'Licensed to the Apache Software Foundation (ASF) under one',
+    'or more contributor license agreements.  See the NOTICE file', '',
+    '  http://www.apache.org/licenses/LICENSE-2.0', '', 'under the License.', '-->'].join('\n');
+const licensePage = ['---', '{', '    "title": "ST_ASBINARY"', '}', '---', '', license, '',
+    '##  Description ', '', 'Converts a geometric object into a standard WKB binary representation.', '',
+    '## Syntax', '', '```sql', 'ST_ASBINARY( <geo>)', '```', ''].join('\n');
 
-    const translation = source.replace('##  Description ', '## 日本語');
-    const result = await inspectDocument({...options, source, translation});
+test('a license comment that opens with a trailing space survives default formatting', async () => {
+    const comment = /^<!--[\s\S]*?^-->/m;
+    const translation = licensePage.replace('##  Description ', '## 日本語');
+    const result = await inspectDocument({...options, source: licensePage, translation});
     assert.deepEqual({license: result.target.match(comment)?.[0], protectedIssue: protectedIssue(result)},
         {license, protectedIssue: false});
 });
