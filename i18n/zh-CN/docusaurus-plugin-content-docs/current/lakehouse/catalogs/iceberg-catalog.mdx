@@ -300,7 +300,40 @@ Doris 5.0.0 起，实验性 Avro 功能支持读取数据文件、Equality Delet
 
 ## 列类型映射
 
-请参阅[Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)，了解 Doris 4.2 的完整映射表、精度和不支持的类型。
+请参阅 [Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)，了解读取时的类型映射、精度和不支持的类型。
+
+### 创建二进制列 {#iceberg-binary-columns}
+
+自 Doris 5.0.0 版本起，在 Iceberg Catalog 中执行 `CREATE TABLE` 或 `CREATE TABLE AS SELECT`（CTAS）时，可以使用 `VARBINARY` 和 `VARBINARY(n)`。Iceberg 的 `STRING` 要求数据符合 UTF-8 编码。如果原始字节中可能包含无效的 UTF-8 序列，请使用这两种二进制类型。
+
+无论是顶层列、`ARRAY` 元素、`MAP` 的键和值，还是 `STRUCT` 字段，Doris 都将这两种类型映射为 Iceberg 的 `BINARY`。
+
+`VARBINARY(n)` 中的 `n` 表示最大字节数，而 Iceberg 的 `FIXED(n)` 要求每个值恰好为 `n` 字节。因此，Doris 会创建变长的 `BINARY` 列，不保留声明的长度。例如，建表时声明为 `VARBINARY(16)` 的列，在 `DESCRIBE` 中显示为 `varbinary(2147483647)`。
+
+将 `iceberg_catalog` 和 `iceberg_db` 替换为已有的 Iceberg Catalog 和数据库名，并确保有建表、写入和查询权限。下面的示例写入非 UTF-8 字节和一个长度为 2 字节的数组元素，再用 `HEX` 验证 CTAS 后的字节内容。
+
+```sql
+SWITCH iceberg_catalog;
+USE iceberg_db;
+
+CREATE TABLE binary_columns (
+    id INT,
+    payload VARBINARY,
+    arr ARRAY<VARBINARY(4)>
+);
+
+INSERT INTO binary_columns VALUES (1, X'FFFEF8', [X'FFFE']);
+
+CREATE TABLE binary_ctas AS SELECT id, payload, arr FROM binary_columns;
+
+SELECT id, HEX(payload), HEX(arr[1]) FROM binary_ctas;
+```
+
+```text
+1  FFFEF8  FFFE
+```
+
+`ALTER TABLE ... ADD COLUMN` 不支持添加 `VARBINARY` 列。用 `MODIFY COLUMN` 修改已有列的注释等属性时，`BINARY` 列应指定为 `VARBINARY`，`FIXED(n)` 列应指定为 `VARBINARY(n)`。这样会保留原有的 Iceberg 类型，不能将其他类型转换为 `BINARY`。
 
 ### 空间类型（Iceberg V3） {#iceberg-spatial-types}
 
@@ -2766,6 +2799,8 @@ SELECT id, name, region FROM source_table;
 CREATE TABLE iceberg_ctas AS SELECT * FROM other_table;
 ```
 
+自 Doris 5.0.0 版本起，CTAS 将查询结果中的 `VARBINARY` 映射为 Iceberg 的 `BINARY`。示例见[创建二进制列](#iceberg-binary-columns)。
+
 CTAS 支持指定文件格式、分区方式等信息。
 
 ```sql
@@ -3111,7 +3146,7 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **列类型映射**
 
-    参考【列类型映射】部分。
+    参阅 [Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)和[创建二进制列](#iceberg-binary-columns)。
 
 * **分区**
 

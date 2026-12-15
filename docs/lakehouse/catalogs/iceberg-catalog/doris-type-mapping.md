@@ -38,6 +38,8 @@ For read and write examples, see [Iceberg v3 spatial types](../iceberg-catalog.m
 
 ## Usage Notes
 
+Since Doris 5.0.0, `CREATE TABLE` and `CREATE TABLE AS SELECT` map both `VARBINARY` and `VARBINARY(n)` to Iceberg `BINARY`. Only reads of existing `FIXED(n)` columns preserve the width as `VARBINARY(n)`. See [Creating binary columns](../iceberg-catalog.mdx#iceberg-binary-columns).
+
 Child fields of complex types use the same mappings recursively. `TIMESTAMPTZ` represents an instant displayed in the session `time_zone`.
 
 `timestamp` and `timestamptz` use microsecond precision. Only timezone-naive `timestamp_ns` maps to `TIMESTAMP_NS`. Its range is `1677-09-21 00:12:43.145224192` through `2262-04-11 23:47:16.854775807`; values outside this range cannot be represented.

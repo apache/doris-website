@@ -276,7 +276,40 @@ From Doris 5.0.0, experimental Avro support reads data, equality-delete, and pos
 
 ## Column Type Mapping
 
-See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) for the complete Doris 4.2 mapping table, precision rules, and unsupported types.
+See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) for read mappings, precision rules, and unsupported types.
+
+### Creating binary columns {#iceberg-binary-columns}
+
+Starting with Doris 5.0.0, `CREATE TABLE` and `CREATE TABLE AS SELECT` (CTAS) support `VARBINARY` and `VARBINARY(n)` in Iceberg catalogs. Use these types for raw bytes that may contain invalid UTF-8 sequences. Iceberg `STRING` requires valid UTF-8.
+
+Doris maps both types to Iceberg `BINARY` for top-level columns, `ARRAY` elements, `MAP` keys and values, and `STRUCT` fields.
+
+In `VARBINARY(n)`, `n` is a maximum length in bytes. Iceberg `FIXED(n)` requires exactly `n` bytes. Doris therefore creates a variable-length `BINARY` column and discards the declared length. For example, `DESCRIBE` shows `varbinary(2147483647)` for a column declared as `VARBINARY(16)`.
+
+Replace `iceberg_catalog` and `iceberg_db` with an existing Iceberg catalog and database where you can create tables, insert data, and run queries. The example writes non-UTF-8 bytes and a two-byte array element, then uses `HEX` to verify the bytes after CTAS.
+
+```sql
+SWITCH iceberg_catalog;
+USE iceberg_db;
+
+CREATE TABLE binary_columns (
+    id INT,
+    payload VARBINARY,
+    arr ARRAY<VARBINARY(4)>
+);
+
+INSERT INTO binary_columns VALUES (1, X'FFFEF8', [X'FFFE']);
+
+CREATE TABLE binary_ctas AS SELECT id, payload, arr FROM binary_columns;
+
+SELECT id, HEX(payload), HEX(arr[1]) FROM binary_ctas;
+```
+
+```text
+1  FFFEF8  FFFE
+```
+
+`ALTER TABLE ... ADD COLUMN` cannot add a `VARBINARY` column. When changing a comment or another attribute with `MODIFY COLUMN`, specify `VARBINARY` for an existing `BINARY` column or `VARBINARY(n)` for an existing `FIXED(n)` column. This preserves the Iceberg type. You cannot convert another type to `BINARY` this way.
 
 ### Spatial types (Iceberg V3) {#iceberg-spatial-types}
 
@@ -2702,6 +2735,8 @@ You can create an Iceberg table and write data using the `CTAS` (Create Table As
 CREATE TABLE iceberg_ctas AS SELECT * FROM other_table;
 ```
 
+Since Doris 5.0.0, CTAS maps `VARBINARY` query results to Iceberg `BINARY`. See [Creating binary columns](#iceberg-binary-columns).
+
 CTAS supports specifying file formats, partitioning, and other properties:
 
 ```sql
@@ -3046,7 +3081,7 @@ For an Iceberg Database, you must first drop all tables under the database befor
 
 * **Column Type Mapping**
 
-  Refer to the [Column Type Mapping](#) section.
+  See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) and [Creating binary columns](#iceberg-binary-columns).
 
 * **Partitioning**
 
