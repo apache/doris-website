@@ -166,6 +166,8 @@ CREATE DATABASE changelog_db PROPERTIES ("changelog.enable" = "true");
 |---|---|
 | auto-increment 列 | 不支持，建表和 `ADD COLUMN` 都会被拒绝 |
 
+支持 VARIANT 列。读取带 VARIANT 列的表的 Changelog 的语句不支持对 VARIANT 子路径使用 `SEARCH` 或 `MATCH`，语句中的其他表也一样。
+
 ### 部署模式
 
 存算一体与存算分离模式均支持开启 Changelog。

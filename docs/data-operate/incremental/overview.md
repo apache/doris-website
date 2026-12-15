@@ -94,7 +94,7 @@ IVM sits on top of these two layers. It uses the changes recorded in the changel
 | Unique Key (Merge-on-Read) | Not supported | - | - |
 | Aggregate Key | Not supported | - | - |
 
-Other restrictions (auto-increment columns, VARIANT columns, schema change scope, and so on) are listed in [Changelog](changelog#supported-scope-and-limitations).
+Other restrictions (auto-increment columns, schema change scope, and so on) are listed in [Changelog](changelog#supported-scope-and-limitations).
 
 ### Choosing a consumption type
 

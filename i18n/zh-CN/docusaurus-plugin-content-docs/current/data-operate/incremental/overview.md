@@ -94,7 +94,7 @@ IVM 位于这两层能力之上。它使用 Changelog 记录的变化和 Doris �
 | Unique Key（Merge-on-Read） | 不支持 | - | - |
 | Aggregate Key | 不支持 | - | - |
 
-其它限制（auto-increment 列、VARIANT 列、schema change 范围等）见 [Changelog](changelog#支持范围与限制)。
+其它限制（auto-increment 列、schema change 范围等）见 [Changelog](changelog#支持范围与限制)。
 
 ### 消费类型选型
 
