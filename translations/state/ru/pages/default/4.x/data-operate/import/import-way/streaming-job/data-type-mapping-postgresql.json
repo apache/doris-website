@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "data-operate/import/import-way/streaming-job/data-type-mapping-postgresql",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "f2fc70c8969f8b453bf166087d7ab69e34d1c16e5f24ee76dc1575ee24854525",
+    "sourceTechnicalHash": "cd2dac24f57e1d2d59260f28b48129fbbfea3d5c5df00811facd32428e4a43b8",
+    "targetHash": "24c29e575d66b236b25199f480d24c7d54dc98c8c0e7faf8326650334ec694f7",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T17:38:22.769Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f2fc70c8969f8b453bf166087d7ab69e34d1c16e5f24ee76dc1575ee24854525",
+      "targetHash": "24c29e575d66b236b25199f480d24c7d54dc98c8c0e7faf8326650334ec694f7",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+        "blob": "4563abf823f704feb330d92cdacc2c45840c2e7f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+        "blob": "08ba59b314f4aab8b0adb21ee4c7e2d6caa77aa2"
+      }
+    }
+  }
+}

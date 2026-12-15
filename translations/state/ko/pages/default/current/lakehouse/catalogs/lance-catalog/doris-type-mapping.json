@@ -8,29 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
-    "sourceCommit": "97a17b9719dd55b7810a5d24f7b7630a0a52e7e4",
-    "sourceHash": "353814c70055c53fa9d1f469c0d4ddc66314f2ef1e7882cf13eac4df5ebfbb48",
-    "sourceTechnicalHash": "e3dc5a220b36eed7e8ebab8e0a08ecc3338c2b0ecb6c6027519af00113384f15",
-    "targetHash": "ed624622151ed4126d8e17c58e9783726ec180467cfdbacee78d3011e39b983a",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+    "sourceTechnicalHash": "63b321c8a2ec75862946de9b68ee96dafc802fc06db509fbdfab660a8bffce12",
+    "targetHash": "874277a45e18dabc065cf80dc932ae91bb5e58ac7b9161573a6dd29dd7b87bcf",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T04:35:03.437Z",
+    "translatedAt": "2026-12-13T01:13:42.832Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "no-previous-translation",
-      "attempts": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "353814c70055c53fa9d1f469c0d4ddc66314f2ef1e7882cf13eac4df5ebfbb48",
-      "targetHash": "ed624622151ed4126d8e17c58e9783726ec180467cfdbacee78d3011e39b983a",
+      "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+      "targetHash": "874277a45e18dabc065cf80dc932ae91bb5e58ac7b9161573a6dd29dd7b87bcf",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 99: expected [\"code\",\"sql\",null,\"SELECT * EXCEPT(blob_col)\\nFROM lance_catalog.default.all_types;\"]; received [\"inlineCode\",null,null,\"blob_col\"]\nprotected node 100: expected [\"link\",\"https://github.com/apache/doris/blob/bcaaa5f293674f1adba0dfa52c8f8f57fb5e9549/fe/fe-core/src/main/java/org/apache/doris/datasource/lance/metadata/LanceTypeConverter.java\",null]; received [\"code\",\"sql\",null,\"SELECT * EXCEPT(blob_col)\\nFROM lance_catalog.default.all_types;\"]\nprotected node 101: expected [\"inlineCode\",null,null,\"branch-4.2\"]; received [\"link\",\"https://github.com/apache/doris/blob/bcaaa5f293674f1adba0dfa52c8f8f57fb5e9549/fe/fe-core/src/main/java/org/apache/doris/datasource/lance/metadata/LanceTypeConverter.java\",null]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "ddca6a38afb9e269e5c81fa7acaede2fe35ba1a9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "a8d4d702c71b7cca870a219b3f2325ea021e87a9"
+      }
     }
   }
 }

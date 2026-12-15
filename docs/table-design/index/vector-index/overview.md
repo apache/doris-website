@@ -95,7 +95,8 @@ Meaning of each core parameter:
 | `index_type` | Yes | `hnsw`, `ivf`, `ivf_on_disk` | (none) | Specifies the ANN index algorithm. Currently HNSW, in-memory IVF, and IVF On-Disk are supported. |
 | `metric_type` | Yes | `l2_distance`, `inner_product` | (none) | Specifies the vector similarity / distance metric. `l2_distance` is Euclidean distance. `inner_product` can be used for cosine similarity scenarios, but the vectors must be normalized first. |
 | `dim` | Yes | Positive integer (> 0) | (none) | Specifies the vector dimension. All vectors loaded later must have the same dimension, otherwise an error is reported. |
-| `nlist` | No | Positive integer | `1024` | Number of inverted buckets in IVF. Takes effect when `index_type=ivf` or `ivf_on_disk`. A larger value usually offers a better recall/speed trade-off but increases build cost. |
+| `ivf_cluster_rows` | No | Integer from 1 to 65536 | `384` when `nlist` is omitted | Target nonempty vectors per inverted list in each Segment for `ivf` and `ivf_on_disk`. Cannot be combined with `nlist`. |
+| `nlist` | No | Positive integer | Not set when adaptive sizing is used | Fixed inverted-list count for every Segment of an `ivf` or `ivf_on_disk` index. Cannot be combined with `ivf_cluster_rows`. |
 | `max_degree` | No | Positive integer | `32` | Maximum number of neighbors per node in the HNSW graph (M). Affects index memory usage and search performance. |
 | `ef_construction` | No | Positive integer | `40` | Size of the candidate queue during HNSW construction (efConstruction). A larger value yields a higher-quality graph but slower build. |
 | `quantizer` | No | `flat`, `sq8`, `sq4`, `pq` | `flat` | Vector encoding / quantization scheme. `flat`: original storage. `sq8` / `sq4`: scalar quantization (8 / 4 bit). `pq`: product quantization. |

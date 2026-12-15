@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "install/deploy-on-kubernetes/separating-storage-compute/config-ms",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
+    "sourceCommit": "3385bce4672ec271e2f5bb545314fd18d2ae6ca9",
+    "sourceHash": "626d1abea0179768ecd4cf5ec4525bc3a8675b2c0c8d38ba43ae5ee246ecf3f5",
+    "sourceTechnicalHash": "a48370766a1cd819ece493a659c0b6853106bfaf529e6747c72968ca689bb9bd",
+    "targetHash": "9fea143182ef54c92ee142dc596f9f7f723f66ff9a920a6b990353822905994f",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-21T22:03:44.466Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "626d1abea0179768ecd4cf5ec4525bc3a8675b2c0c8d38ba43ae5ee246ecf3f5",
+      "targetHash": "9fea143182ef54c92ee142dc596f9f7f723f66ff9a920a6b990353822905994f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
+        "blob": "3344d2d218b410769f1897a3e1ec1c56f28c515e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
+        "blob": "d0fac147f267cf1500d4dfec22efed6c31e90462"
+      }
+    }
+  }
+}

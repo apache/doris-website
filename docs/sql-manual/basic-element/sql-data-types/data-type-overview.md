@@ -68,7 +68,7 @@ Doris supports both fixed-length and variable-length strings, including:
 
 ## Binary Types
 
-- **[VARBINARY](./binary-type/VARBINARY)**: A variable-length binary byte sequence, where M is the maximum length (in bytes). Similar to VARCHAR, but uses byte-wise storage and comparison with no character set or collation involved; suitable for storing arbitrary binary data (e.g., file fragments, encrypted data, compressed data). Supported since 4.0; currently not supported for table creation and storage in Doris, but you can use Catalogs to map BINARY columns from other databases into Doris for use.
+- **[VARBINARY](./binary-type/VARBINARY)** represents variable-length binary data such as file fragments, encrypted data, or compressed data without applying a character set or collation. In `VARBINARY(M)`, `M` is the maximum length in bytes. Since Doris 4.0, you can query external binary columns through catalogs. Since Doris 5.0.0, you can define binary columns when creating Iceberg tables. Doris internal tables do not support `VARBINARY` columns.
 
 ## Semi-Structured Types
 

@@ -192,6 +192,12 @@ DISTRIBUTED BY RANDOM BUCKETS 8
 
 2. **数量原则**：在不考虑扩容的情况下，一个表的 Tablet 数量建议略多于整个集群的磁盘数量。
 
+:::caution MOW 表还需关注单 Tablet 行数
+
+对于 MOW Unique Key 表，除压缩后数据大小外，还应评估单个 Tablet 的物理行数。Base Compaction 需要为参与合并的输入物理行建立行号转换映射，主体约占 8 字节/行。窄表或压缩率较高的表，即使 Tablet 大小符合上述建议，也可能因行数过多而出现 Compaction 内存不足。详细估算和处理建议参见 [MOW 大 Tablet 的 Compaction 内存开销](../../admin-manual/trouble-shooting/compaction.md#mow-compaction-memory)。
+
+:::
+
 此外还需注意：
 
 - 分桶数应设为 BE 数量的整数倍，以确保数据均匀分布；
@@ -232,6 +238,7 @@ properties("estimate_partition_size" = "20G")
 
 - 该参数为可选设置，未指定时默认值为 `10GB`；
 - 该参数仅影响前期估算，与后续系统通过历史分区数据推算出的未来分区大小无关。
+- `estimate_partition_size` 只能在建表时设置，不能通过 `ALTER TABLE ... SET` 修改；尝试修改会报错 `You can not modify estimate partition size`。新增分区会使用历史分区数据进行推算，无需通过修改此属性调整后续分区。
 
 推算出的分桶数会被限制在 FE 配置项 `autobucket_min_buckets` 与 `autobucket_max_buckets` 之间：
 

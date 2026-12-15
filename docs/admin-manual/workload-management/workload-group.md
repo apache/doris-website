@@ -44,6 +44,22 @@ Workload Group provides in-process resource isolation, which is fundamentally di
 - **1.2 → 2.0**: It is recommended to enable the Workload Group feature only after the full cluster upgrade is complete. Upgrading only some follower FE nodes may cause the un-upgraded nodes to lack metadata, resulting in query failures.
 - **2.0 → 2.1**: Configure the CGroup environment first, then upgrade to version 2.1.
 
+**Migrating 2.x / 3.x Workload Group properties to 4.x**:
+
+The following old properties are no longer accepted by `CREATE WORKLOAD GROUP` or `ALTER WORKLOAD GROUP`. Update scripts and examples when upgrading:
+
+| Old property | 4.x configuration |
+| --- | --- |
+| `cpu_share` | Use `min_cpu_percent` for the minimum CPU guarantee. A relative weight is not a percentage, so choose a percentage for the workload rather than copying the old value. |
+| `cpu_hard_limit` | Use `max_cpu_percent` for the CPU cap. |
+| `memory_limit`, `enable_memory_overcommit` | Use `min_memory_percent` and `max_memory_percent` for the memory guarantee and cap. There is no separate memory-overcommit switch. |
+| `spill_threshold_low_watermark`, `spill_threshold_high_watermark` | Use `memory_low_watermark` and `memory_high_watermark`. |
+| `tag` | Bind the group with `FOR <compute_group>` instead of a `tag` property. In non-cloud mode this identifies the resource group. |
+
+Historical metadata is converted during loading. In particular, a group with memory overcommit enabled is converted to `max_memory_percent = 100%`, and its `min_memory_percent` defaults to `0%`; the old memory percentage does not become a minimum guarantee. After upgrading, inspect `SHOW WORKLOAD GROUPS` and set the guarantees, caps, and watermarks explicitly for your workloads.
+
+The BE configuration `mem_limit` and the query session variable `exec_mem_limit` still exist. They control process and query memory respectively and are not the removed Workload Group property `memory_limit`.
+
 ## Core properties
 
 <!-- Knowledge type: Configuration parameters -->
@@ -52,10 +68,12 @@ Workload Group provides in-process resource isolation, which is fundamentally di
 
 | Parameter | Value range | Description |
 |-----------|-------------|-------------|
-| `MIN_CPU_PERCENT` | [0%, 100%] | The minimum CPU bandwidth reserved for this Workload Group. When there is CPU contention, other groups cannot preempt this bandwidth; when resources are idle, the group may use more than this value. |
-| `MAX_CPU_PERCENT` | [0%, 100%] | The upper bound of CPU bandwidth for this Workload Group. Regardless of the current CPU utilization, the CPU usage of this group does not exceed this value. |
+| `min_cpu_percent` | [0%, 100%] | The minimum CPU bandwidth reserved for this Workload Group. When there is CPU contention, other groups cannot preempt this bandwidth; when resources are idle, the group may use more than this value. |
+| `max_cpu_percent` | [1%, 100%] | The upper bound of CPU bandwidth for this Workload Group. Regardless of the current CPU utilization, the CPU usage of this group does not exceed this value. |
 
-Constraints: the sum of `MIN_CPU_PERCENT` across all Workload Groups cannot exceed 100%, and `MIN_CPU_PERCENT` cannot be greater than `MAX_CPU_PERCENT`.
+Constraints: the sum of `min_cpu_percent` across Workload Groups in the same compute group (resource group in non-cloud mode) cannot exceed 100%, and `min_cpu_percent` cannot be greater than `max_cpu_percent`.
+
+`min_cpu_percent` defaults to `0%`, and `max_cpu_percent` defaults to `100%`.
 
 **Scenario example**: A company's sales department (CPU-intensive, high priority) and marketing department (CPU-intensive, low priority) share the same Doris instance. You can assign 40% `min_cpu_percent` to the sales Workload Group and configure 30% `max_cpu_percent` for the marketing Workload Group, ensuring that the sales business obtains stable CPU resources.
 
@@ -63,10 +81,12 @@ Constraints: the sum of `MIN_CPU_PERCENT` across all Workload Groups cannot exce
 
 | Parameter | Value range | Description |
 |-----------|-------------|-------------|
-| `MIN_MEMORY_PERCENT` | [0%, 100%] | The minimum amount of memory reserved for this Workload Group. When memory is insufficient, the system allocates memory according to this value; if necessary, some queries are killed to release memory, ensuring that other groups have enough available memory. |
-| `MAX_MEMORY_PERCENT` | [0%, 100%] | The memory upper bound for this Workload Group. When the memory used by queries exceeds this value, spilling to disk is triggered or queries are killed. |
+| `min_memory_percent` | [0%, 100%] | The minimum amount of memory reserved for this Workload Group. When memory is insufficient, the system allocates memory according to this value; if necessary, some queries are killed to release memory, ensuring that other groups have enough available memory. |
+| `max_memory_percent` | [1%, 100%] | The memory upper bound for this Workload Group. When the memory used by queries exceeds this value, spilling to disk is triggered or queries are killed. |
 
-Constraints: the sum of `MIN_MEMORY_PERCENT` across all Workload Groups cannot exceed 100%, and `MIN_MEMORY_PERCENT` cannot be greater than `MAX_MEMORY_PERCENT`.
+Constraints: the sum of `min_memory_percent` across Workload Groups in the same compute group (resource group in non-cloud mode) cannot exceed 100%, and `min_memory_percent` cannot be greater than `max_memory_percent`.
+
+`min_memory_percent` defaults to `0%`, and `max_memory_percent` defaults to `100%`. Both percentages are relative to the BE process memory limit determined by `mem_limit` in `be.conf`. The sum of `max_memory_percent` across groups may exceed 100%; this does not increase physical memory.
 
 ### Other properties
 
@@ -74,12 +94,17 @@ Constraints: the sum of `MIN_MEMORY_PERCENT` across all Workload Groups cannot e
 |---------------|-----------|---------------|-------------|-------------|
 | `max_concurrency` | Integer | 2147483647 | [0, 2147483647] | Maximum query concurrency, unlimited by default. When the number of running queries reaches the upper bound, new queries enter the queueing logic. |
 | `max_queue_size` | Integer | 0 | [0, 2147483647] | The length of the query queue. The default is 0, meaning no queueing; when the queue is full, new queries fail directly. |
-| `queue_timeout` | Integer | 0 | [0, 2147483647] | The maximum waiting time (in milliseconds) for a query in the queue. The default is 0, meaning no queueing; the query returns a failure immediately after entering the queue. |
-| `scan_thread_num` | Integer | -1 | [1, 2147483647] | The number of threads used for scan by the current Workload Group. When set to -1, the value of `doris_scanner_thread_pool_thread_num` in the BE configuration is used. |
-| `max_remote_scan_thread_num` | Integer | -1 | [1, 2147483647] | The maximum number of threads in the scan thread pool for reading external data sources. When set to -1, BE decides on its own (usually related to the number of cores). |
-| `min_remote_scan_thread_num` | Integer | -1 | [1, 2147483647] | The minimum number of threads in the scan thread pool for reading external data sources. When set to -1, BE decides on its own (usually related to the number of cores). |
-| `read_bytes_per_second` | Integer | -1 | [1, 9223372036854775807] | The maximum IO throughput (bytes/second) when reading Doris internal tables. The default is -1, meaning no limit. This value is bound to a folder rather than a disk, and the directory of spilled files is also subject to this constraint. |
-| `remote_read_bytes_per_second` | Integer | -1 | [1, 9223372036854775807] | The maximum IO throughput (bytes/second) when reading Doris external tables. The default is -1, meaning no limit. |
+| `queue_timeout` | Integer | 0 | [0, 2147483647] |Queue timeout in milliseconds. The default 0 uses the query timeout; a positive value uses the smaller of this value and the query timeout. Zero does not disable queuing; `max_queue_size` controls whether a waiting queue is available. |
+| `scan_thread_num` | Integer | -1 | -1 / [1, 2147483647] | The number of threads used for scan by the current Workload Group. When set to -1, BE uses `doris_scanner_thread_pool_thread_num` if it is positive; otherwise BE determines the default from the CPU core count. |
+| `max_remote_scan_thread_num` | Integer | -1 | -1 / [1, 2147483647] | The maximum number of threads in the scan thread pool for reading external data sources. When set to -1, BE decides on its own (usually related to the number of cores). |
+| `min_remote_scan_thread_num` | Integer | -1 | -1 / [1, 2147483647] | The minimum number of threads in the scan thread pool for reading external data sources. When set to -1, BE decides on its own (usually related to the number of cores). |
+| `read_bytes_per_second` | Integer | -1 | -1 / [1, 9223372036854775807] | The maximum IO throughput (bytes/second) when reading Doris internal tables. The default is -1, meaning no limit. This value is bound to a folder rather than a disk, and the directory of spilled files is also subject to this constraint. |
+| `remote_read_bytes_per_second` | Integer | -1 | -1 / [1, 9223372036854775807] | The maximum IO throughput (bytes/second) when reading Doris external tables. The default is -1, meaning no limit. |
+| `memory_low_watermark` | Integer percentage | 75% | [1%, 100%] | Low memory watermark relative to the group memory cap derived from `max_memory_percent`. Queries enter low-memory mode above this watermark. |
+| `memory_high_watermark` | Integer percentage | 85% | [1%, 100%] | High memory watermark relative to the group memory cap, used for memory-pressure control and query memory allocation. |
+| `slot_memory_policy` | String | none | none / fixed / dynamic | Query memory allocation policy based on slots. See [Spill to disk](./spill-disk). |
+
+`memory_low_watermark` must not exceed `memory_high_watermark`. The remote scan thread minimum and maximum must both be -1 or both be positive, with the minimum no greater than the maximum.
 
 ## Configure Workload Group
 
@@ -292,109 +317,57 @@ Reference: [DROP-WORKLOAD-GROUP](../../sql-manual/sql-statements/cluster-managem
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenarios: Troubleshooting / Performance tuning -->
 
-The following tests were all conducted in an environment with 1 FE + 1 BE (96 cores, 375 GB memory) using the ClickBench dataset.
+The following steps use ClickBench to illustrate verification. Historical CPU and IO measurements below illustrate the effect; actual results depend on the test environment.
 
 ### Verify the memory hard limit effect
 
-Adhoc queries have uncertain inputs and uncertain memory usage, with a risk that a few queries fill up memory. Assigning such workloads to a separate group and configuring a memory hard limit prevents sudden large queries from causing OOM or leaving other queries without available memory. When the memory usage of this Workload Group exceeds the hard limit, memory is released by killing queries.
+Adhoc queries can have unpredictable memory usage. Set `max_memory_percent` to cap the memory tracked for their Workload Group on each BE. Memory pressure can trigger spilling for supported operators when spilling is enabled, or query cancellation when memory cannot be reclaimed.
 
 **Without the memory hard limit enabled**
 
-Use jmeter to issue q29 with a concurrency of 3. The ps command shows process memory at about 7.7 GB:
+Here this means using the default `max_memory_percent = 100%`, with no smaller group-specific cap; the BE process and query memory limits still apply.
 
-```sql
-[ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-1407481 doris_be         2.0 7896792
-[ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-1407481 doris_be         2.0 7929692
-[ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-1407481 doris_be         2.0 8101232
-```
+1. In a test environment, create a group and bind each load-test connection to it. The following example uses an administrator account in non-cloud mode. For cloud mode, add `FOR <compute_group>` to each CREATE / ALTER statement and use that compute group for the test connections.
 
-Querying the system table shows the Workload Group memory usage is about 5.8 GB. (Process memory is usually much larger than the usage of a single Workload Group, because metadata, Cache, and so on are not counted in the Workload Group statistics.)
+    ```sql
+    CREATE WORKLOAD GROUP g2 PROPERTIES (
+        'min_memory_percent' = '0%',
+        'max_memory_percent' = '100%'
+    );
+    SET workload_group = 'g2';
+    ```
 
-```sql
-SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-+-------------------+
-| wg_mem_used_mb    |
-+-------------------+
-| 5797.524360656738 |
-+-------------------+
-1 row in set (0.01 sec)
+2. Run ClickBench q29 with 3 concurrent connections, each using `g2`, and record per-BE group memory usage:
 
-SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-+-------------------+
-| wg_mem_used_mb    |
-+-------------------+
-| 5840.246627807617 |
-+-------------------+
-1 row in set (0.02 sec)
+    ```sql
+    SELECT u.BE_ID, u.WORKLOAD_GROUP_ID,
+           u.MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb
+    FROM information_schema.workload_group_resource_usage u
+    JOIN information_schema.workload_groups g ON u.WORKLOAD_GROUP_ID = g.ID
+    WHERE g.NAME = 'g2' AND g.COMPUTE_GROUP = 'default';
+    ```
 
-SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-+-------------------+
-| wg_mem_used_mb    |
-+-------------------+
-| 5878.394917488098 |
-+-------------------+
-1 row in set (0.02 sec)
-```
+    In cloud mode, replace `default` with the compute group name. Process RSS is usually higher than the memory tracked for a single group because it also includes shared caches, metadata, and other components.
 
 **With the memory hard limit enabled**
 
-1. Set the memory limit to 1%:
+1. Set the group cap to 1% of the BE process memory limit. Set the minimum to 0% as well so it cannot exceed the new cap:
 
     ```sql
-    ALTER WORKLOAD GROUP g2 PROPERTIES('memory_limit' = '1%');
+    ALTER WORKLOAD GROUP g2 PROPERTIES (
+        'min_memory_percent' = '0%',
+        'max_memory_percent' = '1%'
+    );
+    SHOW WORKLOAD GROUPS LIKE 'g2';
     ```
 
-2. Run the same test. The system table shows the memory usage drops to about 1.5 GB:
+2. Repeat the same workload and monitoring query. The cap in bytes is `1% x BE process memory limit`, where the process limit is determined by `mem_limit` in `be.conf`. For example, a 100 GiB process limit gives this group a 1 GiB cap on that BE. Memory watermarks can cause intervention before the cap is reached; sampling and reclamation are not instantaneous.
 
-    ```sql
-    SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-    +--------------------+
-    | wg_mem_used_mb     |
-    +--------------------+
-    | 1575.3877239227295 |
-    +--------------------+
-    1 row in set (0.02 sec)
-
-    SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-    +------------------+
-    | wg_mem_used_mb   |
-    +------------------+
-    | 1668.77405834198 |
-    +------------------+
-    1 row in set (0.01 sec)
-
-    SELECT MEMORY_USAGE_BYTES / 1024 / 1024 AS wg_mem_used_mb FROM workload_group_resource_usage WHERE workload_group_id = 11201;
-    +--------------------+
-    | wg_mem_used_mb     |
-    +--------------------+
-    | 499.96760272979736 |
-    +--------------------+
-    1 row in set (0.01 sec)
-    ```
-
-3. The ps command shows the process memory drops to about 3.8 GB:
-
-    ```sql
-    [ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-    1407481 doris_be         1.0 4071364
-    [ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-    1407481 doris_be         1.0 4059012
-    [ ~]$ ps -eo pid,comm,%mem,rss | grep 1407481
-    1407481 doris_be         1.0 4057068
-    ```
-
-4. The client observes query failures caused by insufficient memory:
-
-    ```text
-    1724074250162,14126,1c_sql,HY000 1105,"java.sql.SQLException: errCode = 2, detailMessage = (127.0.0.1)[MEM_LIMIT_EXCEEDED]GC wg for hard limit, wg id:11201, name:g2, used:1.71 GB, limit:1.69 GB, backend:10.16.10.8. cancel top memory used tracker <Query#Id=4a0689936c444ac8-a0d01a50b944f6e7> consumption 1.71 GB. details:process memory used 3.01 GB exceed soft limit 304.41 GB or sys available memory 101.16 GB less than warning water mark 12.80 GB., Execute again after enough memory, details see be.INFO.",concurrency 1-3,text,false,,444,0,3,3,null,0,0,0
-    ```
+3. Observe memory usage, query results, and `be.INFO`. Depending on the query and spill settings, queries may spill or fail with a memory-limit error. Do not expect a fixed 1.5 GB usage or a particular error string: those depend on the BE memory limit, query, concurrency, and version.
 
 :::tip Usage recommendation
 
-The memory hard limit releases memory by killing queries, and in extreme cases this may cause all queries to fail. In production, it is recommended to use the memory hard limit together with the query queueing feature, controlling memory usage while still ensuring query success rate.
+A low memory cap can cause many queries to fail. In production, combine a suitable `max_memory_percent` with query queuing and spilling to control memory pressure while preserving query success rate.
 
 :::
 
@@ -411,6 +384,16 @@ The typical workloads of Doris fall into three categories, with the following re
 When the CPU of BE is saturated, the overall cluster availability noticeably degrades (including reduced available CPU for internal components such as RPC components). Therefore, **CPU hard limits are recommended in production environments**, rather than soft limits.
 
 **Test environment**: 1 FE, 1 BE, 96-core machine; dataset is ClickBench, test SQL is q29.
+
+If reusing `g2` from the memory test, restore its memory cap and reset CPU settings so that the 1% memory cap does not interfere with the CPU test:
+
+```sql
+ALTER WORKLOAD GROUP g2 PROPERTIES (
+    'max_memory_percent' = '100%',
+    'min_cpu_percent' = '0%',
+    'max_cpu_percent' = '100%'
+);
+```
 
 1. Use jmeter to issue 3 concurrent queries, pushing the BE process CPU usage to a high level. (The top command shows CPU usage at 7600%, that is, about 76 cores.)
 
@@ -440,7 +423,7 @@ When the CPU of BE is saturated, the overall cluster availability noticeably deg
 
 :::tip Notes
 
-1. It is recommended that the cumulative CPU values across all Workload Groups not be set to exactly 100%, leaving a portion for other components to ensure availability in low-latency scenarios. If latency is not a concern and maximum resource utilization is desired, the cumulative value can be set to 100%.
+1. It is recommended that the cumulative CPU values across Workload Groups in the same compute group (resource group in non-cloud mode) not be set to exactly 100%, leaving a portion for other components to ensure availability in low-latency scenarios. If latency is not a concern and maximum resource utilization is desired, the cumulative value can be set to 100%.
 2. The interval at which FE synchronizes Workload Group metadata to BE is 30 seconds. Changes may take up to 30 seconds to take effect.
 
 :::
@@ -692,9 +675,8 @@ DESC FUNCTION s3 (
 <!-- Applicable scenarios: Troubleshooting / Performance tuning -->
 
 ### Q: The CPU hard limit is configured but does not take effect
-1. **Environment initialization failure**: Check whether the `/sys/fs/cgroup/cpu/doris/query/1/tasks` file under the CGroup V1 path contains the thread IDs of the corresponding Workload Group (use `top -H -b -n 1 -p pid` to obtain them), and whether the value of `cpu.cfs_quota_us` is -1 (a value of -1 means the hard limit is not in effect).
+1. **Environment initialization failure**: Get the target group ID from `SHOW WORKLOAD GROUPS`, then check whether the `/sys/fs/cgroup/cpu/doris/query/<workload_group_id>/tasks` file under the CGroup V1 path contains the thread IDs of the corresponding Workload Group (use `top -H -b -n 1 -p pid` to obtain them), and whether the value of `cpu.cfs_quota_us` is -1 (a value of -1 means the hard limit is not in effect).
 2. **The BE process CPU exceeds the configured value**: Workload Group manages query threads and the memtable flush threads for ingestion. Other components inside BE (such as Compaction) also consume CPU, so process CPU usage is usually higher than the Workload Group configured value. You can create a test Workload Group and check the Workload Group's own CPU usage through `information_schema.workload_group_resource_usage` (supported from version 2.1.6).
-3. **The `cpu_resource_limit` parameter is configured**: Run `SHOW PROPERTY FOR jack LIKE 'cpu_resource_limit'` and `SHOW VARIABLES LIKE 'cpu_resource_limit'` to confirm whether this parameter is set (the default value -1 indicates not set). When this parameter is configured, queries use an independent thread pool and are not managed by Workload Group. Migration recommendation: in batches, set the user's `num_scanner_threads` to 1, specify a Workload Group, then change `cpu_resource_limit` to -1, observe until stable, and continue migration.
 
 ### Q: The default Workload Group count is limited to 15
 Workload Group divides single-machine resources. Too many groups result in too few resources per group. If your business genuinely needs more groups, consider splitting the cluster into multiple BE sets and creating different Workload Groups for each set; you can also modify the FE configuration `workload_group_max_num` to temporarily bypass this limit.

@@ -25,6 +25,10 @@ Users can access Iceberg tables using Hive Metastore as metadata through the Hiv
 | Data Integration  | Read Iceberg data and write it to internal Doris tables, or perform ZeroETL operations using the Doris computing engine. |
 | Data Write-back   | Process data from any Doris-supported data source and write it back to Iceberg table storage.       |
 
+:::tip
+To continuously replicate operational databases into Iceberg tables that Doris queries, you can use [OLake Go](https://olake.io/), an open-source EL platform that writes to Apache Iceberg with CDC support. See the [OLake integration guide](../../connection-integration/data-integration/olake.md).
+:::
+
 ## Configuring Catalog
 
 ### Syntax
@@ -2306,7 +2310,7 @@ For an Iceberg Database, you must first drop all tables under the database befor
 
 * **Dropping Tables**
 
-  You can drop an Iceberg table using the `DROP TABLE` statement. Dropping a table will also remove its data, including partition data.
+  You can drop an Iceberg table using the `DROP TABLE` statement. By default, dropping a table also requests deletion of its data, including partition data. For Iceberg REST catalogs, starting with 4.1.6 in the 4.1 series and with 4.2.0, set `iceberg.rest.drop-with-purge-enabled` to `false` to unregister the table while retaining its data and metadata files. See the [Iceberg REST catalog parameters](../metastores/iceberg-rest.md).
 
   For example:
 
@@ -2352,9 +2356,15 @@ For an Iceberg Database, you must first drop all tables under the database befor
 
 * **Compression Formats**
 
-    * Parquet: snappy, zstd (default), plain (no compression).
+  The following codecs apply when selecting compression for table creation and data writes through Doris. `plain` means no compression.
 
-    * ORC: snappy, zlib (default), zstd, plain (no compression).
+  | Doris version | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x, 4.1.0–4.1.2 | `snappy`, `zstd` (default), `plain` | `snappy`, `zlib` (default), `zstd`, `plain` |
+  | 4.1.3 and later 4.1 releases | `snappy`, `zstd` (default), `plain`, `lz4` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+  | Since 4.2.0 | `snappy`, `zstd` (default), `plain`, `lz4`, `gzip` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+
+  Select the codec for the corresponding file format with the Iceberg table property `write.parquet.compression-codec` or `write.orc.compression-codec`, including in `PROPERTIES` when creating a table. Doris also recognizes the legacy `compression-codec` property, which takes precedence over these format-specific properties.
 
 * **Storage Medium**
 

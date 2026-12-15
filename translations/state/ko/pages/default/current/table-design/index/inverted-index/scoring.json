@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/inverted-index/scoring.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/scoring.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "a2d5fa1e6746a3381c2e12e75c5ba691e4393f054531aaf6bdf34ee591532766",
-    "sourceTechnicalHash": "98553e917bb8cb5862ecadaf20f0e4a742aefa7d82c45789c547b9cba347ef7e",
-    "targetHash": "203345675c7c35a7cd63909410ff730a3be43a645fa9082627b9d22d5fbe286d",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "019dbc5efa5cb0f0e64d95ad50b62e62f88ea74bfa9fa7a2d6947dab9e462465",
+    "sourceTechnicalHash": "5be74cf09251dd280e83547d5598799526e3ed836ebdc8d62ef4cea7fb23c82c",
+    "targetHash": "bf7ddb78c381b77020642217da2dd9c43ebf267f3d39c740f9ede6c7ec0bf8fb",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T08:02:26.508Z",
+    "translatedAt": "2026-12-14T14:45:02.389Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "a2d5fa1e6746a3381c2e12e75c5ba691e4393f054531aaf6bdf34ee591532766",
-      "targetHash": "203345675c7c35a7cd63909410ff730a3be43a645fa9082627b9d22d5fbe286d",
+      "sourceHash": "019dbc5efa5cb0f0e64d95ad50b62e62f88ea74bfa9fa7a2d6947dab9e462465",
+      "targetHash": "bf7ddb78c381b77020642217da2dd9c43ebf267f3d39c740f9ede6c7ec0bf8fb",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/inverted-index/scoring.md",
+        "blob": "b40a49d0416bd7921480106fe12da7931eb81b1a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/scoring.md",
+        "blob": "7917b758717b589f59392ed7405c25710ce82f85"
+      }
     }
   }
 }

@@ -7,6 +7,8 @@
 }
 ---
 
+Before configuring FDB access, confirm that the MetaService build contains a client compatible with the FDB server series; installing an Operator client does not update MetaService. See [Deploy FoundationDB](install-fdb.md) for the pinned installation and compatibility options. Preserve a shared FDB when deleting an individual Doris cluster.
+
 ## What you will learn in this chapter
 
 - Configure the connection information that MetaService uses to access FoundationDB
@@ -72,9 +74,9 @@ spec:
 
 Parameter description:
 
-- `${fdbEndpoint}`: the address used to access FoundationDB
+- `${fdbEndpoint}`: the connection string of FoundationDB, in the format `<description>:<ID>@<IP>:<port>[,<IP>:<port>...]`
 
-For physical machine deployments, to locate this address, see [Introduction to obtaining `fdb_cluster` for MetaService deployment](../../deploy-manually/separating-storage-compute-deploy-manually) in the storage-compute decoupled chapter.
+For how to get the connection string and the network and version requirements, see [Use an existing FoundationDB](install-doris-cluster.md#use-existing-fdb). For the steps to deploy FoundationDB on physical machines, see [Deploy a Compute-Storage Decoupled Cluster Manually](../../deploy-manually/separating-storage-compute-deploy-manually).
 
 ## 2. Customize the image
 
@@ -105,7 +107,7 @@ spec:
       memory: 4Gi
 ```
 
-Apply the above configuration to the [DorisDisaggregatedCluster resource you want to deploy](./install-doris-cluster.md#2-modify-key-configurations).
+Apply the above configuration to the [DorisDisaggregatedCluster resource you want to deploy](./install-doris-cluster.md#ddc-manifest).
 
 ## 4. Customize startup configuration
 
@@ -135,7 +137,7 @@ data:
     brpc_listen_port = 5000
     brpc_num_threads = -1
     brpc_idle_timeout_sec = 30
-    http_token = greedisgood9999
+    http_token = <custom-http-token>
 
     # // doris txn config
     label_keep_max_second = 259200
@@ -175,7 +177,22 @@ Parameter description:
 - `${msConfigMapName}`: the name of the ConfigMap that contains the MetaService startup configuration
 - `mountPath`: the mount point must be `/etc/doris`
 
-Apply the above configuration to the [DorisDisaggregatedCluster resource](./install-doris-cluster.md#2-modify-key-configurations) you want to deploy.
+Apply the above configuration to the [DorisDisaggregatedCluster resource](./install-doris-cluster.md#ddc-manifest) you want to deploy.
+
+### Customize the management HTTP token {#ms-http-token}
+
+`http_token` authenticates MetaService management HTTP API requests. Its default value is `greedisgood9999`. Replace `<custom-http-token>` in the example with a custom random string. Store `doris_cloud.conf` under the ConfigMap key of the same name and reference that ConfigMap through `spec.metaService.configMaps`, as shown above.
+
+API clients pass the token in the `token` query parameter. Doris Operator reads `http_token` from the referenced ConfigMap for management HTTP requests, so update the ConfigMap to keep the Operator and MetaService in sync. FE and BE metadata RPCs do not use this token. For images that register nodes through FE SQL, such as Doris 4.1.5, changing this token requires no changes or restarts in FE or BE. The [Doris management account credentials in `spec.authSecret`](config-cluster.md) are independent of `http_token`.
+
+To rotate the token after deployment:
+
+1. Update `http_token` in `doris_cloud.conf` in the referenced ConfigMap, preserving the other settings. Use the same new token for all MetaService replicas.
+2. Restart MetaService Pods one at a time and wait for each Pod to become Ready before proceeding to the next. A single-replica deployment temporarily loses MetaService availability during the restart.
+3. Verify the new token on each MetaService replica using a read-only management HTTP API that requires token authentication. Pod readiness alone does not confirm that the token has changed.
+4. Update the operations tools that call these APIs.
+
+MetaService loads `http_token` at startup. An update to the ConfigMap alone does not change the token in a running process or guarantee an automatic restart. During rotation, replicas may temporarily use different tokens and management HTTP requests may fail authentication. Avoid node management operations that depend on these APIs during this interval.
 
 ## 5. Configure service probe timeouts
 

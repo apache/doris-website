@@ -58,7 +58,7 @@ WHERE user_id > 100;
 
 ## 使用限制
 
-- Lance 当前仅支持读取，不支持创建、写入、更新或删除 Lance 表。
+- Lance 文件 TVF 为只读。dev 版本 Catalog 的 UUID Schema 创建及 ALTER 限制请参阅 [Lance Catalog](../catalogs/lance-catalog.mdx#uuid-table-creation)，文件 TVF 不因此获得写入能力。
 - Lance 格式仅支持 `s3()` 和 `local()`，暂不支持 HDFS、HTTP 等其他文件 TVF。
 - 一个 TVF 路径只能表示一个 Lance 数据集，且不支持 `path_partition_keys`。
 - 文件 TVF 查询读取数据集的当前版本。如需指定历史版本或执行 Time Travel，请使用 [Lance Catalog](../catalogs/lance-catalog.mdx#time-travel)。

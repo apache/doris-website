@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/vector-index/practical-guide.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/table-design/index/vector-index/practical-guide.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "2b35afccd21be8e8eb7e5cb705d8b4db19a687c9805ef88b67dbd03623c0b468",
-    "sourceTechnicalHash": "0564f66877a2d0aeb7ff44bb49761ee828cd8340b3c1879f101a3812225afd7e",
-    "targetHash": "492d7b5dce9a31062325f4c2ec3f977cdaa34be736945c42470e29e4d96a6f38",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "8a8e49d59cc8bf1988d853cc0cb605c5b8b351e529ae94006ed1ed74671da00b",
+    "sourceTechnicalHash": "dc07981cdc68de36970a5a3883af4644e7d1cf3bd92bdfc98798ea687f6e7c56",
+    "targetHash": "e2f623d692b759d07261090d05ffabedb5052bb910adb124ec9243de723a359b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T08:03:47.560Z",
+    "translatedAt": "2026-12-14T15:01:35.871Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "2b35afccd21be8e8eb7e5cb705d8b4db19a687c9805ef88b67dbd03623c0b468",
-      "targetHash": "492d7b5dce9a31062325f4c2ec3f977cdaa34be736945c42470e29e4d96a6f38",
+      "sourceHash": "8a8e49d59cc8bf1988d853cc0cb605c5b8b351e529ae94006ed1ed74671da00b",
+      "targetHash": "e2f623d692b759d07261090d05ffabedb5052bb910adb124ec9243de723a359b",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 2: expected [\"html\",null,null,\"<!-- Knowledge type: Operational guide / End-to-end workflow -->\"]; received [\"html\",null,null,\"<!-- 문서 유형: 운영 가이드 / 전체 작업 흐름 -->\"]\nprotected node 3: expected [\"html\",null,null,\"<!-- Applicable scenarios: Launching vector retrieval / Performance tuning / Troubleshooting -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 벡터 검색 도입 / 성능 튜닝 / 문제 해결 -->\"]\nprotected node 10: expected [\"html\",null,null,\"<!-- Knowledge type: Architectural selection decision -->\"]; received [\"html\",null,null,\"<!-- 문서 유형: 아키텍처 선택 기준 -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/vector-index/practical-guide.md",
+        "blob": "9d1c19237d6240c8101dcfc08efc10b3638d0afa"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/vector-index/practical-guide.md",
+        "blob": "fc664c97f8df60b17381a8fe24f68ea24daa45ba"
+      }
     }
   }
 }

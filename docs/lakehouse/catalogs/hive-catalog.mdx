@@ -21,7 +21,10 @@ In addition to Hive, many other systems use Hive Metastore to store metadata. Th
 | Data Integration   | Read Hive data and write it to Doris internal tables, or perform ZeroETL operations using the Doris computing engine. |
 | Data Write-back   | Process data from any source supported by Doris and write it back to Hive tables. |
 
-## Configuring Catalog
+<!-- Preserve the previous automatic anchor while restoring the anchor used by installation guides. -->
+<span id="configuring-catalog"></span>
+
+## Configuring Catalog {#configure-catalog}
 
 ### Syntax
 
@@ -73,6 +76,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
   * `hive.staging_dir`: Used to set the temporary staging root directory for Hive write operations. During the write process, data is first written to this directory and then moved to the final Hive table directory after completion. This path can be either a relative path relative to the Hive table root directory or an absolute path. The default value is `/tmp/.doris_staging`. In some cases, when writing to Hive tables, you may encounter issues where the `/tmp` directory and the table directory belong to different namespaces, causing write failures. In such cases, you can modify this parameter to use a relative path to resolve the issue. This parameter is supported since version 4.0.3.
 
   * `hive.parquet.time-zone`: The compatibility time zone used to restore legacy Parquet `INT96` timestamps when FileScannerV2 reads Hive tables. The default is empty, which preserves the wall-clock fields stored in `INT96` without applying a time zone conversion. Set this property only when the `INT96` files in the Catalog were normalized by the writer with a known time zone. Hudi tables intentionally ignore this property and retain their existing SQL session-time-zone behavior. For details, see [Parquet INT96 Timestamp Compatibility](#timestamp-compatibility).
+
+  * `iceberg.view.dialect-mode`, `iceberg.view.catalog-mapping.<name>`, and `iceberg.view.compatible-dialects` control how Doris reads Iceberg views stored in a Hive Metastore. These properties are available since 5.0.0. Dialect mode defaults to `false`. Set `iceberg.view.dialect-mode` to `true` to run the view's Doris SQL. Traditional Hive views retain their existing query and privilege rules. Hive catalogs backed by Alibaba Cloud DLF cannot enable dialect mode. See [Iceberg view dialect mode](./iceberg-catalog.mdx#view-dialect-mode).
 
 * `{CommonProperties}`
 
@@ -201,6 +206,8 @@ Hive transactional tables are supported from version 3.x onwards. For details, r
 
   * [ORC](../file-formats/orc.md)
 
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+, experimental; reads only)
+
   * [Text/CSV/JSON](../file-formats/text.md)
 
 * Hudi
@@ -214,6 +221,10 @@ Hive transactional tables are supported from version 3.x onwards. For details, r
   * [Parquet](../file-formats/parquet.md)
 
   * [ORC](../file-formats/orc.md)
+
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+, experimental; reads only)
+
+See [Avro](../file-formats/avro.md) for the Doris 5.0.0 experimental-feature requirements, supported schema evolution, and Hive timestamp restrictions.
 
 ## Parquet INT96 Timestamp Compatibility {#timestamp-compatibility}
 
@@ -808,6 +819,8 @@ You can query Hive Views, but there are some limitations:
 
 * Some functions supported by HiveQL may have the same name as those in Doris but behave differently. This could lead to discrepancies between the results obtained from Hive and Doris. If you encounter such issues, please report them to the community.
 
+* Starting in 5.0.0, enabling `iceberg.view.dialect-mode` lets you run `SHOW CREATE VIEW` on Hive views. Queries still use the view's HiveQL and existing privilege rules. For Iceberg views in the same metastore, see [Read Iceberg views through a Hive catalog](./iceberg-catalog.mdx#view-dialect-mode-hive-catalog).
+
 ### Related Parameters
 
 * Session variables
@@ -1108,9 +1121,17 @@ For a Hive Database, you must first delete all tables under that Database before
 
 - **Compression Formats**
 
-  - Parquet: snappy (default), zstd, plain (no compression)
-  - ORC: snappy, zlib (default), zstd, plain (no compression)
-  - Text: gzip, deflate, bzip2, zstd, lz4, lzo, snappy, plain (default, no compression)
+  The following codecs apply when selecting compression for table creation and data writes through Doris. `plain` means no compression.
+
+  | Doris version | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x, 4.1.0–4.1.2 | `snappy` (default), `zstd`, `plain` | `snappy`, `zlib` (default), `zstd`, `plain` |
+  | 4.1.3 and later 4.1 releases | `snappy` (default), `zstd`, `plain`, `lz4` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+  | Since 4.2.0 (including dev) | `snappy` (default), `zstd`, `plain`, `lz4`, `gzip` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+
+  Hive Text writes support `gzip`, `bzip2`, `zstd`, `lz4`, `snappy`, and `plain` (default). For compression support when reading existing files, see [Text/CSV/JSON](../file-formats/text.md).
+
+  For tables created through Doris, select the codec with the `compression` property. For writes to existing Hive tables, Doris reads the table properties `parquet.compression`, `orc.compress`, and `text.compression` for the respective file formats.
 
 - **Storage Medium**
 

@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/data-integration/flink-doris-connector/overview.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/overview.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "fe58aa90a42bef398174b5844d97890e465a2323649bed2b936c9b5bd5820a77",
-    "sourceTechnicalHash": "f3387e8cf56a8e6fe23ca93ec788f9fc5a4aefe2b4011da51ef96659ac8a79fa",
-    "targetHash": "ecda75d3482bc603c98d230e9fedbdcb2a5ce63cc976361714fdccbe5dd43cb0",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "cd5aeafb4c82fb725506162d3d126c81a050c2efc01aaed6a74bb71833d51342",
+    "sourceTechnicalHash": "d3523e6e37c72ea8a5f2ff7ece0f7a8f87a4cfd508a80e2aad76626b54d3e386",
+    "targetHash": "dcecf8a09fe3c765a0f2de931e0ffed48e7901897396a3f3d3bc8d46c5b692f6",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:45:18.032Z",
+    "translatedAt": "2026-12-12T00:51:45.528Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "fe58aa90a42bef398174b5844d97890e465a2323649bed2b936c9b5bd5820a77",
-      "targetHash": "ecda75d3482bc603c98d230e9fedbdcb2a5ce63cc976361714fdccbe5dd43cb0",
+      "sourceHash": "cd5aeafb4c82fb725506162d3d126c81a050c2efc01aaed6a74bb71833d51342",
+      "targetHash": "dcecf8a09fe3c765a0f2de931e0ffed48e7901897396a3f3d3bc8d46c5b692f6",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/flink-doris-connector/overview.md",
+        "blob": "58e2435fd039e60b6cd5fed1a89c87cebc328d78"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/overview.md",
+        "blob": "27d012818bdb00898dcd922703870416fcb387ea"
+      }
     }
   }
 }

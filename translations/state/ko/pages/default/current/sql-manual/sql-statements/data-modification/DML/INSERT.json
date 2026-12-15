@@ -8,30 +8,57 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-statements/data-modification/DML/INSERT.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/data-modification/DML/INSERT.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "8f7e7a7bd0a33fdfe819f40886000448884bdc49dc180c0861a3e5e5b42c4310",
-    "sourceTechnicalHash": "276a6d811601098fc4043d4775fad1e19c66dddf001278e29e64e50c03da40ea",
-    "targetHash": "c6ebd931c3c046755a727340a1cce295796f720f5fe01d9b7aa5879846c12c7f",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "605eead59059178e9d8e716fd601be27f1982acc566ca26305d731485d32712c",
+    "sourceTechnicalHash": "7eb1424d0a36d3689828d88cd2886d64dc94208d75a4b3834c087c89fdaad0d9",
+    "targetHash": "ae1e5f5f15cea51efc20bb06ae2c42380296abd9bc4dbd8fdc9b5c3a6b61c7ca",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T07:21:42.317Z",
+    "translatedAt": "2026-12-14T01:33:28.924Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
       "acceptedWithWarnings": false,
-      "sourceHash": "8f7e7a7bd0a33fdfe819f40886000448884bdc49dc180c0861a3e5e5b42c4310",
-      "targetHash": "c6ebd931c3c046755a727340a1cce295796f720f5fe01d9b7aa5879846c12c7f",
+      "sourceHash": "605eead59059178e9d8e716fd601be27f1982acc566ca26305d731485d32712c",
+      "targetHash": "ae1e5f5f15cea51efc20bb06ae2c42380296abd9bc4dbd8fdc9b5c3a6b61c7ca",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 10: expected [\"inlineCode\",null,null,\"enable_insert_strict\"]; received [\"inlineCode\",null,null,\"/*+ NOSHUFFLE */\"]\nprotected node 11: expected [\"inlineCode\",null,null,\"enable_unique_key_partial_update\"]; received [\"inlineCode\",null,null,\"enable_insert_strict\"]\nprotected node 12: expected [\"inlineCode\",null,null,\"enable_insert_strict\"]; received [\"inlineCode\",null,null,\"enable_unique_key_partial_update\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 58: expected [\"inlineCode\",null,null,\"insert_max_filter_ratio\"]; received [\"inlineCode\",null,null,\"max_filter_ratio\"]\nprotected node 59: expected [\"inlineCode\",null,null,\"max_filter_ratio\"]; received [\"inlineCode\",null,null,\"insert_max_filter_ratio\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/data-modification/DML/INSERT.md",
+        "blob": "d8f2fc22bf8d3d9a1daaaa157c0b277a61288282"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/data-modification/DML/INSERT.md",
+        "blob": "3c73656b6edb74f598173c3ba584e2e00d259d18"
+      }
     }
   }
 }

@@ -20,14 +20,16 @@
 }
 ---
 
+:::caution 实验性功能
+
+Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
+
+:::
+
 <!-- 知识类型: Feature 概览 + 架构选型决策 -->
 <!-- 适用场景: 实时数据接入选型 / 持续导入运维 -->
 
 Doris 支持通过 **Streaming Job** 的方式，从多种数据源持续导入数据到 Doris 表中。提交 Job 后，Doris 会持续运行导入作业，实时读取数据源中的数据并写入到 Doris 表中。
-
-:::tip
-该功能自 4.1.0 版本起支持。
-:::
 
 本文将帮助你解决以下问题：
 
@@ -35,17 +37,18 @@ Doris 支持通过 **Streaming Job** 的方式，从多种数据源持续导入�
 - SQL 映射同步与自动建表同步该如何选择？
 - 作业的运行状态如何流转、如何自动恢复？
 - 日常如何查看、暂停、恢复、删除导入作业？
+- 如何[监控作业状态和数据积压](#监控指标)？
 - 有哪些通用的 FE 与 Job 配置参数？
 
 ## 支持的数据源与同步模式
 
-持续导入支持以下数据源和同步模式：
+持续导入支持以下数据源和同步模式。S3 通知导入和一次性导入自 Doris 4.1.6 版本起支持：
 
 | 数据源     | 支持版本          | SQL 映射同步                                                          | 自动建表同步                                                                | 配置指南                                                                                                                                  |
 | :--------- | :---------------- | :-------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| MySQL      | 5.6、5.7、8.0.x   | [MySQL CDC SQL 映射同步](./continuous-load-mysql-table.md)            | [MySQL CDC 自动建表同步](./continuous-load-mysql-database.md)               | [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md)                   |
-| PostgreSQL | 14、15、16、17    | [PostgreSQL CDC SQL 映射同步](./continuous-load-postgresql-table.md)  | [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)     | [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) |
-| OceanBase  | MySQL 兼容模式    | -                                                                     | [OceanBase CDC 自动建表同步](./continuous-load-oceanbase-database.md)（自 4.1.4 版本起） | -                                                                                                                                         |
+| MySQL      | 5.6、5.7、8.0.x   | [MySQL CDC SQL 映射同步](./continuous-load-mysql-table.md)            | [MySQL CDC 自动建表同步](./continuous-load-mysql-database.md)               | [通用 MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) |
+| PostgreSQL | 14、15、16、17    | [PostgreSQL CDC SQL 映射同步](./continuous-load-postgresql-table.md)  | [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)     | [通用 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) |
+| OceanBase  | MySQL 兼容模式    | -                                                                     | [OceanBase CDC 自动建表同步](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3         | -                 | [S3 导入概览](./continuous-load-s3.md)                                | -                                                                           | -                                                                                                                                         |
 
 上游列类型如何映射为 Doris 类型，见 [MySQL](./data-type-mapping-mysql.md)、[PostgreSQL](./data-type-mapping-postgresql.md)和 [OceanBase](./data-type-mapping-oceanbase.md) 数据类型映射。
@@ -142,12 +145,12 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | Comment           | Job 注释                                                              |
 | Properties        | Job 的属性                                                            |
 | CurrentOffset     | Job 当前处理完成的 Offset。只有 ExecuteType=Streaming 才有值           |
-| EndOffset         | Job 获取到数据源端最大的 EndOffset。只有 ExecuteType=Streaming 才有值  |
+| EndOffset         | 最近获取的源端位点，仅 `ExecuteType=STREAMING` 时有值。在 S3 通知模式下，`fileName` 表示批次位置，`lagMessages` 表示 SQS 可见消息的估计数量。 |
 | LoadStatistic     | Job 的统计信息                                                        |
 | ErrorMsg          | Job 执行的错误信息                                                    |
 | JobRuntimeMsg     | Job 运行时的一些提示信息                                              |
-| LagBytes          | 数据源端日志（MySQL / OceanBase Binlog、PostgreSQL WAL）的积压字节数，`-1` 表示当前不可用（例如 S3 数据源或全量快照阶段）。**自 4.1.4 版本起**，该列由原来的 `Lag`（单位：秒）改名为 `LagBytes`（单位：字节） |
-| LastSourceEventTimestamp | 已提交 Offset 中记录的数据源端最新事件时间戳（Unix 秒），为空表示不可用。**自 4.1.4 版本起新增** |
+| LagBytes          | 数据源端日志（MySQL / OceanBase Binlog、PostgreSQL WAL）的积压字节数，`-1` 表示当前不可用（例如 S3 数据源或全量快照阶段） |
+| LastSourceEventTimestamp | 已提交 Offset 中记录的数据源端最新事件时间戳（Unix 秒），为空表示不可用 |
 | LastTaskSuccessTime | 最近一次 Task 成功完成的时间                                        |
 
 ### 查看 Task 状态
@@ -198,6 +201,68 @@ RESUME JOB WHERE jobName = <job_name>;
 ```sql
 DROP JOB WHERE jobName = <job_name>;
 ```
+
+## 监控指标
+
+Master FE 通过 `/metrics` 接口提供作业状态、单个作业的指标和 FE 汇总指标。Prometheus 采集配置见[监控和报警](../../../../admin-manual/maint-monitor/monitor-alert.md)。
+
+执行以下命令前，先将 `fe_host` 和 `8030` 替换为 Master FE 的地址和 HTTP 端口。
+
+```shell
+curl -fsS http://fe_host:8030/metrics | grep -E '^doris_fe_(streaming_job_|job\{.*type="STREAMING_JOB")'
+```
+
+在以下示例中，S3 通知导入作业 `s3_event_job` 已成功完成 8 个 Task，SQS 队列中约有 12 条可见消息。
+
+```text
+doris_fe_job{job="load", type="STREAMING_JOB", state="RUNNING"} 1
+doris_fe_streaming_job_per_job_lag_messages{job_id="12345", job_name="s3_event_job"} 12
+doris_fe_streaming_job_per_job_succeed_task_count{job_id="12345", job_name="s3_event_job"} 8
+```
+
+### 作业状态
+
+`doris_fe_job{type="STREAMING_JOB"}` 按 `state` 统计各状态的作业数。`PAUSED` 包含手动暂停（`USER_PAUSED`）和异常暂停（`ABNORMAL_PAUSED`），请勿将这三项相加。
+
+只对异常暂停告警时，可使用以下 PromQL 表达式。触发告警后，通过 [`jobs()`](#查看导入状态) 查看暂停作业的 `ErrorMsg`。
+
+```text
+doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
+```
+
+### 单个作业的指标
+
+以下指标均为 Gauge，带有 `job_id` 和 `job_name` 标签。作业删除后用同名重建时，可通过 `job_id` 区分新旧作业。
+
+| 指标 | 含义 |
+| --- | --- |
+| `doris_fe_streaming_job_per_job_scanned_rows` | 累计扫描行数。 |
+| `doris_fe_streaming_job_per_job_filtered_rows` | 累计过滤行数。 |
+| `doris_fe_streaming_job_per_job_load_bytes` | 累计导入字节数。 |
+| `doris_fe_streaming_job_per_job_succeed_task_count` | 累计成功的 Task 数。 |
+| `doris_fe_streaming_job_per_job_failed_task_count` | 累计失败的 Task 数。 |
+| `doris_fe_streaming_job_per_job_lag_bytes` | 最近一次成功获取的 CDC 日志积压字节数，对应 `jobs()` 的 `LagBytes`。无有效值时为 `-1`，例如全量快照阶段或 S3 导入。 |
+| `doris_fe_streaming_job_per_job_lag_messages` | 仅适用于 [S3 通知导入](./continuous-load-s3-notification.md)（4.1.6 起）。对应 `EndOffset.lagMessages`，无法获取 SQS 可见消息数时不输出该指标。 |
+| `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | 最近已提交批次的源端事件时间（Unix 秒），不可用时为 `0`。 |
+| `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | 最近一次 Task 成功完成的时间（Unix 秒），尚无成功记录时为 `0`。 |
+
+判断作业是否停滞时，先看积压是否持续增长，再检查最近成功时间和失败次数。上游没有新数据时，源端事件时间也可能长时间不变。
+
+### FE 汇总指标
+
+以下 Counter 汇总该 FE 上所有持续导入作业的统计值，不带作业标签。
+
+| 指标 | 含义 |
+| --- | --- |
+| `doris_fe_streaming_job_total_rows` | 累计扫描行数。 |
+| `doris_fe_streaming_job_filter_rows` | 累计过滤行数。 |
+| `doris_fe_streaming_job_load_bytes` | 累计导入字节数。 |
+| `doris_fe_streaming_job_task_execute_count` | 成功完成的 Task 总数。 |
+| `doris_fe_streaming_job_task_execute_time` | 成功完成的 Task 累计执行时间（毫秒）。 |
+| `doris_fe_streaming_job_task_failed_count` | 失败的 Task 总数。 |
+| `doris_fe_streaming_job_get_meta_count` | 获取源端元数据的总次数，包含失败的尝试。 |
+| `doris_fe_streaming_job_get_meta_latency` | 获取源端元数据的累计耗时（毫秒）。 |
+| `doris_fe_streaming_job_get_meta_fail_count` | 获取源端元数据失败并导致作业暂停的次数。 |
 
 ## 通用参数
 

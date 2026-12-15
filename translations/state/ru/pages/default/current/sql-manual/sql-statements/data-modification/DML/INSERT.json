@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/data-modification/DML/INSERT",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/data-modification/DML/INSERT.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/data-modification/DML/INSERT.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "605eead59059178e9d8e716fd601be27f1982acc566ca26305d731485d32712c",
+    "sourceTechnicalHash": "7eb1424d0a36d3689828d88cd2886d64dc94208d75a4b3834c087c89fdaad0d9",
+    "targetHash": "c67f22e22404e39564035fc8108c839c30ccc06d90d2a88bbd6589e098aa51a2",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T00:51:28.800Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "605eead59059178e9d8e716fd601be27f1982acc566ca26305d731485d32712c",
+      "targetHash": "c67f22e22404e39564035fc8108c839c30ccc06d90d2a88bbd6589e098aa51a2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/data-modification/DML/INSERT.md",
+        "blob": "d8f2fc22bf8d3d9a1daaaa157c0b277a61288282"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/data-modification/DML/INSERT.md",
+        "blob": "3c73656b6edb74f598173c3ba584e2e00d259d18"
+      }
+    }
+  }
+}

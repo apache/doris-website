@@ -124,8 +124,23 @@ Structured interfaces carry the 16-byte value rather than its text form: Arrow I
 | ORC input | A `BINARY` column that carries the `doris.logical_type=uuid` attribute is read back as native UUID, including nested elements and in both ORC readers; the TVF reports `uuid`, `array<uuid>`, and `struct<k:uuid>` for such columns. In the dev version, unmarked `BINARY` maps to `VARBINARY`, while `STRING` remains `STRING` |
 | Iceberg | The dev version maps Iceberg UUID directly to native Doris UUID, independently of `enable.mapping.varbinary`. Doris 4.1.5 maps it to `VARBINARY(16)`. Parquet writes retain the UUID logical annotation |
 | ClickHouse JDBC Catalog | ClickHouse UUID maps to native Doris UUID; earlier documented releases map it to STRING |
+| [Hudi Catalog](../../../lakehouse/catalogs/hudi-catalog.md) | Logical UUID on Avro STRING or 16-byte FIXED maps to UUID in the dev version, including supported nested values and NULLs; native base-file and JNI merged/log reads retain UUID semantics |
+| [ADBC Catalog](../../../lakehouse/catalogs/adbc-catalog.md) | Canonical `arrow.uuid` on `fixed_size_binary(16)` maps to UUID, including supported ARRAY/MAP/STRUCT children and list views; unannotated binary keeps its existing mapping |
+| [Lance Catalog and file TVFs](../../../lakehouse/catalogs/lance-catalog/doris-type-mapping.md) | Canonical `arrow.uuid` maps to UUID; bare fixed16 remains VARBINARY. Catalog UUID CREATE preserves the annotation; ADD UUID and cross-type MODIFY of a UUID column are unsupported |
+| [MySQL-protocol JDBC Catalog](../../../lakehouse/catalogs/jdbc-mysql-catalog.md#uuid-sources) | MariaDB native UUID and remote Doris UUID map to UUID; remote Doris UUID ARRAY reads are recursive. Scalar writes bind canonical text and SQL NULL; generic JDBC ARRAY writes are not added |
+| [PostgreSQL JDBC Catalog](../../../lakehouse/catalogs/jdbc-pg-catalog.md) | The dev version maps native `uuid`, including array elements, to UUID |
+| [SQL Server JDBC Catalog](../../../lakehouse/catalogs/jdbc-sqlserver-catalog.md) | The dev version maps native `uniqueidentifier` to UUID |
+| [MongoDB Catalog](../../../lakehouse/catalogs/mongodb-catalog.md#uuid-fields) | Explicit UUID schema accepts exactly 16 bytes of standard BSON subtype 4. Automatic `binData` inference does not establish UUID identity; legacy subtype 3 requires an explicit VARBINARY mapping |
 | Python UDF | SQL UUID maps to `uuid.UUID`, and `NULL` maps to `None`, in scalar, vectorized (`list` and `pandas.Series`), aggregate, and table functions, including UUID elements nested in ARRAY, MAP, or STRUCT. A function that returns UUID must return a `uuid.UUID` object or `None` |
 | Java UDF | SQL UUID maps to `java.util.UUID`, including within supported complex types |
+
+### External catalogs and upgrades {#external-catalogs-and-upgrades}
+
+The added external UUID mappings describe the dev version containing [apache/doris#71627](https://github.com/apache/doris/pull/71627). Use matching reader versions: upgrade BE binaries and Java scanner jars before the FE exposes the new types, and complete the upgrade before relying on these reads. Arbitrary mixed-version execution is not qualified.
+
+If a cached external schema still exposes the old type, run `REFRESH TABLE catalog.db.table` and verify `DESC` before querying. ADBC rejects UUID annotation changes in the current batch rather than treating same-width ordinary binary as UUID. A physical NULL in a referenced nonnullable table column raises a validation error; the all-zero UUID remains a valid value distinct from NULL.
+
+UUID comparisons are evaluated in Doris when the connector cannot preserve their meaning remotely, including non-identity scalar UUID casts, incompatible MariaDB comparisons and MongoDB UUID predicates. A remaining local filter prevents source LIMIT pushdown, so these queries may transfer more rows. A successful read mapping does not imply support for writes; check each connector's write restrictions.
 
 ## Best practices
 

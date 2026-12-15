@@ -32,19 +32,21 @@ PROPERTIES (
 );
 ```
 
+This CREATE example applies to non-cloud mode. In cloud mode, add `FOR <compute_group>` after the group name; see [Bind Workload Group to Compute Group](./workload-group-bind-compute-group).
+
 **Parameter description**:
 
 | Parameter | Type | Default | Range | Description |
 |---|---|---|---|---|
 | `max_concurrency` | integer | 2147483647 | [0, 2147483647] | Maximum query concurrency. The default value is the maximum integer, which means concurrency is unlimited. When the number of running queries reaches this limit, new queries enter the queuing logic. |
 | `max_queue_size` | integer | 0 | [0, 2147483647] | Length of the waiting queue. When the queue is full, new queries are rejected directly. The default value is 0, which means no queuing. |
-| `queue_timeout` | integer | 0 | [0, 2147483647] | Maximum time a query can wait in the queue, in milliseconds. After the timeout, a failure is returned to the client directly. The default value is 0, which means a failure is returned immediately after entering the queue. |
+| `queue_timeout` | integer | 0 | [0, 2147483647] |Queue timeout in milliseconds. The default 0 uses the query timeout; a positive value uses the smaller of this value and the query timeout. Zero does not disable queuing; `max_queue_size` controls whether a waiting queue is available. |
 
 **Example explanation**:
 
 The configuration above has the following meaning in a single-FE scenario:
 
-- The cluster runs at most 10 queries concurrently.
+- This Workload Group runs at most 10 queries concurrently on this FE when each query uses the default 1 slot.
 - When concurrency is full, new queries enter the queue, which has a maximum length of 20.
 - A query in the queue waits at most 3 seconds (3000 milliseconds), and a timeout returns a failure.
 
@@ -77,21 +79,22 @@ mysql [(none)]> SHOW WORKLOAD GROUPS\G;
 *************************** 1. row ***************************
                           Id: 1
                         Name: normal
-                   cpu_share: 20
-                memory_limit: 50%
-    enable_memory_overcommit: true
+             min_cpu_percent: 0%
+             max_cpu_percent: 100%
+          min_memory_percent: 0%
+          max_memory_percent: 100%
              max_concurrency: 2147483647
               max_queue_size: 0
                queue_timeout: 0
-              cpu_hard_limit: 1%
              scan_thread_num: 16
   max_remote_scan_thread_num: -1
   min_remote_scan_thread_num: -1
-        memory_low_watermark: 50%
-       memory_high_watermark: 80%
-                         tag: 
+        memory_low_watermark: 75%
+       memory_high_watermark: 85%
+               compute_group: default
        read_bytes_per_second: -1
 remote_read_bytes_per_second: -1
+          slot_memory_policy: none
            running_query_num: 0
            waiting_query_num: 0
 ```
@@ -121,7 +124,7 @@ SET bypass_workload_group = true;
 <!-- Knowledge type: Troubleshooting -->
 
 ### Q: A new query fails immediately and does not enter the queue
-`queue_timeout = 0` or `max_queue_size = 0` prevents queries from being queued. Set `max_queue_size` > 0 and `queue_timeout` > 0.
+When concurrency or resource conditions prevent admission, `max_queue_size = 0` or a full waiting queue rejects new queries immediately. Set `max_queue_size > 0` to allow queuing. A `queue_timeout` of 0 uses the query timeout; set a positive value to impose a shorter queue timeout.
 
 ### Q: Queries are rejected after the queue is full
 `max_queue_size` is set too small. Increase `max_queue_size` or raise `max_concurrency`.

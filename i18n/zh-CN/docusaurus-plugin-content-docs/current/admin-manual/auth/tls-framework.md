@@ -24,6 +24,8 @@
 
 开源 Doris 包含 TLS 和证书鉴权相关的框架、配置项、解析支持和扩展点，但不包含覆盖所有协议的完整 TLS 运行时实现。在开源默认构建中，如果为未提供 TLS 模块实现的协议开启 TLS，启动或连接创建会失败，并提示需要 TLS module。
 
+自 Apache Doris 5.0 起，开源构建为内部 gRPC/BRPC 和阻塞式 Thrift 提供内置双向 TLS。证书准备、必要的配置覆盖、协调切换及协议限制见[使用双向 TLS 加密内部 RPC](./private-rpc-tls.md)。
+
 下表中的配置名称、默认值和语义由框架固定。如果你提供自己的 TLS module 实现，需要使用这套框架和这些配置项，以保证配置兼容。证书加载、TLS context 创建、握手行为、证书重载、协议级对端校验等细节可以由 TLS module 自行实现。
 
 ## 配置项参考
@@ -55,9 +57,15 @@
 
 开源框架提供配置定义和扩展点。当 `enable_tls` 为 `false` 时，默认 provider 保持已有明文行为。
 
-当 `enable_tls` 为 `true` 时，协议启动或 channel 创建会进入 TLS 框架。如果没有提供对应 TLS module，开源默认实现会拒绝该协议的 TLS 启动，并提示需要 TLS module。
+当 `enable_tls` 为 `true` 时，协议启动或 channel 创建会进入 TLS 框架。包含内置内部 RPC provider 的构建可以提供其支持的内部协议。如果选中的协议没有对应 TLS 实现，开源默认实现会拒绝该协议的 TLS 启动，并提示需要 TLS module。
 
 因此，上面的配置表是兼容性契约，不是开源默认包中直接启用 TLS 的完整操作手册。
+
+## 5.0 中用于 Iceberg PME 的私有 RPC
+
+Iceberg PME 加密读取计划自 Doris 5.0.0 起支持，需要匹配 FE/BE 包中的内置私有 RPC provider。FE 向 BE 下发执行片段，以及 BE 向 FE 获取 split 的 RPC，都要求受信任的双向 TLS。初始 provider 使用静态证书、强制对端校验和阻塞式 Thrift；协议排除配置和启用步骤见 [Iceberg 加密读取（PME）](../../lakehouse/catalogs/iceberg-catalog/iceberg-encryption.md#1-配置私有双向-tls)。
+
+该私有 provider 不负责 REST Catalog、KMS、对象存储或公共 SQL/HTTP 的 TLS，这些连接和认证配置分别管理。
 
 ## 实现建议
 

@@ -2,11 +2,11 @@
 {
     "title": "Iceberg 与 Doris 数据类型映射",
     "sidebar_label": "Doris 数据类型映射",
-    "description": "Doris 4.2 Iceberg 类型映射参考：数据类型、精度、嵌套类型和不支持的类型。"
+    "description": "Doris 4.2 Iceberg 类型映射参考：数据类型、精度、嵌套类型和不支持的类型。Doris 5.0.0 新增 Iceberg V3 Parquet 表的空间类型映射。"
 }
 ---
 
-以下表格描述 Doris 4.2（`branch-4.2`）读取 Iceberg 外部表 Schema 时的类型映射。写入外部表时还受目标表 Schema 和写入能力限制，不能直接将读取映射反向使用。
+以下表格以 Doris 4.2（`branch-4.2`）读取 Iceberg 外部表 Schema 时的类型映射为基准。新增空间类型的支持版本见表格备注。写入外部表时还受目标表 Schema 和写入能力限制，不能直接将读取映射反向使用。
 
 | Iceberg Type                           | Doris Type           | Comment               |
 | -------------------------------------- | -------------------- | --------------------- |
@@ -30,9 +30,15 @@
 | timestamptz_ns (with timezone) | UNSUPPORTED | 不支持带时区的纳秒时间戳。 |
 | time | UNSUPPORTED | 不映射为 Doris `TIME`。 |
 | variant | VARIANT | Iceberg V3 Variant；读取需要参与查询的 BE 支持 Variant。 |
+| geometry | GEOMETRY | Doris 5.0.0 起支持，适用于 Iceberg V3 Parquet 表。 |
+| geography | GEOGRAPHY | Doris 5.0.0 起支持，适用于 Iceberg V3 Parquet 表。 |
 | other                                  | UNSUPPORTED          |                       |
 
+空间类型的读写示例见 [Iceberg V3 空间类型](../iceberg-catalog.mdx#iceberg-spatial-types)。
+
 ## 使用说明
+
+自 Doris 5.0.0 版本起，`CREATE TABLE` 和 `CREATE TABLE AS SELECT` 都将 `VARBINARY` 和 `VARBINARY(n)` 映射为 Iceberg 的 `BINARY`。只有读取已有的 `FIXED(n)` 列时，Doris 才会保留长度并映射为 `VARBINARY(n)`。示例见[创建二进制列](../iceberg-catalog.mdx#iceberg-binary-columns)。
 
 复合类型的子字段递归使用上述映射。`TIMESTAMPTZ` 表示时间点，按会话 `time_zone` 展示。
 

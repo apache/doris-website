@@ -247,6 +247,7 @@ If you need strict types (for stable indexing and storage), declare them via Sch
 VARIANT supports BloomFilter and Inverted Index on subpaths.
 - High-cardinality equality/IN filters: prefer BloomFilter (sparser index, better write performance).
 - Tokenization/phrase/range search: use Inverted Index and set proper `parser`/`analyzer` properties.
+- Keyword searches across the whole column: use a [VARIANT values index](../../../../table-design/index/inverted-index/variant-values-index.md) in Doris 4.2 or later.
 
 ```sql
 ...  
@@ -257,7 +258,7 @@ SELECT * FROM tbl WHERE v['id'] = 12345678;
 SELECT * FROM tbl WHERE v['id'] IN (1, 2, 3);
 ```
 
-Once an inverted index is created on a VARIANT column, all subpaths inherit the same index properties (e.g., parser):
+With an ordinary inverted index on a VARIANT column, all subpaths inherit the same index properties (e.g., parser):
 
 ```sql
 CREATE TABLE IF NOT EXISTS tbl (
@@ -317,7 +318,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. The BE config `inverted_index_skip_norms_for_variant` disables norms for all VARIANT paths. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
+Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. For the BE config `inverted_index_skip_norms_for_variant` (default `false`, changeable at runtime): On versions without [the precedence change](https://github.com/apache/doris/pull/71163), setting the BE config to `true` overrides even an explicit `"norms" = "true"`. In versions containing that change, explicit index properties take precedence and the BE config applies only when `norms` is absent. Do not assume that an older 4.x release includes this change. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
 
 ### When indexes don’t work
 

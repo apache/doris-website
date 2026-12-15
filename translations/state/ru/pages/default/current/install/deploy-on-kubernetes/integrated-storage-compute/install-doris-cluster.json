@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "58d7d75f879a960f12eeb550b3556e3cfc4f4df6588a21677fa15d113850a60b",
+    "sourceTechnicalHash": "3ba336bf665698c46bc38e181ffbce05545b077f54d54559e2b3e5629218d1b5",
+    "targetHash": "14230f311b0948ec77951268b2c8adab89fd3bbcfd684305a3eb9ec189e22e78",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-12T00:56:28.654Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "58d7d75f879a960f12eeb550b3556e3cfc4f4df6588a21677fa15d113850a60b",
+      "targetHash": "14230f311b0948ec77951268b2c8adab89fd3bbcfd684305a3eb9ec189e22e78",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
+        "blob": "5e5f544d01942aa6f8345ce3dc815f0b3cd9127b"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
+        "blob": "dc4a874f9171d44e862a3d768d5917106fd141bd"
+      }
+    }
+  }
+}

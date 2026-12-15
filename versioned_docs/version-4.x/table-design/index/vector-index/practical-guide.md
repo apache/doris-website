@@ -177,7 +177,8 @@ IVF-specific parameters (shared by `ivf` and `ivf_on_disk`):
 
 | Parameter | Default | Description |
 |---|---|---|
-| `nlist` | `1024` | Number of cluster centroids |
+| `ivf_cluster_rows` | `384` when `nlist` is omitted | Target nonempty vectors per cluster in each Segment (1 to 65536) |
+| `nlist` | Not set with adaptive sizing | Optional fixed cluster count; cannot be combined with `ivf_cluster_rows` |
 
 Example of creating the index after the table:
 
@@ -282,18 +283,18 @@ In a unit-vector space, cosine sorting is equivalent to inner product sorting.
 | Index type | Tuning parameter | Effect |
 |---|---|---|
 | HNSW | `hnsw_ef_search` | Larger value yields higher recall and higher latency |
-| IVF | `nprobe` or `ivf_nprobe` (depending on version) | Larger value yields higher recall |
+| IVF | `ivf_nprobe_ratio` by default, or a positive `ivf_nprobe` override | Probing more lists can improve recall but increases latency |
 
 ```sql
 SET hnsw_ef_search = 100;
-SET nprobe = 128;
+SET ivf_nprobe_ratio = 0.1;
 SET optimize_index_scan_parallelism = true;
 ```
 
 ### Build Recommendations
 
 1. For large-scale data, run compaction first, then trigger the final index build
-2. Control the segment scale to avoid impacting recall when segments are too large
+2. If using a fixed `nlist`, check recall after Segment sizes change
 3. Run A/B benchmarks on multiple parameter sets against the same dataset
 
 ### Capacity Estimation
@@ -345,7 +346,7 @@ Investigate in this order:
 | Investigation direction | Recommendation |
 |---|---|
 | HNSW parameters | Increase `max_degree`, `ef_construction`, `hnsw_ef_search` |
-| IVF probe parameters | Increase `nprobe` / `ivf_nprobe` |
+| IVF probe parameters | Increase `ivf_nprobe_ratio`, or set a positive `ivf_nprobe` |
 | Segment scale | Rebuild the index after compaction |
 
 ### High Query Latency

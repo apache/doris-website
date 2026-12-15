@@ -2,7 +2,7 @@
 {
     "title": "Kubernetes에 배포하기",
     "language": "ko",
-    "description": "Doris Operator를 사용하여 Kubernetes에 Apache Doris를 배포합니다."
+    "description": "Doris Operator를 사용하여 Kubernetes에 Apache Doris를 배포합니다. 스토리지와 컴퓨팅의 통합 또는 분리 모드를 선택하고, 예제에서 사용하는 버전을 확인한 뒤, 배포 전 점검과 튜토리얼을 따라 첫 읽기 및 쓰기 작업을 검증합니다."
 }
 ---
 
@@ -10,24 +10,61 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 
 # Kubernetes에 배포하기 {#deploy-on-kubernetes}
 
-Kubernetes에서는 Doris Operator가 Apache Doris를 관리합니다. 배포하려는 아키텍처에 맞는 가이드를 선택하세요.
+Kubernetes에서는 Doris Operator가 Apache Doris를 관리합니다. 처음 배포할 때는 다음 순서로 진행하세요.
+
+1. [배포 전 점검](doris-operator/preparation.mdx)에 따라 클러스터 권한, 리소스, StorageClass, 이미지 풀, Pod 보안 정책을 확인합니다.
+2. 스토리지 및 컴퓨팅 통합 모드와 분리 모드 중 하나를 선택하고, 해당 튜토리얼에 따라 클러스터를 배포합니다.
+3. 튜토리얼에 따라 클러스터에 연결한 뒤 테이블을 생성하고, 데이터를 쓰고, 쿼리로 조회합니다.
+
+## 배포 모드 선택 {#choose-a-deployment-mode}
+
+| 비교 항목 | 스토리지 및 컴퓨팅 통합 | 스토리지 및 컴퓨팅 분리 |
+| --- | --- | --- |
+| 데이터 저장 위치 | BE 로컬 디스크(PVC) | 오브젝트 스토리지. BE 로컬 디스크는 캐시로만 사용 |
+| 배포 구성 요소 | FE, BE | FE, MetaService(MS), 컴퓨팅 그룹(BE), 메타데이터를 저장하는 FoundationDB |
+| 배포 전 준비 사항 | Kubernetes 클러스터 및 기본 StorageClass | 통합 모드의 준비 사항에 더해 S3 호환 오브젝트 스토리지 및 액세스 자격 증명 |
+| 튜토리얼의 리소스 요청량 | 약 5 CPU / 10Gi | 약 11 CPU / 16.25Gi |
+
+오브젝트 스토리지가 아직 없거나 Doris를 먼저 사용해 보고 싶다면 스토리지 및 컴퓨팅 통합 모드를 선택하세요. 두 아키텍처의 자세한 비교는 [배포 모드 선택](../choosing-deployment-mode.md#storage-compute-integrated-vs-storage-compute-decoupled)을 참조하세요.
+
+## 예제 버전 {#example-versions}
+
+이 문서에서는 아래 버전을 예제로 사용합니다. 튜토리얼의 명령, YAML, 예제 출력은 모두 이 버전을 기준으로 합니다.
+
+| 구성 요소 | 버전 | 이미지 또는 파일 출처 |
+| --- | --- | --- |
+| Doris Operator | 26.0.1 | 이미지는 `apache/doris:operator-26.0.1`을 사용합니다. CRD와 배포 매니페스트는 `26.0.1` 태그가 지정된 [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1)에서 가져옵니다. |
+| Doris(FE, BE, MS) | 4.1.5 | `apache/doris:fe-4.1.5`, `apache/doris:be-4.1.5`, `apache/doris:ms-4.1.5` |
+| FoundationDB Operator(분리 모드 전용) | v2.35.0 | VeloDB에서 배포하는 `velodb/fdb-kubernetes-operator:v2.35.0` |
+| FoundationDB(분리 모드 전용) | 7.3.69 | VeloDB에서 배포하는 `velodb/fdb-kubernetes-monitor:7.3.69` |
+| Kubernetes | v1.35.8 | 단일 노드 kind 클러스터, arm64 |
+
+위의 Doris, Doris Operator, FoundationDB 이미지는 모두 `linux/amd64`와 `linux/arm64`를 지원합니다. 다른 Doris 버전을 사용할 때는 FE, BE, MS에 모두 동일한 버전을 사용해야 합니다. 스토리지 및 컴퓨팅 분리 모드에서는 MetaService에 내장된 FoundationDB 클라이언트가 사용 중인 FoundationDB 버전과 호환되는지도 확인하세요.
+
+## 배포 시작하기 {#get-started}
 
 <div className="cards-grid">
 <GettingStartedCard
     title="배포 전 준비"
-    description="Doris Operator의 기능과 다양한 클라우드 제공업체의 Kubernetes 서비스에 설치하는 방법을 알아보세요"
-    link="doris-operator/intro"
+    description="클러스터 권한, 노드 아키텍처와 리소스, StorageClass, 이미지 풀, Pod 보안 정책, 오브젝트 스토리지를 확인합니다"
+    link="doris-operator/preparation"
 />
 
 <GettingStartedCard
     title="스토리지 및 컴퓨팅 통합 배포"
-    description="Kubernetes에 스토리지와 컴퓨팅이 통합된 모드로 Doris 클러스터를 배포합니다"
+    description="FE 1개와 BE 1개로 클러스터를 배포한 뒤 읽기와 쓰기를 검증합니다"
     link="integrated-storage-compute/intro"
 />
 
 <GettingStartedCard
     title="스토리지 및 컴퓨팅 분리 배포"
-    description="Kubernetes에 스토리지와 컴퓨팅이 분리된 모드로 Doris 클러스터를 배포합니다"
+    description="FoundationDB, MetaService, FE, 컴퓨팅 그룹을 배포하고 Storage Vault를 구성한 뒤 읽기와 쓰기를 검증합니다"
     link="separating-storage-compute/install-doris-cluster"
+/>
+
+<GettingStartedCard
+    title="Doris Operator의 동작 원리와 기능"
+    description="Doris Operator의 아키텍처, 리소스 모델, 수명 주기, 상태 정보를 활용한 문제 해결 방법을 알아봅니다"
+    link="doris-operator/intro"
 />
 </div>

@@ -48,11 +48,74 @@ LIMIT 10;
 
 ## 启用条件
 
-要使打分计算生效，查询需同时满足以下三个条件：
+使用上述 Top-N 打分写法时，计算 `score()` 的 `SELECT` 需同时满足以下三个条件：
 
 1. `SELECT` 子句中显式调用 `score()` 函数
-2. `WHERE` 子句中至少包含一个 `MATCH_*` 条件
-3. 查询为 Top-N 类型，且 `ORDER BY` 基于 `score()` 结果排序
+2. 自身的 `WHERE` 子句中至少包含一个 `MATCH_*` 或 `SEARCH` 条件
+3. `ORDER BY` 仅按得分别名排序，并设置 `LIMIT`
+
+Doris 4.0.x 和 4.1.0～4.1.5 需要使用此 Top-N 写法。
+
+### 按相关性得分过滤
+
+先准备一张带英文分词倒排索引的独立示例表。执行以下语句需要建库、建表、导入和查询权限：
+
+```sql
+CREATE DATABASE IF NOT EXISTS score_filter_example;
+USE score_filter_example;
+
+CREATE TABLE score_filter_demo (
+    id BIGINT,
+    content TEXT,
+    INDEX idx_content (content) USING INVERTED
+        PROPERTIES("parser" = "english", "support_phrase" = "true")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO score_filter_demo VALUES
+(1, 'Full text search engine test demo'),
+(2, 'Database performance analysis'),
+(3, 'Search engine examples');
+```
+
+从 Doris 4.0.4 开始，可以直接在 `WHERE` 中按最低得分过滤。以下 Top-N 写法适用于 Doris 4.0.4 及后续版本：
+
+```sql
+SELECT *, score() AS relevance
+FROM score_filter_demo
+WHERE content MATCH_ANY 'text search test'
+  AND score() > 5
+ORDER BY relevance DESC
+LIMIT 10;
+```
+
+此查询按得分从高到低返回最多 10 条得分大于 5 的匹配记录；没有匹配记录达到阈值时，返回空结果。得分取决于查询和数据集，5 只是示例阈值。
+
+在 `WHERE` 中直接使用 `score()`，在 `ORDER BY` 中使用查询列表里的得分别名。直接过滤仅支持一个最低得分条件，即 `score() > <threshold>` 或 `score() >= <threshold>`，阈值需为数值字面量。请用 `AND` 将其与检索条件组合。不支持得分上限（`<`、`<=`）、等值（`=`）、多个得分条件，或嵌套在 `OR` 中的得分条件。
+
+#### Doris 4.0.0～4.0.3 的兼容写法
+
+Doris 4.0.0～4.0.3 不允许在 `WHERE` 中使用 `score()`。在这些版本中，请先在子查询中获取数量受限的打分候选结果，并将 `MATCH_*` 条件、按得分别名的 `ORDER BY` 和 `LIMIT` 都放在该子查询内，再在外层查询中按别名过滤：
+
+```sql
+SELECT a.*
+FROM (
+    SELECT *, score() AS relevance
+    FROM score_filter_demo
+    WHERE content MATCH_ANY 'text search test'
+    ORDER BY relevance DESC
+    LIMIT 1000
+) AS a
+WHERE a.relevance > 5
+ORDER BY a.relevance DESC
+LIMIT 10;
+```
+
+此查询从得分最高的 1000 条候选记录中返回最多 10 条得分大于 5 的记录；候选记录均未达到阈值时，返回空结果。应按应用需求选择候选数量；该写法过滤的是候选结果集，而不是返回全部得分超过阈值的匹配记录。
+
+在 Doris 4.0.0～4.0.3 中，请保留内层 `LIMIT`：缺少它时，子查询不再具备所需的 Top-N 结构，优化器可能将外层得分条件移入计算得分的查询。仅在外层设置 `ORDER BY` 和 `LIMIT` 不能替代内层 Top-N 操作。
 
 ### 支持的索引类型
 
@@ -121,9 +184,9 @@ avgdl = total_terms / total_rows
 INDEX idx_content(content) USING INVERTED PROPERTIES("parser" = "english", "norms" = "false")
 ```
 
-VARIANT 子路径继承索引的 `norms` 属性，空间开销为 `行数 × 路径数` 字节。BE 配置项 `inverted_index_skip_norms_for_variant`（默认 `false`，可动态修改）设为 `true` 时，所有 VARIANT 路径索引都不写 norms，优先于索引属性。
+VARIANT 子路径继承索引的 `norms` 属性，空间开销为 `行数 × 路径数` 字节。BE 配置项 `inverted_index_skip_norms_for_variant`（默认 `false`，可动态修改）的优先级随版本不同：在不包含[优先级调整](https://github.com/apache/doris/pull/71163)的版本中，BE 配置设为 `true` 会覆盖显式 `"norms" = "true"`。包含该调整的版本优先采用显式索引属性，仅在未指定 `norms` 时使用 BE 配置。不能据此认为旧版 4.x 已包含该调整。
 
-关闭 norms 不影响 `MATCH_*` 过滤，但 `score()` 读到任一缺少 norms 的段时会报错。该属性和配置项只影响新写入的段；已有段在 compaction 重写前保持不变。修改前须将所有 BE 升级到支持它们的版本。
+关闭 norms 不影响 `MATCH_*` 过滤，但 `score()` 读到任一缺少 norms 的段时会报错。这些设置影响新写入的段。修改配置或索引元数据不会补齐已有段缺失的 norms；对整个集合评分前，需要重建或重写受影响的索引。修改设置前，应将所有 BE 升级到支持目标优先级的版本。
 
 ## 结果解读
 
@@ -143,8 +206,8 @@ VARIANT 子路径继承索引的 `norms` 属性，空间开销为 `行数 × 路
 请依次确认：
 
 1. `SELECT` 中是否调用了 `score()` 函数
-2. `WHERE` 中是否包含 `MATCH_*` 条件
-3. `ORDER BY` 是否基于 `score()` 排序
+2. 同一个 `SELECT` 的 `WHERE` 中是否包含 `MATCH_*` 或 `SEARCH` 条件
+3. 使用 Top-N 写法时，`ORDER BY` 是否按得分别名排序，并设置了 `LIMIT`
 4. 索引是否为分词型倒排索引
 
 **Q2：BM25 与 TF-IDF 有什么区别？**

@@ -14,7 +14,9 @@ Unlike VARCHAR, it preserves raw bytes without interpreting them using a charact
 
 Currently, VARBINARY columns are not supported in created materialized views, or for use in Group By keys, Join Keys, and comparison predicates.
 
-Version and limitations: Supported since 4.0; currently not supported as a column type for table creation and storage in Doris. You can map BINARY/VARBINARY fields from external systems to Doris VARBINARY via Catalogs for querying.
+Since Doris 4.0, you can query external `BINARY` and `VARBINARY` fields as `VARBINARY` through catalogs. Doris internal tables do not support `VARBINARY` columns.
+
+Since Doris 5.0.0, you can [create binary columns in an Iceberg catalog](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-binary-columns) with `CREATE TABLE` or `CREATE TABLE AS SELECT`. Both `VARBINARY` and `VARBINARY(M)` map to Iceberg `BINARY`.
 
 ### External Types and Restrictions Since 4.1.5
 

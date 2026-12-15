@@ -35,6 +35,10 @@ For the complete UUID output mappings in OUTFILE and EXPORT, see [Column Type Ma
 
 ## Supported Compression Formats
 
+### Reading
+
+Reading existing files supports the following codecs.
+
 * uncompressed
 * snappy
 * lz4
@@ -42,6 +46,94 @@ For the complete UUID output mappings in OUTFILE and EXPORT, see [Column Type Ma
 * gzip
 * lzo
 * brotli
+
+### Writing
+
+| Write entry point | Supported codecs |
+| --- | --- |
+| Hive / Iceberg Catalog | `plain`, `snappy`, `zstd`, `lz4` (since 4.1.3), `gzip` (since 4.2.0) |
+| OUTFILE / EXPORT | `plain`, `snappy`, `gzip`, `brotli`, `zstd`, `lz4` |
+
+`plain` means no compression. For Catalog write configuration and defaults, see [Hive Catalog](../catalogs/hive-catalog.mdx) and [Iceberg Catalog](../catalogs/iceberg-catalog.mdx). OUTFILE / EXPORT selects the codec with the `compress_type` property.
+
+## Writing Page Indexes (Dev Version)
+
+Doris can optionally write Parquet `ColumnIndex` and `OffsetIndex` metadata when exporting with OUTFILE or EXPORT, or inserting into Hive and Iceberg tables stored as Parquet. A reader that supports these indexes can locate candidate pages by value and keep rows aligned across columns. Existing files are unchanged.
+
+Set the following session variables before the write statement. They apply to Parquet output only and do not enable page-index filtering on the read side.
+
+| Variable | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `enable_parquet_write_page_index` | Boolean | `true` | Writes page indexes for new Parquet files. `ColumnIndex` depends on statistics being available for the column; `OffsetIndex` records data-page locations and row positions. |
+| `parquet_write_data_page_size` | Integer, bytes | `1048576` (1 MiB) | Target uncompressed data-page size, in the range `1` to `2147483647`. Applies whether index writing is enabled or disabled. It does not set the row-group size or dictionary-page size. |
+
+Page size is a target: a value or a write batch can exceed it. For Hadoop-framed LZ4, used by Hive/Iceberg `lz4` output, Doris caps this target at `131072` bytes (128 KiB) to retain compatibility with Hadoop readers. Raw LZ4 output is not subject to this codec-specific cap.
+
+For example, after preparing a writable S3 bucket and credentials as described in [OUTFILE](../../data-operate/export/outfile.md), export a query result with indexes and a 256 KiB page target. Replace the storage placeholders with your own configuration:
+
+```sql
+SET enable_parquet_write_page_index = true;
+SET parquet_write_data_page_size = 262144;
+
+SELECT 1 AS id, 'example' AS label
+INTO OUTFILE 's3://example-bucket/export/result_'
+FORMAT AS PARQUET
+PROPERTIES (
+    "s3.endpoint" = "https://s3.example.com",
+    "s3.region" = "us-east-1",
+    "s3.access_key" = "<access_key>",
+    "s3.secret_key" = "<secret_key>"
+);
+```
+
+The resulting files include page-index metadata for eligible columns. For Hive or Iceberg, set the same variables in the session before `INSERT INTO` or `INSERT OVERWRITE`; the destination table must already be configured to write Parquet. For EXPORT, set them before submitting the job.
+
+Index writing defaults to `true`, preserving the existing dev writer behavior. To omit page indexes from subsequent output, set the option before writing:
+
+```sql
+SET enable_parquet_write_page_index = false;
+```
+
+To restore the defaults in the current session:
+
+```sql
+SET enable_parquet_write_page_index = true;
+SET parquet_write_data_page_size = 1048576;
+```
+
+Indexes add metadata and write-side work. Smaller pages can improve selective reads, especially when values are clustered, but also create more index entries and page headers. Benefits depend on the consuming engine and data distribution; enabling indexes does not guarantee faster queries. Readers can still read the files without using the optional indexes. These settings do not change the Parquet format version or data-page version.
+
+## Writing Bloom Filters (Dev Version)
+
+Enable Bloom filter output when downstream readers can use equality or `IN` predicates to skip row groups. Set the following session variable before an OUTFILE statement, an insert into a writable file table-valued function, or an insert into a Hive or Iceberg table stored as Parquet. It affects newly written files only.
+
+| Variable | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `enable_parquet_write_bloom_filter` | Boolean | `false` | Writes standard Parquet Bloom filters for eligible physical leaf columns in each row group, including leaves nested in ARRAY, MAP, and STRUCT. BOOLEAN and legacy INT96 columns do not receive filters. |
+
+For example, prepare a writable S3 bucket and credentials as described in [OUTFILE](../../data-operate/export/outfile.md), then replace the storage placeholders and export with Bloom filters enabled:
+
+```sql
+SET enable_parquet_write_bloom_filter = true;
+
+SELECT 1 AS id, 'example' AS label
+INTO OUTFILE 's3://example-bucket/export/bloom_result_'
+FORMAT AS PARQUET
+PROPERTIES (
+    "s3.endpoint" = "https://s3.example.com",
+    "s3.region" = "us-east-1",
+    "s3.access_key" = "<access_key>",
+    "s3.secret_key" = "<secret_key>"
+);
+
+SET enable_parquet_write_bloom_filter = false;
+```
+
+The new files contain a Bloom filter for each eligible column in each row group. The final `SET` restores the default for subsequent writes in this session; it does not remove filters from files already written. The same setting applies before `INSERT INTO` or `INSERT OVERWRITE` for a destination configured to write Parquet.
+
+Bloom filters remain available when dictionary encoding is retained, falls back to plain encoding, or is disabled. They do not require disabling dictionaries and are independent of the page-index write settings above. NULL values are not inserted into Bloom filters. Doris's read-side switch, `enable_parquet_filter_by_bloom_filter`, controls filter use separately; enabling output does not force a reader to use it. Readers that ignore the optional Bloom metadata can still read the files.
+
+Enable this option selectively, for example for equality predicates on high-cardinality columns after dictionary overflow. The writer uses a default expected distinct count of 1,048,576 and target false-positive probability of 0.05, allocating approximately 1 MiB per eligible leaf column per row group, including all-null columns. Bloom buffers accumulate across row groups until the file is closed and count against the query memory limit. Wide schemas or many row groups can therefore increase memory substantially. Filters also add hashing work and file size, and do not guarantee faster reads. This version provides no column-selection, Bloom sizing, or separate per-file Bloom memory-limit setting.
 
 ## Parameters
 

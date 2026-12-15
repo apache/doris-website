@@ -70,6 +70,21 @@ test('hash filename collisions fail instead of silently mixing languages', t => 
     assert.throws(() => optimize({site,locales}),/filename collision/);
 });
 
+test('legacy search URLs retain locale, context and query without copying the index', async t => {
+    const {site,write} = fixture(t);
+    const target = 'ja/search-index-docs-dev-aabbccddeeff0011.json';
+    write(target, '[{"documents":[]}]');
+    optimize({site,locales});
+    assert(!fs.existsSync(path.join(site,'ja/search-index-docs-dev.json')));
+    const server = require('../serve.cjs').createServer(site);
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    t.after(()=>new Promise(resolve=>{server.closeAllConnections?.();server.close(resolve);}));
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/ja/search-index-docs-dev.json?old=1`,{redirect:'manual'});
+    assert.equal(response.status,302);
+    assert.equal(response.headers.get('location'),'/'+target+'?old=1');
+    require('../verify.cjs').verify(site);
+});
+
 test('retains distinct compiled URLs even when their binary contents match', t => {
     const {site,write} = fixture(t);
     write('assets/shared/other-name.PNG',Buffer.alloc(65536,42));
@@ -86,6 +101,48 @@ test('verifies homepage redirects and unquoted resource attributes from the fast
     optimize({site,locales});
     const result = require('../verify.cjs').verify(site);
     assert.equal(result.compiledAssetReferences,1);
+    assert.equal(result.compiledJavaScriptFiles,1);
+});
+
+test('verifies compiled assets beneath a CDN directory and rejects missing prefixed files', t => {
+    const previous = process.env.DORIS_ASSET_ORIGIN;
+    process.env.DORIS_ASSET_ORIGIN = 'https://assets-cdn.selectdb.com/site';
+    t.after(() => {
+        if (previous === undefined) delete process.env.DORIS_ASSET_ORIGIN;
+        else process.env.DORIS_ASSET_ORIGIN = previous;
+    });
+    const {site,write} = fixture(t);
+    write('assets/js/entry.hash.js', 'console.log("entry");');
+    write('assets/css/style.hash.css', 'body{background:url(../shared/same.png)}');
+    write('index.html', '<script src="https://assets-cdn.selectdb.com/site/assets/js/entry.hash.js"></script>'
+        + '<link rel="stylesheet" href="https://assets-cdn.selectdb.com/site/assets/css/style.hash.css">');
+    optimize({site,locales});
+    const verify = require('../verify.cjs').verify;
+    assert.equal(verify(site).compiledAssetReferences, 3);
+    write('index.html', '<script src="https://assets-cdn.selectdb.com/site/assets/js/missing.js"></script>');
+    assert.throws(() => verify(site), /Missing compiled asset/);
+    write('index.html', '<script src="https://assets-cdn.selectdb.com/assets/js/entry.hash.js"></script>');
+    assert.throws(() => verify(site), /Missing CDN asset prefix/);
+    write('index.html', '<script src="https://assets-cdn.selectdb.com/wrong/assets/js/entry.hash.js"></script>');
+    assert.throws(() => verify(site), /Missing CDN asset prefix/);
+    write('index.html', '<script src="https://assets-cdn.selectdb.com/site/site/assets/js/entry.hash.js"></script>');
+    assert.throws(() => verify(site), /Missing compiled asset/);
+    write('index.html', '<link rel="stylesheet" href="https://assets-cdn.selectdb.com/site/assets/css/style.hash.css">');
+    write('assets/css/style.hash.css', 'body{background:url(/assets/shared/same.png)}');
+    assert.throws(() => verify(site), /Missing CDN asset prefix/);
+});
+
+test('rejects malformed client entries, runtimes and unreferenced lazy chunks before publication', t => {
+    const {site,write} = fixture(t);
+    optimize({site,locales});
+    for (const name of ['main.hash.js', 'runtime~main.hash.js', 'lazy.hash.js']) {
+        write(`assets/js/${name}`, 'self.registry={929b5da3:()=>42};');
+        assert.throws(() => require('../verify.cjs').verify(site),
+            error => error instanceof SyntaxError && error.message.includes(`assets/js/${name}`));
+        // Verification parses browser bundles without running them in Node.
+        write(`assets/js/${name}`, 'self.registry={"929b5da3":()=>document.title};');
+    }
+    assert.equal(require('../verify.cjs').verify(site).compiledJavaScriptFiles,3);
 });
 
 test('SVGs with relative references retain their original base URLs', t => {
@@ -190,4 +247,20 @@ test('a fifth-language compiled filename collision rejects the artifact', t => {
     write('assets/js/collision.0123abcd.js','English');
     write('ru/assets/js/collision.0123abcd.js','Russian');
     assert.throws(() => optimize({site,locales:selected}),/filename collision/);
+});
+
+test('verification uses the recorded build asset origin when the caller environment changes', t => {
+    const previous = process.env.DORIS_ASSET_ORIGIN;
+    t.after(() => {if (previous === undefined) delete process.env.DORIS_ASSET_ORIGIN; else process.env.DORIS_ASSET_ORIGIN=previous;});
+    process.env.DORIS_ASSET_ORIGIN='';
+    const {site,write}=fixture(t);
+    write('assets/css/style.css','@font-face{src:url(/assets/shared/font.ttf)}');
+    write('assets/shared/font.ttf','font fixture bytes');
+    optimize({site,locales});
+    assert.equal(JSON.parse(fs.readFileSync(path.join(site,'.publish/redirects.json'))).assetOrigin,'');
+    process.env.DORIS_ASSET_ORIGIN='https://assets-cdn.selectdb.com/site';
+    const verify=require('../verify.cjs').verify;
+    assert(verify(site).compiledAssetReferences>0);
+    fs.unlinkSync(path.join(site,'assets/shared/font.ttf'));
+    assert.throws(()=>verify(site),/Missing compiled asset/);
 });

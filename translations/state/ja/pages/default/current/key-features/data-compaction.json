@@ -8,13 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/data-compaction.mdx",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/key-features/data-compaction.mdx",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "26b555a3006571847c66550e2677ddea60053a3a5555dc042856993dfeae95a6",
-    "sourceTechnicalHash": "11534b75ebe67a784b638483cb3178ee3dcdcfc6e4335efe12116a6229bc48cb",
-    "targetHash": "371440a1fccc72c406fde14664b7f84b61e9409f1380ce512634564ec8ccf72d",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8f0c1dc427dab5ea1cfdbbd22b68a834612e7d5b99208706f9b5aee284a91b0e",
+    "sourceTechnicalHash": "5590d618e8f6a6c7b29cc9c206d35a8d2edb0d17f2951e82e63b28aa84355367",
+    "targetHash": "18f5d0a71a78afe1affb7d62647ead9d2f21a1bc4d3cdfc08195c3d1c9e905a5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:50:40.613Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T08:50:16.385Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "8f0c1dc427dab5ea1cfdbbd22b68a834612e7d5b99208706f9b5aee284a91b0e",
+      "targetHash": "18f5d0a71a78afe1affb7d62647ead9d2f21a1bc4d3cdfc08195c3d1c9e905a5",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"15\",\"15\",\"2000\",\"235\",\"235\",\"3\",\"3\",\"300000\",\"5\",\"50\",\"50\",\"500\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"15\",\"15\",\"2\",\"2\",\"2000\",\"235\",\"235\",\"3\",\"3\",\"3\",\"300000\",\"5\",\"50\",\"50\",\"50\",\"500\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/data-compaction.mdx",
+        "blob": "f53e3b2000c37e638daeadcb702193bac81dc936"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/data-compaction.mdx",
+        "blob": null
+      }
+    }
   }
 }

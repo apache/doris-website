@@ -95,7 +95,8 @@ PROPERTIES (
 | `index_type` | 是 | `hnsw`、`ivf`、`ivf_on_disk` | （无） | 指定所使用的 ANN 索引算法。当前支持 HNSW、内存 IVF 和 IVF On-Disk。 |
 | `metric_type` | 是 | `l2_distance`、`inner_product` | （无） | 指定向量相似度/距离度量方式。L2 为欧氏距离；`inner_product` 可用于余弦相似度场景，但需先对向量进行归一化。 |
 | `dim` | 是 | 正整数 (> 0) | （无） | 指定向量维度，后续导入的所有向量维度必须与此一致，否则报错。 |
-| `nlist` | 否 | 正整数 | `1024` | IVF 的倒排桶数量。在 `index_type=ivf` 或 `ivf_on_disk` 时生效；取值越大通常有助于召回率/速度权衡，但会增加构建开销。 |
+| `ivf_cluster_rows` | 否 | 1 至 65536 的整数 | 未设置 `nlist` 时为 `384` | `ivf` 和 `ivf_on_disk` 每个 Segment 的每个倒排列表的目标非空向量数，不能与 `nlist` 同时设置。 |
+| `nlist` | 否 | 正整数 | 自适应模式下不设置 | `ivf` 和 `ivf_on_disk` 每个 Segment 固定的倒排列表数，不能与 `ivf_cluster_rows` 同时设置。 |
 | `max_degree` | 否 | 正整数 | `32` | HNSW 图中单个节点的最大邻居数（M），影响索引内存与搜索性能。 |
 | `ef_construction` | 否 | 正整数 | `40` | HNSW 构建阶段的候选队列大小（efConstruction），越大构图质量越好，但构建更慢。 |
 | `quantizer` | 否 | `flat`、`sq8`、`sq4`、`pq` | `flat` | 向量编码/量化方式：`flat` 为原始存储；`sq8`/`sq4` 为标量量化（8/4 bit）；`pq` 为乘积量化。 |

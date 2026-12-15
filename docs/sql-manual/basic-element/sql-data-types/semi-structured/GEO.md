@@ -7,7 +7,7 @@
 ---
 
 :::info
-The GEO type described in this document is not an actual data type in Doris, but rather a specific format of data stored based on String/Varchar type, along with the usage of related functions.
+This page covers spatial functions that store shapes in `STRING` or `VARCHAR` values. Starting with Doris 5.0.0, you can also use native `GEOMETRY` and `GEOGRAPHY` columns in Iceberg v3 Parquet tables. See [Iceberg v3 spatial types](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types).
 :::
 
 Geospatial types are special data types in databases used to store and manipulate geospatial data, which can represent geometric objects such as points, lines, and polygons,Core purposes are as follows:.
@@ -305,7 +305,7 @@ select st_astext(st_circle(X,Y,R)) from simple_circle;
 
 ## Constraints
 ### Index
-Since Doris does not directly implement the Geo type but stores and converts it using WKT and WKB, query acceleration for GEO type queries through indexing technology is not possible.
+Doris does not support spatial indexes on the WKT or WKB values stored in the string columns shown here.
 
 Only 13-digit precision can be guaranteed when converting WKT to GEO output:
 

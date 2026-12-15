@@ -837,10 +837,18 @@ BaseCompaction:546859:
 #### `streaming_load_max_mb`
 
 * 类型：int64
-* 描述：用于限制数据格式为 csv 的一次 Stream load 导入中，允许的最大数据量。
+* 描述：限制单次 Stream Load 的最大请求体大小。未设置 `read_json_by_line=true` 的 JSON 导入还受 `streaming_load_json_max_mb` 限制。
   - Stream Load 一般适用于导入几个 GB 以内的数据，不适合导入过大的数据。
-* 默认值：10240（MB）
+* 默认值：102400（MB）
 * 可动态修改：是
+
+以上为源码默认值，实际生效值以部署环境配置为准。具有 ADMIN_PRIV 权限的用户可通过 `SHOW BACKEND CONFIG LIKE 'streaming_load_max_mb';` 查看各 BE 的实际配置。该参数支持动态修改，无需重启 BE。托管云服务用户应通过服务提供的配置管理方式或联系管理员确认和调整配置。
+
+**版本说明：**
+
+- 在 3.x 系列中，`streaming_load_max_mb` 的默认值从 Doris 3.0.2 起由 10240 MB（10 GB）提高到 102400 MB（100 GB）；3.0.0 和 3.0.1 的默认值仍为 10 GB。
+- 2.1 系列从 2.1.7 起进行相同调整。
+- 4.x 和 dev 沿用 100 GB 的默认值。实际生效值以部署环境配置为准。
 
 #### `streaming_load_json_max_mb`
 
@@ -1038,7 +1046,7 @@ BaseCompaction:546859:
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool
-* 描述：自 4.1.5 版本起支持，支持动态修改。设为 `true` 时，为 VARIANT 子路径生成的倒排索引统一省略 Norms，无论索引的 `norms` 属性为何值。这可以减少多子路径索引的空间开销，但这些索引不再支持依赖 Norms 的 BM25 `score()` 评分。默认保留 Norms。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
+* 描述：自 4.1.5 版本起支持，支持动态修改。此配置仅决定未显式指定 `norms` 的 VARIANT 子路径索引的默认行为：`true` 省略 Norms，`false` 写入 Norms。显式 `"norms" = "true"` 在此配置为 `true` 时仍保留 Norms；显式 `"norms" = "false"` 始终省略 Norms。省略 Norms 可以节省空间，但无法执行依赖它的 BM25 `score()` 评分。普通列索引不受影响。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
 * 默认值：false
 
 #### `default_num_rows_per_column_file_block`

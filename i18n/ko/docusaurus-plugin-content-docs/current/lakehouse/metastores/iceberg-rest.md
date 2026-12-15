@@ -2,43 +2,66 @@
 {
     "title": "Iceberg Rest Catalog API",
     "language": "ko",
-    "description": "이 문서는 Iceberg Rest Catalog 인터페이스를 지원하는 메타데이터 서비스에 연결하고 액세스할 때 사용할 수 있는 매개변수를 설명합니다 "
+    "description": "이 문서는 Iceberg Rest Catalog 인터페이스를 지원하는 메타데이터 서비스에 연결하고 접근할 때 사용할 수 있는 매개변수를 설명합니다."
 }
 ---
 
-이 문서는 `CREATE CATALOG` 문을 통해 Iceberg Rest Catalog 인터페이스를 지원하는 메타데이터 서비스에 연결하고 액세스할 때 사용할 수 있는 매개변수를 설명합니다.
+이 문서는 `CREATE CATALOG` 문을 사용해 Iceberg Rest Catalog 인터페이스를 지원하는 메타데이터 서비스에 연결하고 접근할 때 사용할 수 있는 매개변수를 설명합니다.
 
 ## 매개변수 개요 {#parameter-overview}
 
 | 속성 이름 | 이전 이름 | 설명 | 기본값 | 필수 여부 |
-| --- | --- | --- | --- | --- | 
-| iceberg.rest.uri | uri | Rest 서비스 주소를 지정합니다 | - | 예 |
-| warehouse | warehouse | iceberg warehouse를 지정합니다 | - | 예 |
-| iceberg.rest.security.type | | Rest 서비스의 인증 방식을 지정합니다. `oauth2`를 지원하며, 기본값은 `none`(인증 없음)입니다 | `none` | 아니요 |
-| iceberg.rest.oauth2.token | | `oauth2` 인증을 사용할 때의 Bearer 토큰입니다 | - | 아니요 |
-| iceberg.rest.oauth2.scope | | `oauth2` 인증을 사용할 때, 인증 후 사용자가 액세스할 수 있는 리소스 범위와 권한 수준을 지정합니다 | - | 아니요 |
-| iceberg.rest.oauth2.credential | | `oauth2` 인증 정보로, `server-uri`에 액세스하여 토큰을 얻는 데 사용합니다 | - | 아니요 |
-| iceberg.rest.oauth2.server-uri | | `oauth2` 토큰을 얻기 위한 URI 주소로, `iceberg.rest.oauth2.credential`과 함께 사용합니다 | - | 아니요 |
-| iceberg.rest.vended-credentials-enabled | | `vended-credentials` 기능의 활성화 여부를 지정합니다. 활성화하면 rest 서버에서 `access-key`, `secret-key` 등의 스토리지 시스템 액세스 자격 증명을 가져오므로 수동으로 지정할 필요가 없습니다. rest 서버가 이 기능을 지원해야 합니다. | `false` | 아니요 |
-| iceberg.rest.nested-namespace-enabled | | (버전 3.1.2+부터 지원) Nested Namespace 지원의 활성화 여부를 지정합니다. 기본값은 `false`입니다. `true`이면 Nested Namespace를 평탄화하여 `parent_ns.child_ns`와 같은 데이터베이스 이름으로 표시합니다. AWS Glue 등 일부 Rest Catalog 서비스는 Nested Namespace를 지원하지 않으므로 이 매개변수를 `false`로 설정해야 합니다 | 아니요 |
+| --- | --- | --- | --- | --- |
+| iceberg.rest.uri | uri | REST 서비스의 주소를 지정합니다. | - | 예 |
+| warehouse | warehouse | Iceberg 웨어하우스를 지정합니다. | - | 예 |
+| iceberg.rest.security.type | | REST 서비스의 인증 방식을 지정합니다. `oauth2`를 지원하며 기본값은 `none`(인증 없음)입니다. | `none` | 아니요 |
+| iceberg.rest.oauth2.token | | `oauth2` 인증에 사용할 Bearer 토큰입니다. | - | 아니요 |
+| iceberg.rest.oauth2.scope | | `oauth2` 인증에서 인가를 받은 사용자가 접근할 수 있는 리소스 범위와 권한 수준을 지정합니다. | - | 아니요 |
+| iceberg.rest.oauth2.credential | | `oauth2` 자격 증명입니다. `server-uri`에 접근해 토큰을 발급받는 데 사용합니다. | - | 아니요 |
+| iceberg.rest.oauth2.server-uri | | `oauth2` 토큰을 발급받는 데 사용하는 URI입니다. `iceberg.rest.oauth2.credential`과 함께 사용합니다. | - | 아니요 |
+| iceberg.rest.vended-credentials-enabled | | `vended-credentials` 기능을 활성화할지 지정합니다. 활성화하면 REST 서버에서 `access-key`, `secret-key` 등 스토리지 시스템에 접근하는 데 필요한 자격 증명을 받아오므로 직접 지정할 필요가 없습니다. REST 서버가 이 기능을 지원해야 합니다. | `false` | 아니요 |
+| iceberg.rest.drop-with-purge-enabled | | 불리언 속성입니다. 테이블을 삭제할 때 데이터 파일과 메타데이터 파일의 삭제도 요청할지 지정합니다. `false`로 설정하면 파일을 보존하면서 테이블 등록을 해제합니다. 4.1 계열에서는 4.1.6부터, 그 이후에는 4.2.0부터 지원합니다. | `true` | 아니요 |
+| iceberg.rest.nested-namespace-enabled | | 중첩 네임스페이스 지원을 활성화할지 지정합니다(3.1.2+에서 지원). 기본값은 `false`입니다. `true`로 설정하면 중첩 네임스페이스를 평탄화해 `parent_ns.child_ns`와 같은 데이터베이스 이름으로 표시합니다. AWS Glue처럼 중첩 네임스페이스를 지원하지 않는 Rest Catalog 서비스에서는 이 속성을 `false`로 설정해야 합니다. | false | 아니요 |
 
-> 참고:
+> 참고
 >
-> 1. OAuth2 인증과 `vended-credentials` 기능은 버전 3.1.0부터 지원됩니다.
+> 1. OAuth2 인증과 `vended-credentials` 기능은 3.1.0부터 지원합니다.
 >
-> 2. 3.1.0 이전 버전에서는 이전 이름을 사용하세요.
+> 2. 3.1.0 이전 버전에서는 이전 속성 이름을 사용하세요.
 >
-> 3. AWS Glue Rest Catalog에 대해서는 [AWS Glue 문서](./aws-glue.md)를 참조하세요.
+> 3. AWS Glue Rest Catalog에 대한 자세한 내용은 [AWS Glue 문서](./aws-glue.md)를 참조하세요.
 
-## Nested Namespace {#nested-namespace}
+## 테이블 삭제 시 파일 보존 {#retaining-files-when-dropping-tables}
 
-3.1.2부터 Nested Namespace에 완전히 액세스하려면 Catalog 속성에서 `iceberg.rest.nested-namespace-enabled`를 `true`로 설정하는 것 외에도 다음 전역 매개변수를 활성화해야 합니다.
+4.1 계열에서는 4.1.6부터, 그 이후에는 4.2.0부터 지원합니다.
+
+Iceberg REST Catalog에서 `iceberg.rest.drop-with-purge-enabled`는 선택적 불리언 속성이며 기본값은 `true`입니다.
+
+- `true`로 설정하면 테이블을 삭제할 때 데이터 파일과 메타데이터 파일의 삭제를 요청합니다.
+- `false`로 설정하면 테이블을 삭제할 때 REST Catalog에서 테이블 등록을 해제하고 데이터 파일과 메타데이터 파일을 보존합니다.
+
+다음 예제는 REST Catalog와 테이블이 이미 존재하고, 실행하는 사용자에게 Catalog의 `ALTER_PRIV` 권한과 테이블의 `DROP_PRIV` 권한이 있다고 가정합니다.
+
+```sql
+ALTER CATALOG iceberg_rest SET PROPERTIES (
+    "iceberg.rest.drop-with-purge-enabled" = "false"
+);
+DROP TABLE iceberg_rest.example_db.example_table;
+```
+
+테이블 삭제가 완료되면 Catalog에서 테이블 등록이 해제되며, 파일은 스토리지에 남습니다. 보존한 파일의 수명 주기는 별도로 관리해야 합니다.
+
+이 속성은 `DROP DATABASE ... FORCE`가 각 테이블을 삭제할 때도 적용됩니다. Iceberg REST Catalog에만 적용되며 Doris 또는 REST 서비스의 추가 권한을 부여하지 않습니다.
+
+## 중첩 네임스페이스 {#nested-namespace}
+
+3.1.2부터 중첩 네임스페이스의 모든 접근 기능을 사용하려면 Catalog 속성에서 `iceberg.rest.nested-namespace-enabled`를 `true`로 설정하고 다음 전역 매개변수도 활성화해야 합니다.
 
 ```
 SET GLOBAL enable_nested_namespace=true;
 ```
 
-Catalog가 "ice", Namespace가 "ns1.ns2", 테이블이 "tbl1"이라고 가정하면 다음과 같은 방법으로 Nested Namespace에 액세스할 수 있습니다.
+Catalog가 "ice", 네임스페이스가 "ns1.ns2", 테이블이 "tbl1"인 경우 다음과 같이 중첩 네임스페이스에 접근할 수 있습니다.
 
 ```sql
 mysql> USE ice.ns1.ns2;
@@ -216,4 +239,4 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
     );
     ```
 
-    SeaweedFS 테이블 버킷은 테이블 메타데이터를 위한 Iceberg REST Catalog를 제공하며, 동일한 S3 게이트웨이를 통해 테이블 데이터를 Parquet 파일로 저장합니다. 전체 과정은 [SeaweedFS와 통합](../best-practices/doris-seaweedfs.md)을 참조하세요.
+    SeaweedFS 테이블 버킷은 Iceberg REST Catalog를 통해 테이블 메타데이터를 제공하고 테이블 데이터를 Parquet 파일로 저장합니다. 두 기능은 동일한 S3 게이트웨이를 사용합니다. 전체 절차는 [SeaweedFS 연동](../best-practices/doris-seaweedfs.md)을 참조하세요.

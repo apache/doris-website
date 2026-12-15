@@ -58,7 +58,7 @@ To read a local dataset, use `local()` and specify the dataset root with `file_p
 
 ## Limitations
 
-- Lance access is read-only. Creating, writing, updating, or deleting Lance tables is not supported.
+- Lance file TVFs are read-only. For dev-version Catalog UUID schema creation and its ALTER restrictions, see [Lance Catalog](../catalogs/lance-catalog.mdx#uuid-table-creation); this does not enable data writes through a file TVF.
 - Only `s3()` and `local()` support the Lance format. Other file TVFs, such as HDFS and HTTP, are not supported.
 - One TVF path can represent only one Lance dataset, and `path_partition_keys` is not supported.
 - File TVF queries read the current dataset version. To select a historical version or perform Time Travel, use [Lance Catalog](../catalogs/lance-catalog.mdx#time-travel).

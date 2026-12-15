@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "6fb1468cc72ebe006c8a6fdfea34eefcb69a911707b2e67381889dda6b78d6c5",
-    "sourceTechnicalHash": "1539e0410ded8164556543bf3d1d1ab09d4d1a0e0ff407849da35037cbedebfc",
-    "targetHash": "9985ce7c9c3c2d0ca68a7d62660c1519e2d0422a6085a48f4df65a8abd9aeae8",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "a899da2155ab7d613e2089a9545bd36924354906a3c8031de6c7e729a967bbd3",
+    "sourceTechnicalHash": "bb0095625652356c7e8e66016414c9b1b144df62453cf8bb402380454692a0a0",
+    "targetHash": "d52e8b1cbea4e5f75ec816902fd1492d673379fd71411a3828390a177974b515",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T06:43:14.642Z",
+    "translatedAt": "2026-12-14T01:03:43.501Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6fb1468cc72ebe006c8a6fdfea34eefcb69a911707b2e67381889dda6b78d6c5",
-      "targetHash": "9985ce7c9c3c2d0ca68a7d62660c1519e2d0422a6085a48f4df65a8abd9aeae8",
+      "sourceHash": "a899da2155ab7d613e2089a9545bd36924354906a3c8031de6c7e729a967bbd3",
+      "targetHash": "d52e8b1cbea4e5f75ec816902fd1492d673379fd71411a3828390a177974b515",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
+        "blob": "b9322fbf4b7cca8a2641ff2879e3c6f94b4e916e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
+        "blob": "2511b03eca8328cd393d533a87ab79dedcc30de7"
+      }
     }
   }
 }

@@ -27,6 +27,7 @@ const targetPostBuildFactoryFile = path.join(
   "utils",
   "postBuildFactory.js"
 );
+const targetBuildIndexFile = path.join(path.dirname(targetPostBuildFactoryFile), "buildIndex.js");
 
 const targetSearchPageFile = path.join(
   process.cwd(),
@@ -142,6 +143,15 @@ function patchPostBuildFactoryContent(content) {
   return content.replace(needle1, replacement1).replace(needle2, replacement2);
 }
 
+function patchStableSearchDocuments(content) {
+  if (content.includes('PATCH(stable-search-document-ids)')) return content;
+  const target = 'const searchIndex = (0, buildIndex_1.buildIndex)(allDocs, config);';
+  if (content.split(target).length !== 2) throw new Error('Unexpected search post-build factory');
+  return content.replace(target,
+    '// PATCH(stable-search-document-ids): normalize each context before indexing.\n' +
+    '                    const searchIndex = (0, buildIndex_1.buildIndex)(config.normalizeDocuments?.(allDocs) ?? allDocs, config);');
+}
+
 // The search worker fetches `${versionUrl}search-index-*.json`. `versionUrl`
 // defaults to `siteConfig.baseUrl` (= "/"), which is locale-agnostic, so on
 // /zh-CN/* pages the worker still hits the default-locale index files at the
@@ -215,6 +225,28 @@ function patchSearchPageVersionUrlContent(content) {
   return content.replace(needle1, replacement1).replace(needle2, replacement2);
 }
 
+function patchBodyPositions(content) {
+  if (content.includes("PATCH(on-demand-body-positions)")) {
+    return content;
+  }
+  const replacements = [
+    ['const lunr_1 = tslib_1.__importDefault(require("lunr"));',
+      'const lunr_1 = tslib_1.__importDefault(require("lunr"));\n' +
+      'const { SearchDocumentType } = require("../../shared/interfaces");'],
+    ['.map((documents) => ({', '.map((documents, type) => ({'],
+    ['this.metadataWhitelist = ["position"];',
+      '// PATCH(on-demand-body-positions): keep term frequencies without serializing body offsets.\n' +
+      '            this.metadataWhitelist = type === SearchDocumentType.Content ? [] : ["position"];'],
+  ];
+  for (const [before, after] of replacements) {
+    if (content.split(before).length !== 2) {
+      throw new Error("Unexpected search index builder format; revalidate the pinned search plugin");
+    }
+    content = content.replace(before, after);
+  }
+  return content;
+}
+
 function patchOneFile(filePath, patchFn, label) {
   if (!fs.existsSync(filePath)) {
     console.warn(`[patch-search-tokenize] skip(${label}): file not found: ${filePath}`);
@@ -245,6 +277,8 @@ function main() {
     patchPostBuildFactoryContent,
     "server-postBuildFactory-locale"
   );
+  patchOneFile(targetPostBuildFactoryFile, patchStableSearchDocuments, 'server-stable-search-document-ids');
+  patchOneFile(targetBuildIndexFile, patchBodyPositions, "server-on-demand-body-positions");
   patchOneFile(
     targetSearchBarFile,
     patchSearchBarVersionUrlContent,

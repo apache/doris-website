@@ -25,6 +25,10 @@ Doris 支持通过多种元数据服务访问 Iceberg 表数据。除支持数�
 | 数据集成 | 读取 Iceberg 数据并写入到 Doris 内表。或通过 Doris 计算引擎进行 ZeroETL 操作。 |
 | 数据写回 | 将任意 Doris 支持读取的数据源数据进行加工后，写回到 Iceberg 表存储。              |
 
+:::tip
+如果要将业务数据库中的数据持续同步到供 Doris 查询的 Iceberg 表，可以使用支持 CDC 的开源数据抽取与加载工具 OLake Go。请参阅 [OLake 集成指南](../../connection-integration/data-integration/olake.md)。
+:::
+
 ## 配置 Catalog
 
 ### 语法
@@ -2324,7 +2328,7 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **删除**
 
-  可以通过 `DROP TABLE` 语句删除一个 Iceberg 表。当前删除表后，会同时删除数据，包括分区数据。
+  可以通过 `DROP TABLE` 语句删除一个 Iceberg 表。默认情况下，删除表时会同时请求删除数据，包括分区数据。对于 Iceberg REST Catalog，从 4.1 系列的 4.1.6 版本和 4.2.0 版本起，可将 `iceberg.rest.drop-with-purge-enabled` 设置为 `false`，仅移除表而保留数据和元数据文件。详见 [Iceberg REST Catalog 参数说明](../metastores/iceberg-rest.md)。
 
   例如：
 
@@ -2370,9 +2374,15 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **压缩格式**
 
-    * Parquet：snappy、zstd（默认）、plain（plain 即不采用压缩）。
+  下表适用于通过 Doris 建表和写入数据时选择的压缩格式，`plain` 表示不压缩。
 
-    * ORC：snappy、zlib（默认）、zstd、plain（plain 即不采用压缩）。
+  | Doris 版本 | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x、4.1.0–4.1.2 | `snappy`、`zstd`（默认）、`plain` | `snappy`、`zlib`（默认）、`zstd`、`plain` |
+  | 4.1.3 及后续 4.1 版本 | `snappy`、`zstd`（默认）、`plain`、`lz4` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
+  | 4.2.0 起 | `snappy`、`zstd`（默认）、`plain`、`lz4`、`gzip` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
+
+  通过 Iceberg 表属性 `write.parquet.compression-codec` 或 `write.orc.compression-codec` 选择对应文件格式的压缩方式，建表时也可以在 `PROPERTIES` 中设置。Doris 还识别旧属性 `compression-codec`，其优先级高于这两个按文件格式指定的属性。
 
 * **存储介质**
 

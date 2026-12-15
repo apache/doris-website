@@ -59,7 +59,7 @@
 
 ## 二进制类型
 
-1. [VARBINARY](./binary-type/VARBINARY)：变长二进制字节序列，M 为最大长度（单位：字节）。与 VARCHAR 类似，但按字节序存储与比较，不涉及字符集或排序规则，适合存储任意二进制数据（如文件片段、加密数据、压缩数据等）。自 4.0 起支持，当前不支持建表和存储，可以结合Catalog 映射其他数据库的BINARY到DORIS中使用。
+1. [VARBINARY](./binary-type/VARBINARY) 表示文件片段、加密数据、压缩数据等变长二进制数据，不涉及字符集或排序规则。`VARBINARY(M)` 中的 `M` 表示最大字节数。自 Doris 4.0 版本起，支持通过 Catalog 查询外部二进制列。自 Doris 5.0.0 版本起，支持在创建 Iceberg 表时定义二进制列。Doris 内表不支持 `VARBINARY` 列。
 
 ## 半结构化类型
 

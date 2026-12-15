@@ -8,13 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/inverted-index/overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/overview.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "c7e176281e3ad58909bc65d3e25bf12c5f776738891378cebf9de3dbf2124963",
-    "sourceTechnicalHash": "60ff1afed7e6775a0fa7d4838738b740df068b098d244bf8bff52d5c2387cfae",
-    "targetHash": "cb442520115811fd925b1904f0a20ae66626c5b58802c89a43a44467902b463f",
+    "sourceCommit": "d8f1f2a5c7a8462cb16d49d71719bb7d8fce9c43",
+    "sourceHash": "3dbc99cdf17d79e84bbf68ac482c51e6c5ed5b5aa35286a4a70fb52f0a3ecaea",
+    "sourceTechnicalHash": "a7013fc4d2b2b506afc560eac7422a1141cd8243d68dea824a5889da95506beb",
+    "targetHash": "7bf84786e183d06d617da3f8ac7168cf4c898e44e02d942cef65ddc0ff72a775",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T14:05:28.127Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-11-18T09:44:22.428Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "3dbc99cdf17d79e84bbf68ac482c51e6c5ed5b5aa35286a4a70fb52f0a3ecaea",
+      "targetHash": "7bf84786e183d06d617da3f8ac7168cf4c898e44e02d942cef65ddc0ff72a775",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature introduction + Quick start -->\"]; received [\"html\",null,null,\"<!-- ナレッジの種類: 機能紹介 + クイックスタート -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Keyword search / Phrase matching / RAG hybrid retrieval / Relevance ranking -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: キーワード検索 / フレーズマッチ / RAG ハイブリッド検索 / 関連度ランキング -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2.0\",\"2.0.0\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"3\",\"3\",\"3\",\"3.1\",\"3.1\",\"3.1\",\"4\",\"4.0\",\"4.0\",\"4.0\",\"4.0\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/inverted-index/overview.md",
+        "blob": "b856863f2c62008ba6ed31ebc47ea8a68c59436c"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/overview.md",
+        "blob": "9874bab26c0c11e2b436858a2ac2a40659b918dd"
+      }
+    }
   }
 }

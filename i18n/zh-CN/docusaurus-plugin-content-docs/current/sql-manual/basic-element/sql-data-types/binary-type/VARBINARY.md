@@ -15,7 +15,9 @@ VARBINARY(M)
 
 当前暂不支持 VARBINARY 列出现在创建的物化视图中，以及在 Group By key、Join Key、和比较谓词。
 
-- 版本与限制：自 4.0 起支持；当前不支持在 Doris 表中作为列类型进行建表和存储，可通过 Catalog 将外部库的 BINARY/VARBINARY 字段映射为 Doris 中的 VARBINARY 以供查询。
+自 Doris 4.0 版本起，可以通过 Catalog 将外部系统的 `BINARY` 和 `VARBINARY` 字段映射为 `VARBINARY` 进行查询。Doris 内表不支持 `VARBINARY` 列。
+
+自 Doris 5.0.0 版本起，可以通过 `CREATE TABLE` 或 `CREATE TABLE AS SELECT` [在 Iceberg Catalog 中创建二进制列](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-binary-columns)。`VARBINARY` 和 `VARBINARY(M)` 均映射为 Iceberg 的 `BINARY`。
 
 ## 4.1.5 起的外部类型与限制
 

@@ -90,7 +90,29 @@ When mapping MySQL, a Database in Doris corresponds to a Database in MySQL. A Ta
 | bit                                  | boolean / string           | Doris does not support the bit type, so the bit type is mapped to boolean when bit(1), and to string in other cases.                |
 | tinytext, text, mediumtext, longtext | string                     |                                                                                |
 | blob, mediumblob, longblob, tinyblob, binary, varbinary | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. The `enable.mapping.varbinary` property is retained for compatibility; setting it to `false` no longer restores the `STRING` mapping. Earlier versions allow the property to select the legacy mapping. |
+| MariaDB native `UUID`; remote Doris `UUID` | UUID | Dev version; recognized from the native type name, not from CHAR/BINARY values. Remote Doris UUID ARRAY elements are mapped recursively. |
 | other                                | UNSUPPORTED                |                                                                                |
+
+### UUID sources {#uuid-sources}
+
+MySQL itself has no native UUID column type. A CHAR column containing UUID text or a BINARY(16) column keeps its existing mapping. The dev version additionally recognizes native UUID metadata from MariaDB and a remote Doris server accessed through this MySQL-protocol Catalog.
+
+For MariaDB native UUID (server 10.7 or newer), use MariaDB Connector/J with `uuidAsString=false`. The regression-qualified combination is MariaDB 10.11 and Connector/J 3.5.8 (`org.mariadb.jdbc.Driver`); the older MariaDB 10.4 server has no native UUID. Install the driver in the operator-managed Doris JDBC driver directory, and create the Catalog with your endpoint and credentials:
+
+```sql
+CREATE CATALOG mariadb_uuid PROPERTIES (
+    'type' = 'jdbc',
+    'jdbc_url' = 'jdbc:mariadb://mariadb.example.com:3306/uuid_demo?uuidAsString=false',
+    'user' = '<user>',
+    'password' = '<password>',
+    'driver_url' = 'mariadb-java-client-3.5.8.jar',
+    'driver_class' = 'org.mariadb.jdbc.Driver'
+);
+```
+
+`DESC` on an existing native UUID source column reports Doris `uuid`, and reads return canonical UUID text or SQL NULL. Scalar UUID writes bind canonical text and SQL NULL. Remote Doris ARRAY reads preserve UUID elements recursively, including nested arrays and NULLs; that read mapping does not add generic JDBC ARRAY writes.
+
+MariaDB UUID ordering and the set of accepted UUID values differ from Doris. UUID ranges and comparisons with literals MariaDB cannot represent therefore remain in Doris. Non-identity scalar UUID casts, such as `CAST(u AS STRING)`, also remain local rather than losing their cast during remote filtering. These guards conservatively apply to the MySQL-protocol path, including remote Doris; residual filters withhold source LIMIT, which can increase transferred rows. See [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades).
 
 ## Appendix
 

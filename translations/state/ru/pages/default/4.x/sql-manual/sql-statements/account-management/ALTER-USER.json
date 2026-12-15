@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "sql-manual/sql-statements/account-management/ALTER-USER",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/sql-manual/sql-statements/account-management/ALTER-USER.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/account-management/ALTER-USER.md",
+    "sourceCommit": "3385bce4672ec271e2f5bb545314fd18d2ae6ca9",
+    "sourceHash": "3d085337a1f7e62e2f781f8d04eea5ee3ca549e4240c6a60f685866d2f8142d3",
+    "sourceTechnicalHash": "a12e05c80cd1ff94cccb392416584ee2be7bda70610094c149cfd82fdfe594ae",
+    "targetHash": "52a50b6a5bf29b516555078905aff93bbe73534d58adc28a9833a5ac7aac7f87",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-22T10:19:19.783Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "3d085337a1f7e62e2f781f8d04eea5ee3ca549e4240c6a60f685866d2f8142d3",
+      "targetHash": "52a50b6a5bf29b516555078905aff93bbe73534d58adc28a9833a5ac7aac7f87",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/sql-statements/account-management/ALTER-USER.md",
+        "blob": "6633c747d4fc1d57ab3d22cf8401817b9e9f90e1"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/account-management/ALTER-USER.md",
+        "blob": "f320212c29445efc61c7239586ebb0223ac09f08"
+      }
+    }
+  }
+}

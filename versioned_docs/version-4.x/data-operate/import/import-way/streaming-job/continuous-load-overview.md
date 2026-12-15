@@ -20,14 +20,16 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Feature overview + architecture selection decision -->
 <!-- Applicable scenarios: Real-time data ingestion selection / continuous load operations -->
 
 Doris supports continuously loading data from multiple data sources into Doris tables through **Streaming Job**. After a Job is submitted, Doris keeps the load job running, reading data from the source in real time and writing it into the Doris table.
-
-:::tip
-This feature is supported starting from version 4.1.0.
-:::
 
 This document helps you answer the following questions:
 
@@ -35,17 +37,18 @@ This document helps you answer the following questions:
 - How do you choose between SQL Mapping Sync and Auto Table Creation Sync?
 - How do job states transition, and how does automatic recovery work?
 - How do you view, pause, resume, and delete load jobs in daily operations?
+- How do you [monitor job status and backlog](#monitoring-metrics)?
 - What are the common FE and Job configuration parameters?
 
 ## Supported Data Sources and Sync Modes
 
-Continuous load supports the following data sources and sync modes:
+Continuous load supports the following data sources and sync modes. S3 notification and one-time ingestion are supported starting with Doris 4.1.6:
 
 | Data Source | Supported Versions | SQL Mapping Sync                                                  | Auto Table Creation Sync                                                | Configuration Guide                                                                                                                       |
 | :---------- | :----------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
 | MySQL       | 5.6, 5.7, 8.0.x    | [MySQL CDC with SQL Mapping](./continuous-load-mysql-table.md)    | [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md) | [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md)                   |
 | PostgreSQL  | 14, 15, 16, 17     | [PostgreSQL CDC with SQL Mapping](./continuous-load-postgresql-table.md) | [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md) | [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) |
-| OceanBase   | MySQL compatibility mode | -                                                           | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) (since version 4.1.4) | -                                                                                                                                         |
+| OceanBase   | MySQL compatibility mode | -                                                           | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3          | -                  | [S3 Continuous Load](./continuous-load-s3.md)                     | -                                                                       | -                                                                                                                                         |
 
 For how upstream column types map to Doris types, see Data Type Mapping for [MySQL](./data-type-mapping-mysql.md), [PostgreSQL](./data-type-mapping-postgresql.md), and [OceanBase](./data-type-mapping-oceanbase.md).
@@ -138,12 +141,12 @@ Result columns:
 | Comment           | Job comment                                                              |
 | Properties        | Job properties                                                           |
 | CurrentOffset     | The offset that the Job has finished processing. Only set when ExecuteType=Streaming |
-| EndOffset         | The maximum EndOffset retrieved from the data source. Only set when ExecuteType=Streaming |
+| EndOffset         | The latest observed source position. Only set when `ExecuteType=STREAMING`. In S3 notification mode, `fileName` identifies a batch position and `lagMessages` estimates the visible SQS backlog. |
 | LoadStatistic     | Job statistics                                                           |
 | ErrorMsg          | Error message of the Job                                                 |
 | JobRuntimeMsg     | Runtime hints of the Job                                                 |
-| LagBytes          | Number of backlog bytes in the source log (MySQL / OceanBase binlog or PostgreSQL WAL). `-1` means the value is currently unavailable, for example for an S3 data source or during the full snapshot phase. **Since version 4.1.4**, this column replaces the former `Lag` column (in seconds) and is reported in bytes |
-| LastSourceEventTimestamp | Timestamp (in Unix seconds) of the latest source event recorded in the committed offset. Empty when unavailable. **Added in version 4.1.4** |
+| LagBytes          | Number of backlog bytes in the source log (MySQL / OceanBase binlog or PostgreSQL WAL). `-1` means the value is currently unavailable, for example for an S3 data source or during the full snapshot phase. |
+| LastSourceEventTimestamp | Timestamp (in Unix seconds) of the latest source event recorded in the committed offset. Empty when unavailable. |
 | LastTaskSuccessTime | Time when the most recent Task completed successfully                  |
 
 ### View Task Status
@@ -195,6 +198,68 @@ Permanently delete the specified job. After deletion, the job is no longer sched
 DROP JOB WHERE jobName = <job_name>;
 ```
 
+## Monitoring Metrics
+
+The master FE exposes job counts by state, per-job metrics, and FE-wide metrics at `/metrics`. For Prometheus scrape configuration, see [Monitoring and Alerting](../../../../admin-manual/maint-monitor/monitor-alert.md).
+
+Before running this command, replace `fe_host` and `8030` with the host and HTTP port of the master FE.
+
+```shell
+curl -fsS http://fe_host:8030/metrics | grep -E '^doris_fe_(streaming_job_|job\{.*type="STREAMING_JOB")'
+```
+
+In this example, the S3 notification job `s3_event_job` has completed 8 tasks successfully and its SQS queue has approximately 12 visible messages.
+
+```text
+doris_fe_job{job="load", type="STREAMING_JOB", state="RUNNING"} 1
+doris_fe_streaming_job_per_job_lag_messages{job_id="12345", job_name="s3_event_job"} 12
+doris_fe_streaming_job_per_job_succeed_task_count{job_id="12345", job_name="s3_event_job"} 8
+```
+
+### Job States
+
+`doris_fe_job{type="STREAMING_JOB"}` counts jobs by `state`. The `PAUSED` count includes jobs paused manually (`USER_PAUSED`) and jobs paused due to errors (`ABNORMAL_PAUSED`). Adding all three counts would double-count paused jobs.
+
+Use the following PromQL expression to alert only on jobs paused due to errors. When the alert fires, check `ErrorMsg` for paused jobs in [`jobs()`](#view-load-status).
+
+```text
+doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
+```
+
+### Per-Job Metrics
+
+Each gauge has `job_id` and `job_name` labels. If you drop a job and create another with the same name, use `job_id` to distinguish them.
+
+| Metric | Description |
+| --- | --- |
+| `doris_fe_streaming_job_per_job_scanned_rows` | Total rows scanned. |
+| `doris_fe_streaming_job_per_job_filtered_rows` | Total rows filtered out. |
+| `doris_fe_streaming_job_per_job_load_bytes` | Total bytes loaded. |
+| `doris_fe_streaming_job_per_job_succeed_task_count` | Total successful tasks. |
+| `doris_fe_streaming_job_per_job_failed_task_count` | Total failed tasks. |
+| `doris_fe_streaming_job_per_job_lag_bytes` | Last successfully observed CDC log backlog in bytes, corresponding to `LagBytes` in `jobs()`. A value of `-1` means no valid measurement is available, for example during a full snapshot or for S3 ingestion. |
+| `doris_fe_streaming_job_per_job_lag_messages` | Only for [S3 notification ingestion](./continuous-load-s3-notification.md) starting with 4.1.6. Corresponds to `EndOffset.lagMessages`. The FE omits this metric when the visible SQS message count is unavailable. |
+| `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | Source event time of the latest committed batch in Unix seconds. A value of `0` means unavailable. |
+| `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | Completion time of the last successful task in Unix seconds. A value of `0` means no successful task is recorded. |
+
+To check whether a job has stalled, look for a growing backlog, then check the last successful task time and the failure count. The source event time can remain unchanged when the source is idle.
+
+### FE-Wide Metrics
+
+These counters aggregate all continuous load jobs on the FE and have no per-job labels.
+
+| Metric | Description |
+| --- | --- |
+| `doris_fe_streaming_job_total_rows` | Total rows scanned. |
+| `doris_fe_streaming_job_filter_rows` | Total rows filtered out. |
+| `doris_fe_streaming_job_load_bytes` | Total bytes loaded. |
+| `doris_fe_streaming_job_task_execute_count` | Total successful tasks. |
+| `doris_fe_streaming_job_task_execute_time` | Total execution time of successful tasks in milliseconds. |
+| `doris_fe_streaming_job_task_failed_count` | Total failed tasks. |
+| `doris_fe_streaming_job_get_meta_count` | Total attempts to fetch source metadata, including failed attempts. |
+| `doris_fe_streaming_job_get_meta_latency` | Total time spent fetching source metadata in milliseconds. |
+| `doris_fe_streaming_job_get_meta_fail_count` | Number of source metadata fetch failures that paused a job. |
+
 ## Common Parameters
 
 <!-- Knowledge type: Configuration parameters -->
@@ -227,16 +292,16 @@ Only upstream tables **with a primary key** can be synchronized (both sync metho
 
 DDL sync applies **only to Auto Table Creation Sync**; SQL Mapping (TVF) does not sync any DDL — the `cdc_stream()` table function always forces `schema_change_enabled` to `false`.
 
-- **PostgreSQL** (supported since 4.1): only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-- **MySQL** (supported since 4.1.4): only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-- **OceanBase** (supported since 4.1.4): only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and primary key / constraint / index / partition changes are NOT synced** — apply them manually in Doris.
+- **PostgreSQL**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
+- **MySQL**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
+- **OceanBase**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and primary key / constraint / index / partition changes are NOT synced** — apply them manually in Doris.
 
 Auto Table Creation Sync enables Schema Change Sync by default. Doris 4.1 currently does not provide a SQL property to disable it.
 
-:::caution Behavior change (4.1.4)
+:::caution Schema change behavior
 
-- Starting from version 4.1.4, an added column **no longer carries the `DEFAULT` value of the upstream column** (for MySQL, PostgreSQL, and OceanBase). The new column has no default value in Doris, and historical rows are not backfilled.
-- PostgreSQL schema change detection is now driven by Relation events: only `ADD COLUMN` and `DROP COLUMN` are recognized; a change that both adds and drops columns (possibly a `RENAME`) is skipped, as are column type changes. This capability applies only to the Auto Table Creation Sync (at-least-once) path; the TVF / exactly-once path does not support it.
+- An added column **does not carry the `DEFAULT` value of the upstream column** (for MySQL, PostgreSQL, and OceanBase). The new column has no default value in Doris, and historical rows are not backfilled.
+- PostgreSQL schema change detection is driven by Relation events: only `ADD COLUMN` and `DROP COLUMN` are recognized; a change that both adds and drops columns (possibly a `RENAME`) is skipped, as are column type changes. This capability applies only to the Auto Table Creation Sync (at-least-once) path; the TVF / exactly-once path does not support it.
 
 :::
 

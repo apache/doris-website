@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/table-valued-functions/local",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/local.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/local.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "973862ec789acfcdc8303a3a5c93f178e888b8977da3f0f38622306cfa70e84d",
+    "sourceTechnicalHash": "b3876dd94ea6c4d89385e180232663342d6cda54eb6976acb43f69529b123ea9",
+    "targetHash": "daa6ba3bff84e23b33228034a101e565a3de994653de91f9353f6be0ed1ab176",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-13T09:09:46.392Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "973862ec789acfcdc8303a3a5c93f178e888b8977da3f0f38622306cfa70e84d",
+      "targetHash": "daa6ba3bff84e23b33228034a101e565a3de994653de91f9353f6be0ed1ab176",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\", \\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]; received [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\",\\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]\nprotected node 68: expected [\"code\",\"sql\",null,\"select * from local(\\n      \\\"file_path\\\" = \\\"student.csv\\\", \\n      \\\"backend_id\\\" = \\\"10003\\\", \\n      \\\"format\\\" = \\\"csv\\\");\"]; received [\"code\",\"sql\",null,\"select * from local(\\n      \\\"file_path\\\" = \\\"student.csv\\\",\\n      \\\"backend_id\\\" = \\\"10003\\\",\\n      \\\"format\\\" = \\\"csv\\\");\"]\nprotected node 73: expected [\"code\",\"sql\",null,\"desc function local(\\n      \\\"file_path\\\" = \\\"student.csv\\\", \\n      \\\"backend_id\\\" = \\\"10003\\\", \\n      \\\"format\\\" = \\\"csv\\\");\"]; received [\"code\",\"sql\",null,\"desc function local(\\n      \\\"file_path\\\" = \\\"student.csv\\\",\\n      \\\"backend_id\\\" = \\\"10003\\\",\\n      \\\"format\\\" = \\\"csv\\\");\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\", \\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]; received [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\",\\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"user_files_secure_path\"]; received [\"link\",\"../../../admin-manual/config/be-config.md\",null]\nprotected node 7: expected [\"link\",\"../../../admin-manual/config/be-config.md\",null]; received [\"inlineCode\",null,null,\"user_files_secure_path\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\", \\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]; received [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\",\\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]\nprotected node 46: expected [\"inlineCode\",null,null,\"skip_lines\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 47: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"skip_lines\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\", \\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]; received [\"code\",\"sql\",null,\"LOCAL(\\n  \\\"file_path\\\" = \\\"<file_path>\\\",\\n  \\\"backend_id\\\" = \\\"<backend_id>\\\",\\n  \\\"format\\\" = \\\"<format>\\\"\\n  [, \\\"<optional_property_key>\\\" = \\\"<optional_property_value>\\\" [, ...] ]\\n  );\"]\nprotected node 68: expected [\"code\",\"sql\",null,\"select * from local(\\n      \\\"file_path\\\" = \\\"student.csv\\\", \\n      \\\"backend_id\\\" = \\\"10003\\\", \\n      \\\"format\\\" = \\\"csv\\\");\"]; received [\"code\",\"sql\",null,\"select * from local(\\n      \\\"file_path\\\" = \\\"student.csv\\\",\\n      \\\"backend_id\\\" = \\\"10003\\\",\\n      \\\"format\\\" = \\\"csv\\\");\"]\nprotected node 73: expected [\"code\",\"sql\",null,\"desc function local(\\n      \\\"file_path\\\" = \\\"student.csv\\\", \\n      \\\"backend_id\\\" = \\\"10003\\\", \\n      \\\"format\\\" = \\\"csv\\\");\"]; received [\"code\",\"sql\",null,\"desc function local(\\n      \\\"file_path\\\" = \\\"student.csv\\\",\\n      \\\"backend_id\\\" = \\\"10003\\\",\\n      \\\"format\\\" = \\\"csv\\\");\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/local.md",
+        "blob": "1f26db2332554ca6a8ee2c7f87d11010bb4af887"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/local.md",
+        "blob": "89826b75aa171588c54753efe156e55a39a834f0"
+      }
+    }
+  }
+}

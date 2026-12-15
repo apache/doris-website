@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/metastores/iceberg-rest.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/metastores/iceberg-rest.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "3157eeb1d90e5511d8fed90b75354f54a1eeb674c008347052778117872fc6cb",
-    "sourceTechnicalHash": "108adeaf7687377151392b18d7c4b66689eb60e7342a6f2b1cfd4785841cb54b",
-    "targetHash": "083ced1f359f2726df60a0fee559e9edc3ac148770f37ff627a0508b228f8e64",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "5558fa271c844ca7e04c40f3672d6a04b0fc2eaf28acfa1408b3ab1093923d46",
+    "sourceTechnicalHash": "b5fec0b7af1647c20459d5d71d6ab0291b684b33fd85a50119d444ad6522f1bb",
+    "targetHash": "1142a5ca75e65303e2f1a6e182e6d128a17e9b93ced783917f75be38fdd0b7fb",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:45:20.097Z",
+    "translatedAt": "2026-12-13T01:31:31.361Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "3157eeb1d90e5511d8fed90b75354f54a1eeb674c008347052778117872fc6cb",
-      "targetHash": "083ced1f359f2726df60a0fee559e9edc3ac148770f37ff627a0508b228f8e64",
+      "sourceHash": "5558fa271c844ca7e04c40f3672d6a04b0fc2eaf28acfa1408b3ab1093923d46",
+      "targetHash": "1142a5ca75e65303e2f1a6e182e6d128a17e9b93ced783917f75be38fdd0b7fb",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/metastores/iceberg-rest.md",
+        "blob": "03175ce21fd96dd603f3b21d57f85031b1e3598e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/metastores/iceberg-rest.md",
+        "blob": "57d372bf9949d56998ebd9ad7fa503a2442a08b1"
+      }
     }
   }
 }

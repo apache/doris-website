@@ -479,6 +479,10 @@
     "message": "字符串函数",
     "description": "The label for category String Functions in sidebar docs"
   },
+  "sidebar.docs.category.URL Functions": {
+    "message": "URL 函数",
+    "description": "The label for category URL Functions in sidebar docs"
+  },
   "sidebar.docs.category.Date Functions": {
     "message": "时间日期函数",
     "description": "The label for category Date Functions in sidebar docs"
@@ -735,17 +739,17 @@
     "message": "更多",
     "description": "The label for category More in sidebar docs"
   },
-  "sidebar.docs.category.MySQL (Experimental)": {
-    "message": "MySQL（实验性）",
-    "description": "The label for category MySQL (Experimental) in sidebar docs"
+  "sidebar.docs.category.MySQL": {
+    "message": "MySQL",
+    "description": "The label for category MySQL in sidebar docs"
   },
   "sidebar.docs.category.Optimization Technology Principles": {
     "message": "优化技术原理",
     "description": "The label for category Optimization Technology Principles in sidebar docs"
   },
-  "sidebar.docs.category.OceanBase (Experimental)": {
-    "message": "OceanBase（实验性）",
-    "description": "The label for category OceanBase (Experimental) in sidebar docs"
+  "sidebar.docs.category.OceanBase": {
+    "message": "OceanBase",
+    "description": "The label for category OceanBase in sidebar docs"
   },
   "sidebar.docs.category.Paimon Catalog": {
     "message": "Paimon Catalog",
@@ -755,9 +759,9 @@
     "message": "性能优化",
     "description": "The label for category Performance in sidebar docs"
   },
-  "sidebar.docs.category.PostgreSQL (Experimental)": {
-    "message": "PostgreSQL（实验性）",
-    "description": "The label for category PostgreSQL (Experimental) in sidebar docs"
+  "sidebar.docs.category.PostgreSQL": {
+    "message": "PostgreSQL",
+    "description": "The label for category PostgreSQL in sidebar docs"
   },
   "sidebar.docs.category.Query Performance": {
     "message": "查询性能",

@@ -19,7 +19,7 @@ featureCard:
     - multi-tenancy
 ---
 
-> **TL;DR** Apache Doris Workload Group slices a single cluster into named groups, each with its own CPU share, memory ceiling, query concurrency cap, and IO budget. Heavy ETL goes in one group, dashboards in another, ad-hoc analysts in a third. A runaway query in one group no longer takes the others down with it. Linux cgroups handle CPU isolation; the BE process handles memory, IO, and concurrency.
+> **TL;DR** Apache Doris Workload Group slices a single cluster into named groups, each with its own CPU share, memory ceiling, query concurrency cap, and IO budget. Heavy ETL goes in one group, dashboards in another, ad-hoc analysts in a third. A runaway query in one group no longer takes the others down with it. Linux cgroups handle CPU isolation; the BE process handles memory and IO, and the FE handles query concurrency.
 
 ![Apache Doris Workload Group: An in-process resource isolation mechanism that partitions CPU, memory, IO, and concurrency across query groups so heavy ETL never starves a BI dashboard.](/images/next/key-features/workload-group.jpg)
 ## Why use workload group in Apache Doris? {#why}
@@ -36,7 +36,7 @@ Apache Doris workload group is an in-process isolation feature: every BE process
 
 **Key terms**
 
-- **`min_cpu_percent` / `max_cpu_percent`**: the CPU bandwidth a group is reserved (soft floor) and the cap it can never exceed (hard ceiling). The sum of `min_cpu_percent` across groups must stay under 100%.
+- **`min_cpu_percent` / `max_cpu_percent`**: the CPU bandwidth a group is reserved (soft floor) and the cap it can never exceed (hard ceiling). The sum of `min_cpu_percent` across groups in the same compute group (resource group in non-cloud mode) must not exceed 100%.
 - **`min_memory_percent` / `max_memory_percent`**: the share of BE memory the group is guaranteed and the share it can grow to before queries spill or get killed.
 - **`max_concurrency` / `max_queue_size` / `queue_timeout`**: the running-query cap, the depth of the wait queue, and how long a queued query is willing to wait. All three are per-FE, not cluster-wide.
 - **`read_bytes_per_second` / `remote_read_bytes_per_second`**: per-group IO throttles, applied per data directory on local tables and per BE for external sources.
@@ -48,11 +48,13 @@ The Apache Doris workload group resolves the target group at the FE, admits or q
 
 1. **Resolve the group (FE).** The FE picks a group in this order: an explicit `/*+ SET_VAR(workload_group='...') */` hint, the session variable `workload_group`, the user property `default_workload_group`, then `normal`. The FE checks USAGE privilege on the chosen group.
 2. **Admit or queue (FE).** The group's queue checks how many queries are already running in this group on this FE. If under `max_concurrency`, the query gets a slot and proceeds. If over, it waits, capped by `max_queue_size` and timed out by `queue_timeout`. A full queue rejects fast.
-3. **Pin threads to a cgroup (BE).** Each BE keeps one cgroup per group under `/sys/fs/cgroup/doris/<wg_id>` (cgroup v2) or `/sys/fs/cgroup/cpu/doris/<wg_id>` (v1). When a fragment for the group runs, its workers join that cgroup. The kernel's CFS scheduler enforces `min_cpu_percent` (via `cpu.weight`) and `max_cpu_percent` (via `cpu.max`).
-4. **Track memory per group (BE).** Every allocation is tagged with the group ID. When the group's tracker crosses `memory_low_watermark`, spillable operators start spilling to disk. When it crosses `memory_high_watermark`, the BE pauses queries in the group and may cancel the largest one to bring usage back below the line.
+3. **Pin threads to a cgroup (BE).** Each BE keeps one cgroup per group under `/sys/fs/cgroup/doris/query/<wg_id>` (cgroup v2) or `/sys/fs/cgroup/cpu/doris/query/<wg_id>` (v1). When a fragment for the group runs, its workers join that cgroup. The kernel's CFS scheduler enforces `min_cpu_percent` (via `cpu.weight`) and `max_cpu_percent` (via `cpu.max`).
+4. **Track memory per group (BE).** Every allocation is tagged with the group ID. The watermarks are percentages of the group memory cap. Above `memory_low_watermark`, queries enter low-memory mode; `memory_high_watermark` contributes to slot memory budgets. Memory pressure can cause supported operators to spill when spilling is enabled, or queries to be canceled when memory cannot be reclaimed.
 5. **Throttle scans (BE).** Local and remote scan thread pools have per-group ceilings (`scan_thread_num`, `max_remote_scan_thread_num`), and `read_bytes_per_second` caps how much disk IO each group's scans can consume. This is the knob that keeps an unindexed full-table scan from saturating the SSDs.
 
 ## Quick start {#quick-start}
+
+Run these statements as an administrator in non-cloud mode, with existing `etl_user`, `bi_user`, and `orders`. In cloud mode, add `FOR <compute_group>` to each CREATE statement and use that compute group for the queries; see [Bind Workload Group to Compute Group](../admin-manual/workload-management/workload-group-bind-compute-group).
 
 ```sql
 -- One group for ETL, one for BI dashboards
@@ -66,7 +68,9 @@ CREATE WORKLOAD GROUP bi PROPERTIES (
   'min_memory_percent'='20','max_memory_percent'='50',
   'max_concurrency'='50','max_queue_size'='100','queue_timeout'='3000');
 
--- Bind users persistently
+-- Grant usage and bind users persistently
+GRANT USAGE_PRIV ON WORKLOAD GROUP 'etl' TO 'etl_user'@'%';
+GRANT USAGE_PRIV ON WORKLOAD GROUP 'bi' TO 'bi_user'@'%';
 SET PROPERTY FOR 'etl_user' 'default_workload_group'='etl';
 SET PROPERTY FOR 'bi_user'  'default_workload_group'='bi';
 
@@ -75,18 +79,13 @@ SELECT /*+ SET_VAR(workload_group='bi') */ region, SUM(revenue)
 FROM orders WHERE dt = CURRENT_DATE() GROUP BY region;
 ```
 
-**Expected result**
+**Inspect the configuration and queue**
 
-```
-+------+-------------------+-------------------+-----------------+
-| name | running_query_num | waiting_query_num | max_concurrency |
-+------+-------------------+-------------------+-----------------+
-| etl  | 4                 | 0                 | 10              |
-| bi   | 47                | 12                | 50              |
-+------+-------------------+-------------------+-----------------+
+```sql
+SHOW WORKLOAD GROUPS;
 ```
 
-`SHOW WORKLOAD GROUPS` (or `SELECT ... FROM information_schema.workload_groups`) reports live counts. The 12 queries waiting in `bi` are queued behind the 47 already running. The four ETL queries get a guaranteed 30% of CPU even when BI is busy, and they cannot push past 70%.
+The `etl` group has `max_concurrency = 10` and the `bi` group has `max_concurrency = 50`. The `running_query_num` and `waiting_query_num` fields report the live query counts on the current FE; their values depend on the submitted workload. These counts are not columns of `information_schema.workload_groups`, which records configuration information.
 
 ## When should you use the Apache Doris workload group? {#when}
 
@@ -104,7 +103,7 @@ Use the Apache Doris workload group when a single cluster runs more than one wor
 - You need physical isolation: separate SLAs, separate security domains, or billable tenants. A BE crash or kernel OOM still hits every group in the same process. Use [Resource Group](../admin-manual/workload-management/resource-group) or a dedicated Compute Group instead.
 - You expect cluster-wide concurrency to be a single number. With three FEs, `max_concurrency=10` allows up to 30 concurrent queries cluster-wide. Either size the per-FE cap accordingly, or front the cluster with a load balancer that pins users to one FE.
 - You run BEs in non-privileged Docker or Kubernetes containers. The BE process needs read and write access to the host's cgroup tree to enforce CPU limits. Without privileged mode (or the Doris Operator), CPU caps silently fail. Memory and concurrency still work, but you have lost the most useful knob.
-- You set memory overcommit on and let the sum of `max_memory_percent` reach 100%. There is no headroom left for the soft-limit overflow path, and the BE will cancel the largest in-group queries when it hits the global ceiling. Leave 10 to 20% room.
+- You assume every group can reach its memory cap simultaneously. In 4.x, there is no separate memory-overcommit switch, and the sum of `max_memory_percent` may exceed 100%. The sum of `min_memory_percent` within a compute group must not exceed 100%. Size the guarantees, caps, and concurrency together; shared caches and other BE components also consume process memory.
 - Your workloads are bursty and short-lived enough that a Snowflake-style auto-scaled warehouse would be cheaper than a fixed allocation. Workload Group divides a fixed pool; it does not provision new compute.
 
 ## Further reading {#further-reading}
@@ -113,7 +112,7 @@ Use the Apache Doris workload group when a single cluster runs more than one wor
 - [Workload management overview](../admin-manual/workload-management/workload-management-summary): how Workload Group, Resource Group, and Compute Group fit together, and when to pick which.
 - [Concurrency control and queueing](../admin-manual/workload-management/concurrency-control-and-queuing): how the per-FE queue behaves, the `bypass_workload_group` admin override, and queueing pitfalls under multiple FEs.
 - [Spill to disk](../admin-manual/workload-management/spill-disk): what happens when a group hits its `memory_low_watermark` and how slot-based memory policies work.
-- [`information_schema.workload_groups`](../admin-manual/system-tables/information_schema/workload_groups): the system table for live group state, used by the example above.
+- [`information_schema.workload_groups`](../admin-manual/system-tables/information_schema/workload_groups): the system table for group configuration. Use `SHOW WORKLOAD GROUPS` for live queue counts.
 - [Resource Group](./resource-group): physical BE-node isolation for stronger SLA boundaries.
 - [Compute Group](./compute-group): the compute-storage-decoupled equivalent that adds isolation without copying data.
 - [Multi-tenant workload isolation in Apache Doris](https://doris.apache.org/blog/multi-tenant-workload-isolation-in-apache-doris/): the original design blog with internal benchmarks for soft- and hard-limit CPU on a 16-core BE.

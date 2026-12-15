@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "95198e4f33c93b334e254da63a8419d2d6ad5a74fc2094523d433f8e887fd1b4",
+    "sourceTechnicalHash": "1f5b4fe58efdf57f49a347199c9ea2eed1b7271bdc35674354bc89cde5bcb2d9",
+    "targetHash": "e20f2a61bd85e7c54bfa7fdc315707785c8725a90d3d7e183da050804ed5e797",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T13:10:12.050Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "no-previous-translation",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "95198e4f33c93b334e254da63a8419d2d6ad5a74fc2094523d433f8e887fd1b4",
+      "targetHash": "e20f2a61bd85e7c54bfa7fdc315707785c8725a90d3d7e183da050804ed5e797",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md",
+        "blob": "b5c1a062dc6b68ce0fe7dc0b23f69f9a44914c73"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md",
+        "blob": "0dff25469a2e89da493352da08950421dff27485"
+      }
+    }
+  }
+}

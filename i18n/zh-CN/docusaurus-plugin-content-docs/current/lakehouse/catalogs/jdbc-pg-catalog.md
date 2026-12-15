@@ -81,7 +81,7 @@ CREATE CATALOG postgresql_catalog PROPERTIES (
 | interval                                | string                 |                                                                 |
 | point/line/lseg/box/path/polygon/circle | string                 |                                                                 |
 | cidr/inet/macaddr                       | string                 |                                                                 |
-| uuid                                    | string                 |                                                                 |
+| uuid | UUID | dev 版本映射为原生 UUID，包括 PostgreSQL 数组中的 UUID 元素。 |
 | bit                                     | boolean / string       | Doris 不支持 bit 类型，bit 类型会在 bit(1) 时被映射为 boolean，其他情况下映射为 string。 |
 | bytea | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`，`enable.mapping.varbinary` 仅作为兼容标记，设为 `false` 不再恢复 `STRING` 映射。4.1.5 之前可通过该属性选择旧映射。 |
 | array                                   | array                  | 关于数组类型的映射方式，请参与下面的说明。 |

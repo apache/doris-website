@@ -1,3 +1,4 @@
+import {translate} from '@docusaurus/Translate';
 import React, { useEffect, useMemo } from 'react';
 import { Form, message } from 'antd';
 import FormSelect from '../form-select/form-select';
@@ -6,6 +7,8 @@ import { CPUEnum, DownloadTypeEnum, Option } from '@site/src/constant/download.d
 import { ToolsEnum } from '@site/src/constant/download.data';
 import { useForm, useWatch } from 'antd/es/form/Form';
 import { DownloadIcon } from '../Icons/download-icon';
+import {DOWNLOAD_TYPE_LABELS, localizeDownloadOptions, DOWNLOAD_UNAVAILABLE_LABEL, DOWNLOAD_UNAVAILABLE_NOTE} from './download-labels';
+import {isDownloadAvailable} from '@site/src/utils/download-recovery';
 
 interface DownloadFormToolsProps {
     data: Option[];
@@ -25,7 +28,7 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
     const tool = useWatch('tool', form);
     const architecture = useWatch('architecture', form);
     const version = useWatch('version', form);
-    const tarBall = useWatch('tarBall', form);
+    const tarBall = useWatch('tarBall', form) || DownloadTypeEnum.Binary;
     const isOperatorBinary = tool === ToolsEnum.Operator && tarBall === DownloadTypeEnum.Binary;
 
     const getOptions = useMemo(() => {
@@ -58,31 +61,27 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
     //     }
     // };
     const getDownloadLinkByCard = (params: { version: string[]; cpu: string; tarBall: string; type: string }) => {
-        const currentTool = data.find(item => tool === item.value).children;
+        const currentTool = data.find(item => tool === item.value)?.children;
+        if (!currentTool) return '';
         if (tool === ToolsEnum.StreamLoader) {
             const currentVersion = currentTool.find(item => version === item.value);
-            if (params.tarBall === 'Source') {
-                return !params.type ? `${currentTool[0].source}` : `${currentTool[0].source}.${params.type}`;
-            } else {
-                const currentCPU: any = currentVersion.children.find(item => params.cpu === item.value);
-                return currentCPU.Binary;
-            }
-        } else {
-            let currentVersion;
-            if (tool === ToolsEnum.Flink || tool === ToolsEnum.Spark) {
-                currentVersion = currentTool
-                    .find(item => item.value === version[0])
-                    .children.find(child => child.value === version[1]);
-            } else {
-                const selectedVersion = Array.isArray(version) ? version[0] : version;
-                currentVersion = currentTool.find(item => selectedVersion === item.value);
-            }
             if (!currentVersion) return '';
-            const downloadLink = currentVersion[params.tarBall];
-            if (!downloadLink) return '';
-            if (!params.type) return `${downloadLink}`;
-            return `${currentVersion[params.type] || `${downloadLink}.${params.type}`}`;
+            const download = params.tarBall === DownloadTypeEnum.Source ? currentVersion.source
+                : (currentVersion.children?.find(item => params.cpu === item.value) ?? currentVersion.children?.[0])?.Binary;
+            if (!download) return '';
+            return params.type ? `${download}.${params.type}` : download;
         }
+        let currentVersion;
+        if (tool === ToolsEnum.Flink || tool === ToolsEnum.Spark) {
+            if (!Array.isArray(version)) return '';
+            currentVersion = currentTool.find(item => item.value === version[0])?.children.find(child => child.value === version[1]);
+        } else {
+            const selectedVersion = Array.isArray(version) ? version[0] : version;
+            currentVersion = currentTool.find(item => selectedVersion === item.value);
+        }
+        const download = currentVersion?.[params.tarBall];
+        if (!download) return '';
+        return params.type ? currentVersion[params.type] || `${download}.${params.type}` : download;
     };
 
     useEffect(() => {
@@ -129,8 +128,13 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
           })
         : '';
 
+    const selectedLink = (type: string) => tool && version ? getDownloadLinkByCard({version, cpu: architecture, tarBall, type}) : '';
+    const download = selectedLink('');
+    const available = isDownloadAvailable(download);
+
     const formBody = (
         <Form
+            validateMessages={{required: translate({id: 'landing.download.required', message: 'Select an option.'})}}
             form={form}
             onFinish={val => {
                 if (isOperatorBinary) return;
@@ -140,7 +144,7 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                     tarBall: tarBall,
                     type: '',
                 });
-                window.open(url, '_blank');
+                if (isDownloadAvailable(url)) window.open(url, '_blank');
             }}
             initialValues={{
                 tool: data[0]?.value,
@@ -151,8 +155,8 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
         >
             <Form.Item name="tool" rules={[{ required: true }]} hidden={!showToolSelect}>
                 <FormSelect
-                    placeholder="Tools"
-                    label="Tools"
+                    placeholder={translate({id: "landing.downloadformtools.001", message: "Tools"})}
+                    label={translate({id: "landing.downloadformtools.002", message: "Tools"})}
                     isCascader={false}
                     popupExtraClass={popupExtraClass}
                     options={data}
@@ -164,8 +168,8 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                         <>
                             <Form.Item name="version" rules={[{ required: true }]}>
                                 <FormSelect
-                                    placeholder="Version"
-                                    label="Version"
+                                    placeholder={translate({id: "landing.downloadformtools.003", message: "Version"})}
+                                    label={translate({id: "landing.downloadformtools.004", message: "Version"})}
                                     isCascader={false}
                                     popupExtraClass={popupExtraClass}
                                     options={getOptions}
@@ -173,8 +177,8 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                             </Form.Item>
                             <Form.Item name="architecture" rules={[{ required: true }]}>
                                 <FormSelect
-                                    placeholder="Architecture"
-                                    label="Architecture"
+                                    placeholder={translate({id: "landing.downloadformtools.005", message: "Architecture"})}
+                                    label={translate({id: "landing.downloadformtools.006", message: "Architecture"})}
                                     isCascader={false}
                                     popupExtraClass={popupExtraClass}
                                     options={getArchitectureOptions}
@@ -184,11 +188,11 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                     ) : (
                         <Form.Item name="version" rules={[{ required: true }]}>
                             <FormSelect
-                                placeholder="Version"
-                                label="Version"
+                                placeholder={translate({id: "landing.downloadformtools.007", message: "Version"})}
+                                label={translate({id: "landing.downloadformtools.008", message: "Version"})}
                                 isCascader={tool !== ToolsEnum.Operator}
                                 popupExtraClass={popupExtraClass}
-                                options={getOptions}
+                                options={localizeDownloadOptions(getOptions)}
                                 displayRender={label => {
                                     if (label.length > 1) {
                                         return `${label[0]} (${label[1]})`;
@@ -205,17 +209,17 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
             </Form.Item>
             <Form.Item name="tarBall" rules={[{ required: true }]}>
                 <FormSelect
-                    placeholder="Tarball"
-                    label="Tarball"
+                    placeholder={translate({id: "landing.downloadformtools.009", message: "Tarball"})}
+                    label={translate({id: "landing.downloadformtools.010", message: "Tarball"})}
                     isCascader={false}
                     popupExtraClass={popupExtraClass}
                     options={[
                         {
-                            label: DownloadTypeEnum.Binary,
+                            label: DOWNLOAD_TYPE_LABELS[DownloadTypeEnum.Binary],
                             value: DownloadTypeEnum.Binary,
                         },
                         {
-                            label: DownloadTypeEnum.Source,
+                            label: DOWNLOAD_TYPE_LABELS[DownloadTypeEnum.Source],
                             value: DownloadTypeEnum.Source,
                         },
                     ]}
@@ -229,10 +233,10 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                     >
                         <div className="mb-3 flex items-center justify-between gap-4 border-b border-[var(--brand-terminal)]/30 pb-3">
                             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-terminal)]">
-                                Docker command
+                                {translate({id: "landing.downloadformtools.011", message: "Docker command"})}
                             </span>
                             <button
-                                aria-label="Copy Docker pull command"
+                                aria-label={translate({id: "landing.downloadformtools.012", message: "Copy Docker pull command"})}
                                 className="shrink-0 rounded-md border border-[var(--brand-terminal)] bg-black px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--brand-terminal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-terminal)] focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-50"
                                 disabled={!operatorBinaryCommand}
                                 style={{
@@ -243,10 +247,10 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                                 type="button"
                                 onClick={() => {
                                     copy(operatorBinaryCommand);
-                                    message.success('Copy Successfully!');
+                                    message.success(translate({id: 'landing.download.copied', message: 'Copied'}));
                                 }}
                             >
-                                Copy
+                                {translate({id: "landing.downloadformtools.013", message: "Copy"})}
                             </button>
                         </div>
                         <div className="flex min-w-0 items-start">
@@ -257,7 +261,7 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                                 $
                             </span>
                             <code
-                                aria-label="Docker pull command"
+                                aria-label={translate({id: 'landing.download.dockerCommand', message: 'Docker pull command'})}
                                 className="min-w-0 flex-1 select-text whitespace-normal break-all !bg-black !p-0 font-mono text-sm leading-6 !text-[var(--brand-terminal)]"
                                 style={{ backgroundColor: '#000000', color: 'var(--brand-terminal)' }}
                             >
@@ -270,15 +274,17 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                 <Form.Item style={{ marginBottom: 0 }} colon={false}>
                     <button
                         type="submit"
+                        disabled={!available}
                         className={`w-full text-lg ${isArchive ? 'download-next__archive-button' : 'button-primary'}`}
                     >
-                        Download
+                        {download && !available ? DOWNLOAD_UNAVAILABLE_LABEL : translate({id: "landing.downloadformtools.014", message: "Download"})}
                     </button>
                 </Form.Item>
             )}
+            {!isOperatorBinary && download && !available && <p role="status" className="mt-2 text-center text-sm">{DOWNLOAD_UNAVAILABLE_NOTE}</p>}
             {!isOperatorBinary && (
-                <div
-                    className="flex cursor-pointer text-primary items-center mt-4 justify-center"
+                <button type="button" disabled={!available}
+                    className="flex w-full cursor-pointer text-primary items-center mt-4 justify-center"
                     onClick={() => {
                         const url = getDownloadLinkByCard({
                             version: version,
@@ -286,11 +292,12 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                             tarBall: tarBall,
                             type: '',
                         });
+                        if (!isDownloadAvailable(url)) return;
                         copy(url);
-                        message.success('Copy Successfully!');
+                        message.success(translate({id: 'landing.download.copied', message: 'Copied'}));
                     }}
                 >
-                    <span className="mr-2">Copy link</span>
+                    <span className="mr-2">{translate({id: "landing.downloadformtools.015", message: "Copy link"})}</span>
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
                         <rect
                             x="2.5"
@@ -308,11 +315,11 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                             fill="var(--brand-primary)"
                         />
                     </svg>
-                </div>
+                </button>
             )}
             {!isOperatorBinary && (
                 <div className="flex justify-center mt-4">
-                    <div
+                    <button type="button" disabled={!isDownloadAvailable(selectedLink('asc'))}
                         className="inline-flex items-center text-[#8592A6] cursor-pointer hover:underline hover:text-primary"
                         onClick={() => {
                             const url = getDownloadLinkByCard({
@@ -321,12 +328,12 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                                 tarBall: tarBall,
                                 type: 'asc',
                             });
-                            window.open(url, '_blank');
+                            if (isDownloadAvailable(url)) window.open(url, '_blank');
                         }}
                     >
                         ASC
-                    </div>
-                    <div
+                    </button>
+                    <button type="button" disabled={!isDownloadAvailable(selectedLink('sha512'))}
                         className="inline-flex items-center ml-4 text-[#8592A6] hover:text-primary cursor-pointer hover:underline"
                         onClick={() => {
                             const url = getDownloadLinkByCard({
@@ -335,11 +342,11 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                                 tarBall: tarBall,
                                 type: 'sha512',
                             });
-                            window.open(url, '_blank');
+                            if (isDownloadAvailable(url)) window.open(url, '_blank');
                         }}
                     >
                         SHA-512
-                    </div>
+                    </button>
                 </div>
             )}
             {/* {tool === ToolsEnum.StreamLoader && ( */}
@@ -353,7 +360,7 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
                                 tarBall: tarBall,
                                 type: 'gz',
                             });
-                            window.open(url, '_blank');
+                            if (isDownloadAvailable(url)) window.open(url, '_blank');
                         }}
                     >
                         Source code
@@ -370,7 +377,7 @@ export default function DownloadFormTools(props: DownloadFormToolsProps) {
 
     return (
         <div className="rounded-lg border border-b-[0.375rem] border-primary px-8 pt-[3.125rem] pb-[2.1875rem]">
-            <div className="mb-8 text-xl font-medium text-left">Downloads</div>
+            <div className="mb-8 text-xl font-medium text-left">{translate({id: "landing.downloadformtools.016", message: "Downloads"})}</div>
             {formBody}
         </div>
     );

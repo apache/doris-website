@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "table-design/index/inverted-index/search-function",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/table-design/index/inverted-index/search-function.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/search-function.md",
+    "sourceCommit": "8e67abf21c68f906197d311b397b7e39f92e619e",
+    "sourceHash": "0e6f4db3e7d07b7ed8d0a991e420f509f50e38c247cdab575f79b6a97fcf9476",
+    "sourceTechnicalHash": "54527891668dbd47558457d19f74e9569b5ff45a6e26d11f0409f831d2258c1a",
+    "targetHash": "45962260c521bea175ee7b1e981f4430e4d01c28433d3575910eb8216982a607",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-19T20:37:51.255Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "0e6f4db3e7d07b7ed8d0a991e420f509f50e38c247cdab575f79b6a97fcf9476",
+      "targetHash": "45962260c521bea175ee7b1e981f4430e4d01c28433d3575910eb8216982a607",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Function reference / Procedure -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: справочник функций / процедура -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Use cases: Full-text search / Inverted index query / DSL expression authoring -->\"]; received [\"html\",null,null,\"<!-- Сценарии использования: полнотекстовый поиск / запросы к инвертированному индексу / создание выражений DSL -->\"]\nprotected node 89: expected [\"code\",\"sql\",null,\"SELECT id, title FROM search_test_basic WHERE SEARCH('tags:ANY(python javascript)');\\nSELECT id, title FROM search_test_basic WHERE SEARCH('tags:ANY(machine learning tutorial)');\\n\\n-- Edge case: a single-value ANY is equivalent to a term query\\nSELECT id, title FROM search_test_basic WHERE SEARCH('tags:ANY(python)');\"]; received [\"code\",\"sql\",null,\"SELECT id, title FROM search_test_basic WHERE SEARCH('tags:ANY(python javascript)');\\nSELECT id, title FROM search_test_basic WHERE SEARCH('tags:ANY(machine learning tutorial)');\\n\\n-- Граничный случай: ANY с одним значением эквивалентен запросу термина\\nSELECT id, title FROM search_test_basic WHERE SEARCH('tags:ANY(python)');\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/inverted-index/search-function.md",
+        "blob": "3b1d64fda29ced0555baca0f7db1f820f4dc1678"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/search-function.md",
+        "blob": "a4351292ebbda171c010c8ecde2aa57188a08a06"
+      }
+    }
+  }
+}

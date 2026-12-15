@@ -7,7 +7,7 @@
 ---
 
 :::info
-本文档所述的 GEO 类型，在 Doris 中并非一种实际的数据类型，而是基于 String/Varchar 类型存储的特定格式数据及配套函数用法。
+本页介绍使用 `STRING` 或 `VARCHAR` 保存空间数据的函数。从 Doris 5.0.0 起，还可以在 Iceberg V3 Parquet 表中直接使用 `GEOMETRY` 和 `GEOGRAPHY` 列，详见 [Iceberg V3 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。
 :::
 
 
@@ -291,7 +291,7 @@ select st_astext(st_circle(X,Y,R)) from simple_circle;
 
 ## Doris中对Geo类型的约束
 ### 索引
-因为doris并未直接实现Geo这种类型，而是用wkt,wkb来存储和转换，所以并不能通过索引技术对GEO类型的查询进行加速。
+对于本页示例中用字符串列保存的 WKT 和 WKB，Doris 不支持在这些值上建立空间索引。
 精度
 
 在wkt转化为GEO输出时，只能保证13位精准度
