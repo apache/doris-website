@@ -12,15 +12,15 @@
 
 ## Workload Group을 Compute Group에 바인딩하는 이유 {#why-bind-workload-group-to-compute-group}
 
-Doris는 **Compute Group**을 통해 클러스터 내 BE 노드를 논리적으로 그룹화하여 독립적인 하위 클러스터를 구성하고, 서로 다른 워크로드의 컴퓨트 리소스를 격리할 수 있습니다.
+Doris는 **Compute Group**을 사용해 클러스터의 BE 노드를 논리적으로 그룹화할 수 있습니다. 이렇게 구성한 독립 하위 클러스터는 워크로드별 컴퓨트 리소스를 격리합니다.
 
 이전 버전에서는 **Workload Group이 모든 Compute Group에 전역적으로 적용**되어 서로 다른 워크로드가 동일한 리소스 할당량 설정을 공유해야 했습니다. 예를 들면 다음과 같습니다.
 
-- 워크로드 A와 워크로드 B가 각각 자체 Workload Group을 생성했고, 리소스 할당량의 합계가 이미 100%에 도달했습니다.
-- 워크로드 A는 Workload Group을 더 이상 생성할 수 없었습니다.
+- 워크로드 A와 워크로드 B가 각각 Workload Group을 생성했고, 두 그룹의 리소스 할당량 합계가 이미 100%에 도달했습니다.
+- 워크로드 A는 Workload Group을 추가로 생성할 수 없었습니다.
 - 두 워크로드에 필요한 Workload Group 설정은 크게 달랐지만, 이전 아키텍처에서는 워크로드별로 독립적으로 관리할 수 없었습니다.
 
-이 문제를 해결하기 위해 현재 버전에서는 **Workload Group을 Compute Group에 바인딩**하는 메커니즘을 도입하여 각 Compute Group이 자체 Workload Group 설정을 독립적으로 유지할 수 있도록 했습니다.
+이 문제를 해결하기 위해 현재 버전에서는 **Workload Group을 Compute Group에 바인딩**하는 기능을 도입했습니다. 각 Compute Group은 자체 Workload Group 설정을 독립적으로 관리할 수 있습니다.
 
 ## Compute Group과 Resource Group의 관계 {#relationship-between-compute-group-and-resource-group}
 
@@ -31,7 +31,7 @@ Doris는 **Compute Group**을 통해 클러스터 내 BE 노드를 논리적으�
 | 스토리지-컴퓨트 분리형 | Compute Group | 독립적인 하위 클러스터를 구성하는 논리적 분할 단위 |
 | 스토리지-컴퓨트 통합형 | Resource Group | 기능적으로 Compute Group과 동일 |
 
-리소스 관리 측면에서 두 개념은 논리적으로 동등하게 취급할 수 있습니다. **이 문서에서 설명하는 Workload Group과 Compute Group 간 바인딩은 스토리지-컴퓨트 분리형 및 통합형 아키텍처에 모두 적용됩니다.**
+리소스를 관리할 때는 두 개념을 논리적으로 동등하게 취급할 수 있습니다. **이 문서에서 설명하는 Workload Group과 Compute Group 간 바인딩은 스토리지-컴퓨트 분리형 및 통합형 아키텍처에 모두 적용됩니다.**
 
 ## 동작 방식 {#how-it-works}
 
@@ -39,9 +39,9 @@ Doris는 **Compute Group**을 통해 클러스터 내 BE 노드를 논리적으�
 
 ### 이전 버전의 설계 {#design-in-earlier-versions}
 
-클러스터에 Compute Group A(워크로드 A 처리)와 Compute Group B(워크로드 B 처리)가 있고, 리소스 할당량의 합계가 100%인 두 Workload Group, `group_a`와 `group_b`가 있다고 가정합니다.
+클러스터에 워크로드 A를 처리하는 Compute Group A와 워크로드 B를 처리하는 Compute Group B가 있다고 가정합니다. 두 Workload Group `group_a`와 `group_b`의 리소스 할당량 합계는 100%입니다.
 
-이전 버전에서는 아래 그림과 같이 `group_a`와 `group_b`가 Compute Group의 경계에 제한되지 않고 **모든 BE 노드**에 적용되었습니다.
+이전 버전에서는 아래 그림과 같이 Compute Group의 경계와 관계없이 `group_a`와 `group_b`가 **모든 BE 노드**에 적용되었습니다.
 
 ![이전 버전: Workload Group이 전역적으로 적용됨](/images/wg_bind_cg1.png)
 
@@ -61,7 +61,7 @@ Doris는 **Compute Group**을 통해 클러스터 내 BE 노드를 논리적으�
 <!-- Knowledge type: Procedure -->
 
 :::tip 기본 Compute Group
-Doris에는 기본 Compute Group 메커니즘이 있습니다. 소속을 지정하지 않고 새 BE 노드를 추가하면 해당 노드는 자동으로 기본 Compute Group에 배치됩니다.
+새 BE 노드를 추가할 때 소속 그룹을 지정하지 않으면 Doris가 해당 노드를 기본 Compute Group에 자동으로 배치합니다.
 
 | 아키텍처 유형 | 기본 Compute Group 이름 |
 |---------|----------------------|
@@ -69,9 +69,9 @@ Doris에는 기본 Compute Group 메커니즘이 있습니다. 소속을 지정�
 | 스토리지-컴퓨트 통합형 | `default` |
 :::
 
-:::caution `FOR` 절의 동작은 아키텍처에 따라 다릅니다
-- **클라우드(스토리지-컴퓨트 분리) 모드**: CREATE / ALTER / DROP WORKLOAD GROUP에는 `FOR <compute_group>` 절을 **반드시** 명시해야 합니다. 생략하면 다음 오류가 발생합니다: `Must specify compute group via 'FOR <compute_group>' in cloud mode.`
-- **비클라우드(스토리지-컴퓨트 결합) 모드**: `FOR <compute_group>` 절은 선택 사항입니다. 여기서 지정하는 값은 실제 Compute Group이 아니라 Resource Group(Tag)을 가리킵니다. 이 문법은 오직 일관성을 위해 클라우드 모드와 공유합니다. 생략하면 기본 Resource Group(`default`)이 사용됩니다.
+:::caution 아키텍처별 `FOR` 절 동작
+- **클라우드(스토리지-컴퓨트 분리) 모드**: CREATE / ALTER / DROP WORKLOAD GROUP 문에는 `FOR <compute_group>` 절을 **반드시** 명시해야 합니다. 이 절을 생략하면 `Must specify compute group via 'FOR <compute_group>' in cloud mode.` 오류가 발생합니다.
+- **비클라우드(스토리지-컴퓨트 통합) 모드**: `FOR <compute_group>` 절은 선택 사항입니다. 이 절에서 지정하는 값은 Resource Group(Tag)입니다. 구문의 일관성을 위해 클라우드 모드와 같은 형식을 사용합니다. 절을 생략하면 기본 Resource Group(`default`)이 사용됩니다.
 :::
 
 ### Workload Group 생성 {#create-a-workload-group}
@@ -79,13 +79,13 @@ Doris에는 기본 Compute Group 메커니즘이 있습니다. 소속을 지정�
 **특정 Compute Group에 바인딩:**
 
 ```sql
-CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
 **Compute Group을 지정하지 않는 경우(비클라우드 모드에서만 가능하며, 기본 Resource Group에 바인딩):**
 
 ```sql
-CREATE WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
 ### Workload Group 삭제 {#drop-a-workload-group}
@@ -107,31 +107,31 @@ DROP WORKLOAD GROUP group_a;
 **특정 Compute Group에 속한 Workload Group의 속성 변경:**
 
 ```sql
-ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
 **Compute Group을 지정하지 않는 경우(비클라우드 모드에서만 가능하며, 기본 Resource Group에 속한 Workload Group 변경):**
 
 ```sql
-ALTER WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
 :::note
-`ALTER` 문은 Workload Group의 속성을 변경하는 데만 사용됩니다. **Workload Group과 Compute Group 간의 바인딩 관계는 변경할 수 없습니다.**
+`ALTER` 문으로는 Workload Group의 속성만 변경할 수 있습니다. **Workload Group과 Compute Group 간의 바인딩 관계는 변경할 수 없습니다.**
 :::
 
 ### Workload Policy에서 Workload Group 참조 {#referencing-a-workload-group-from-a-workload-policy}
 
-`workload_group` 속성을 [CREATE WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY) / [ALTER WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY)에서 설정할 때는 Workload Group이 Compute Group에 속하므로 값이 다음 규칙을 따라야 합니다.
+`workload_group` 속성의 값은 Workload Group이 속한 Compute Group을 기준으로 지정합니다. [CREATE WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY) / [ALTER WORKLOAD POLICY](../../sql-manual/sql-statements/cluster-management/compute-management/ALTER-WORKLOAD-POLICY)에서 이 속성을 설정할 때는 다음 규칙을 따릅니다.
 
-- **클라우드(스토리지-컴퓨트 분리) 모드**: 다음 예와 같이 전체 경로를 지정하는 `<compute_group>.<workload_group>` 형식이 필요합니다.
+- **클라우드(스토리지-컴퓨트 분리) 모드**: 다음 예와 같이 Compute Group 이름까지 포함하는 `<compute_group>.<workload_group>` 형식을 사용해야 합니다.
 
     ```sql
     CREATE WORKLOAD POLICY p1 CONDITIONS(query_time > 3000) ACTIONS(cancel_query)
     PROPERTIES('workload_group'='compute_group_a.wg1');
     ```
 
-- **비클라우드(스토리지-컴퓨트 결합) 모드**: `<workload_group>`(기본 Resource Group)과 `<resource_group>.<workload_group>` 형식을 모두 사용할 수 있습니다.
+- **비클라우드(스토리지-컴퓨트 통합) 모드**: `<workload_group>`(기본 Resource Group)과 `<resource_group>.<workload_group>` 형식을 모두 사용할 수 있습니다.
 
 ## 참고 사항 {#notes}
 

@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/inverted-index/scoring.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/scoring.md",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "8713d6988a847536cc7632f19c22351bfad154caf7a033eb49355e1fef572269",
-    "sourceTechnicalHash": "e1650a1c58df8b37bec5626c243795890cfe049677e378b2e88378d8de572af9",
-    "targetHash": "6902a3574f1b0b2798435c9bf93c103386de3e6fec48a9f44f4a9e07cf32cd18",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "019dbc5efa5cb0f0e64d95ad50b62e62f88ea74bfa9fa7a2d6947dab9e462465",
+    "sourceTechnicalHash": "5be74cf09251dd280e83547d5598799526e3ed836ebdc8d62ef4cea7fb23c82c",
+    "targetHash": "bf7ddb78c381b77020642217da2dd9c43ebf267f3d39c740f9ede6c7ec0bf8fb",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T21:18:02.602Z",
+    "translatedAt": "2026-12-14T14:45:02.389Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "8713d6988a847536cc7632f19c22351bfad154caf7a033eb49355e1fef572269",
-      "targetHash": "6902a3574f1b0b2798435c9bf93c103386de3e6fec48a9f44f4a9e07cf32cd18",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"SELECT\"]; received [\"inlineCode\",null,null,\"score()\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"score()\"]; received [\"inlineCode\",null,null,\"SELECT\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"MATCH_*\"]; received [\"inlineCode\",null,null,\"WHERE\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "019dbc5efa5cb0f0e64d95ad50b62e62f88ea74bfa9fa7a2d6947dab9e462465",
+      "targetHash": "bf7ddb78c381b77020642217da2dd9c43ebf267f3d39c740f9ede6c7ec0bf8fb",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0.75\",\"1\",\"1.0\",\"1.2\",\"10\",\"10\",\"10\",\"1000\",\"2\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"4\",\"4.0.0\",\"4.0.0\",\"4.0.0\",\"4.0.3\",\"4.0.3\",\"4.0.3\",\"4.0.4\",\"4.0.4\",\"4.1.5\",\"5\",\"5\",\"5\",\"5\"]; received [\"0\",\"0.75\",\"1\",\"1\",\"1.0\",\"1.2\",\"10\",\"10\",\"10\",\"1000\",\"2\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"4\",\"4.0.0\",\"4.0.0\",\"4.0.0\",\"4.0.3\",\"4.0.3\",\"4.0.3\",\"4.0.4\",\"4.0.4\",\"4.1.5\",\"5\",\"5\",\"5\",\"5\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature / Query usage -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 기능 / 쿼리 사용법 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Full-text search result ranking / Search relevance optimization -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 전체 텍스트 검색 결과 순위 지정 / 검색 관련성 최적화 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0.75\",\"1\",\"1.0\",\"1.2\",\"10\",\"10\",\"10\",\"1000\",\"2\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"4\",\"4.0.0\",\"4.0.0\",\"4.0.0\",\"4.0.3\",\"4.0.3\",\"4.0.3\",\"4.0.4\",\"4.0.4\",\"4.1.5\",\"5\",\"5\",\"5\",\"5\"]; received [\"0\",\"0.75\",\"1\",\"1.0\",\"1.2\",\"10\",\"10\",\"10\",\"1000\",\"2\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"25\",\"3\",\"4\",\"4.0.0\",\"4.0.0\",\"4.0.0\",\"4.0.3\",\"4.0.3\",\"4.0.3\",\"4.0.4\",\"4.0.4\",\"4.1.5\",\"5\",\"5\",\"5\",\"5\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"SELECT\"]; received [\"inlineCode\",null,null,\"score()\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"score()\"]; received [\"inlineCode\",null,null,\"SELECT\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"SELECT\"]; received [\"inlineCode\",null,null,\"score()\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"score()\"]; received [\"inlineCode\",null,null,\"SELECT\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"MATCH_*\"]; received [\"inlineCode\",null,null,\"WHERE\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/table-design/index/inverted-index/scoring.md",
-        "blob": "a4178c12f03e45a544636335e4a912273b76e2a2"
+        "blob": "b40a49d0416bd7921480106fe12da7931eb81b1a"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/scoring.md",
-        "blob": "5b5a4ff512eeb1386d6e9e8019af5aef581fedd5"
+        "blob": "7917b758717b589f59392ed7405c25710ce82f85"
       }
     }
   }

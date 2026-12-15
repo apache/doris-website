@@ -173,6 +173,7 @@ const sidebars: SidebarsConfig = {
                         'connection-integration/data-integration/beats',
                         'connection-integration/data-integration/cloudcanal',
                         'connection-integration/data-integration/clouddm',
+                        'connection-integration/data-integration/cocoindex',
                         'connection-integration/data-integration/datagrip',
                         'connection-integration/data-integration/datax',
                         'connection-integration/data-integration/dbeaver',
