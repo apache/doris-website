@@ -99,6 +99,8 @@ A Streaming Job transitions between the following states during execution. **SQL
 
 After a job enters `PAUSED`, the scheduler periodically tries to recover it using an **exponential backoff strategy**. On recovery, the job returns to `PENDING` and continues to create subtasks. **No manual intervention is required: transient failures (network jitter, brief upstream unavailability, and so on) are absorbed automatically.**
 
+Since 4.1.6 / 4.2.0, when Doris detects an unsupported schema change, the job pauses with `[SCHEMA_CHANGE_UNSUPPORTED]` and **is not resumed automatically**. Check and prepare a compatible target table first, and then run `RESUME JOB` manually to accept the changes of this round.
+
 Use the appropriate command for each scenario:
 
 - **Resume immediately, or start manually after troubleshooting**: use [`RESUME JOB`](#resume-a-load-job)
@@ -227,36 +229,17 @@ Only upstream tables **with a primary key** can be synchronized (both sync metho
 
 ### Schema Change (DDL)
 
-DDL sync applies **only to Auto Table Creation Sync**; SQL Mapping (TVF) does not sync any DDL — the `cdc_stream()` table function always forces `schema_change_enabled` to `false`.
+DDL sync applies only to [Auto Table Creation Sync](#capability-comparison); SQL Mapping Sync does not sync DDL. By default, supported column additions and drops are synchronized automatically. Since 4.1.6 / 4.2.0, the job pauses when Doris detects an unsupported column or primary key change, and you must handle the change manually before resuming the job. If you maintain the target table schema yourself, you can disable schema synchronization with `schema_change_behavior=ignore`. Doris 4.1.5 skips unsupported changes and does not provide a parameter to disable schema synchronization.
 
-- **PostgreSQL**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-- **MySQL**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-- **OceanBase**: only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and primary key / constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-
-Auto Table Creation Sync enables Schema Change Sync by default. Doris 4.1 currently does not provide a SQL property to disable it.
-
-:::caution Schema change behavior
-
-- An added column **does not carry the `DEFAULT` value of the upstream column** (for MySQL, PostgreSQL, and OceanBase). The new column has no default value in Doris, and historical rows are not backfilled.
-- PostgreSQL schema change detection is driven by Relation events: only `ADD COLUMN` and `DROP COLUMN` are recognized; a change that both adds and drops columns (possibly a `RENAME`) is skipped, as are column type changes. This capability applies only to the Auto Table Creation Sync (at-least-once) path; the TVF / exactly-once path does not support it.
-
-:::
+For supported changes, configuration, and recovery steps, see Schema Change Sync for [MySQL](./schema-change-mysql.md), [PostgreSQL](./schema-change-postgresql.md), and [OceanBase](./schema-change-oceanbase.md).
 
 ## FAQ
 
+<!-- Knowledge type: FAQ / troubleshooting -->
+
 ### How do I recover from an unsupported source schema change? {#recover-from-an-unsupported-source-schema-change}
 
-An auto table creation job can pause with `[SCHEMA_CHANGE_UNSUPPORTED]` and report `CANNOT_RESUME_ERR` when Doris cannot apply a source schema change automatically.
-
-1. Check `ErrorMsg` to identify the affected table. For MySQL, review the source DDL if it appears in the error, or look it up in your migration history. A `MODIFY COLUMN` message may show the same column name twice because the name stayed the same while its definition changed. For PostgreSQL, a removed column and an added column can indicate a rename or separate drop and add operations. Check the original PostgreSQL SQL in your migration script or DDL history to determine which operation ran.
-2. Run `SHOW CREATE TABLE` on the Doris target and compare it with the updated source schema. Check column names, type ranges, nullability, and whether the target key still identifies the correct row for updates and deletes.
-   - If a signed source column changes from `SMALLINT` to `INT` and the pre-created Doris column already uses `BIGINT`, the target type can hold the new range. Keep the existing definition if the other checks pass.
-   - If PostgreSQL renamed a column, rename the corresponding Doris column if needed to preserve existing values. If PostgreSQL dropped one column and added another, make sure the new source column has a corresponding target column and decide whether to retain the old target column.
-3. Wait for any required target schema changes to finish, then run [`RESUME JOB`](#resume-a-load-job). During recovery, Doris skips applying unsupported DDL and checks that the source columns included in synchronization exist in the target. You still need to verify types, nullability, and keys. A missing required column can pause the job again.
-4. After a new source write, check the job and task status, confirm that the offset advances, and verify the affected rows in Doris.
-
-
-<!-- Knowledge type: FAQ / troubleshooting -->
+Since 4.1.6 / 4.2.0, an auto table creation job can pause with `[SCHEMA_CHANGE_UNSUPPORTED]` and report `CANNOT_RESUME_ERR` when Doris cannot apply a source schema change automatically. This error does not trigger automatic recovery. Check the Doris target table and adjust it if needed, and then run [`RESUME JOB`](#resume-a-load-job) manually. For the detailed steps, see the recovery steps in Schema Change Sync for [MySQL](./schema-change-mysql.md#recovery-after-an-unsupported-change), [PostgreSQL](./schema-change-postgresql.md#recovery-after-an-unsupported-change), and [OceanBase](./schema-change-oceanbase.md#recovery-after-an-unsupported-change).
 
 ### MySQL Connection Error: Public Key Retrieval is not allowed
 

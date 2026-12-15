@@ -45,9 +45,11 @@ PostgreSQL Schema Change 同步用于在持续导入期间，将上游 PostgreSQ
 
 新增列不复制默认值和非空约束，也不回填 Doris 中已有的数据。
 
+自 4.1.6 / 4.2.0 版本起，遇到表中不支持的变更时会暂停作业。4.1.5 版本会跳过不支持的变更，不暂停作业，也不修改 Doris 表；在 4.1.5 版本中执行此类变更前，需先暂停作业，手动调整 Doris 表并确认两端结构兼容，再恢复作业。
+
 ## 配置 Schema Change 行为
 
-在 `FROM POSTGRES (...)` 中设置 `schema_change_behavior`。该参数为可选字符串，取值不区分大小写，默认值为 `evolve`。
+自 4.1.6 / 4.2.0 版本起，可在 `FROM POSTGRES (...)` 中设置 `schema_change_behavior`。该参数为可选字符串，取值不区分大小写，默认值为 `evolve`。
 
 | 取值 | 行为与适用场景 |
 | --- | --- |
@@ -78,6 +80,8 @@ RESUME JOB WHERE jobname = 'test_postgres_job';
 
 ## 不支持变更后的恢复
 
+自 4.1.6 / 4.2.0 版本起，作业因不支持的变更暂停后，可按以下步骤恢复。
+
 1. 在 Doris 中检查作业状态和错误：
 
    ```sql
@@ -86,21 +90,25 @@ RESUME JOB WHERE jobname = 'test_postgres_job';
    WHERE Name = 'test_postgres_job';
    ```
 
-   如果 `Status` 为 `PAUSED`，且 `ErrorMsg` 包含 `[SCHEMA_CHANGE_UNSUPPORTED]`，说明需要手动处理结构变更。该错误不会触发自动恢复；详细原因可查看 CDC Client 日志。
+   如果 `Status` 为 `PAUSED`，且 `ErrorMsg` 包含 `[SCHEMA_CHANGE_UNSUPPORTED]`，说明需要手动处理结构变更，该错误不会触发自动恢复。PostgreSQL 通过 Relation 事件检测结构变化，错误信息不包含原始 SQL，只说明检测到的变化，例如列类型 OID 变化（`Column 'amount' changes its source type from int4 to int8 (OID 23 -> 20)`），或新增、删除的列（`columns added=[...]`、`removed=[...]`）。自 4.2.0 版本起，错误信息还包含源表对应的 Doris 目标表（`Table: <源 Schema>.<源表> -> <目标库>.<目标表>`）。变更前后的完整表结构可在 BE 日志目录下的 `cdc-client.log` 中搜索 `[SCHEMA-CHANGE-DETAIL]` 查看。
 
-2. 检查对应的 Doris 目标表，手动调整为兼容结构。变更后的源表中，所有未被 `exclude_columns` 排除的列都必须在目标表中存在，目标表可以保留额外列。恢复检查**只核对列名，不验证类型和主键是否兼容**，这两项需要自行确认。
+2. 检查对应的 Doris 目标表，手动调整为兼容结构。可执行 `SHOW CREATE TABLE` 查看目标表定义，与变更后的源表对比列名、类型的取值范围、是否允许 `NULL`，以及目标表的键能否在更新和删除时定位正确的行。变更后的源表中，所有未被 `exclude_columns` 排除的列都必须在目标表中存在，目标表可以保留额外列。恢复检查**只核对列名，不验证类型、可空性和主键是否兼容**，这些需要自行确认。
+
+   例如，源列从有符号 `SMALLINT` 改为有符号 `INT`，而预建的 Doris 目标列已经是 `BIGINT` 时，目标列可以容纳变更后的取值范围；其他检查也通过时，可保留现有定义。
+
+   错误信息同时列出新增和删除的列时，可能是列重命名，也可能是分别执行了删除列和新增列。请查看源端迁移脚本或 DDL 历史中的原始 SQL，确认实际执行的操作。如果是删除列后新增另一列，需在 Doris 中准备与新源列对应的列，并按业务需要决定是否保留旧列。
 
    如果源端重命名了列，需准备新列名。作业可能重放最近已提交位点之后的数据，因此还可能需要保留旧列来接收变更前的数据，不能只重命名目标列。
 
-3. 确认目标表兼容后，手动恢复：
+3. 等待目标表的 Schema 变更完成并确认兼容后，手动恢复：
 
    ```sql
    RESUME JOB WHERE jobname = 'test_postgres_job';
    ```
 
-   执行此命令表示接受本轮不支持的变更；即使目标表原本已兼容，也需要执行。缺少必要列时，作业会再次暂停。
+   执行此命令表示接受本轮不支持的变更，Doris 不会把这些变更应用到目标表；即使目标表原本已兼容，也需要执行。缺少必要列时，作业会再次暂停。
 
-4. 再次查询状态和错误，并检查目标表数据是否继续更新。仅恢复到 `RUNNING` 不代表后续写入一定成功。
+4. 再次查询状态和错误，确认同步位点（`CurrentOffset`）继续推进，并检查目标表中受影响的数据是否继续更新。仅恢复到 `RUNNING` 不代表后续写入一定成功。
 
 本次确认有效至下一个同步任务成功提交，期间遇到的其他不支持变更也可能被一并接受，需一并确认目标表兼容性；若提交前 FE 重启，需要重新检查并恢复。切换为 `ignore` 也不能代替必要的目标表调整。
 
@@ -109,8 +117,6 @@ RESUME JOB WHERE jobname = 'test_postgres_job';
 - 新增列已存在或待删除列不存在时，会跳过对应操作，避免重试报错。
 - `evolve` 模式下，同一个变更事件同时包含支持与不支持的操作时，会先暂停，不会只执行其中支持的部分。恢复前需按完整的变更后结构检查目标表。
 - `exclude_columns` 排除的列不参与目标列 DDL 和对应的列级不支持检查，主键检查不受影响；重命名涉及未排除列时仍可能暂停。
-
-作业因不支持的 Schema 变更暂停时，请参阅[恢复因不支持的源端 Schema 变更而暂停的作业](./continuous-load-overview.md#recover-from-an-unsupported-source-schema-change)。
 
 ## 相关文档
 
