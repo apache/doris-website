@@ -244,13 +244,12 @@ Doris 4.1.x 之前的版本，元数据缓存主要由 FE 配置项全局控制�
 | 取值 | 最新 Snapshot 缓存 | 表结构缓存 |
 |---|---|---|
 | 正整数（默认 `86400`） | 按访问时间计算的 TTL 秒数 | 按访问时间计算的 TTL 秒数 |
-| `0` | 关闭 | 关闭 |
-| `-1` | 关闭，每次查询都读取最新 Snapshot | 永不过期 |
+| `0` 或 `-1` | 关闭，每次查询都读取最新 Snapshot | 关闭，每次访问都读取最新的表结构 |
 
-显式设置 `schema.cache.ttl-second`（统一键为 `meta.cache.default.schema.ttl-second`）时，表结构缓存使用该值，不受 `meta.cache.paimon.table.ttl-second` 影响。通过 Hive Catalog 访问的 Paimon 表规则不同：`0` 和 `-1` 都会同时关闭这两项缓存，并且不受 `schema.cache.ttl-second` 影响，见 Hive Catalog 文档中的 [Paimon 表的元数据缓存](./hive-catalog.mdx#paimon-tables-cache)。
+显式设置 `schema.cache.ttl-second`（统一键为 `meta.cache.default.schema.ttl-second`）后，如果 `meta.cache.paimon.table.ttl-second` 未设置或为正整数，表结构缓存使用显式设置的值；如果为 `0` 或 `-1`，表结构缓存仍然关闭。注意，`-1` 在这里表示关闭缓存，而不是永不过期。通过 Hive Catalog 访问的 Paimon 表遵循相同的规则，见 Hive Catalog 文档中的 [Paimon 表的元数据缓存](./hive-catalog.mdx#paimon-tables-cache)。
 
 :::caution 版本行为变更（5.0.0）
-在 Doris 4.1.x 和 4.2.x 中，`meta.cache.paimon.table.ttl-second` 设为 `-1` 表示最新 Snapshot 缓存永不过期。自 5.0.0 版本起，`-1` 会关闭最新 Snapshot 缓存。
+在 Doris 4.1.x 和 4.2.x 中，`meta.cache.paimon.table.ttl-second` 设为 `-1` 表示最新 Snapshot 缓存永不过期。自 5.0.0 版本起，`-1` 与 `0` 相同，会同时关闭最新 Snapshot 缓存和表结构缓存。
 :::
 
 ### 缓存模块 {#meta-cache-unified-modules}

@@ -252,13 +252,12 @@ Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<
 | Value | Latest-snapshot cache | Table schema cache |
 |---|---|---|
 | Positive integer (default `86400`) | TTL in seconds based on access time | TTL in seconds based on access time |
-| `0` | Disabled | Disabled |
-| `-1` | Disabled; every query reads the latest snapshot | Never expires |
+| `0` or `-1` | Disabled; every query reads the latest snapshot | Disabled; every access reads the latest schema |
 
-When `schema.cache.ttl-second` (unified key `meta.cache.default.schema.ttl-second`) is set explicitly, the table schema cache uses that value and is not affected by `meta.cache.paimon.table.ttl-second`. Paimon tables accessed through a Hive Catalog follow different rules: both `0` and `-1` disable both caches, regardless of `schema.cache.ttl-second`. See [Metadata Cache for Paimon Tables](./hive-catalog.mdx#paimon-tables-cache) in the Hive Catalog documentation.
+When `schema.cache.ttl-second` (unified key `meta.cache.default.schema.ttl-second`) is set explicitly, the table schema cache uses that value if `meta.cache.paimon.table.ttl-second` is unset or positive. If `meta.cache.paimon.table.ttl-second` is `0` or `-1`, the table schema cache stays disabled. Note that `-1` here disables the caches instead of meaning "never expire". Paimon tables accessed through a Hive Catalog follow the same rules; see [Metadata Cache for Paimon Tables](./hive-catalog.mdx#paimon-tables-cache) in the Hive Catalog documentation.
 
 :::caution Behavior change (5.0.0)
-In Doris 4.1.x and 4.2.x, setting `meta.cache.paimon.table.ttl-second` to `-1` means that the latest-snapshot cache never expires. Since 5.0.0, `-1` disables the latest-snapshot cache.
+In Doris 4.1.x and 4.2.x, setting `meta.cache.paimon.table.ttl-second` to `-1` means that the latest-snapshot cache never expires. Since 5.0.0, `-1` works the same as `0` and disables both the latest-snapshot cache and the table schema cache.
 :::
 
 ### Cache Modules {#meta-cache-unified-modules}
