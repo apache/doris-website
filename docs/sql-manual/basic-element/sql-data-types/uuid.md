@@ -136,11 +136,11 @@ Structured interfaces carry the 16-byte value rather than its text form: Arrow I
 
 ### External catalogs and upgrades {#external-catalogs-and-upgrades}
 
-The added external UUID mappings describe the dev version containing [apache/doris#71627](https://github.com/apache/doris/pull/71627). Use matching reader versions: upgrade BE binaries and Java scanner jars before the FE exposes the new types, and complete the upgrade before relying on these reads. Arbitrary mixed-version execution is not qualified.
+The added external UUID mappings describe the dev version containing [apache/doris#71627](https://github.com/apache/doris/pull/71627). Use matching reader versions: upgrade BE binaries and Java scanner jars before the FE exposes the new types, and complete the upgrade before relying on these reads. Hudi rejects candidate BEs without confirmed UUID reader support and candidate BEs that are smooth-upgrade sources; arbitrary other mixed-version execution is not qualified.
 
-If a cached external schema still exposes the old type, run `REFRESH TABLE catalog.db.table` and verify `DESC` before querying. ADBC rejects UUID annotation changes in the current batch rather than treating same-width ordinary binary as UUID. A physical NULL in a referenced nonnullable table column raises a validation error; the all-zero UUID remains a valid value distinct from NULL.
+If a cached external schema still exposes the old type, run `REFRESH TABLE catalog.db.table` and verify `DESC` before querying. ADBC rejects UUID annotation changes in the current batch rather than treating same-width ordinary binary as UUID. A physical NULL in a referenced nonnullable table column raises a validation error, even when a filter references another column; the all-zero UUID remains a valid value distinct from NULL.
 
-UUID comparisons are evaluated in Doris when the connector cannot preserve their meaning remotely, including non-identity scalar UUID casts, incompatible MariaDB comparisons and MongoDB UUID predicates. A remaining local filter prevents source LIMIT pushdown, so these queries may transfer more rows. A successful read mapping does not imply support for writes; check each connector's write restrictions.
+UUID comparisons are evaluated in Doris when the connector cannot preserve their meaning remotely, including non-identity scalar or supported container UUID casts, incompatible MariaDB comparisons and MongoDB UUID predicates. A remaining local filter prevents source LIMIT pushdown, so these queries may transfer more rows. A successful read mapping does not imply support for writes; check each connector's write restrictions.
 
 ## Best practices
 
