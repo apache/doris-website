@@ -805,16 +805,6 @@ MasterOnly：true
 
 Time to update global partition information in memory
 
-#### `enable_concurrent_update`
-
-Default：false
-
-IsMutable：false
-
-MasterOnly：true
-
-Whether to enable concurrent update
-
 #### `lower_case_table_names`
 
 Default：0

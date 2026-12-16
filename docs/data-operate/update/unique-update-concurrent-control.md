@@ -2,7 +2,7 @@
 {
     "title": "Concurrent Update Control for the Unique Key Model",
     "language": "en",
-    "description": "Apache Doris concurrent update control guide for the Unique Key model: version management based on MVCC, replacement order control for out-of-order data through the Sequence column, and configurable UPDATE concurrency."
+    "description": "Learn how Apache Doris uses MVCC and Sequence columns to order writes to Unique Key tables and how to avoid lost updates with concurrent UPDATE statements."
 }
 ---
 
@@ -15,7 +15,7 @@ Under the Unique Key model, Doris provides comprehensive concurrent update contr
 | --- | --- | --- |
 | Multiple imports of the same primary key | Determining which record finally takes effect under concurrent imports | MVCC (Multi-Version Concurrency Control), where the version number determines the overwrite order |
 | Out-of-order arrival from multi-threaded synchronization | Older data arrives later and incorrectly overwrites newer data | Sequence column: the user specifies the replacement order, and the row with the larger sequence value wins |
-| Concurrent UPDATEs on the same table | Row-level updates may produce dirty data, so they run serially by default | A table-level lock guarantees the Serializable isolation level, with an option to lift the concurrency limit |
+| Concurrent UPDATEs on the same table | Two statements can overwrite each other’s changes | Run statements that may update the same key one at a time |
 
 The following sections describe the working principles and usage of these mechanisms.
 
@@ -31,24 +31,9 @@ Doris uses Multi-Version Concurrency Control (MVCC) to manage concurrent updates
 
 ## UPDATE Concurrency Control
 
-<!-- Knowledge type: Configuration parameter -->
-<!-- Applicable scenarios: Concurrent execution of multiple UPDATE statements -->
+Multiple `UPDATE` statements can run concurrently on the same table. Each statement reads the rows it needs to update and writes the new values.
 
-### Default Behavior
-
-By default, Doris **does not allow** multiple `UPDATE` operations to run concurrently on the same table.
-
-The reason is that Doris currently supports row-level updates: even if you only declare `SET v2 = 1`, all other Value columns are also overwritten (although their values do not change). If two `UPDATE` operations update the same row at the same time, the behavior is undefined and there is a risk of dirty data.
-
-For this reason, the `UPDATE` statement provides Serializable isolation by default through a table-level lock, so multiple `UPDATE` operations can only run serially.
-
-### Lifting the Concurrency Limit
-
-In real-world use, if you can guarantee that concurrent updates will not operate on the same row at the same time, you can lift the concurrency limit by changing an FE configuration:
-
-| Configuration item | Default value | Description |
-| --- | --- | --- |
-| `enable_concurrent_update` | `false` | When set to `true`, allows `UPDATE` to run concurrently, but no longer provides transaction guarantees |
+If two statements read the same value of `v` and both apply `SET v = v + 1`, the result may increase by only one. If the statements may update the same primary key, wait until the first update is visible before starting the next.
 
 ## Sequence Column
 

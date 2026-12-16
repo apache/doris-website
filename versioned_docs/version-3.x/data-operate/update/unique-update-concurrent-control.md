@@ -12,17 +12,11 @@ Doris employs Multi-Version Concurrency Control (MVCC) to handle concurrent upda
 
 In some scenarios, users may need to adjust the effective order of data by specifying a sequence column in the table creation statement. For example, when synchronizing data to Doris concurrently through multiple threads, data from different threads may arrive out of order. In this case, old data arriving later may incorrectly overwrite new data. To solve this problem, users can assign a lower sequence value to old data and a higher sequence value to new data, allowing Doris to correctly determine the update order based on the user-provided sequence values.
 
-Additionally, the `UPDATE` statement differs significantly from updates implemented through data loads at the underlying mechanism level. The `UPDATE` operation involves two steps: reading the data to be updated from the database and writing the updated data. By default, the `UPDATE` statement provides transaction capabilities with Serializable isolation level through table-level locks, meaning multiple `UPDATE` operations can only be executed serially. Users can also bypass this restriction by adjusting the configuration, as detailed in the following sections.
-
 ## UPDATE Concurrency Control
 
-By default, concurrent `UPDATE` operations on the same table are not allowed.
+Multiple `UPDATE` statements can run concurrently on the same table. Each statement reads the rows it needs to update and writes the new values.
 
-The main reason is that Doris currently supports row updates, which means that even if the user declares `SET v2 = 1`, all other value columns will also be overwritten (even if the values have not changed).
-
-This can lead to a problem where if two `UPDATE` operations update the same row simultaneously, the behavior may be indeterminate, potentially resulting in dirty data.
-
-However, in practical applications, if users can ensure that concurrent updates do not operate on the same row simultaneously, they can manually enable concurrent updates. By modifying the FE configuration `enable_concurrent_update`, setting this configuration value to `true` will disable transaction guarantees for update commands.
+If two statements read the same value of `v` and both apply `SET v = v + 1`, the result may increase by only one. If the statements may update the same primary key, wait until the first update is visible before starting the next.
 
 ## Sequence Column
 
