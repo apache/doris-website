@@ -228,7 +228,7 @@ Doris 4.1.x 之前的版本，元数据缓存主要由 FE 配置项全局控制�
 
 ### 缓存属性配置 {#meta-cache-unified-model}
 
-每个缓存模块使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`。Paimon 的 `<engine>` 为 `paimon`。`meta.cache.paimon.table.ttl-second` 控制最新 Snapshot 缓存和表结构缓存的 TTL。
+每个缓存模块使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`。Paimon 的 `<engine>` 为 `paimon`。`meta.cache.paimon.table.ttl-second` 控制最新 Snapshot 缓存和表结构缓存的 TTL，其取值规则与下表中的通用 `ttl-second` 不完全相同，见下文说明。
 
 | 属性 | 示例 | 含义 |
 |---|---|---|
@@ -238,6 +238,20 @@ Doris 4.1.x 之前的版本，元数据缓存主要由 FE 配置项全局控制�
 | `max-weight` | `1GB` | 自 Doris 4.1.4 起支持。可选的模块估算保留内存上限。必须为正数，`0` 会被拒绝。只有下表标注的模块接受该属性。 |
 
 **生效逻辑：** 模块在 `enable=true`、`ttl-second != 0` 且 `capacity > 0` 时生效。FE 总上限、Catalog 上限或模块上限存在时，还会按估算内存控制准入，详见 [外表元数据缓存内存管理](../external-meta-cache-memory-management)。
+
+`meta.cache.paimon.table.ttl-second` 的取值规则如下：
+
+| 取值 | 最新 Snapshot 缓存 | 表结构缓存 |
+|---|---|---|
+| 正整数（默认 `86400`） | 按访问时间计算的 TTL 秒数 | 按访问时间计算的 TTL 秒数 |
+| `0` | 关闭 | 关闭 |
+| `-1` | 关闭，每次查询都读取最新 Snapshot | 永不过期 |
+
+显式设置 `schema.cache.ttl-second`（统一键为 `meta.cache.default.schema.ttl-second`）时，表结构缓存使用该值，不受 `meta.cache.paimon.table.ttl-second` 影响。通过 Hive Catalog 访问的 Paimon 表规则不同：`0` 和 `-1` 都会同时关闭这两项缓存，并且不受 `schema.cache.ttl-second` 影响，见 Hive Catalog 文档中的 [Paimon 表的元数据缓存](./hive-catalog.mdx#paimon-tables-cache)。
+
+:::caution 版本行为变更（5.0.0）
+在 Doris 4.1.x 和 4.2.x 中，`meta.cache.paimon.table.ttl-second` 设为 `-1` 表示最新 Snapshot 缓存永不过期。自 5.0.0 版本起，`-1` 会关闭最新 Snapshot 缓存。
+:::
 
 ### 缓存模块 {#meta-cache-unified-modules}
 
@@ -305,6 +319,8 @@ ORDER BY engine_name, entry_name;
 * [FileSystem](../metastores/filesystem.md)
 
 > 注意：不同 Doris 版本所支持的服务类型和参数略有区别，请参考【基础示例】章节。
+
+> 自 5.0.0 版本起，注册在 Hive Metastore 中的 Paimon 表也可以通过 Hive Catalog 读写，并与同一 Hive Metastore 中的 Hive、Iceberg、Hudi 表一起查询，无需另建 Paimon Catalog。详见 Hive Catalog 文档中的[访问 Paimon 表](./hive-catalog.mdx#paimon-tables)。
 
 ### 支持的存储系统
 

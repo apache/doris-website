@@ -162,7 +162,7 @@ B, KB, MB, GB, TB, PB
 
 旧属性与统一键的映射：`schema.cache.ttl-second` 对应 `meta.cache.hive.table.ttl-second`，`partition.cache.ttl-second` 对应 `meta.cache.hive.partition_names.ttl-second`，`file.meta.cache.ttl-second` 对应 `meta.cache.hive.file.ttl-second`。
 
-包含 Iceberg 表的 Hive Metastore Catalog 同时使用下面的 `iceberg` 模块。
+包含 Iceberg 表的 Hive Metastore Catalog 同时使用下面的 `iceberg` 模块。自 5.0.0 版本起，包含 Paimon 表的 Hive Metastore Catalog 同时使用下面的 `paimon` 模块。
 
 ### Iceberg
 
