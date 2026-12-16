@@ -236,7 +236,7 @@ Starting from Doris 4.1.x, Paimon Catalog's external metadata cache is configure
 
 ### Cache Property Configuration {#meta-cache-unified-model}
 
-Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Paimon the `<engine>` is `paimon`. `meta.cache.paimon.table.ttl-second` controls the TTL of the latest-snapshot cache and of the table schema cache.
+Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Paimon the `<engine>` is `paimon`. `meta.cache.paimon.table.ttl-second` controls the TTL of the latest-snapshot cache and of the table schema cache. Its values do not follow exactly the same rules as the generic `ttl-second` in the table below; see the rules after the table.
 
 | Property | Example | Meaning |
 |---|---|---|
@@ -246,6 +246,20 @@ Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<
 | `max-weight` | `1GB` | Supported since Doris 4.1.4. Optional estimated retained-memory limit of the entry. Must be positive; `0` is rejected. Accepted only by the entries marked below. |
 
 **Effective Logic:** The entry takes effect when `enable=true`, `ttl-second != 0`, and `capacity > 0`. An FE-wide, Catalog, or entry memory limit additionally governs admission by estimated memory; see [External Metadata Cache Memory Management](../external-meta-cache-memory-management).
+
+`meta.cache.paimon.table.ttl-second` accepts the following values:
+
+| Value | Latest-snapshot cache | Table schema cache |
+|---|---|---|
+| Positive integer (default `86400`) | TTL in seconds based on access time | TTL in seconds based on access time |
+| `0` | Disabled | Disabled |
+| `-1` | Disabled; every query reads the latest snapshot | Never expires |
+
+When `schema.cache.ttl-second` (unified key `meta.cache.default.schema.ttl-second`) is set explicitly, the table schema cache uses that value and is not affected by `meta.cache.paimon.table.ttl-second`. Paimon tables accessed through a Hive Catalog follow different rules: both `0` and `-1` disable both caches, regardless of `schema.cache.ttl-second`. See [Metadata Cache for Paimon Tables](./hive-catalog.mdx#paimon-tables-cache) in the Hive Catalog documentation.
+
+:::caution Behavior change (5.0.0)
+In Doris 4.1.x and 4.2.x, setting `meta.cache.paimon.table.ttl-second` to `-1` means that the latest-snapshot cache never expires. Since 5.0.0, `-1` disables the latest-snapshot cache.
+:::
 
 ### Cache Modules {#meta-cache-unified-modules}
 
@@ -313,6 +327,8 @@ The currently dependent Paimon version is 1.4.2.
 * [FileSystem](../metastores/filesystem.md)
 
 > Note: The service types and parameters supported by different Doris versions are slightly different. Please refer to the [Examples] section.
+
+> Since 5.0.0, Paimon tables registered in a Hive Metastore can also be read and written through a Hive Catalog, and queried together with Hive, Iceberg, and Hudi tables in the same Hive Metastore, without a separate Paimon Catalog. See [Access Paimon Tables](./hive-catalog.mdx#paimon-tables) in the Hive Catalog documentation.
 
 ### Supported Storage Systems
 

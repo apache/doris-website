@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 通过连接 Hive Metastore，或者兼容 Hive Metatore 的元数据服务，Doris 可以自动获取 Hive 的库表信息，并进行数据查询。
 
-除了 Hive 外，很多其他系统也会使用 Hive Metastore 存储元数据。所以通过 Hive Catalog，我们不仅能访问 Hive 表，也能访问使用 Hive Metastore 作为元数据存储的其他表格式，如 Iceberg、Hudi 等。
+除了 Hive 外，很多其他系统也会使用 Hive Metastore 存储元数据。所以通过 Hive Catalog，我们不仅能访问 Hive 表，也能访问使用 Hive Metastore 作为元数据存储的其他表格式，如 Iceberg、Hudi、Paimon 等。其中 Paimon 表自 5.0.0 版本起支持，详见[访问 Paimon 表](#paimon-tables)。
 
 ## 适用场景
 
@@ -93,7 +93,7 @@ Doris 4.1.x 之前的版本，元数据缓存主要由 FE 配置项全局控制�
 
 ### 缓存属性配置 {#meta-cache-unified-model}
 
-每个缓存模块使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`。Hive 的 `<engine>` 为 `hive`。包含 Iceberg 表的 Hive Metastore Catalog 还会使用 [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache) 中描述的 `iceberg` 模块。
+每个缓存模块使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`。Hive 的 `<engine>` 为 `hive`。包含 Iceberg 表的 Hive Metastore Catalog 还会使用 [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache) 中描述的 `iceberg` 模块。自 5.0.0 版本起，Catalog 中的 Paimon 表使用 `paimon` 模块，详见 [Paimon 表的元数据缓存](#paimon-tables-cache)。
 
 | 属性 | 示例 | 含义 |
 |---|---|---|
@@ -232,6 +232,10 @@ ORDER BY engine_name, entry_name;
   * [ORC](../file-formats/orc.md)
 
   * [Avro](../file-formats/avro.md)（Doris 5.0.0 起，实验性功能，仅支持读取）
+
+* Paimon（自 5.0.0 版本起）
+
+  * 与 [Paimon Catalog](./paimon-catalog.mdx#支持的数据格式) 相同
 
 Avro 的 Doris 5.0.0 实验性功能要求、支持的 Schema 演进及 Hive 时间戳限制，请参阅 [Avro](../file-formats/avro.md)。
 
@@ -775,6 +779,8 @@ SELECT * FROM hive_ctl.hive_db.hive_tbl LIMIT 10;
   +--------------------------------+
   ```
 
+  Paimon 表的 `SHOW PARTITIONS` 结果包含更多列，详见[查询 Paimon 表](#paimon-tables-query)。
+
 * 使用 `table$partitions` 元数据表
 
   自 2.1.7 和 3.0.3 版本开始，用户可以通过 `table$partitions` 元数据表查询 Hive 分区信息。`table$partitions` 本质上是一个关系表，每个分区列为一列，所以可以使用在任意 SELECT 语句中。
@@ -1074,6 +1080,8 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
 
   注意，不同于 Hive 中的建表语句。在 Doris 中创建 Hive 分区表时，分区列也必须写到 Table 的 Schema 中。同时，分区列必须在所有 Schema 的最后，且顺序保持一致。
 
+  以上建表语句创建的都是 Hive 表。自 5.0.0 版本起，在建表语句中指定 `ENGINE=paimon` 可以创建 Paimon 表，详见[写入和管理 Paimon 表](#paimon-tables-write)。
+
   :::tip
   对于某些默认开启 ACID 事务特性的 Hive 集群，使用 Doris 建表后，表属性 `transactional` 会为 `true`。而 Doris 只支持部分 Hive 事务表的特性，因此可能会导致 Doris 创建的 Hive，Doris 本身无法读取的问题。因此，需要在建表的属性中，显式增加：`"transactional" = "false"`，来创建非事务的 Hive 表：
 
@@ -1148,6 +1156,217 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
   * HDFS
 
   * 对象存储
+
+## 访问 Paimon 表 {#paimon-tables}
+
+自 5.0.0 版本起，Hive Catalog 可以读写注册在同一个 Hive Metastore 中的 Paimon 表。Doris 通过内置的 Paimon Connector 插件访问这些表，因此它们支持的查询、写入和 Schema 变更，与使用 Hive Metastore 的 [Paimon Catalog](./paimon-catalog.mdx) 相同。访问这些表不需要另建 Paimon Catalog，同一个 Catalog 中的 Hive、Iceberg、Hudi 和 Paimon 表也可以在一条查询中一起使用。
+
+如果 Paimon 表和 Hive 表共用一个 Hive Metastore，并且希望用一个 Catalog、一套存储配置和一套权限管理这些表，可以直接通过 Hive Catalog 访问 Paimon 表。如果 Paimon 表使用其他元数据服务，例如文件系统、REST、JDBC 或阿里云 DLF，请使用 Paimon Catalog。
+
+### 前提条件 {#paimon-tables-prerequisites}
+
+* 所有 FE 和 BE 节点均已升级到 5.0.0 或更高版本。
+* Catalog 通过 `hive.metastore.uris` 连接 Hive Metastore。如果 Catalog 只使用阿里云 DLF 作为元数据服务，则无法访问 Paimon 表，访问时报错 `Paimon tables in Hive catalogs require a Hive Metastore`。
+* Paimon Connector 插件随 Doris 一起发布，位于 FE 部署目录下的 `plugins/connector/paimon` 目录中，无需单独安装。
+
+读取 Paimon 表不需要额外的 Catalog 属性，已有的 Hive Catalog 在升级后会自动识别其中的 Paimon 表。Paimon 表沿用 Hive Catalog 的元数据服务、存储和认证配置，并且始终通过该 Catalog 的 Hive Metastore 访问：Doris 会把 `paimon.catalog.type` 固定为 `hms`，并忽略 `paimon.metastore`，因此不能通过这两个属性让 Paimon 表改用其他元数据服务。
+
+如需创建 Paimon 表或写入数据，请按照[配置 Catalog](#配置-catalog) 中对写入的要求配置 `fs.defaultFS` 等属性，并确保存储凭证有权限在表所在位置创建、写入、重命名和删除文件。
+
+### 识别 Paimon 表 {#paimon-tables-identification}
+
+Hive Metastore 中的表满足以下任一条件时，Doris 将其识别为 Paimon 表：
+
+* 表参数 `table_type` 为 `PAIMON`。Paimon 在 Hive Metastore 中建表时会设置该参数。
+* 表参数 `storage_handler` 为 `org.apache.paimon.hive.PaimonStorageHandler`，例如在 Hive 中通过 `STORED BY` 创建的表。
+* 表的输入格式（InputFormat）为 `org.apache.paimon.hive.mapred.PaimonInputFormat`。
+
+不满足以上条件的表，仍按原有规则识别为 Iceberg、Hudi 或 Hive 表。
+
+### 快速开始 {#paimon-tables-quick-start}
+
+以下示例使用 Hive Catalog `hive_ctl` 及其中已有的数据库 `hive_db`，Catalog 中没有任何 Paimon 相关的属性：
+
+```sql
+CREATE CATALOG hive_ctl PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'fs.defaultFS' = 'hdfs://127.0.0.1:8020'
+);
+
+-- 指定 ENGINE=paimon，创建 Paimon 表
+CREATE TABLE hive_ctl.hive_db.events (
+    id INT,
+    name STRING,
+    region STRING
+) ENGINE=paimon
+PARTITION BY (region) ()
+PROPERTIES ('file.format' = 'parquet');
+
+-- 不指定 ENGINE，创建的是 Hive 表
+CREATE TABLE hive_ctl.hive_db.labels (
+    id INT,
+    label STRING
+) PROPERTIES ('file_format' = 'parquet');
+
+INSERT INTO hive_ctl.hive_db.events VALUES (1, 'alice', 'east'), (2, 'bob', 'west');
+INSERT INTO hive_ctl.hive_db.labels VALUES (1, 'a'), (2, 'b');
+
+-- 在一条查询中关联 Paimon 表和 Hive 表
+SELECT e.id, e.name, e.region, l.label
+FROM hive_ctl.hive_db.events e
+JOIN hive_ctl.hive_db.labels l ON e.id = l.id
+ORDER BY e.id;
+```
+
+```text
++----+-------+--------+-------+
+| id | name  | region | label |
++----+-------+--------+-------+
+|  1 | alice | east   | a     |
+|  2 | bob   | west   | b     |
++----+-------+--------+-------+
+```
+
+其他引擎注册到 Hive Metastore 中的 Paimon 表，同样可以直接用三段式名称查询。
+
+### 查询 Paimon 表 {#paimon-tables-query}
+
+Paimon 表支持与 Paimon Catalog 相同的查询功能，包括：
+
+| 功能 | 语法 | 参考 |
+| --- | --- | --- |
+| 时间旅行 | `FOR VERSION AS OF`、`FOR TIME AS OF`、`@options(...)` | [时间旅行](./paimon-catalog.mdx#时间旅行) |
+| 增量查询 | `@incr(...)` | [增量查询](./paimon-catalog.mdx#增量查询) |
+| Branch 和 Tag | `@branch(...)`、`@tag(...)` | [Branch 和 Tag](./paimon-catalog.mdx#branch-和-tag) |
+| 文件元数据列 | `__paimon_file_path`、`__paimon_row_index` | [文件元数据列](./paimon-catalog.mdx#文件元数据列) |
+| 系统表 | `tbl$snapshots`、`tbl$schemas`、`tbl$files`、`tbl$partitions`、`tbl$audit_log` 等 | [系统表](./paimon-catalog.mdx#系统表) |
+
+接着快速开始中的示例，再写入一次数据，然后查看快照列表，并读取第一个快照的数据：
+
+```sql
+INSERT INTO hive_ctl.hive_db.events VALUES (3, 'carol', 'east');
+
+SELECT snapshot_id, commit_kind FROM hive_ctl.hive_db.events$snapshots ORDER BY snapshot_id;
+```
+
+```text
++-------------+-------------+
+| snapshot_id | commit_kind |
++-------------+-------------+
+|           1 | APPEND      |
+|           2 | APPEND      |
++-------------+-------------+
+```
+
+```sql
+SELECT id, name FROM hive_ctl.hive_db.events FOR VERSION AS OF 1 ORDER BY id;
+```
+
+```text
++----+-------+
+| id | name  |
++----+-------+
+|  1 | alice |
+|  2 | bob   |
++----+-------+
+```
+
+元数据相关的语句也与 Paimon Catalog 保持一致：
+
+* `DESC` 和 `SHOW CREATE TABLE` 的结果与在 Paimon Catalog 中相同。`SHOW CREATE TABLE` 返回 Paimon 表的定义，包括表的存储位置和 Paimon 表属性。
+* 对 Paimon 表执行 `SHOW PARTITIONS`，返回 `Partition`、`PartitionKey`、`RecordCount`、`FileSizeInBytes`、`FileCount` 五列，依次为分区名（如 `region=east`）、分区列名、记录数、数据文件总大小（字节）和数据文件数。对 Hive 表执行该语句，仍然只返回 `Partition` 一列。
+* `partition_values()` 表函数也支持 Paimon 表，返回的分区来自本次查询所用的表快照。支持的分区列类型和报错处理，请参阅 [PARTITION_VALUES](../../sql-manual/sql-functions/table-valued-functions/partition-values.md)。
+
+### 写入和管理 Paimon 表 {#paimon-tables-write}
+
+在 Hive Catalog 中执行 `CREATE TABLE` 时，`ENGINE` 可以为 `hive`（默认）或 `paimon`：
+
+* 不指定 `ENGINE`，或指定 `ENGINE=hive` 时，创建 Hive 表，见[创建和删除表](#创建和删除表)。
+* 指定 `ENGINE=paimon` 时，在 Hive Metastore 中创建 Paimon 表。主键、分桶、文件格式等 Paimon 表选项写在 `PROPERTIES` 中，例如 `primary-key`、`bucket`、`file.format`。Paimon 表不支持 Doris 的 `DISTRIBUTED BY` 子句，分桶数请通过 `bucket` 属性指定。列定义遵循 Paimon Catalog 的规则，上文 Hive 表的建表限制（如不支持 `NOT NULL`）不适用于 Paimon 表。
+
+建表后，Paimon 表支持与 Paimon Catalog 相同的写入和 Schema 变更语句，包括 `INSERT INTO`、`INSERT OVERWRITE`，主键表上的 `DELETE`、`UPDATE`、`MERGE INTO`，`ALTER TABLE` 列变更，以及 `DROP TABLE`。各语句的限制也与 Paimon Catalog 相同，详见 Paimon Catalog 的[写入操作](./paimon-catalog.mdx#写入操作)。
+
+以下示例创建一张主键表，然后更新、删除数据并增加一列：
+
+```sql
+CREATE TABLE hive_ctl.hive_db.orders (
+    order_id INT NOT NULL,
+    amount INT
+) ENGINE=paimon
+PROPERTIES (
+    'primary-key' = 'order_id',
+    'bucket' = '2'
+);
+
+INSERT INTO hive_ctl.hive_db.orders VALUES (1, 10), (2, 20), (3, 30);
+UPDATE hive_ctl.hive_db.orders SET amount = amount + 1 WHERE order_id = 1;
+DELETE FROM hive_ctl.hive_db.orders WHERE order_id = 2;
+ALTER TABLE hive_ctl.hive_db.orders ADD COLUMN note STRING;
+
+SELECT order_id, amount FROM hive_ctl.hive_db.orders ORDER BY order_id;
+```
+
+```text
++----------+--------+
+| order_id | amount |
++----------+--------+
+|        1 |     11 |
+|        3 |     30 |
++----------+--------+
+```
+
+使用时注意以下几点：
+
+* 写入 Paimon 分区表时，分区值作为普通列随数据写入。Paimon 表不支持分区名列表，例如 `INSERT INTO tbl PARTITION (p1) ...` 会报错 `Paimon tables do not support PARTITION name lists`。如需按静态分区覆盖写入，请参阅 Paimon Catalog 的[追加和覆盖数据](./paimon-catalog.mdx#追加和覆盖数据)。
+* 通过该 Catalog 写入成功后，后续查询可以立即读到新数据。其他引擎或其他 Catalog 写入的数据何时可见，见 [Paimon 表的元数据缓存](#paimon-tables-cache)。
+* 在 Hive Catalog 中执行 `CREATE DATABASE` 和 `DROP DATABASE`，操作的都是 Hive Metastore 中的库。Paimon 表和 Hive 表存放在相同的库中。
+
+### 权限 {#paimon-tables-privileges}
+
+Paimon 表使用 Hive Catalog 的权限，不引入新的权限类型：
+
+* 在 Catalog、库或表上授予的权限，对 Paimon 表和 Hive 表的作用相同。
+* 查询系统表（如 `events$snapshots`）需要具有其基表 `events` 的 `SELECT_PRIV` 权限。
+
+:::caution
+升级到 5.0.0 后，通配符授权（如 `hive_ctl.*.*`、`hive_ctl.hive_db.*`）也会覆盖 Hive Metastore 中的 Paimon 表。升级前请检查此类授权，如果不希望相关用户通过 Hive Catalog 访问 Paimon 表，请缩小授权范围。
+:::
+
+### Paimon 表的元数据缓存 {#paimon-tables-cache}
+
+Hive Catalog 中的 Paimon 表使用 `paimon` 缓存模块。这些模块在 Hive Catalog 上配置，配置键与 [Paimon Catalog](./paimon-catalog.mdx#meta-cache) 相同，只影响 Paimon 表；同一 Catalog 中的 Hive 表仍使用 `hive` 模块。
+
+| 属性 | 默认值 | 说明 |
+| --- | --- | --- |
+| `meta.cache.paimon.table.ttl-second` | `86400` | 每张 Paimon 表最新快照缓存的过期时间（秒），从最后一次访问开始计算。未显式设置 `schema.cache.ttl-second` 时，Paimon 表的表结构缓存也使用该过期时间。设为 `0` 或 `-1` 时，同时关闭这两项缓存，即使设置了 `schema.cache.ttl-second` 也是如此。注意，`-1` 在这里表示关闭缓存，而不是永不过期。 |
+| `schema.cache.ttl-second`（统一键为 `meta.cache.default.schema.ttl-second`） | `86400` | 显式设置时，Paimon 表的表结构缓存使用该过期时间，`meta.cache.paimon.table.ttl-second` 为 `0` 或 `-1` 的情况除外。在 Hive Catalog 中，`schema.cache.ttl-second` 还会影响 Hive 表的表结构和表对象缓存，见[旧参数映射与转换](#meta-cache-mapping)。 |
+| `meta.cache.paimon.partition_view.enable` / `ttl-second` / `capacity` / `max-weight` | `true` / `86400` / `1000` / 不设置 | 由 Paimon 快照派生的分区列表和分区统计信息缓存。`max-weight` 为可选的估算内存上限。 |
+
+`CREATE CATALOG` 和 `ALTER CATALOG` 会校验提交的 `meta.cache.paimon.*` 属性，取值无效时语句失败。`meta.cache.paimon.*` 中只有 `partition_view` 模块接受 `max-weight`。
+
+新数据的可见性：
+
+* 在缓存有效期内，查询会一直读取缓存的最新快照。其他引擎或其他 Catalog 提交的数据，要等缓存过期或执行 `REFRESH TABLE` 后才能读到。过期时间从最后一次访问开始计算，因此经常被查询的表可能一直使用缓存的快照，需要手动刷新才能读到新数据。对 Hive Catalog 执行 `REFRESH DATABASE` 或 `REFRESH CATALOG`，也会刷新其中 Paimon 表的元数据。
+* 如果希望每次查询都读取最新快照，将 `meta.cache.paimon.table.ttl-second` 设为 `0`：
+
+  ```sql
+  ALTER CATALOG hive_ctl SET PROPERTIES ('meta.cache.paimon.table.ttl-second' = '0');
+  ```
+
+### 常见问题 {#paimon-tables-faq}
+
+1. 查询 Paimon 表时报错 `Cannot serve paimon-on-HMS tables in catalog '<catalog>': the paimon connector plugin is not available`
+
+    Doris 无法加载 Paimon Connector 插件。检查 FE 部署目录下的 `plugins/connector/paimon` 目录是否完整。插件恢复后，下一次访问会重新加载插件，无需重建 Catalog。
+
+2. 访问 Paimon 表时报错 `Paimon tables in Hive catalogs require a Hive Metastore`
+
+    该 Catalog 只使用阿里云 DLF 作为元数据服务，无法通过它访问 Paimon 表。请为这些表创建 [Paimon Catalog](./paimon-catalog.mdx)。
+
+3. 查询读不到其他引擎刚写入的数据
+
+    Doris 缓存了 Paimon 表的最新快照。执行 `REFRESH TABLE`，或调小 `meta.cache.paimon.table.ttl-second`，详见 [Paimon 表的元数据缓存](#paimon-tables-cache)。
 
 ## 订阅 Hive Metastore 事件
 
@@ -1313,3 +1532,4 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
 | -------- | ------------------------------------ |
 | 2.1.6    | 支持 Hive 表数据写回                        |
 | 3.0.4    | 支持 JsonSerDe 格式的 Hive 表。支持 Hive4 的事务表。 |
+| 5.0.0    | 支持读取、写入和创建注册在 Hive Metastore 中的 Paimon 表。 |
