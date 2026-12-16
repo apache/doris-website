@@ -745,16 +745,6 @@ http 请求处理/api/upload 任务的最大线程池
 
 更新内存中全局分区信息的时间
 
-#### `enable_concurrent_update`
-
-默认值：false
-
-是否可以动态配置：false
-
-是否为 Master FE 节点独有的配置项：true
-
-是否启用并发更新
-
 #### `lower_case_table_names`
 
 默认值：0
