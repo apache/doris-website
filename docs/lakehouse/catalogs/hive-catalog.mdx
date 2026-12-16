@@ -2,7 +2,7 @@
 {
     "title": "Hive Catalog",
     "language": "en",
-    "description": "Hive Catalog in Apache Doris connects to Hive Metastore and compatible services to query and write Hive, Iceberg and Hudi tables across HDFS and object storage, with rich configuration, type mapping, query and write operations support."
+    "description": "Hive Catalog in Apache Doris connects to Hive Metastore and compatible services to query and write Hive, Iceberg, Hudi and Paimon tables across HDFS and object storage, with rich configuration, type mapping, query and write operations support."
 }
 ---
 
@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 By connecting to Hive Metastore or metadata services compatible with Hive Metastore, Doris can automatically retrieve Hive database and table information for data querying.
 
-In addition to Hive, many other systems use Hive Metastore to store metadata. Therefore, through the Hive Catalog, we can access not only Hive tables but also other table formats that use Hive Metastore for metadata storage, such as Iceberg and Hudi.
+In addition to Hive, many other systems use Hive Metastore to store metadata. Therefore, through the Hive Catalog, we can access not only Hive tables but also other table formats that use Hive Metastore for metadata storage, such as Iceberg, Hudi, and Paimon. Paimon tables are supported since 5.0.0; see [Access Paimon Tables](#paimon-tables).
 
 ## Applicable Scenarios
 
@@ -94,7 +94,7 @@ Starting from Doris 4.1.x, Hive Catalog's external metadata cache is configured 
 
 ### Cache Property Configuration {#meta-cache-unified-model}
 
-Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Hive the `<engine>` is `hive`. A Hive Metastore Catalog that contains Iceberg tables also uses the `iceberg` entries described in [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache).
+Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Hive the `<engine>` is `hive`. A Hive Metastore Catalog that contains Iceberg tables also uses the `iceberg` entries described in [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache). Since 5.0.0, Paimon tables in the Catalog use the `paimon` entries; see [Metadata Cache for Paimon Tables](#paimon-tables-cache).
 
 | Property | Example | Meaning |
 |---|---|---|
@@ -223,6 +223,10 @@ Hive transactional tables are supported from version 3.x onwards. For details, r
   * [ORC](../file-formats/orc.md)
 
   * [Avro](../file-formats/avro.md) (Doris 5.0.0+, experimental; reads only)
+
+* Paimon (since 5.0.0)
+
+  * Same as the [Paimon Catalog](./paimon-catalog.mdx#supported-data-formats)
 
 See [Avro](../file-formats/avro.md) for the Doris 5.0.0 experimental-feature requirements, supported schema evolution, and Hive timestamp restrictions.
 
@@ -770,6 +774,8 @@ You can query Hive partition information using the following two methods:
   +--------------------------------+
   ```
 
+  For Paimon tables, `SHOW PARTITIONS` returns more columns; see [Query Paimon Tables](#paimon-tables-query).
+
 * Using the `table$partitions` Metadata Table
 
   Starting from versions 2.1.7 and 3.0.3, you can query Hive partition information through the `table$partitions` metadata table. This table is essentially relational, with each partition column represented as a column, allowing it to be used in any SELECT statement.
@@ -1070,6 +1076,8 @@ For a Hive Database, you must first delete all tables under that Database before
 
   Note that unlike Hive's table creation syntax, when creating a partitioned table in Doris, partition columns must be included in the table schema. Additionally, partition columns must be placed at the end of the schema and maintain the same order.
 
+  The statements above all create Hive tables. Since 5.0.0, specify `ENGINE=paimon` in the statement to create a Paimon table; see [Write and Manage Paimon Tables](#paimon-tables-write).
+
   :::tip
   For Hive clusters where ACID transaction features are enabled by default, tables created by Doris will have the `transactional` property set to `true`. Since Doris only supports certain features of Hive transactional tables, this may lead to issues where Doris cannot read the Hive tables it creates. To avoid this, explicitly set `"transactional" = "false"` in the table properties to create non-transactional Hive tables:
 
@@ -1137,6 +1145,217 @@ For a Hive Database, you must first delete all tables under that Database before
 
   - HDFS
   - Object Storage
+
+## Access Paimon Tables {#paimon-tables}
+
+Since 5.0.0, a Hive Catalog can read and write Paimon tables registered in the same Hive Metastore. Doris accesses these tables through the built-in Paimon Connector plugin, so they support the same queries, writes, and schema changes as a [Paimon Catalog](./paimon-catalog.mdx) that uses Hive Metastore. You do not need a separate Paimon Catalog to access them, and Hive, Iceberg, Hudi, and Paimon tables in the same Catalog can be used together in one query.
+
+If Paimon tables and Hive tables share one Hive Metastore, and you want to manage them with one Catalog, one set of storage settings, and one set of privileges, access the Paimon tables directly through the Hive Catalog. If the Paimon tables use another metadata service, such as a file system, REST, JDBC, or Alibaba Cloud DLF, use a Paimon Catalog.
+
+### Prerequisites {#paimon-tables-prerequisites}
+
+* All FE and BE nodes run 5.0.0 or later.
+* The Catalog connects to a Hive Metastore through `hive.metastore.uris`. A Catalog that uses Alibaba Cloud DLF as its only metadata service cannot access Paimon tables, and access reports `Paimon tables in Hive catalogs require a Hive Metastore`.
+* The Paimon Connector plugin ships with Doris in the `plugins/connector/paimon` directory under the FE deployment directory. No separate installation is needed.
+
+Reading Paimon tables requires no additional Catalog properties, and existing Hive Catalogs identify their Paimon tables automatically after the upgrade. Paimon tables use the metadata service, storage, and authentication settings of the Hive Catalog, and are always accessed through the Catalog's Hive Metastore: Doris fixes `paimon.catalog.type` to `hms` and ignores `paimon.metastore`, so these two properties cannot make Paimon tables use another metadata service.
+
+To create Paimon tables or write data, configure `fs.defaultFS` and the other properties that writes require, as described in [Configuring Catalog](#configure-catalog), and make sure that the storage credentials can create, write, rename, and delete files in the table location.
+
+### Identify Paimon Tables {#paimon-tables-identification}
+
+Doris identifies a table in the Hive Metastore as a Paimon table when any of the following is true:
+
+* The table parameter `table_type` is `PAIMON`. Paimon sets this parameter when it creates a table in a Hive Metastore.
+* The table parameter `storage_handler` is `org.apache.paimon.hive.PaimonStorageHandler`, as for tables created in Hive with `STORED BY`.
+* The input format (InputFormat) of the table is `org.apache.paimon.hive.mapred.PaimonInputFormat`.
+
+Tables that match none of these conditions are still identified as Iceberg, Hudi, or Hive tables under the existing rules.
+
+### Quick Start {#paimon-tables-quick-start}
+
+The following example uses the Hive Catalog `hive_ctl` and its existing database `hive_db`. The Catalog has no Paimon-specific properties:
+
+```sql
+CREATE CATALOG hive_ctl PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'fs.defaultFS' = 'hdfs://127.0.0.1:8020'
+);
+
+-- ENGINE=paimon creates a Paimon table
+CREATE TABLE hive_ctl.hive_db.events (
+    id INT,
+    name STRING,
+    region STRING
+) ENGINE=paimon
+PARTITION BY (region) ()
+PROPERTIES ('file.format' = 'parquet');
+
+-- Without ENGINE, the table is a Hive table
+CREATE TABLE hive_ctl.hive_db.labels (
+    id INT,
+    label STRING
+) PROPERTIES ('file_format' = 'parquet');
+
+INSERT INTO hive_ctl.hive_db.events VALUES (1, 'alice', 'east'), (2, 'bob', 'west');
+INSERT INTO hive_ctl.hive_db.labels VALUES (1, 'a'), (2, 'b');
+
+-- Join the Paimon table with the Hive table in one query
+SELECT e.id, e.name, e.region, l.label
+FROM hive_ctl.hive_db.events e
+JOIN hive_ctl.hive_db.labels l ON e.id = l.id
+ORDER BY e.id;
+```
+
+```text
++----+-------+--------+-------+
+| id | name  | region | label |
++----+-------+--------+-------+
+|  1 | alice | east   | a     |
+|  2 | bob   | west   | b     |
++----+-------+--------+-------+
+```
+
+Paimon tables that other engines registered in the Hive Metastore can be queried in the same way, by their three-part names.
+
+### Query Paimon Tables {#paimon-tables-query}
+
+Paimon tables support the same query features as in a Paimon Catalog, including:
+
+| Feature | Syntax | Reference |
+| --- | --- | --- |
+| Time travel | `FOR VERSION AS OF`, `FOR TIME AS OF`, `@options(...)` | [Time Travel](./paimon-catalog.mdx#time-travel) |
+| Incremental query | `@incr(...)` | [Batch Incremental Query](./paimon-catalog.mdx#batch-incremental-query) |
+| Branches and tags | `@branch(...)`, `@tag(...)` | [Branch and Tag](./paimon-catalog.mdx#branch-and-tag) |
+| File metadata columns | `__paimon_file_path`, `__paimon_row_index` | [File Metadata Columns](./paimon-catalog.mdx#file-metadata-columns) |
+| System tables | `tbl$snapshots`, `tbl$schemas`, `tbl$files`, `tbl$partitions`, `tbl$audit_log`, and more | [System Tables](./paimon-catalog.mdx#system-tables) |
+
+Continuing the quick start, the following statements write data once more, list the snapshots, and read the data of the first snapshot:
+
+```sql
+INSERT INTO hive_ctl.hive_db.events VALUES (3, 'carol', 'east');
+
+SELECT snapshot_id, commit_kind FROM hive_ctl.hive_db.events$snapshots ORDER BY snapshot_id;
+```
+
+```text
++-------------+-------------+
+| snapshot_id | commit_kind |
++-------------+-------------+
+|           1 | APPEND      |
+|           2 | APPEND      |
++-------------+-------------+
+```
+
+```sql
+SELECT id, name FROM hive_ctl.hive_db.events FOR VERSION AS OF 1 ORDER BY id;
+```
+
+```text
++----+-------+
+| id | name  |
++----+-------+
+|  1 | alice |
+|  2 | bob   |
++----+-------+
+```
+
+Metadata statements also behave as in a Paimon Catalog:
+
+* `DESC` and `SHOW CREATE TABLE` return the same results as in a Paimon Catalog. `SHOW CREATE TABLE` returns the Paimon table definition, including the table location and the Paimon table properties.
+* `SHOW PARTITIONS` on a Paimon table returns five columns: `Partition`, `PartitionKey`, `RecordCount`, `FileSizeInBytes`, and `FileCount`. They are the partition name (such as `region=east`), the partition column names, the record count, the total size of the data files in bytes, and the number of data files. On a Hive table, the statement still returns only the `Partition` column.
+* The `partition_values()` table function also supports Paimon tables, and returns the partitions of the table snapshot that the query uses. For the supported partition column types and error handling, see [PARTITION_VALUES](../../sql-manual/sql-functions/table-valued-functions/partition-values.md).
+
+### Write and Manage Paimon Tables {#paimon-tables-write}
+
+When you run `CREATE TABLE` in a Hive Catalog, `ENGINE` can be `hive` (default) or `paimon`:
+
+* Without `ENGINE`, or with `ENGINE=hive`, Doris creates a Hive table. See [Creating and Dropping Tables](#creating-and-dropping-tables).
+* With `ENGINE=paimon`, Doris creates a Paimon table in the Hive Metastore. Specify Paimon table options, such as the primary key, buckets, and file format, in `PROPERTIES`, for example `primary-key`, `bucket`, and `file.format`. Paimon tables do not support the Doris `DISTRIBUTED BY` clause; use the `bucket` property to set the number of buckets. Column definitions follow the Paimon Catalog rules, and the Hive table restrictions above, such as the lack of `NOT NULL` support, do not apply to Paimon tables.
+
+After creation, Paimon tables accept the same write and schema change statements as in a Paimon Catalog, including `INSERT INTO`, `INSERT OVERWRITE`, `DELETE`, `UPDATE`, and `MERGE INTO` on primary-key tables, `ALTER TABLE` column changes, and `DROP TABLE`. The restrictions of each statement are also the same as in a Paimon Catalog; see [Write Operations](./paimon-catalog.mdx#write-operations) in the Paimon Catalog documentation.
+
+The following example creates a primary-key table, then updates and deletes rows and adds a column:
+
+```sql
+CREATE TABLE hive_ctl.hive_db.orders (
+    order_id INT NOT NULL,
+    amount INT
+) ENGINE=paimon
+PROPERTIES (
+    'primary-key' = 'order_id',
+    'bucket' = '2'
+);
+
+INSERT INTO hive_ctl.hive_db.orders VALUES (1, 10), (2, 20), (3, 30);
+UPDATE hive_ctl.hive_db.orders SET amount = amount + 1 WHERE order_id = 1;
+DELETE FROM hive_ctl.hive_db.orders WHERE order_id = 2;
+ALTER TABLE hive_ctl.hive_db.orders ADD COLUMN note STRING;
+
+SELECT order_id, amount FROM hive_ctl.hive_db.orders ORDER BY order_id;
+```
+
+```text
++----------+--------+
+| order_id | amount |
++----------+--------+
+|        1 |     11 |
+|        3 |     30 |
++----------+--------+
+```
+
+Note the following:
+
+* When writing to a partitioned Paimon table, partition values are written as ordinary columns of the data. Paimon tables do not accept a partition name list; for example, `INSERT INTO tbl PARTITION (p1) ...` reports `Paimon tables do not support PARTITION name lists`. To overwrite a static partition, see [Insert and Overwrite Data](./paimon-catalog.mdx#insert-and-overwrite-data) in the Paimon Catalog documentation.
+* After a successful write through the Catalog, later queries can read the new data immediately. For when data written by other engines or other Catalogs becomes visible, see [Metadata Cache for Paimon Tables](#paimon-tables-cache).
+* `CREATE DATABASE` and `DROP DATABASE` in a Hive Catalog always operate on Hive Metastore databases. Paimon tables and Hive tables are stored in the same databases.
+
+### Privileges {#paimon-tables-privileges}
+
+Paimon tables use the privileges of the Hive Catalog. No new privilege type is introduced:
+
+* Privileges granted on the Catalog, database, or table apply to Paimon tables in the same way as to Hive tables.
+* Querying a system table, such as `events$snapshots`, requires the `SELECT_PRIV` privilege on its base table `events`.
+
+:::caution
+After upgrading to 5.0.0, wildcard grants such as `hive_ctl.*.*` and `hive_ctl.hive_db.*` also cover the Paimon tables in the Hive Metastore. Review such grants before upgrading, and narrow them if the users should not access Paimon tables through the Hive Catalog.
+:::
+
+### Metadata Cache for Paimon Tables {#paimon-tables-cache}
+
+Paimon tables in a Hive Catalog use the `paimon` cache entries. These entries are configured on the Hive Catalog with the same keys as in a [Paimon Catalog](./paimon-catalog.mdx#meta-cache), and affect only Paimon tables; Hive tables in the same Catalog keep using the `hive` entries.
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `meta.cache.paimon.table.ttl-second` | `86400` | TTL in seconds of the cached latest snapshot of each Paimon table, counted from the last access. Unless `schema.cache.ttl-second` is set explicitly, it is also the TTL of the schema cache of Paimon tables. Setting it to `0` or `-1` disables both caches, even if `schema.cache.ttl-second` is set. Note that `-1` here disables the caches instead of meaning "never expire". |
+| `schema.cache.ttl-second` (unified key `meta.cache.default.schema.ttl-second`) | `86400` | When set explicitly, the schema cache of Paimon tables uses this TTL, except when `meta.cache.paimon.table.ttl-second` is `0` or `-1`. In a Hive Catalog, `schema.cache.ttl-second` also affects the schema and table object caches of Hive tables; see [Legacy Parameter Mapping and Conversion](#meta-cache-mapping). |
+| `meta.cache.paimon.partition_view.enable` / `ttl-second` / `capacity` / `max-weight` | `true` / `86400` / `1000` / unset | Cache of the partition list and partition statistics derived from a Paimon snapshot. `max-weight` is an optional estimated-memory limit. |
+
+`CREATE CATALOG` and `ALTER CATALOG` validate the submitted `meta.cache.paimon.*` properties, and an invalid value fails the statement. Among the `meta.cache.paimon.*` keys, only the `partition_view` entry accepts `max-weight`.
+
+Visibility of new data:
+
+* Within the cache TTL, queries keep reading the cached latest snapshot. Data committed by other engines or other Catalogs becomes visible only after the entry expires or after you run `REFRESH TABLE`. Because the TTL is counted from the last access, a frequently queried table may keep using the cached snapshot, and you need to refresh it manually to read new data. `REFRESH DATABASE` and `REFRESH CATALOG` on the Hive Catalog also refresh the metadata of its Paimon tables.
+* To read the latest snapshot in every query, set `meta.cache.paimon.table.ttl-second` to `0`:
+
+  ```sql
+  ALTER CATALOG hive_ctl SET PROPERTIES ('meta.cache.paimon.table.ttl-second' = '0');
+  ```
+
+### FAQ {#paimon-tables-faq}
+
+1. Querying a Paimon table fails with `Cannot serve paimon-on-HMS tables in catalog '<catalog>': the paimon connector plugin is not available`
+
+    Doris cannot load the Paimon Connector plugin. Check that the `plugins/connector/paimon` directory under the FE deployment directory is complete. After the plugin is restored, the next access loads it again, and you do not need to recreate the Catalog.
+
+2. Accessing a Paimon table fails with `Paimon tables in Hive catalogs require a Hive Metastore`
+
+    The Catalog uses Alibaba Cloud DLF as its only metadata service, so it cannot access Paimon tables. Create a [Paimon Catalog](./paimon-catalog.mdx) for these tables.
+
+3. A query does not return data that another engine has just written
+
+    Doris caches the latest snapshot of Paimon tables. Run `REFRESH TABLE`, or lower `meta.cache.paimon.table.ttl-second`. See [Metadata Cache for Paimon Tables](#paimon-tables-cache).
 
 ## Subscribing to Hive Metastore Events
 
@@ -1302,3 +1521,4 @@ Here are examples of file operations under various scenarios:
 | ------------- | --------------------------------------------- |
 | 2.1.6         | Support for writing back to Hive tables       |
 | 3.0.4         | Support for Hive tables in JsonSerDe format. Support for transactional tables in Hive4. |
+| 5.0.0         | Support for reading, writing, and creating Paimon tables registered in Hive Metastore. |

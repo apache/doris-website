@@ -162,7 +162,7 @@ The `hive` engine is used by Hive Catalogs and by the Hive Metastore caches of H
 
 Legacy properties map to the unified keys as follows: `schema.cache.ttl-second` to `meta.cache.hive.table.ttl-second`, `partition.cache.ttl-second` to `meta.cache.hive.partition_names.ttl-second`, and `file.meta.cache.ttl-second` to `meta.cache.hive.file.ttl-second`.
 
-A Hive Metastore Catalog that contains Iceberg tables also uses the `iceberg` entries below.
+A Hive Metastore Catalog that contains Iceberg tables also uses the `iceberg` entries below. Since 5.0.0, a Hive Metastore Catalog that contains Paimon tables also uses the `paimon` entries below.
 
 ### Iceberg
 
