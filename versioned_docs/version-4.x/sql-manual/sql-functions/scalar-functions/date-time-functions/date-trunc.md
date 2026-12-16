@@ -10,6 +10,10 @@
 
 The DATE_TRUNC function is used to truncate a date or time value (`datetime`) to a specified time unit (`time_unit`). This means retaining the time information at the specified unit and higher levels, while resetting the time information at lower levels to the minimum date time. For example, when truncating to the "hour" unit, the year, month, day, and hour are retained, and minutes, seconds, etc., are reset to zero. When truncating by year, the day and month are truncated to xxxx-01-01.
 
+## Usage Notes
+
+When `date_trunc` is the partition function of an `AUTO PARTITION BY RANGE` definition, a `TIMESTAMPTZ` value is truncated in UTC to calculate automatic partition boundaries, regardless of the session variable `time_zone` (since 4.2.0). In ordinary queries, `date_trunc` keeps the session-time-zone behavior described below. For example, with `SET time_zone = '+08:00'`, a query truncates `2024-01-04 01:00:00+00:00` to `2024-01-04 00:00:00.000000+08:00`, while an automatic partition created for the same value starts at `2024-01-04 00:00:00.000000+00:00`. See [TIMESTAMPTZ Partition Columns](../../../../table-design/data-partitioning/auto-partitioning.md#timestamptz-partitions).
+
 ## Syntax
 
 ```sql

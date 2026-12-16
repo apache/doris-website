@@ -504,6 +504,22 @@ python tools/legacy_date_migration/migrate_legacy_dates.py \
 
 For ORC files, change `--format` to `orc`. The tool requires Python 3.8+ and PyArrow with support for the selected format. It writes a new file and does not overwrite the original. Do not run it on files from other writers, files with mixed origins, or files already migrated. After migration, use `enable_file_scanner_v2=true` and validate boundary dates, row counts, and NULL values against a trusted source before switching consumers. For table formats such as Iceberg, do not replace data files in place. Recreate the table through the table format's writer or perform a supported transactional rewrite, so that partitions, statistics, and snapshot metadata are recomputed consistently.
 
+### Upgrading to 4.2.0
+
+The following change applies when upgrading from 4.1.x. Before upgrading, check the partition layout of TIMESTAMPTZ tables that use AUTO PARTITION.
+
+**Default value and behavior changes**
+
+| Change | Affected scope | What to do |
+| --- | --- | --- |
+| Automatic partitions of a TIMESTAMPTZ partition column use UTC boundaries and UTC-derived partition names, independent of the session `time_zone` | Tables with a TIMESTAMPTZ partition column and `AUTO PARTITION BY RANGE` or `AUTO PARTITION BY LIST` | Partitions created before 4.2.0 keep their boundaries and are not converted. Check with `SHOW PARTITIONS` whether they align with UTC days, and it's recommended to reload affected tables if they do not. See [TIMESTAMPTZ Partition Columns](../../table-design/data-partitioning/auto-partitioning.md#timestamptz-partitions) |
+
+Before 4.2.0, Doris derived the boundaries and names of TIMESTAMPTZ automatic partitions from the time zone of the session that created each partition. Since 4.2.0 these values are calculated in UTC, so the same instant maps to the same partition in every session.
+
+The new behavior takes effect only after all FE and BE nodes are upgraded. During a rolling upgrade, old and new nodes can calculate TIMESTAMPTZ automatic partitions differently, so pause writes to affected tables until every node runs 4.2.0.
+
+Rows whose instant is inside an existing pre-4.2.0 partition continue to be written to that partition. If its boundaries do not align with UTC days, the rows of one UTC day can be split between two partitions. When a write needs a new partition and the UTC interval of that partition intersects an existing one, the new partition cannot be created and the INSERT fails. To keep one partition per UTC day, recreate the affected table and load its data again before resuming writes.
+
 ## FAQ
 
 <!-- Knowledge type: Troubleshooting -->
