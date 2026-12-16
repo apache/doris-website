@@ -1181,7 +1181,7 @@ Hive Metastore 中的表满足以下任一条件时，Doris 将其识别为 Paim
 * 表参数 `storage_handler` 为 `org.apache.paimon.hive.PaimonStorageHandler`，例如在 Hive 中通过 `STORED BY` 创建的表。
 * 表的输入格式（InputFormat）为 `org.apache.paimon.hive.mapred.PaimonInputFormat`。
 
-Doris 会先识别 Iceberg 表（表参数 `table_type` 为 `ICEBERG`）。不满足以上条件的表，仍按原有规则识别为 Hudi 表或 Hive 表。
+不满足以上条件的表，仍按原有规则识别为 Iceberg、Hudi 或 Hive 表。
 
 ### 快速开始 {#paimon-tables-quick-start}
 
