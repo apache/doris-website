@@ -3071,7 +3071,7 @@ Set the following parameters in the `be.conf` configuration file on every BE nod
 | `python_env_mode` | string | `conda` / `venv` | `""` | The Python multi-version environment management mode |
 | `python_conda_root_path` | string | Directory path | `""` | The root directory of the Conda installation<br/>Effective only when `python_env_mode = conda` |
 | `python_venv_root_path` | string | Directory path | `${DORIS_HOME}/lib/udf/python` | The root directory of venv multi-version management<br/>Effective only when `python_env_mode = venv` |
-| `python_venv_interpreter_paths` | string | Path list (separated by `:`) | `""` | The list of available Python interpreter directories<br/>Effective only when `python_env_mode = venv` |
+| `python_venv_interpreter_paths` | string | Path list (separated by `:`) | `""` | The list of available base/system Python interpreter executable paths (must not point to an interpreter inside a `venv`)<br/>Effective only when `python_env_mode = venv` |
 | `max_python_process_num` | int32 | Integer | `0` | The maximum number of processes in the Python Server process pool<br/>`0` means using the CPU core count as the default. You can set another positive integer to override the default |
 
 ### Method 1: Manage Python Environments with Conda
@@ -3212,7 +3212,17 @@ python_venv_interpreter_paths = /opt/python3.9/bin/python3.9:/opt/python3.12/bin
 #### 2. Configuration Parameter Notes
 
 - **`python_venv_root_path`**: The root directory for the virtual environments. All venv environments are created under this directory.
-- **`python_venv_interpreter_paths`**: A list of absolute paths to Python interpreters separated by colons (`:`). Doris checks the version of each interpreter and matches it against the `runtime_version` (the complete version number, such as `"3.9.18"`) specified in the UDF.
+- **`python_venv_interpreter_paths`**: A list of absolute paths to base or system Python interpreter executables separated by colons (`:`). Doris checks the version of each interpreter and matches it against the `runtime_version` (the complete version number, such as `"3.9.18"`) specified in the UDF.
+
+:::caution Caution
+Do **not** set `python_venv_interpreter_paths` to a Python executable inside a `venv` (for example, `/path/to/my-venv/bin/python` or `/doris/python_envs/python3.12.11/bin/python`). Always specify a system or base Python interpreter outside any `venv` (for example, `/opt/python3.12/bin/python3.12` or `/usr/bin/python3`).
+
+- During BE startup, Doris uses the corresponding versioned virtual environment under `python_venv_root_path` to run Python UDFs, and creates it with Python's `venv` module if it does not exist yet.
+- Python's `venv` module always creates new virtual environments from the underlying system or base Python and does not copy or load packages installed in another `venv`'s `site-packages`. If `python_venv_interpreter_paths` points to an external `venv` (such as `/path/to/my-venv/bin/python`), packages installed in that `venv` (such as `pandas`, `pyarrow`, or other third-party libraries) will not be available in the environment Doris runs, causing missing-package errors (such as `ModuleNotFoundError`).
+- If `python_venv_interpreter_paths` points inside a virtual environment under `python_venv_root_path` (such as `/doris/python_envs/python3.12.11/bin/python`), BE startup will fail on any node where that virtual environment has not been created yet.
+
+Create the virtual environments under `python_venv_root_path` using the system or base Python interpreter and install required packages directly inside those environments.
+:::
 
 #### 3. Directory Structure Diagram
 
@@ -3348,9 +3358,11 @@ Before configuring, verify that the paths are correct:
 ls -la /opt/miniforge3/bin/conda
 /opt/miniforge3/bin/conda env list
 
-# Venv mode: verify interpreter paths
+# Venv mode: verify interpreter paths (must be base/system Python outside any venv; should output True)
 /opt/python3.9/bin/python3.9 --version
+/opt/python3.9/bin/python3.9 -c "import sys; print(sys.prefix == sys.base_prefix)"
 /opt/python3.12/bin/python3.12 --version
+/opt/python3.12/bin/python3.12 -c "import sys; print(sys.prefix == sys.base_prefix)"
 ```
 
 #### 3. Permission Settings
