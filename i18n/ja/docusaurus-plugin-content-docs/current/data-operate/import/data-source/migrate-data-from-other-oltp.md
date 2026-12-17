@@ -2,7 +2,7 @@
 {
     "title": "他の TP システムからのデータ移行",
     "language": "ja",
-    "description": "MySQL、SQL Server、Oracle、PostgreSQL などの OLTP システムから Apache Doris にデータを移行する方法について説明し、オフライン同期とリアルタイム同期の両方を扱います。",
+    "description": "MySQL、SQL Server、Oracle、PostgreSQL などの OLTP システムから Apache Doris にデータを移行する方法を、オフライン同期とリアルタイム同期の両方について説明します。",
     "keywords": [
         "MySQL から Doris への移行",
         "Oracle から Doris への移行",
@@ -19,36 +19,36 @@
 <!-- Knowledge type: Architecture selection decision / Operational steps -->
 <!-- Applicable scenario: Migrating or synchronizing data from OLTP databases (MySQL / SQL Server / Oracle / PostgreSQL) to Apache Doris -->
 
-このドキュメントでは、MySQL、SQL Server、Oracle、PostgreSQL などの従来のトランザクション処理（OLTP / TP）データベースから Apache Doris にデータを移行する方法について説明します。Doris には、1 回限りの移行、オフラインバッチ同期、リアルタイム増分同期など、さまざまなシナリオに対応する複数のデータ取り込みオプションがあります。
+このドキュメントでは、MySQL、SQL Server、Oracle、PostgreSQL など、従来型のトランザクション処理用データベース（OLTP / TP）から Apache Doris にデータを移行する方法を説明します。Doris には、一度限りの移行、オフラインのバッチ同期、リアルタイムの増分同期に対応する複数のデータ取り込み方式があります。
 
-## 移行オプションの概要 {#overview-of-migration-options}
+## 移行方式の概要 {#overview-of-migration-options}
 
-次の表に、Doris がサポートする主な移行オプションをまとめます。データ量、同期レイテンシの要件、CDC（変更データキャプチャ）が必要かどうかに基づいて選択できます。
+次の表は、Doris がサポートする主な移行方式をまとめたものです。データ量、許容される同期遅延、CDC（変更データキャプチャ）の要否に応じて、いずれか一つの方式を選択できます。
 
-| オプション | 適用シナリオ | 同期モード | データベース全体をサポート | 増分 / CDC をサポート |
+| 方式 | 適用シナリオ | 同期モード | データベース全体の同期への対応 | 増分同期 / CDC への対応 |
 |------|----------|----------|--------------|--------------------|
-| Multi-Catalog | 1 回限りの移行、アドホッククエリ、CTAS によるテーブル作成 | オフライン / オンデマンド | SQL で実装 | いいえ |
-| Flink Doris Connector (JDBC) | Flink スタックでのオフラインバッチ同期 | オフライン | いいえ | いいえ |
-| Flink Doris Connector (CDC) | リアルタイムの全量 + 増分同期 | リアルタイム | はい | サポート（INSERT / UPDATE / DELETE） |
-| Spark Connector | Spark スタックでのバッチデータ書き込み | オフライン | いいえ | いいえ |
-| Streaming Job | Doris に組み込まれた MySQL / PostgreSQL からの継続同期 | ストリーミング（継続） | はい | サポート |
-| サードパーティツール（NineData / DataX / SeaTunnel / CloudCanal） | 既存の同期プラットフォーム、ビジュアル運用 | オフライン / リアルタイム | はい | サポート |
+| Multi-Catalog | 一度限りの移行、アドホッククエリ、CTAS によるテーブル作成 | オフライン / オンデマンド | SQL で実装 | 非対応 |
+| Flink Doris Connector (JDBC) | Flink 環境でのオフラインバッチ同期 | オフライン | 非対応 | 非対応 |
+| Flink Doris Connector (CDC) | リアルタイムの全量同期 + 増分同期 | リアルタイム | 対応 | 対応（INSERT / UPDATE / DELETE） |
+| Spark Connector | Spark 環境でのデータのバッチ書き込み | オフライン | 非対応 | 非対応 |
+| Streaming Job | Doris の組み込み機能による MySQL / PostgreSQL からの継続同期 | ストリーミング（継続） | 対応 | 対応 |
+| サードパーティツール（NineData / DataX / SeaTunnel / CloudCanal） | 既存の同期プラットフォームの利用、画面上での操作 | オフライン / リアルタイム | 対応 | 対応 |
 
-> 注: 外部計算エンジンを導入せずに移行を完了する必要がある場合は、**Multi-Catalog** または **Streaming Job** を使用します。リアルタイム増分同期が必要な場合は、**Flink Doris Connector + CDC**、**Streaming Job**、または MySQL 互換ソースから Doris への同期に **NineData** を使用します。
+> 外部のコンピューティングエンジンを導入せずに移行を完了する必要がある場合は、**Multi-Catalog** または **Streaming Job** を使用します。MySQL 互換のソースから Doris へリアルタイムで増分同期する必要がある場合は、**Flink Doris Connector + CDC**、**Streaming Job**、または **NineData** を使用します。
 
 ---
 
-## オプション 1：Multi-Catalog（1 回限りの移行に推奨） {#option-1-multi-catalog-recommended-for-one-time-migration}
+## 方式 1: Multi-Catalog（一度限りの移行に推奨） {#option-1-multi-catalog-recommended-for-one-time-migration}
 
-JDBC Catalog を使用して TP データベースのテーブルを Doris の外部テーブルとしてマッピングし、`INSERT INTO` または `CREATE TABLE AS SELECT (CTAS)` を使用してデータをロードします。
+JDBC Catalog を使用して、TP データベースのテーブルを Doris の外部テーブルとしてマッピングします。その後、`INSERT INTO` または `CREATE TABLE AS SELECT (CTAS)` でデータロードを行います。
 
 ### 手順 {#steps}
 
-1. ソース TP データベースを参照する JDBC Catalog を作成します。
-2. `INSERT INTO` を使用して既存の Doris テーブルに書き込むか、`CTAS` を使用してテーブルを作成し、データを 1 回の操作でロードします。
+1. 移行元の TP データベースを参照する JDBC Catalog を作成します。
+2. 既存の Doris テーブルに書き込むには `INSERT INTO` を使用します。テーブルの作成とデータロードを一つのステップで行うには `CTAS` を使用します。
 3. 行数とフィールドの整合性を確認します。
 
-### 例：MySQL からのデータ移行 {#example-migrating-data-from-mysql}
+### MySQL からのデータ移行の例 {#example-migrating-data-from-mysql}
 
 ```sql
 CREATE CATALOG mysql_catalog properties(
@@ -71,17 +71,17 @@ AS
 SELECT * FROM mysql_catalog.mysql_db.table1;
 ```
 
-詳細については、[Catalog データロード](../../../lakehouse/catalog-overview.md#data-ingestion)を参照してください。
+詳細は [カタログを使用したデータインポート](../../../lakehouse/catalog-overview.md#data-ingestion) を参照してください。
 
 ---
 
-## オプション 2：Flink Doris Connector {#option-2-flink-doris-connector}
+## 方式 2: Flink Doris Connector {#option-2-flink-doris-connector}
 
-Flink を使用すると、TP システムの同期をオフラインバッチモードまたはリアルタイム増分モードで実行できます。
+Flink を使用すると、TP システムからの同期をオフラインのバッチモードまたはリアルタイムの増分モードで実行できます。
 
-### 2.1 オフライン同期：Flink JDBC Source + Doris Sink {#21-offline-synchronization-flink-jdbc-source--doris-sink}
+### 2.1 オフライン同期: Flink JDBC Source + Doris Sink {#21-offline-synchronization-flink-jdbc-source--doris-sink}
 
-このオプションは、Flink スタックでのオフラインデータ移送に適しています。次の Flink SQL の例にパターンを示します。
+この方式は、Flink 環境でのオフラインのデータ転送に適しています。以下の Flink SQL はその実装例です。
 
 ```sql
 CREATE TABLE student_source (
@@ -114,13 +114,13 @@ CREATE TABLE student_sink (
 INSERT into student_sink select * from student_source;
 ```
 
-詳細については、[Flink JDBC](https://nightlies.apache.org/flink/flink-docs-master/zh/docs/connectors/table/jdbc/#%e5%a6%82%e4%bd%95%e5%88%9b%e5%bb%ba-jdbc-%e8%a1%a8)を参照してください。
+詳細は [Flink JDBC](https://nightlies.apache.org/flink/flink-docs-master/zh/docs/connectors/table/jdbc/#%e5%a6%82%e4%bd%95%e5%88%9b%e5%bb%ba-jdbc-%e8%a1%a8) を参照してください。
 
-### 2.2 リアルタイム同期：Flink CDC {#22-real-time-synchronization-flink-cdc}
+### 2.2 リアルタイム同期: Flink CDC {#22-real-time-synchronization-flink-cdc}
 
-Flink CDC を使用すると、1 つのジョブで全量データの読み取りと増分キャプチャを実行し、INSERT / UPDATE / DELETE イベントを同期できます。
+Flink CDC では、単一のジョブで全データの読み取りと増分変更のキャプチャを行い、INSERT / UPDATE / DELETE イベントを同期できます。
 
-#### 単一テーブルのリアルタイム同期例 {#single-table-real-time-synchronization-example}
+#### 単一テーブルのリアルタイム同期の例 {#single-table-real-time-synchronization-example}
 
 ```sql
 SET 'execution.checkpointing.interval' = '10s';
@@ -161,7 +161,7 @@ insert into doris_sink select id,name from cdc_mysql_source;
 
 #### データベース全体 / 複数テーブルの同期 {#whole-database--multi-table-synchronization}
 
-TP データベース全体または複数テーブルを同期する場合、Flink Doris Connector にはすぐに使用できるデータベース全体の同期機能が用意されており、スキーマの同期とデータの書き込みを 1 回の操作で実行できます。
+TP データベース全体または複数のテーブルを同期する場合は、Flink Doris Connector に標準で備わっているデータベース全体の同期機能を使用できます。この機能は、スキーマの同期とデータの書き込みを一つのステップで行います。
 
 ```shell
 <FLINK_HOME>bin/flink run \
@@ -185,13 +185,13 @@ TP データベース全体または複数テーブルを同期する場合、Fl
     --table-conf replication_num=1
 ```
 
-詳細については、[データベース全体の同期](../../../connection-integration/data-integration/flink-doris-connector/cdc-sync.md)を参照してください。
+詳細は [データベース全体の同期](../../../connection-integration/data-integration/flink-doris-connector/cdc-sync.md) を参照してください。
 
 ---
 
-## オプション 3：Spark Connector {#option-3-spark-connector}
+## 方式 3: Spark Connector {#option-3-spark-connector}
 
-このオプションは、すでに Spark をバッチ処理に使用しているシナリオに適しています。Spark Connector の JDBC Source を使用して TP データベースから読み取り、Doris Sink を使用して Doris に書き込めます。
+この方式は、すでに Spark をバッチ処理に使用している場合に適しています。Spark Connector の JDBC Source で TP データベースからデータを読み取り、Doris Sink で Doris に書き込めます。
 
 ```java
 val jdbcDF = spark.read
@@ -210,18 +210,20 @@ val jdbcDF = spark.read
   .save()
 ```
 
-関連ドキュメント：
+関連ドキュメント
 
-- [他のデータベースへの JDBC](https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html)
-- [Spark Doris Connector のバッチ書き込み](../../../connection-integration/data-integration/spark-doris-connector.md#scenario-2-batch-write-doris-data)
+- [JDBC による他のデータベースへの接続](https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html)
+- [Spark Doris Connector によるバッチ書き込み](../../../connection-integration/data-integration/spark-doris-connector.md#scenario-2-batch-write-doris-data)
 
 ---
 
-## オプション 4：Streaming Job（Doris 組み込みの継続同期） {#option-4-streaming-job-built-in-continuous-synchronization-in-doris}
+## 方式 4: Streaming Job（Doris 組み込みの継続同期） {#option-4-streaming-job-built-in-continuous-synchronization-in-doris}
 
-Doris には組み込みの Streaming Job 機能があり、外部計算エンジンに依存せずに MySQL または PostgreSQL からデータを継続的に同期できます。
+Doris の組み込み機能である Streaming Job は、外部のコンピューティングエンジンに依存せずに、MySQL または PostgreSQL からデータを継続的に同期します。
 
-### 複数テーブル同期の例 {#multi-table-synchronization-example}
+### 複数テーブルの同期の例 {#multi-table-synchronization-example}
+
+`<sync-user>` と `<sync-password>` は、同期元の MySQL で作成した同期用アカウントの認証情報に置き換えてください。ユーザー名の末尾に付く `@host` は省いてください。
 
 ```sql
 CREATE JOB multi_table_sync
@@ -230,8 +232,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-j-8.0.31.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"
@@ -241,13 +243,13 @@ TO DATABASE target_test_db (
 )
 ```
 
-詳細については、[Postgres / MySQL Continuous Load](../import-way/streaming-job/continuous-load-overview.md)を参照してください。
+詳細は [Postgres / MySQL の継続データロード](../import-way/streaming-job/continuous-load-overview.md) を参照してください。
 
 ---
 
-## オプション 5：サードパーティ同期ツール {#option-5-third-party-synchronization-tools}
+## 方式 5: サードパーティの同期ツール {#option-5-third-party-synchronization-tools}
 
-上記のネイティブオプションに加えて、コミュニティプロジェクトやベンダーが提供するサードパーティ同期ツールを使用してデータを移行できます。特に、すでに同期プラットフォームを使用している場合や、ビジュアルインターフェイスでタスクを管理したい場合に適しています。
+上記の標準の方式に加えて、コミュニティプロジェクトやベンダーが提供するサードパーティの同期ツールでもデータを移行できます。すでに同期プラットフォームを使用している場合や、画面上でタスクを管理したい場合に適しています。
 
 - [NineData](https://docs.ninedata.cloud/en/replication/mysql_to_others/mysql_to_doris/)
 - [DataX](../../../connection-integration/data-integration/datax.md)
@@ -256,24 +258,24 @@ TO DATABASE target_test_db (
 
 ---
 
-## FAQ {#faq}
+## よくある質問 {#faq}
 
-**Q1：MySQL の数個のテーブルを Doris に 1 回だけ移行する場合、どのオプションを選択すべきですか？**
+**Q1: MySQL のテーブルをいくつか Doris に一度だけ移行する場合、どの方式を選べばよいですか？**
 
-**Multi-Catalog** を使用します。JDBC Catalog を作成した後、`INSERT INTO` または `CTAS` を実行すれば、追加コンポーネントなしで移行を完了できます。
+**Multi-Catalog** を使用します。JDBC Catalog を作成した後、`INSERT INTO` または `CTAS` を実行すれば、追加のコンポーネントなしで移行を完了できます。
 
-**Q2：MySQL から Doris に増分データ（UPDATE / DELETE を含む）をリアルタイムで同期するにはどうすればよいですか？**
+**Q2: MySQL から Doris に増分データ（UPDATE / DELETE を含む）をリアルタイムで同期するにはどうすればよいですか？**
 
-**Flink Doris Connector + Flink CDC** を使用し、Doris Sink で `sink.enable-delete = true` を有効にするか、Doris に組み込まれた **Streaming Job** を使用して継続的に同期します。
+**Flink Doris Connector + Flink CDC** を使用し、Doris Sink で `sink.enable-delete = true` を設定します。または、Doris 組み込みの **Streaming Job** で継続的に同期します。
 
-**Q3：MySQL データベース全体を Doris に 1 回の操作で同期するにはどうすればよいですか？**
+**Q3: MySQL データベース全体を一つのステップで Doris に同期するにはどうすればよいですか？**
 
-Flink Doris Connector の `mysql-sync-database` データベース全体同期機能、または Streaming Job の複数テーブル同期機能を使用します。どちらのオプションでも、スキーマとデータを 1 回の操作で同期できます。
+Flink Doris Connector のデータベース全体の同期機能 `mysql-sync-database`、または Streaming Job の複数テーブル同期機能を使用します。どちらの方式でも、スキーマとデータの両方を一つのステップで同期できます。
 
-**Q4：Oracle、SQL Server、PostgreSQL もソースデータベースとしてサポートされますか？**
+**Q4: ソースデータベースとして Oracle、SQL Server、PostgreSQL も利用できますか？**
 
-はい。Multi-Catalog と Flink / Spark Connector は、それぞれの JDBC ドライバを通じて Oracle、SQL Server、PostgreSQL などの TP データベースをサポートします。Streaming Job は現在、MySQL と PostgreSQL をサポートしています。
+はい。Multi-Catalog と Flink / Spark の各コネクターは、対応する JDBC ドライバーを介して Oracle、SQL Server、PostgreSQL などの TP データベースをサポートしています。Streaming Job は現在、MySQL と PostgreSQL をサポートしています。
 
-**Q5：移行中に Doris テーブルのレプリケーション数を指定するにはどうすればよいですか？**
+**Q5: 移行時に Doris テーブルのレプリカ数を指定するにはどうすればよいですか？**
 
-`CTAS` ステートメントで `PROPERTIES('replication_num' = 'N')` を指定するか、Flink のデータベース全体同期コマンドで `--table-conf replication_num=N` を渡します。
+`PROPERTIES('replication_num' = 'N')` を `CTAS` 文に記述するか、Flink でデータベース全体を同期するコマンドに `--table-conf replication_num=N` を渡します。

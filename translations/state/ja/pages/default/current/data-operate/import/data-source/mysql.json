@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/data-source/mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/data-source/mysql.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "a358a5bb5d452cd364d00d0a0fb330e98760fc0826a4431dbcb893516f08d4e9",
-    "sourceTechnicalHash": "b95209df4b6fec732a090e628489b5c80fd522d25b10fc140cd6b11b09208b6e",
-    "targetHash": "b90417a57bc3753f4f7d21ecdbc860ed028c3ec7effc9efd4e9da75372930602",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "341a8a976b4e6f19af2c2b1e9968727dd147ab88c9f415a7a154274f9df81e9f",
+    "sourceTechnicalHash": "a5b176be6380ec60bb757cb89908c1cfd65f233f7bde0533264cdad1a08c65a8",
+    "targetHash": "9b1c89759a973813800739d51b591750cf81956dfd9de8a251279a333b9fceb2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T14:56:43.008Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-17T18:50:59.646Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "341a8a976b4e6f19af2c2b1e9968727dd147ab88c9f415a7a154274f9df81e9f",
+      "targetHash": "9b1c89759a973813800739d51b591750cf81956dfd9de8a251279a333b9fceb2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/data-source/mysql.md",
+        "blob": "73c5d2bbb8e5ac51538ff0aea88eda62be7f72d0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/data-source/mysql.md",
+        "blob": "a79529930334512a324f279433b851bd8f5961ca"
+      }
+    }
   }
 }

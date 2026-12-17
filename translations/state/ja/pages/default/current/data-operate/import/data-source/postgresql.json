@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/data-source/postgresql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/data-source/postgresql.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "e8387946d226975a14121576f95e02d32534e3fdcc40084bc0207e7980c33e81",
-    "sourceTechnicalHash": "312f41c983e2249aa30329be3d58c600dd377495549b55dbd19b6027b7baa857",
-    "targetHash": "152fb51ff359474f07ab4b0d121e3ce273626582ddb4a066d71ce0c9ae64aaba",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "66e7b16ebc1aad52f53f6a03c4629a52c0a4a0c131370cc0bbdd011bb27ab324",
+    "sourceTechnicalHash": "c7c36b9a756ba31c2b2bfac225f64e5b1c2dba2c6ccca6baadaaf4ae31a24481",
+    "targetHash": "01853e5a38b023d15ed2f6c3c570ef52e16848f5f8bcf542c56f991321f250a7",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T14:56:43.008Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-17T18:52:31.172Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "66e7b16ebc1aad52f53f6a03c4629a52c0a4a0c131370cc0bbdd011bb27ab324",
+      "targetHash": "01853e5a38b023d15ed2f6c3c570ef52e16848f5f8bcf542c56f991321f250a7",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/data-source/postgresql.md",
+        "blob": "b7acbae188ae1f44b1a70935ff40322f8d509a94"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/data-source/postgresql.md",
+        "blob": "49f8cf7ed377c736a686832c46e9f0d90733f28b"
+      }
+    }
   }
 }

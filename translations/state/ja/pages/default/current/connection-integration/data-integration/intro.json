@@ -8,29 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/data-integration/intro.mdx",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/connection-integration/data-integration/intro.mdx",
-    "sourceCommit": "fe9ae60e37c3fbfd2aa15819a6db04c140a96c02",
-    "sourceHash": "b02e0793c29396206f6705ab7b6b298239c11daedcb7c9979d017f57d2d80026",
-    "sourceTechnicalHash": "1fd9cec55f1334c6c6902970c950732ce6cebda6f75fda951201fa44edc69611",
-    "targetHash": "8a00b81dfa53fe1d6a82663f42dcf47fc9338dc552a122576072ad8a002871fa",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "fff0f215029ab4aa2d25e35b415923dd96053c74b56a646380e4d874f51d47ee",
+    "sourceTechnicalHash": "05dc1638f3ce554abbef45fefedf6b62cdfd328f0c0ce194a634fddd054ff41e",
+    "targetHash": "687c8af82bb187c8beff0a103f6724483ce821c51c4e79e887e94ff3b1601c55",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-23T20:54:59.679Z",
+    "translatedAt": "2026-12-17T18:43:56.001Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "edafef97c3e0583cf9df8309fe52c5732c23769aa71c605e80e10823307fd296",
-      "previousTargetHash": "9bddc1d4069dfd5b74524352cbcff37679fcb870b5a240f06e3e86b99fd8cd91",
-      "mode": "incremental",
-      "reason": "source-change-within-30-percent",
-      "sourceChange": {
-        "changedLines": 6,
-        "totalLines": 226,
-        "ratio": 0.02654867256637168
-      },
+      "mode": "full",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "b02e0793c29396206f6705ab7b6b298239c11daedcb7c9979d017f57d2d80026",
-      "targetHash": "8a00b81dfa53fe1d6a82663f42dcf47fc9338dc552a122576072ad8a002871fa",
+      "sourceHash": "fff0f215029ab4aa2d25e35b415923dd96053c74b56a646380e4d874f51d47ee",
+      "targetHash": "687c8af82bb187c8beff0a103f6724483ce821c51c4e79e887e94ff3b1601c55",
       "warnings": [],
       "history": [
         {
@@ -38,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/intro.mdx",
+        "blob": "d23abc831178f8444fc8eb2d2c0507515e2ea081"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/intro.mdx",
+        "blob": "5d377a1c36b05ff2a1021afff3139b9de78939bc"
+      }
     }
   }
 }
