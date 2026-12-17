@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/data-source/migrate-data-from-other-oltp.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/data-source/migrate-data-from-other-oltp.md",
-    "sourceCommit": "9a969fc33c1fa48ba09267331512f7620dd23084",
-    "sourceHash": "7bd4e9b2bf1c5a21f9ba4c6ac300e0ae311e37e55574f00eb2ebb987c7309aec",
-    "sourceTechnicalHash": "18c224cbfae3e18dfbfc0397c04c48d8b3ae2dea8beb317abda008d1d28c41ac",
-    "targetHash": "664da45d27b5a6bacb4e90554b110508f4e0162b671ffdbe97b1e21c826fb16e",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "788625d514be426589fa800ce373139a4f82468bd8273bc8d0e94db008e90ab3",
+    "sourceTechnicalHash": "b5fbef965d020dbd97694dbfa67b0bc75f976fb75fb3487f39e4df343406231d",
+    "targetHash": "0e3b032d4ae370340674b7d0c5840881bd22fa19f80ac7efba7c49a58a16204c",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-31T06:47:17.856Z",
+    "translatedAt": "2026-12-17T16:31:19.721Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "7bd4e9b2bf1c5a21f9ba4c6ac300e0ae311e37e55574f00eb2ebb987c7309aec",
-      "targetHash": "664da45d27b5a6bacb4e90554b110508f4e0162b671ffdbe97b1e21c826fb16e",
+      "sourceHash": "788625d514be426589fa800ce373139a4f82468bd8273bc8d0e94db008e90ab3",
+      "targetHash": "0e3b032d4ae370340674b7d0c5840881bd22fa19f80ac7efba7c49a58a16204c",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Architecture selection decision / Operational steps -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: выбор архитектуры / операционные шаги -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Migrating or synchronizing data from OLTP databases (MySQL / SQL Server / Oracle / PostgreSQL) to Apache Doris -->\"]; received [\"html\",null,null,\"<!-- Подходящий сценарий: миграция или синхронизация данных из OLTP-баз данных (MySQL / SQL Server / Oracle / PostgreSQL) в Apache Doris -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/data-source/migrate-data-from-other-oltp.md",
-        "blob": "88ac452aee67008efb0c8878c866ffc3ba018e6a"
+        "blob": "0f4ec55803e4530c5825e7639ddcde405fa98084"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/data-source/migrate-data-from-other-oltp.md",
-        "blob": "4a4e9201b2335481c12e8adb28ee75d1b8227acb"
+        "blob": "fb4caa4e90b982c6a1b2b9f25818019f8a43b468"
       }
     }
   }

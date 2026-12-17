@@ -44,13 +44,13 @@
 | PARTITION_COMMENT             | text          |                                      |
 | NODEGROUP                     | varchar(256)  |                                      |
 | TABLESPACE_NAME               | varchar(268)  |                                      |
-| LOCAL_DATA_SIZE               | text	        | Размер локальных данных раздела. Обычно равен `0` в режиме с разделением вычислений и хранения, см. ниже |
+| LOCAL_DATA_SIZE               | text	        | Размер локальных данных раздела. В режиме с разделением вычислений и хранения обычно равен `0` (см. ниже) |
 | REMOTE_DATA_SIZE              | text          | Размер удалённых данных раздела (в облаке) |
 | STATE                         | text	        | Состояние раздела                    |
 | REPLICA_ALLOCATION  	        | text	        | Распределение реплик таблета. `NULL` в режиме с разделением вычислений и хранения |
 | REPLICA_NUM                   | int 	        | Количество реплик                    |
 | STORAGE_POLICY                | text          | Политика хранения                    |
-| STORAGE_MEDIUM                | text          | Носитель хранения                    |
+| STORAGE_MEDIUM                | text          | Носитель данных                      |
 | COOLDOWN_TIME_MS              | text          | Время охлаждения                     |
 | LAST_CONSISTENCY_CHECK_TIME   | text          | Время последней проверки согласованности |
 | BUCKET_NUM                    | int           | Количество бакетов раздела           |

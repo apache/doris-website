@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/kill-query.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/kill-query.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "b6b3b1a9aff6fb27f6e269cb59f1041b7347209da608c9c9cb2bf570086eca23",
-    "sourceTechnicalHash": "a32378767717523afda460ba3cff6d4fd4fc594df4ae215e7d15bf05cd95838a",
-    "targetHash": "ae0246faa9a35c3a1676e676df170b6d2ff972f6807638fcec2216fc48d34ae6",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "b68f72159a242c9ce7503e660f099e296af7be99697d686e5f146eaf5eba2b78",
+    "sourceTechnicalHash": "e4ff4f0cf30cb8bbf075861269fae9fb251c23a5cf29a73cd9f3e72f99b89fda",
+    "targetHash": "82c4e70bca839eb252dea39744ca383613afdbb29508b29b63a73828c14bb024",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T16:49:25.866Z",
+    "translatedAt": "2026-12-17T16:24:09.548Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "b6b3b1a9aff6fb27f6e269cb59f1041b7347209da608c9c9cb2bf570086eca23",
-      "targetHash": "ae0246faa9a35c3a1676e676df170b6d2ff972f6807638fcec2216fc48d34ae6",
+      "sourceHash": "b68f72159a242c9ce7503e660f099e296af7be99697d686e5f146eaf5eba2b78",
+      "targetHash": "82c4e70bca839eb252dea39744ca383613afdbb29508b29b63a73828c14bb024",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/kill-query.md",
+        "blob": "f9da3547d8cff9f9721e38fbea1464feb7a279ad"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/kill-query.md",
+        "blob": "ace2f2a5922877da4277f05cecaeb1bc9fd74966"
+      }
     }
   }
 }
