@@ -8,26 +8,35 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "0d4504f2c2bb150c90c5760fcb7785c5c1c31f6cf24effb859c04aacb66ac365",
-    "sourceTechnicalHash": "0ef9f4675554c67eef4de46fc24f2b723dd88727d7733988dfbf4ca44d07d96c",
-    "targetHash": "7377c5f23800554673a0c915daa01e9c5b0bd8fe3a00b9ce5b6d26f5d6a5d03b",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "434cc8529fedf28ac2da38383b9c0507caf093aaeb1e15768bf0d14cc8f94139",
+    "sourceTechnicalHash": "a727e330f0be48ce4a7cee2b8523a7c973eda1b7e0b3a46596ec639ab918e49b",
+    "targetHash": "258209de58839761e70ad0d5df68ec61fbef767f19979e94cc4ab085c2e6fe92",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T22:34:40.007Z",
+    "translatedAt": "2026-12-17T23:48:57.928Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 1,
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "0d4504f2c2bb150c90c5760fcb7785c5c1c31f6cf24effb859c04aacb66ac365",
-      "targetHash": "7377c5f23800554673a0c915daa01e9c5b0bd8fe3a00b9ce5b6d26f5d6a5d03b",
+      "sourceHash": "434cc8529fedf28ac2da38383b9c0507caf093aaeb1e15768bf0d14cc8f94139",
+      "targetHash": "258209de58839761e70ad0d5df68ec61fbef767f19979e94cc4ab085c2e6fe92",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"14\",\"2\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4.1.6\",\"5\",\"6\"]; received [\"1\",\"14\",\"2\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4.1.6\",\"5\",\"6\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
@@ -35,11 +44,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
-        "blob": "fbee49706bbbaa46dd2a47f015e16773cd0d4bcd"
+        "blob": "a710f3c7a856a415f450a2afd68abbccd6dc187c"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
-        "blob": "078de88aec2016d8d4e74c51723a22bfa5140d94"
+        "blob": "798e2b9cc1284c741c954e16af71eb4633a65b95"
       }
     }
   }

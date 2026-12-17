@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "c76b1b7c0922ddd7f44b523e8715e82b545d89264372882947bc84ebcea6574c",
-    "sourceTechnicalHash": "1ba8824150c8bb53053a0409379af7ec4604a0c9fcf2471ee36f5ac2349e6e50",
-    "targetHash": "60cc8f82e9f33fa3ad6647660e64286d255dd55bfd0a35179a437cdb0f3a5a94",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "cce796f3caff4f712e19c08e8837d8ec17aca3628a62a3e89759680d19031956",
+    "sourceTechnicalHash": "4796dc1053ae7756b3d06599655a79a8e15f405e0b2c586bc195128b9d35f5b6",
+    "targetHash": "934ac38db7741b345c1dfff7f1cf523c61ffdb5ba14250304baef66af96d5aa7",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T22:24:20.613Z",
+    "translatedAt": "2026-12-17T23:41:00.390Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "c76b1b7c0922ddd7f44b523e8715e82b545d89264372882947bc84ebcea6574c",
-      "targetHash": "60cc8f82e9f33fa3ad6647660e64286d255dd55bfd0a35179a437cdb0f3a5a94",
+      "sourceHash": "cce796f3caff4f712e19c08e8837d8ec17aca3628a62a3e89759680d19031956",
+      "targetHash": "934ac38db7741b345c1dfff7f1cf523c61ffdb5ba14250304baef66af96d5aa7",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Operating procedure -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: операционная процедура -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Continuously sync an entire PostgreSQL database to Doris -->\"]; received [\"html\",null,null,\"<!-- Сценарий применения: непрерывная синхронизация всей базы данных PostgreSQL с Doris -->\"]\nprotected node 7: expected [\"html\",null,null,\"<!-- Knowledge type: Operating procedure -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: операционная процедура -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
-        "blob": "9f8d379708f35ab263551a4b8bf052de3d1ca635"
+        "blob": "a8ad3e2cf9ef201621724ab77576b17121ac13d6"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
-        "blob": "80cab6e69f71ceb40b4a914b958d2bd265b7319d"
+        "blob": "f1e06a81edaf8c17c7fd1f723061e65aa3d611a7"
       }
     }
   }

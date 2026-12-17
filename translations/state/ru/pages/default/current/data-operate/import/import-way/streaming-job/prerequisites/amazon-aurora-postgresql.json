@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
-    "sourceCommit": "86b74d856b11f04d9fc5888e6da3d3ef3c83c168",
-    "sourceHash": "75e139f5224730d283d2b502334b784cc034debe62c816049b4336d7a92f242b",
-    "sourceTechnicalHash": "59995481a9bc4366931b9026bbe804395e344ff921a77180befc7796a5f4086d",
-    "targetHash": "e1ccc54d4b7b44b48646737f5a3eec67e21a504ec366a53177c52661813f83f9",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "d8597b83871ee4a064d51eeedd8400f5fd1f9cb337768d22262fbfb77b37d504",
+    "sourceTechnicalHash": "2e134bb8105aa521a7e4d666a42f2e0277a80a90cd60fa90897a0bc883a9a6bc",
+    "targetHash": "08dd7de1bd4d999793484d4de89774092cca271c915ecea129c692bc26e6cb6b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T09:14:29.024Z",
+    "translatedAt": "2026-12-17T23:54:44.469Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "75e139f5224730d283d2b502334b784cc034debe62c816049b4336d7a92f242b",
-      "targetHash": "e1ccc54d4b7b44b48646737f5a3eec67e21a504ec366a53177c52661813f83f9",
+      "sourceHash": "d8597b83871ee4a064d51eeedd8400f5fd1f9cb337768d22262fbfb77b37d504",
+      "targetHash": "08dd7de1bd4d999793484d4de89774092cca271c915ecea129c692bc26e6cb6b",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: Процедура -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Pre-deployment check / Environment preparation -->\"]; received [\"html\",null,null,\"<!-- Сценарий применения: Проверка перед развертыванием / Подготовка среды -->\"]\nprotected node 3: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: Процедура -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
-        "blob": "3b1c6c3d178b32dc89ebb8e67c74eda1977c32d9"
+        "blob": "f5891f261160e570f0663047b22be9d8770fbd59"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
-        "blob": "fd7fdee96985b86162d77f1dc929d3a136225bb4"
+        "blob": "e92bb3896a1c25ad1bb17d6b11329ee2c9285b31"
       }
     }
   }

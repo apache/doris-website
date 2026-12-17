@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "469612a9de86b800a24cef2de5b67aafca0bfbab7f0c7efbab4a3d34e9b9597f",
-    "sourceTechnicalHash": "51a4ab52b41a2d5f9409b9a8847a92ca08591a1579429ec23d07e6d05ac13698",
-    "targetHash": "ab00794dbf0cb9147ed0f0921b2ed1ab5aa26457c5bd1f203d22ee240ec844e4",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "5e964ac100ffe3001275efcd2eceb5483846505d9f363c717e62e98ce9d24ceb",
+    "sourceTechnicalHash": "576867adecf17ba75bcfb2b2737495e9034d9de1a585d6aebe78dddf236449e5",
+    "targetHash": "25e4c6720d70170353548f99455d6ac1159bd1dbe3eede932e2131dfd140e319",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T22:17:36.521Z",
+    "translatedAt": "2026-12-17T23:36:25.722Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "469612a9de86b800a24cef2de5b67aafca0bfbab7f0c7efbab4a3d34e9b9597f",
-      "targetHash": "ab00794dbf0cb9147ed0f0921b2ed1ab5aa26457c5bd1f203d22ee240ec844e4",
+      "sourceHash": "5e964ac100ffe3001275efcd2eceb5483846505d9f363c717e62e98ce9d24ceb",
+      "targetHash": "25e4c6720d70170353548f99455d6ac1159bd1dbe3eede932e2131dfd140e319",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature overview + architecture selection decision -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: обзор функции + решение по выбору архитектуры -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Real-time data ingestion selection / continuous load operations -->\"]; received [\"html\",null,null,\"<!-- Сценарии применения: выбор источника данных в реальном времени / эксплуатация непрерывной загрузки -->\"]\nprotected node 16: expected [\"html\",null,null,\"<!-- Knowledge type: Architecture selection decision -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: решение по выбору архитектуры -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
-        "blob": "c2fdd0f8cd6ea67df136a8794a96531398348276"
+        "blob": "7ff82fcacd25e1ba88dc7a8e604d7643d89dbed4"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
-        "blob": "10bba96c9c2430fbb9b61a2f311565148bde7417"
+        "blob": "ef0169c51c1f5269820683a1c4b0f396ed64f2f3"
       }
     }
   }
