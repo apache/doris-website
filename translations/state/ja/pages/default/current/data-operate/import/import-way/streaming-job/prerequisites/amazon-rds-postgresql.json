@@ -8,70 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "7ebfb0f3f1684c91da2dda51b2149033a36f99654a2f5ccf6bc58b239abe87f6",
-    "sourceTechnicalHash": "7c6e97deaa54756d7275994c78579359e37b101a4e34df24700d58426288599a",
-    "targetHash": "01455c37cca2aef5b0a1203a6a6e1a70a65037407d56ef3347c6f26358c83c85",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "82b5d7db0c6b2a9c2b7d25c0ac73491dffdc5018ddd4cebbcb4b3c6af3292959",
+    "sourceTechnicalHash": "556b6494c32fd803372f6fe74c7b9e7a87df88f0a2ac3f0ba0be87cff9196aff",
+    "targetHash": "4463e41245630cf5286586bb30a84f05981e05da3fd023c4f799110e4b4d6854",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T17:35:17.178Z",
+    "translatedAt": "2026-12-18T05:11:29.970Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "7ebfb0f3f1684c91da2dda51b2149033a36f99654a2f5ccf6bc58b239abe87f6",
-      "targetHash": "01455c37cca2aef5b0a1203a6a6e1a70a65037407d56ef3347c6f26358c83c85",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"rds_replication\"]; received [\"inlineCode\",null,null,\"REPLICATION\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"REPLICATION\"]; received [\"inlineCode\",null,null,\"rds_replication\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "82b5d7db0c6b2a9c2b7d25c0ac73491dffdc5018ddd4cebbcb4b3c6af3292959",
+      "targetHash": "4463e41245630cf5286586bb30a84f05981e05da3fd023c4f799110e4b4d6854",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure / Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- 知識タイプ: 手順 / 構成パラメータ -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Pre-deployment check / Environment preparation -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: デプロイ前の確認 / 環境準備 -->\"]\nprotected node 4: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- 知識タイプ: 手順 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "frontmatter",
-              "message": "Restore complete front matter field: keywords"
-            },
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"rds_replication\"]; received [\"inlineCode\",null,null,\"REPLICATION\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"REPLICATION\"]; received [\"inlineCode\",null,null,\"rds_replication\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"rds_replication\"]; received [\"inlineCode\",null,null,\"REPLICATION\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"REPLICATION\"]; received [\"inlineCode\",null,null,\"rds_replication\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql.md",
-        "blob": "6718569cb99b94f34684aa4fbfc4204ec6b8814c"
+        "blob": "274d126123380a874f88870133e60ec7d2592819"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql.md",
-        "blob": "570881d7982281e302d0078b95904f89a4174f90"
+        "blob": "f53da07bd3c8b890c97c616402d5ef01445f067e"
       }
     }
   }
