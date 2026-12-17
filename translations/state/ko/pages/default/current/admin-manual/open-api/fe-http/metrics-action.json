@@ -8,21 +8,28 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/open-api/fe-http/metrics-action.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/open-api/fe-http/metrics-action.md",
-    "sourceCommit": "84f382d820669d8811a29dd2ae820d45c596e987",
-    "sourceHash": "22e0ce8401cb8db72b605dd849404e25a48367231e2f9597dc9cfc813883efaf",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "00a891855877c6c6e6a159d2b53f91effd34d4d2790c7d6acf70e56e0d8477d8",
     "sourceTechnicalHash": "931e4989063bc9366e40ccc7bc99b5a14fc75ed8de64b169837b88d202546671",
     "targetHash": "968243a98b3e0bb2be56e948cd4ae3d85878c2e7bfde54ed2199e2eafad9fe05",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T22:24:35.850Z",
+    "translatedAt": "2026-12-17T20:57:48.105Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "22e0ce8401cb8db72b605dd849404e25a48367231e2f9597dc9cfc813883efaf",
+      "previousTargetHash": "968243a98b3e0bb2be56e948cd4ae3d85878c2e7bfde54ed2199e2eafad9fe05",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 2,
+        "totalLines": 23,
+        "ratio": 0.08695652173913043
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "22e0ce8401cb8db72b605dd849404e25a48367231e2f9597dc9cfc813883efaf",
+      "sourceHash": "00a891855877c6c6e6a159d2b53f91effd34d4d2790c7d6acf70e56e0d8477d8",
       "targetHash": "968243a98b3e0bb2be56e948cd4ae3d85878c2e7bfde54ed2199e2eafad9fe05",
       "warnings": [],
       "history": [
@@ -31,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/open-api/fe-http/metrics-action.md",
+        "blob": "fc63270923eea78ae0322a008d1f129c3814a0df"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/open-api/fe-http/metrics-action.md",
+        "blob": "501e057757fe4348e9ad9d00b538612912481dde"
+      }
     }
   }
 }
