@@ -8,44 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-postgresql.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-postgresql.md",
-    "sourceCommit": "86b74d856b11f04d9fc5888e6da3d3ef3c83c168",
-    "sourceHash": "f3e97d274164bc891805e1376bb2310c54955bb28dacae1f1821f72b08b47a49",
-    "sourceTechnicalHash": "55d7a0407466a53b50570a8994a578087bc61c4ca0cd4998460b11ff69ba50a7",
-    "targetHash": "ef2b2b429839589ac01a0fa21c5901ce3a727259a7f6cded66f6fdcc174d5a7c",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "41b9e7d940dbcf52d170756dd5dc458ffd5b02c7b6afc214b6107b20b3b7dd17",
+    "sourceTechnicalHash": "c3d450d69bb04b9d453841e1218fc758e88f5b464f66d81f224d8ccf851ea9d3",
+    "targetHash": "e0f5c4198dc8739c9818a9138ee3a3ef63a01f0dab25a0d7af2de01356e81425",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T09:42:46.476Z",
+    "translatedAt": "2026-12-18T16:24:47.206Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f3e97d274164bc891805e1376bb2310c54955bb28dacae1f1821f72b08b47a49",
-      "targetHash": "ef2b2b429839589ac01a0fa21c5901ce3a727259a7f6cded66f6fdcc174d5a7c",
+      "sourceHash": "41b9e7d940dbcf52d170756dd5dc458ffd5b02c7b6afc214b6107b20b3b7dd17",
+      "targetHash": "e0f5c4198dc8739c9818a9138ee3a3ef63a01f0dab25a0d7af2de01356e81425",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Concept -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: концепция -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Upstream schema changes during PostgreSQL Auto Table Creation Sync -->\"]; received [\"html\",null,null,\"<!-- Сценарий применения: изменения схемы в исходной системе во время PostgreSQL Auto Table Creation Sync -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: 1"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
@@ -53,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/schema-change-postgresql.md",
-        "blob": "abab47e15d4239b8cb69cf0997a6231bc92a7172"
+        "blob": "3e04ccc2ae9763df4a0a5b7eb30a1d8598fa8f7c"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-postgresql.md",
-        "blob": "94637264873b46048b7d943ec363e1f23499211d"
+        "blob": "3cbb54a37c791c3ae2d33e491ee3deaf7b01e624"
       }
     }
   }

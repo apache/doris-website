@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/update/partial-column-update.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/update/partial-column-update.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "f42a7d61acaedb816f04c45f4584d1f553f2ba6bea551c0696ca3d3bf764d6e4",
-    "sourceTechnicalHash": "a7e5e0c11bbb39d032fbf3650d96ef402ed95a05e4be463bda910d5f9322a8d7",
-    "targetHash": "83edfce7172826c965d74f7f9cad2fa386812448784293224b1081e84571da56",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "d35b5c1a1377213079ec3f415166f846dece32b8c64a390db34081e7a87a0302",
+    "sourceTechnicalHash": "5392e59ed3f65c9a126658a6a65509df895436a189927ddc19c2c83856fde969",
+    "targetHash": "92acf3841d4c88202d7dedce23d2a66714567d0e715928c9d7369d0a9a0d319d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:28:04.770Z",
+    "translatedAt": "2026-12-18T16:39:05.295Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f42a7d61acaedb816f04c45f4584d1f553f2ba6bea551c0696ca3d3bf764d6e4",
-      "targetHash": "83edfce7172826c965d74f7f9cad2fa386812448784293224b1081e84571da56",
+      "sourceHash": "d35b5c1a1377213079ec3f415166f846dece32b8c64a390db34081e7a87a0302",
+      "targetHash": "92acf3841d4c88202d7dedce23d2a66714567d0e715928c9d7369d0a9a0d319d",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/update/partial-column-update.md",
+        "blob": "5779fb0c6d33d4da2ff8948fbbc7efe2ffd37cc9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/update/partial-column-update.md",
+        "blob": "cb1ce2fa08a30d4dcf588fe7cf8a3e2db14ea2b2"
+      }
     }
   }
 }

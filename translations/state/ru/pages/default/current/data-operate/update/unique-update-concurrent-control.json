@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/update/unique-update-concurrent-control.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/update/unique-update-concurrent-control.md",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "2d7fb2cc15cb26a49e67c7405c4093bd294f0038862eff1522f90c575426b08f",
-    "sourceTechnicalHash": "f62216e5ebbe69615f24d2c76ebe3d171e4c0f39b9c298ddd3120d499b8c41eb",
-    "targetHash": "d7643fb49088f9a5eb550b41722ea08036f2634d52d5dbbde76a67d6145a22bd",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "f8c7a68818f09fc58556e9a60748305b3a82d963932252080e81774216baa267",
+    "sourceTechnicalHash": "15e7bad456a0c2532bd747e71bc1ee402fe682cd187831372c0301a8a2a58348",
+    "targetHash": "32dbe133887ab9f1a78bdf8a5ac5bf88db5b6564f40a1278d6e713b8703a1270",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T06:25:33.422Z",
+    "translatedAt": "2026-12-18T16:42:03.357Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "2d7fb2cc15cb26a49e67c7405c4093bd294f0038862eff1522f90c575426b08f",
-      "targetHash": "d7643fb49088f9a5eb550b41722ea08036f2634d52d5dbbde76a67d6145a22bd",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 57: expected [\"inlineCode\",null,null,\"v2\"]; received [\"inlineCode\",null,null,\"w\"]\nprotected node 58: expected [\"inlineCode\",null,null,\"w\"]; received [\"inlineCode\",null,null,\"v2\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f8c7a68818f09fc58556e9a60748305b3a82d963932252080e81774216baa267",
+      "targetHash": "32dbe133887ab9f1a78bdf8a5ac5bf88db5b6564f40a1278d6e713b8703a1270",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature description + Procedure -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: описание функции + порядок действий -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: High-concurrency data ingestion / Out-of-order updates on the Unique Key model / UPDATE transaction control -->\"]; received [\"html\",null,null,\"<!-- Применимо к: высокопараллельная загрузка данных / обновления модели Unique Key с нарушением порядка поступления / управление транзакциями UPDATE -->\"]\nprotected node 3: expected [\"html\",null,null,\"<!-- Knowledge type: Concept description -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: описание понятия -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 57: expected [\"inlineCode\",null,null,\"v2\"]; received [\"inlineCode\",null,null,\"w\"]\nprotected node 58: expected [\"inlineCode\",null,null,\"w\"]; received [\"inlineCode\",null,null,\"v2\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 57: expected [\"inlineCode\",null,null,\"v2\"]; received [\"inlineCode\",null,null,\"w\"]\nprotected node 58: expected [\"inlineCode\",null,null,\"w\"]; received [\"inlineCode\",null,null,\"v2\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/update/unique-update-concurrent-control.md",
-        "blob": "66d405072f69c7fab5ab178ba33eb02710f97035"
+        "blob": "c0f3ceb517434c98119c1d0f4136ed7496cd0427"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/update/unique-update-concurrent-control.md",
-        "blob": "d1acca1c0f35191f99abdda3c57b7af0da6cf2ab"
+        "blob": "3c0489293342faa8a5f078974bf32add60377a3b"
       }
     }
   }
