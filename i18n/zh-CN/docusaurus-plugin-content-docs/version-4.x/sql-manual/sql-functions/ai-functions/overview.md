@@ -90,7 +90,7 @@ Provider 类型校验通过不代表它支持全部 AI 函数。例如 VoyageAI 
 | --- | --- | --- | --- |
 | 通用模型 | `ai.endpoint`、`ai.provider_type`、`ai.model_name` | `ai.api_key` | 文本生成等 AI 函数，以及未配置 Embedding 专用组时的回退 |
 | 文本 Embedding | `ai.embed.endpoint`、`ai.embed.provider_type`、`ai.embed.model_name` | `ai.embed.api_key` | `EMBED()` 的文本输入；也可作为多模态输入的回退 |
-| 多模态 Embedding | `ai.embed.mm.endpoint`、`ai.embed.mm.provider_type`、`ai.embed.mm.model_name` | `ai.embed.mm.api_key` | `EMBED()` 的 JSON 多模态输入 |
+| 多模态 Embedding | `ai.embed.mm.endpoint`、`ai.embed.mm.provider_type`、`ai.embed.mm.model_name` | `ai.embed.mm.api_key` | `EMBED()` 的 `JSON` 与 `ARRAY<JSON>`（4.2.1 起）多模态输入 |
 
 文本 `EMBED()` 优先使用文本 Embedding 组，否则使用通用组；多模态 `EMBED()` 按多模态 Embedding 组、文本 Embedding 组、通用组的顺序选择。最终 Provider 和模型仍需支持实际传入的媒体类型。只配置 Embedding 组的 Resource 可用于相应的 `EMBED()` 调用，但不能用于要求通用模型的文本生成函数。
 

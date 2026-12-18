@@ -30,25 +30,27 @@ under the License.
 Generates an embedding vector for text or multimodal input. The vector can be used for similarity calculation, retrieval, and other scenarios.
 
 :::note
-Multimodal embedding is supported since Apache Doris 4.1.4.
+Multimodal embedding is supported since Apache Doris 4.1.4. Inline `text` (`content_type = "text"`) in multimodal JSON input and `ARRAY<JSON>` fused multimodal embedding are supported since Apache Doris 4.2.1.
 :::
 
-For multimodal embedding, pass a JSON object that describes an image, video, or audio file. Before using a media type, confirm that the configured AI provider and model support it.
+For multimodal embedding, pass a JSON object that describes an image, video, audio file, or inline text, or pass an `ARRAY<JSON>` to fuse multiple modalities in one SQL row into a single vector. Before using a media type, confirm that the configured AI provider and model support it.
 
 ### Providers That Support Multimodal Embedding
 
-| Provider | Supported media types |
-| --- | --- |
-| `voyageai` | Image (`image/`), video (`video/`) |
-| `qwen` | Image (`image/`), video (`video/`) |
-| `jina` | Image (`image/`), video (`video/`) |
-| `gemini` | Image (`image/`), video (`video/`), audio (`audio/`) |
+| Provider | Supported media types | Fused multimodal (`ARRAY<JSON>`) |
+| --- | --- | --- |
+| `voyageai` | Image (`image/`), video (`video/`), text (`text`) | Not supported |
+| `qwen` | Image (`image/`), video (`video/`), text (`text`) | Supported |
+| `jina` | Image (`image/`), video (`video/`), text (`text`) | Not supported |
+| `gemini` | Image (`image/`), video (`video/`), audio (`audio/`), text (`text`) | Not supported |
 
-Calling multimodal embedding on any other provider reports `<provider> does not support multimodal Embed feature.` Passing a media type that the provider does not support reports `<provider> only supports <types> multimodal embed, got <type>`.
+Calling multimodal embedding on any other provider reports `<provider> does not support multimodal Embed feature.` Passing a media type that the provider does not support reports `<provider> only supports <types> multimodal embed, got <type>`. Calling fused `ARRAY<JSON>` embedding on an unsupported provider reports `<provider> does not support fused multimodal Embed feature.`
+
+For `ARRAY<JSON>` fused multimodal embedding, each array represents one SQL row and cannot be empty or contain `NULL` or non-object JSON elements.
 
 ## Syntax
 
-Since version 4.1.5, an AI Resource can configure separate `ai.embed.*` and `ai.embed.mm.*` model groups for text and multimodal embedding. Text input selects the text embedding group, then the general group. JSON multimodal input selects the multimodal embedding group, then the text embedding group, then the general group. See [AI resource configuration](../overview.md#dedicated-embedding-model-configuration-since-415) for configuration requirements.
+Since version 4.1.5, an AI Resource can configure separate `ai.embed.*` and `ai.embed.mm.*` model groups for text and multimodal embedding. Text input selects the text embedding group, then the general group. `JSON` and `ARRAY<JSON>` (since 4.2.1) multimodal inputs select the multimodal embedding group, then the text embedding group, then the general group. See [AI resource configuration](../overview.md#dedicated-embedding-model-configuration-since-415) for configuration requirements.
 
 ```sql
 EMBED([<resource_name>], <input>)
@@ -59,14 +61,15 @@ EMBED([<resource_name>], <input>)
 | Parameter         | Description |
 | ----------------- | ----------- |
 | `<resource_name>` | Optional. The AI resource used to generate the embedding. If omitted, Doris uses the session variable `default_ai_resource`. |
-| `<input>`         | The content to embed. It can be a string for text embedding, or a JSON object for multimodal embedding. |
+| `<input>`         | The content to embed. It can be a string for text embedding, a JSON object for multimodal embedding, or an `ARRAY<JSON>` for fused multimodal embedding. |
 
 The multimodal JSON object contains the following fields:
 
 | Field | Required | Description |
 | ----- | -------- | ----------- |
-| `uri` | Yes | An `http://` or `https://` URL, or an S3-compatible URI in the form `s3://<bucket>/<key>`. |
-| `content_type` | Yes | The media MIME type. Values beginning with `image/`, `video/`, or `audio/` are recognized. The AI provider and model must support that media type. |
+| `uri` | When `content_type` is `image/`, `video/`, or `audio/` | An `http://` or `https://` URL, or an S3-compatible URI in the form `s3://<bucket>/<key>`. |
+| `content_type` | Yes | The media MIME type. Values beginning with `image/`, `video/`, or `audio/`, or `"text"` (case-insensitive) are recognized. The AI provider and model must support that media type. |
+| `text` | When `content_type` is `"text"` | The inline text string to embed. Must be a non-empty string. |
 | `endpoint` | For S3-compatible URIs | The S3-compatible storage endpoint. |
 | `region` | For S3-compatible URIs | The storage region. |
 | `ak` | No | Access key for AK/SK authentication. |
@@ -165,6 +168,52 @@ SELECT ARRAY_SIZE(
 | image_embedding_dimension |
 +---------------------------+
 |                      3072 |
++---------------------------+
+```
+
+Pass inline text in a multimodal JSON object (`content_type = "text"`):
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST('{
+            "content_type": "text",
+            "text": "Multimodal vector search"
+        }' AS JSON)
+    )
+) AS text_embedding_dimension;
+```
+
+```text
++--------------------------+
+| text_embedding_dimension |
++--------------------------+
+|                     2560 |
++--------------------------+
+```
+
+Pass an `ARRAY<JSON>` to fuse multiple modalities in one row into a single vector:
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST(
+            json_array(
+                CAST('{"content_type": "text", "text": "Multimodal vector search"}' AS JSON),
+                CAST('{"content_type": "image/jpeg", "uri": "https://example.com/images/product.jpg"}' AS JSON)
+            ) AS ARRAY<JSON>
+        )
+    )
+) AS fused_embedding_dimension;
+```
+
+```text
++---------------------------+
+| fused_embedding_dimension |
++---------------------------+
+|                      2560 |
 +---------------------------+
 ```
 
