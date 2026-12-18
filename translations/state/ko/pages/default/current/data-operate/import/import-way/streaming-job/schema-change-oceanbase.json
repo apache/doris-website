@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "cfcb50d1428cd3695df7e75421fb93fcd513080f04fbf3cb1a9fd005917f1c50",
-    "sourceTechnicalHash": "4726eea3433bba5ea731c67af17f402f74dc991aad7645397957c5a0450c6527",
-    "targetHash": "38c992f247968284d50cddd24346f74c083fdcf29ea7187e403b53905589c156",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "64a02033c2c50818293fd6af3941af3121d7ae4120915bd769daff16f9c7f24f",
+    "sourceTechnicalHash": "c40752ab72c5bca2eea5cc52ef7492e172290281b8a856a5a4da5ba607b9740a",
+    "targetHash": "c4194b5e20f9d24ee1f8064ac8a46f96d97cf19f5aa9f8d1c68306cb496f4f9d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-05T08:51:09.397Z",
+    "translatedAt": "2026-12-18T20:59:53.600Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "cfcb50d1428cd3695df7e75421fb93fcd513080f04fbf3cb1a9fd005917f1c50",
-      "targetHash": "38c992f247968284d50cddd24346f74c083fdcf29ea7187e403b53905589c156",
+      "sourceHash": "64a02033c2c50818293fd6af3941af3121d7ae4120915bd769daff16f9c7f24f",
+      "targetHash": "c4194b5e20f9d24ee1f8064ac8a46f96d97cf19f5aa9f8d1c68306cb496f4f9d",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Concept -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 개념 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Upstream schema changes during OceanBase Auto Table Creation Sync -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: OceanBase Auto Table Creation Sync 중 업스트림 스키마 변경 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
-        "blob": "3bd25cba8dd081db5e659cbdd0f3521f3e0daf20"
+        "blob": "bca09493e85488a014bd57dbd75f5eea149fdbac"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
-        "blob": "92f64a7e3bef1073e0a8661366596a06681967dc"
+        "blob": "acd7ded43c31c628ec3e11e8ad41754338242147"
       }
     }
   }
