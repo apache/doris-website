@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "12e35bb31b75712c10032544126ec066a25aff379b194126108cbd9fc5519611",
-    "sourceTechnicalHash": "15e1488765f0925ff9b1eab0ec013b221beea9cb5c0d1efa3c757a4460d92067",
-    "targetHash": "8356db5e9b5f0dba028186903f49952e209a8452d5072b34ce42a02743d3a280",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "3828e9c6cc9875734c81f95960cb987b070d0d1731c4ec3a5f5d27bd67297ec6",
+    "sourceTechnicalHash": "2c3b0197ae22431d14ef94b3fa80e570e544ed359d102a5edcc2db0b8612cef8",
+    "targetHash": "ac72256a773aebe4582435f9b7e028af1ce040e2080916fcabe5bae76d8bbaa0",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T12:03:12.438Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T19:11:39.154Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "3828e9c6cc9875734c81f95960cb987b070d0d1731c4ec3a5f5d27bd67297ec6",
+      "targetHash": "ac72256a773aebe4582435f9b7e028af1ce040e2080916fcabe5bae76d8bbaa0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+        "blob": "0aea48afc486fa4bd061852839ae8af12db0b4c5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+        "blob": "895978864fcb4fea50fbae96f720df951d36a630"
+      }
+    }
   }
 }

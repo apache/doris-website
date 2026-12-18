@@ -1,30 +1,30 @@
 ---
 {
-    "title": "Changelog",
+    "title": "Changelog（変更ログ）",
     "language": "ja",
-    "description": "Doris の Changelog は行レベルの挿入、更新、削除を記録します。テーブルプロパティ、TTL 保持、自動クリーンアップ、サポートされるテーブルモデル、トラブルシューティングを扱います。",
+    "description": "Doris の Changelog は、行レベルの挿入、更新、削除を記録します。テーブルプロパティ、TTL による保持、自動クリーンアップ、サポート対象のテーブルモデル、トラブルシューティングについて説明します。",
     "keywords": [
         "Changelog",
-        "Doris changelog",
-        "行レベル変更ログ",
+        "Doris の Changelog",
+        "行レベルの変更ログ",
         "changelog.enable",
         "changelog.need_historical_value",
         "changelog.ttl_seconds",
-        "changelog TTL",
-        "before image",
-        "historical value",
-        "commit TSO",
+        "Changelog の TTL",
+        "変更前イメージ",
+        "履歴値",
+        "コミット TSO",
         "__DORIS_CHANGELOG_OP__",
         "__DORIS_COMMIT_TSO_COL__",
         "changelog() テーブル関数",
-        "Merge-on-Write 変更レコード",
-        "Duplicate Key 変更レコード",
-        "light schema change",
+        "Merge-on-Write の変更レコード",
+        "Duplicate Key の変更レコード",
+        "軽量スキーマ変更",
         "enable_mow_light_delete",
         "enable_feature_changelog",
         "変更データキャプチャ",
         "Doris CDC",
-        "Incremental View Maintenance",
+        "マテリアライズドビューの増分メンテナンス",
         "IVM",
         "Not allowed to perform current operation on Table With changelog",
         "Only duplicate and mow table model support changelog"
@@ -35,18 +35,18 @@
 <!-- Knowledge type: Feature description + Parameter reference -->
 <!-- Use cases: Enabling row-level change recording on a table / Checking whether a table model is supported / Inspecting change records -->
 
-Changelog は Doris 内部テーブルの行レベル変更ログです。有効にすると、書き込み（挿入、更新、削除）によって生じるすべての行レベルの変更が、変更前後の値およびコミットタイムスタンプとともに永続化されます。これは [Table Stream](table-stream)、[Incremental Query](incremental-query)、[Incremental View Maintenance (IVM)](../../query-acceleration/materialized-view/async-materialized-view/incremental-materialized-view) のデータソースであり、[Flink Doris Connector](../../connection-integration/data-integration/flink-doris-connector/incremental-read)（Connector 26.4.0 以降）を通じて Flink から利用することもできます。
+Changelog は、Doris の内部テーブルの行レベルの変更ログです。有効にすると、書き込みによって発生した行単位の変更（挿入、更新、削除）がすべて、変更前後の値とコミットタイムスタンプとともに永続化されます。[Table Stream](table-stream)、[Incremental Query](incremental-query)、[Incremental View Maintenance (IVM)](../../query-acceleration/materialized-view/async-materialized-view/incremental-materialized-view) のデータソースとなります。[Flink Doris Connector](../../connection-integration/data-integration/flink-doris-connector/incremental-read) を介して Flink からも読み取れます（コネクターのバージョン 26.4.0 以降）。
 
-変更レコードはデフォルトで一日保持されます。最長の想定消費遅延をカバーするように `changelog.ttl_seconds` を設定してください。変更レコードの有効期限が切れても、ベーステーブルのデータは削除されません。
+変更レコードはデフォルトで一日間保持されます。想定される最大の読み取り遅延をカバーできるように `changelog.ttl_seconds` を設定してください。変更レコードが期限切れになっても、ベーステーブルのデータは削除されません。
 
-Changelog はクロスクラスター レプリケーション（CCR）で使用される binlog とは独立しています。独自の `changelog.*` プロパティと独自のスイッチを持ち、1 つのテーブルで両方を有効にすることはできません。[CCR binlog](#ccr-binlog) を参照してください。
+Changelog は、クラスター間レプリケーション（CCR）で使われる binlog とは独立した機能です。専用の `changelog.*` プロパティと有効化設定があり、同じテーブルで両方を有効にすることはできません。[CCR binlog](#ccr-binlog) を参照してください。
 
-:::caution 実験的機能
-この機能はバージョン 5.0.0 以降で利用でき、現在は実験的です。FE 設定で `enable_feature_changelog = true` を指定する必要があります。
+:::caution 試験的機能
+この試験的機能はバージョン 5.0.0 以降で利用できます。FE の設定で `enable_feature_changelog = true` を指定する必要があります。
 :::
 
-:::info row binlog からの改称
-初期の開発ビルドでは、この機能は「row binlog」と呼ばれ、`"binlog.enable" = "true"` と `"binlog.format" = "ROW"` で有効にしていました。最初のリリース前に changelog へ改称されました。これらのビルドでその方法により作成されたテーブルは、現在は使用できません。テーブルを削除し、`"changelog.enable" = "true"` で再作成してください。
+:::info row binlog からの名称変更
+以前の開発ビルドでは、この機能を「row binlog」と呼び、`"binlog.enable" = "true"` と `"binlog.format" = "ROW"` で有効にしていました。初回リリース前に Changelog に改名されました。これらのビルドでその方法を使って作成したテーブルは使用できなくなりました。対象のテーブルを削除し、`"changelog.enable" = "true"` を指定して作成し直してください。
 :::
 
 ## 前提条件 {#prerequisites}
@@ -54,10 +54,10 @@ Changelog はクロスクラスター レプリケーション（CCR）で使用
 <!-- Knowledge type: Environment requirements -->
 
 - Doris 5.0.0 以降。
-- FE の `fe.conf` で `enable_feature_changelog = true` を指定する（動的設定ではないため、FE の再起動が必要）。これは changelog を持つテーブル、コミットタイムスタンプ（TSO）の割り当て、Table Stream の消費を制御します。`enable_feature_binlog` は CCR binlog のみを制御し、changelog には不要です。
-- 自動クリーンアップを行う場合は、BE の `be.conf` でも `enable_feature_changelog = true` を指定する（動的設定ではないため、BE の再起動が必要）。
-- Duplicate Key テーブル、またはクラスタキーを持たない Unique Key Merge-on-Write（MoW）テーブル。[サポート範囲と制限](#supported-scope-and-limitations)を参照してください。
-- Changelog はテーブル作成時にのみ有効にできるため、テーブルを作成する前に評価してください。
+- FE で `enable_feature_changelog = true` を `fe.conf` に設定します。静的な設定のため、FE の再起動が必要です。この設定は、Changelog を有効にしたテーブル、コミットタイムスタンプ（TSO）の割り当て、Table Stream による読み取りを制御します。`enable_feature_binlog` は CCR binlog 専用で、Changelog には不要です。
+- 自動クリーンアップを使うには、各 BE でも `enable_feature_changelog = true` を `be.conf` に設定します。静的な設定のため、各 BE の再起動が必要です。
+- Duplicate Key テーブル、またはクラスターキーのない Unique Key Merge-on-Write（MoW）テーブル。[Supported scope and limitations](#supported-scope-and-limitations) を参照してください。
+- Changelog を有効にできるのはテーブル作成時に限られます。テーブルを作成する前に必要性を検討してください。
 
 ## 基本概念 {#basic-concepts}
 
@@ -65,15 +65,15 @@ Changelog はクロスクラスター レプリケーション（CCR）で使用
 
 | 概念 | 説明 |
 |---|---|
-| 変更レコード | ベーステーブルでトランザクションがコミットされるたびに、変更された各行が 1 つのレコードを生成します。レコードには操作種別（挿入 / 更新 / 削除）、変更後の値、そしてオプションで変更前の値（before image）が含まれます |
-| コミットタイムスタンプ（TSO） | 書き込みトランザクションのコミット時に FE から取得されるグローバルに単調増加するタイムスタンプ。物理部分（ミリ秒）と論理カウンターで構成されます。同じトランザクションのすべての変更は同じ TSO を共有します。Table Stream のオフセットと `@incr` の時間ウィンドウはいずれも TSO で測定されます |
-| LSN | トランザクション内の変更レコードのシーケンス番号。TSO と組み合わせて変更レコードの順序を定義します |
+| 変更レコード | ベーステーブルでトランザクションがコミットされるたびに、変更された各行について一件のレコードが生成されます。操作の種類（挿入 / 更新 / 削除）と変更後の値が記録され、設定に応じて変更前の値（変更前イメージ）も記録されます |
+| コミットタイムスタンプ（TSO） | 書き込みトランザクションのコミット時に FE から取得する、システム全体で単調増加するタイムスタンプです。物理時刻部分（ミリ秒）と論理カウンターで構成されます。同一トランザクション内の変更にはすべて同じ TSO が割り当てられます。Table Stream のオフセットと `@incr` の時間ウィンドウは、どちらも TSO で表します |
+| LSN | トランザクション内の変更レコードのシーケンス番号です。TSO と組み合わせて、変更レコードの順序を決定します |
 
-## changelog の有効化 {#enabling-changelog}
+## Changelog の有効化 {#enabling-changelog}
 
 <!-- Knowledge type: Operational steps + Configuration parameters -->
 
-Changelog は `CREATE TABLE` のテーブルプロパティでのみ有効にでき、その後無効にすることはできません。
+Changelog を有効にできるのは、`CREATE TABLE` でテーブルプロパティを設定するときだけです。有効化すると、その後は無効にできません。
 
 ```sql
 CREATE TABLE orders (
@@ -91,19 +91,19 @@ PROPERTIES (
 );
 ```
 
-`binlog.*` プロパティ（`binlog.enable`、`binlog.ttl_seconds` など）は CCR binlog を設定するものであり、changelog には使用しません。[CCR binlog](#ccr-binlog) を参照してください。
+`binlog.*` プロパティ（`binlog.enable`、`binlog.ttl_seconds` など）は CCR binlog 専用です。[CCR binlog](#ccr-binlog) を参照してください。
 
 ### プロパティ {#properties}
 
-| プロパティ | 値 | デフォルト | 作成後に変更可能 | 説明 |
+| プロパティ | 設定値 | デフォルト | 作成後に変更可能 | 説明 |
 |---|---|---|---|---|
-| `changelog.enable` | `true` / `false` | `false` | いいえ | changelog を有効にするかどうか。`CREATE TABLE` でのみ設定できるか、データベースのデフォルトを継承します。[データベースのデフォルト](#database-default)を参照してください |
-| `changelog.need_historical_value` | `true` / `false` | `false` | いいえ | 変更前の値（before image）を記録するかどうか。changelog が有効である必要があります。`true` にできるのは Unique Key MoW テーブルだけです。更新または削除を処理する必要がある `min_delta` / `detail` Table Stream、`MIN_DELTA` 増分クエリ、IVM はこのプロパティに依存します |
-| `changelog.ttl_seconds` | 正の整数（秒） | `86400`（一日） | はい | 変更レコードの保持期間。changelog が有効である必要があります。期限切れレコードは増分読み取りから除外され、バックグラウンド compaction によって回収されます。`0` と負の値は指定できません。[保持とクリーンアップ](#retention-and-cleanup)を参照してください |
+| `changelog.enable` | `true` / `false` | `false` | いいえ | Changelog を有効にするかどうか。`CREATE TABLE` でのみ設定できます。データベースのデフォルト設定から継承することもできます。[Database default](#database-default) を参照してください |
+| `changelog.need_historical_value` | `true` / `false` | `false` | いいえ | 変更前の値（変更前イメージ）を記録するかどうか。Changelog の有効化が必要です。`true` に設定できるのは Unique Key MoW テーブルだけです。`min_delta` / `detail` の Table Stream、`MIN_DELTA` の増分クエリ、更新や削除を扱う IVM に必要です |
+| `changelog.ttl_seconds` | 正の整数（秒） | `86400`（一日） | はい | 変更レコードの保持期間。Changelog の有効化が必要です。期限切れのレコードは増分読み取りから除外され、バックグラウンドのコンパクションでストレージ領域が回収されます。`0` や負の値は指定できません。[Retention and cleanup](#retention-and-cleanup) を参照してください |
 
-### 不変プロパティの変更 {#changing-immutable-properties}
+### 変更不可のプロパティを変更した場合 {#changing-immutable-properties}
 
-既存のテーブルでは `changelog.enable` と `changelog.need_historical_value` を変更できないため、既存テーブルで changelog を有効にすることも、無効にすることもできません。このような変更は直ちに失敗します。
+`changelog.enable` と `changelog.need_historical_value` は、既存のテーブルでは変更できません。このため、既存のテーブルで Changelog を有効にすることも、すでに有効な Changelog を無効にすることもできません。このような変更は直ちにエラーになります。
 
 ```sql
 ALTER TABLE orders SET ("changelog.enable" = "false");
@@ -116,11 +116,11 @@ ALTER TABLE t_without_changelog SET ("changelog.enable" = "true");
 -- ERROR: not support change changelog.enable from false to true
 ```
 
-changelog を持たない既存テーブルの場合は、changelog を有効にした新しいテーブルを作成してデータをロードし、[`ALTER TABLE ... REPLACE WITH TABLE`](../../sql-manual/sql-statements/table-and-view/table/ALTER-TABLE-REPLACE) で両方をアトミックに入れ替えます。
+Changelog が無効な既存のテーブルで Changelog を使うには、Changelog を有効にした新しいテーブルを作成し、データをロードしてから、[`ALTER TABLE ... REPLACE WITH TABLE`](../../sql-manual/sql-statements/table-and-view/table/ALTER-TABLE-REPLACE) で二つのテーブルをアトミックに入れ替えます。
 
-### プロパティの表示 {#viewing-the-properties}
+### プロパティの確認 {#viewing-the-properties}
 
-`SHOW CREATE TABLE` は、changelog が有効なテーブルの `changelog.*` プロパティを一覧表示します。
+`SHOW CREATE TABLE` には、Changelog を有効にしたテーブルの `changelog.*` プロパティが表示されます。
 
 ```sql
 SHOW CREATE TABLE orders\G
@@ -134,17 +134,17 @@ SHOW CREATE TABLE orders\G
 ...
 ```
 
-### データベースのデフォルト {#database-default}
+### データベースのデフォルト設定 {#database-default}
 
-データベースでは、そのデータベース内で作成されるテーブルのデフォルトとして changelog を設定できます。
+データベースでは、その中に作成されるテーブルで Changelog をデフォルトで有効にできます。
 
 ```sql
 CREATE DATABASE changelog_db PROPERTIES ("changelog.enable" = "true");
 ```
 
-以後 `changelog_db` で作成されるテーブルは、`"changelog.enable" = "false"` を指定しない限り changelog が有効になります。また、独自の値を指定しない限り、データベースの `changelog.ttl_seconds` と `changelog.need_historical_value` を使用します。Aggregate Key テーブルなど、モデルが changelog をサポートしないテーブルは、このようなデータベースでは `"changelog.enable" = "false"` を指定する必要があります。`ALTER DATABASE ... SET PROPERTIES` による変更は、その後に作成されるテーブルのデフォルトだけを変更します。
+以降、`changelog_db` に作成するテーブルでは、`"changelog.enable" = "false"` を指定しない限り Changelog が有効になります。また、テーブル側で個別に指定しない限り、データベースの `changelog.ttl_seconds` と `changelog.need_historical_value` が使われます。このようなデータベース内で Aggregate Key など Changelog をサポートしないモデルのテーブルを作成する場合は、`"changelog.enable" = "false"` を指定する必要があります。`ALTER DATABASE ... SET PROPERTIES` によるデフォルト設定の変更は、その後に作成されるテーブルにのみ適用されます。
 
-デフォルトで changelog が有効なデータベースでは、changelog を持たないテーブルに対する `SHOW CREATE TABLE` の出力に `"changelog.enable" = "false"` が表示されます。そのため、`CREATE TABLE ... LIKE` や、その出力からコピーしたステートメントでも changelog を持たないテーブルが作成されます。
+デフォルトで Changelog が有効なデータベースで、Changelog が無効なテーブルに対して `SHOW CREATE TABLE` を実行すると、`"changelog.enable" = "false"` が出力されます。このため、`CREATE TABLE ... LIKE` で作成したテーブルや、出力をコピーしたステートメントで作成したテーブルでも、Changelog は無効になります。
 
 ## サポート範囲と制限 {#supported-scope-and-limitations}
 
@@ -153,59 +153,60 @@ CREATE DATABASE changelog_db PROPERTIES ("changelog.enable" = "true");
 
 ### テーブルモデル {#table-models}
 
-| テーブルモデル | サポート | 備考 |
+| テーブルモデル | 対応 | 備考 |
 |---|---|---|
-| Duplicate Key | はい | 挿入された行だけが記録されます。`changelog.need_historical_value = true` は `Duplicate table model don't support record historical value` というエラーで拒否されます |
-| Unique Key、Merge-on-Write | はい | 挿入、更新、削除が記録され、before image を有効にできます。**クラスタキーを持つテーブルはサポートされません**。`Unique merge-on-write tables with cluster keys do not support changelog` で失敗します |
-| Unique Key、Merge-on-Read | いいえ | `Only duplicate and mow table model support changelog` で失敗します |
-| Aggregate Key | いいえ | 同上 |
+| Duplicate Key | はい | 挿入された行のみ記録します。`changelog.need_historical_value = true` を設定すると `Duplicate table model don't support record historical value` エラーになります |
+| Unique Key, Merge-on-Write | はい | 挿入、更新、削除を記録します。変更前イメージの記録も有効にできます。**クラスターキーを持つテーブルはサポート対象外です**。該当する場合は `Unique merge-on-write tables with cluster keys do not support changelog` エラーになります |
+| Unique Key, Merge-on-Read | いいえ | `Only duplicate and mow table model support changelog` エラーになります |
+| Aggregate Key | いいえ | 上記と同じです |
 
-### 列タイプ {#column-types}
+### 列の型 {#column-types}
 
-| 制限 | 備考 |
+| 制限対象 | 備考 |
 |---|---|
-| 自動インクリメント列 | サポートされません。`CREATE TABLE` と `ADD COLUMN` の両方で拒否されます |
-| VARIANT 列 | サポートされません。`CREATE TABLE` と `ADD COLUMN` の両方で拒否されます |
+| 自動インクリメント列 | サポート対象外です。`CREATE TABLE` と `ADD COLUMN` のどちらで指定してもエラーになります |
+
+VARIANT 列はサポートされます。ただし、VARIANT 列を持つテーブルの Changelog を読み取るステートメントでは、VARIANT のサブパスに対する `SEARCH` や `MATCH` は使用できません。同じステートメント内の別のテーブルにもこの制限が適用されます。
 
 ### デプロイモード {#deployment-modes}
 
-Changelog は統合ストレージ・コンピュートモードと、ストレージ・コンピュート分離モードの両方で有効にできます。
+Changelog は、ストレージとコンピュートの統合モードと分離モードの両方で有効にできます。
 
 ### 書き込み方法 {#write-methods}
 
-すべての書き込み方法（`INSERT`、`UPDATE`、`DELETE`、Stream Load、Broker Load、Routine Load、Flink / Spark コネクターなど）によって生成された変更が記録されます。部分列更新と柔軟な部分列更新も含まれます。
+すべての書き込み方法（`INSERT`、`UPDATE`、`DELETE`、Stream Load、Broker Load、Routine Load、Flink / Spark のコネクターなど）による変更が記録されます。部分列更新と柔軟な部分列更新も対象です。
 
 ### 一時テーブル {#temporary-tables}
 
-一時テーブルに changelog はありません。一時テーブルで `"changelog.enable" = "true"` を指定すると `Cannot create temporary table with changelog enable` で失敗し、一時テーブルはデータベースの changelog デフォルトも無視します。
+一時テーブルでは Changelog を使用できません。一時テーブルで `"changelog.enable" = "true"` を指定すると `Cannot create temporary table with changelog enable` エラーになります。データベースの Changelog のデフォルト設定も、一時テーブルには適用されません。
 
 ### CCR binlog {#ccr-binlog}
 
-Changelog とクロスクラスター レプリケーション（CCR）で使用される binlog を組み合わせることはできません。
+Changelog と、クラスター間レプリケーション（CCR）で使う binlog は併用できません。
 
-- 1 つのテーブルで `"binlog.enable" = "true"` と `"changelog.enable" = "true"` の両方を設定することはできません。また、changelog を持つテーブルの `binlog.*` プロパティは変更できません。
-- changelog を持つテーブルは、CCR binlog を有効にしたデータベース内に作成したり、そのデータベースへリカバリしたりできません。changelog を持つテーブルを含むデータベースで CCR binlog を有効にすることもできません。
-- 1 つのデータベースで両方を有効にすることはできません。
+- 同一テーブルで `"binlog.enable" = "true"` と `"changelog.enable" = "true"` の両方を設定することはできません。また、Changelog を有効にしたテーブルの `binlog.*` プロパティは変更できません。
+- CCR binlog を有効にしたデータベースに、Changelog を有効にしたテーブルを作成したり、復旧したりすることはできません。また、Changelog を有効にしたテーブルがあるデータベースでは、CCR binlog を有効にできません。
+- 同一データベースで両方を有効にすることはできません。
 
-Changelog を持つテーブルはバックアップとリストアもサポートしません。
+Changelog を有効にしたテーブルは、バックアップと復元にも対応していません。
 
-## 変更レコードモデル {#change-record-model}
+## 変更レコードのモデル {#change-record-model}
 
 <!-- Knowledge type: Behavior rules -->
 <!-- Use cases: Understanding which change records each write operation produces -->
 
-### 操作種別と非表示列 {#operation-types-and-hidden-columns}
+### 操作の種類と非表示列 {#operation-types-and-hidden-columns}
 
-各変更レコードには、ベーステーブルのすべての可視列（変更後の値）に加えて、次の非表示列が含まれます。
+各変更レコードには、ベーステーブルのすべての表示列（変更後の値）と、次の非表示列が含まれます。
 
 | 非表示列 | 型 | 説明 |
 |---|---|---|
-| `__DORIS_CHANGELOG_OP__` | BIGINT | 操作種別。`changelog()` テーブル関数が返す生レコードでは、`0` は挿入、`1` は更新、`2` は削除です。`@incr` 増分クエリでは更新が 2 行に分割され、`0` は挿入、`1` は削除、`2` は更新前、`3` は更新後を表します |
+| `__DORIS_CHANGELOG_OP__` | BIGINT | 操作の種類。`changelog()` テーブル関数が返す未加工のレコードでは、`0` が挿入、`1` が更新、`2` が削除です。`@incr` による増分クエリでは更新が二行に分かれ、`0` が挿入、`1` が削除、`2` が更新前、`3` が更新後です |
 | `__DORIS_CHANGELOG_TSO__` | BIGINT | コミットタイムスタンプ |
 | `__DORIS_CHANGELOG_LSN__` | BIGINT | トランザクション内のシーケンス番号 |
-| `__DORIS_CHANGELOG_BEFORE_<column>__` | 元の列と同じ | 変更前の値。キー以外の各列に 1 つ存在します。`changelog.need_historical_value = true` の場合だけ存在します |
+| `__DORIS_CHANGELOG_BEFORE_<column>__` | 元の列と同じ | 変更前の値。キー以外の列ごとに一つあり、`changelog.need_historical_value = true` の場合にのみ含まれます |
 
-ベーステーブル自体にも、各行の最新の書き込みのコミットタイムスタンプを保持する非表示列 `__DORIS_COMMIT_TSO_COL__` が追加されます。`SET show_hidden_columns = true` の後に直接クエリできます。
+ベーステーブル自体には、各行への最後の書き込みのコミットタイムスタンプを保持する非表示列 `__DORIS_COMMIT_TSO_COL__` が追加されます。`SET show_hidden_columns = true` の実行後は、この列を直接クエリできます。
 
 ```sql
 SET show_hidden_columns = true;
@@ -214,25 +215,25 @@ SELECT order_id, status, __DORIS_COMMIT_TSO_COL__ FROM orders;
 
 ### Duplicate Key テーブル {#duplicate-key-tables}
 
-Duplicate Key テーブルには挿入だけがあります。すべての書き込みの各行が挿入レコードとして記録され、同じキーを持つ行がマージされることはありません。
+Duplicate Key テーブルで記録される操作は挿入だけです。どの書き込みでも各行が挿入レコードとして記録され、同じキーを持つ行がマージされることはありません。
 
-Duplicate Key テーブルでの `DELETE FROM ... WHERE ...` は、削除述語で行をマークし、**変更レコードを生成しません**。Table Stream または `@incr` を使用する下流のコンシューマーは、このような削除を認識できません。削除を下流へ伝播する必要がある場合は、Unique Key MoW テーブルを使用してください。
+Duplicate Key テーブルで `DELETE FROM ... WHERE ...` を実行すると、削除述語によって行に削除の印が付けられます。この操作では**変更レコードは生成されません**。Table Stream や `@incr` を使う下流のコンシューマーは、このような削除を検知できません。削除を下流に伝える必要がある場合は、Unique Key MoW テーブルを使用してください。
 
 ### Unique Key MoW テーブル {#unique-key-mow-tables}
 
 | 書き込み操作 | 記録内容 |
 |---|---|
-| 存在しないキーへの書き込み | 挿入レコード 1 件 |
-| 既存キーへの書き込み（同じキーを持つ `INSERT`、`UPDATE`、部分列更新） | 更新後の完全な行を含む更新レコード 1 件。before image が有効な場合は更新前の値も含みます |
-| 既存キーの削除（`DELETE`、削除サイン付きロード） | 削除レコード 1 件。before image が有効な場合は削除前の値を含み、それ以外ではキー列だけに値があります |
-| 削除後に同じキーを再度書き込む | 挿入レコード 1 件（以前のバージョンは削除マーカーであり、ライブ行ではありません） |
-| 可視行より小さい sequence 列値の書き込み | 書き込みは破棄され、変更レコードは生成されません |
+| 存在しないキーを書き込む | 挿入レコード一件 |
+| 既存のキーに書き込む（同じキーでの `INSERT`、`UPDATE`、部分列更新） | 更新後の行全体を含む更新レコード一件。変更前イメージが有効な場合は、更新前の値も含まれます |
+| 既存のキーを削除する（`DELETE`、削除フラグを付けたデータロード） | 削除レコード一件。変更前イメージが有効な場合は削除前の値を含み、無効な場合はキー列にのみ値が入ります |
+| キーの削除後に同じキーを書き込む | 挿入レコード一件（以前のバージョンは削除マーカーで、現存する行はありません） |
+| 可視行のシーケンス列の値よりも小さい値を書き込む | 書き込みが破棄され、変更レコードは生成されません |
 
-MoW テーブルの `DELETE` はデフォルトで削除マーカーを書き込むことで実装されるため、削除レコードを生成します。テーブルプロパティ `enable_mow_light_delete` が `true` の場合、`DELETE` は代わりに削除述語を使用し、Duplicate Key テーブルと同様に変更レコードを生成しません。changelog を持つテーブルでは、このプロパティをデフォルトの `false` のままにしてください。
+MoW テーブルで `DELETE` を実行すると、デフォルトでは削除マーカーが書き込まれ、削除レコードが生成されます。テーブルプロパティ `enable_mow_light_delete` が `true` の場合、`DELETE` は削除述語を使用し、Duplicate Key テーブルと同様に変更レコードを生成しません。Changelog を有効にしたテーブルでは、このプロパティをデフォルトの `false` のままにしてください。
 
-部分列更新では、更新された列だけでなく、マージ後の完全な行が記録されます。柔軟な部分列更新（`unique_key_update_mode = UPDATE_FLEXIBLE_COLUMNS`）では、1 つのバッチ内で同じキーを削除してから書き込む操作が、更新レコード 1 件として記録されます。before image は削除前の古い行で、after image は新しく書き込まれた行です。指定されなかった列は古い値ではなく、デフォルト値または NULL になります。
+部分列更新では、更新対象の列も含め、マージ後の行全体が記録されます。柔軟な部分列更新（`unique_key_update_mode = UPDATE_FLEXIBLE_COLUMNS`）では、一つのバッチ内で同じキーを削除してから書き込むと、一件の更新レコードとして記録されます。変更前イメージは削除直前の行で、変更後イメージは新しく書き込まれた行です。書き込みで指定しなかった列には、デフォルト値または NULL が入ります。
 
-次の例は、before image を有効にした MoW テーブルの生の変更レコードを示します。
+次の例は、変更前イメージを有効にした MoW テーブルの未加工の変更レコードを示します。
 
 ```sql
 INSERT INTO orders VALUES (1, 'created', 100.00);
@@ -263,74 +264,74 @@ ORDER BY __DORIS_CHANGELOG_TSO__, __DORIS_CHANGELOG_LSN__;
 <!-- Knowledge type: Behavior rules -->
 <!-- Use cases: Checking which ALTER TABLE operations remain available with changelog enabled -->
 
-Changelog が有効なテーブルで許可される `ALTER TABLE` 操作は次のとおりです。
+Changelog を有効にしたテーブルでは、次の `ALTER TABLE` 操作のみ実行できます。
 
-| 許可 | 備考 |
+| 実行可能な操作 | 備考 |
 |---|---|
-| `ADD COLUMN` / `DROP COLUMN` | 軽量スキーマ変更としてのみ許可されます（テーブルで `light_schema_change` が有効である必要があり、デフォルトで有効）。新しい列は変更レコードに自動的に追加されます |
+| `ADD COLUMN` / `DROP COLUMN` | 軽量スキーマ変更のみ可能です。テーブルの `light_schema_change` が有効である必要があり、デフォルトで有効になっています。新しい列は変更レコードに自動的に追加されます |
 | `CREATE INDEX` / `DROP INDEX` | 軽量インデックス変更のみ |
 | `ADD ROLLUP` / `DROP ROLLUP` / `RENAME ROLLUP` | |
-| パーティション操作：`ADD PARTITION`、`DROP PARTITION`、`MODIFY PARTITION`、`RENAME PARTITION`、`REPLACE PARTITION` | |
+| パーティション操作（`ADD PARTITION`、`DROP PARTITION`、`MODIFY PARTITION`、`RENAME PARTITION`、`REPLACE PARTITION`） | |
 | テーブルの `RENAME`、`REPLACE WITH TABLE` | |
-| テーブルコメントまたは列コメントの変更 | |
-| バケット方式の変更 | |
+| テーブルまたは列のコメントの変更 | |
+| バケット分割の変更 | |
 | テーブルプロパティの変更 | `bloom_filter_columns` / `bloom_filter_fpp` を除く |
-| `ENABLE FEATURE`（`SEQUENCE_LOAD` など） | 内部的に `ADD COLUMN` へ変換されます |
+| `ENABLE FEATURE`（`SEQUENCE_LOAD` など） | 内部で `ADD COLUMN` に変換されます |
 
-その他の操作は `Not allowed to perform current operation on Table With changelog` で拒否されます。代表例は次のとおりです。
+これ以外の操作を実行すると `Not allowed to perform current operation on Table With changelog` エラーになります。代表的な例を以下に示します。
 
-- `MODIFY COLUMN`（列の型や位置などの変更）
+- `MODIFY COLUMN`（列の型や位置の変更など）
 - `RENAME COLUMN`
 - `ORDER BY`（列の並べ替え）
 - `BUILD INDEX`
-- bloom filter プロパティの変更
+- ブルームフィルターのプロパティの変更
 
-Changelog が有効なテーブルでも `TRUNCATE TABLE` は通常どおり動作しますが、バックアップとリストアはサポートされません。ベーステーブルのスキーマおよびパーティションの変更が既存の Table Stream に与える影響については、[Table Stream Advanced](table-stream-advanced#effect-of-base-table-changes)を参照してください。
+`TRUNCATE TABLE` は、Changelog を有効にしたテーブルでも通常どおり実行できます。バックアップと復元はサポートされません。ベーステーブルのスキーマやパーティションを変更した場合の既存の Table Stream への影響については、[Table Stream Advanced](table-stream-advanced#effect-of-base-table-changes) を参照してください。
 
 ## 保持とクリーンアップ {#retention-and-cleanup}
 
 <!-- Knowledge type: Behavior rules -->
 <!-- Use cases: Setting retention / Handling expired offsets / Capacity planning -->
 
-Doris 5.0.0 以降、`changelog.ttl_seconds` は統合ストレージ・コンピュートモードとストレージ・コンピュート分離モードの両方で changelog の保持期間を制御します。保持期間はコミット TSO の物理時刻に基づき、現在の Master FE の TSO を基準として計算されます。コミット時刻が基準時刻から TTL を引いた時刻以前のレコードは期限切れになります。テーブルに新しい書き込みがなくても、保持ウィンドウは進みます。
+Doris 5.0.0 以降、`changelog.ttl_seconds` はストレージとコンピュートの統合モードと分離モードの両方で、Changelog の保持期間を制御します。保持期間はコミット TSO の物理時刻部分に基づいて判定し、現在の Master FE の TSO を基準にします。コミット時刻が基準時刻から TTL を引いた時刻以前のレコードは、期限切れになります。テーブルへの新たな書き込みがなくても、保持ウィンドウは時間とともに進みます。
 
 ### 保持期間の設定 {#configuring-retention}
 
-デフォルト TTL は `86400` 秒（一日）です。データベースで `changelog.ttl_seconds` を設定すると、新しい changelog テーブルはその値を継承します。ただし、テーブルプロパティで上書きした値が優先されます。データベース設定を変更しても、既存テーブルの TTL は変わりません。`CREATE TABLE ... LIKE` はソーステーブルの TTL をコピーします。
+デフォルトの TTL は `86400` 秒（一日）です。データベースに `changelog.ttl_seconds` が設定されている場合、Changelog を有効にした新規テーブルは、テーブルプロパティで上書きしない限りその値を継承します。データベースの設定を変更しても、既存のテーブルには影響しません。`CREATE TABLE ... LIKE` では、元のテーブルの TTL がコピーされます。
 
-上記で作成した `orders` テーブルの変更を七日間保持するには、次を実行します。
+先ほど作成した `orders` テーブルの変更を七日間保持するには、次のステートメントを実行します。
 
 ```sql
 ALTER TABLE orders SET ("changelog.ttl_seconds" = "604800");
 ```
 
-ステートメントが成功すると、`SHOW CREATE TABLE orders` に次が含まれます。
+ステートメントが成功すると、`SHOW CREATE TABLE orders` の出力に次の設定が含まれます。
 
 ```text
 "changelog.ttl_seconds" = "604800"
 ```
 
-TTL は `0` より大きくなければならず、`0` や `-1` で期限切れを無効にすることはできません。TTL を短縮すると既存レコードが直ちに期限切れになる場合があります。TTL を延長すると、物理的に残っているレコードが再び読み取り可能になる場合がありますが、すでにクリーンアップされたレコードを復元することはできません。パーティションへの設定公開中に `ALTER TABLE` が失敗した場合、短い TTL がすでに適用されている可能性があります。`SHOW CREATE TABLE` を確認し、同じステートメントを再試行して更新を完了してください。
+TTL は `0` より大きくする必要があります。`0` と `-1` のどちらを指定しても、期限切れは無効になりません。TTL を短縮すると、既存のレコードがすぐに期限切れになることがあります。延長すると、物理的に残っているレコードを再び読み取れる場合があります。クリーンアップ済みのレコードは復元できません。パーティションに設定を反映する途中で `ALTER TABLE` が失敗しても、短縮後の TTL がすでに適用されている場合があります。`SHOW CREATE TABLE` で設定を確認し、同じステートメントを再実行して更新を完了してください。
 
 ### 読み取りへの影響 {#effect-on-reads}
 
-増分読み取りでは、物理的なクリーンアップが完了する前に、ステートメントの計画時点で保持ウィンドウが適用されます。1 つのステートメントは 1 つの基準 TSO を使用し、新しいステートメントごとにウィンドウが再計算されます。
+増分読み取りでは、物理クリーンアップの完了を待たず、ステートメントの実行計画を作成するときに保持ウィンドウを適用します。ステートメントごとに一つの基準 TSO を使い、新しいステートメントを実行するたびにウィンドウを再計算します。
 
-| 読み取り方法 | 要求された開始位置が期限切れの場合の動作 |
+| 読み取り方法 | 指定した開始位置が期限切れの場合の動作 |
 |---|---|
-| `startTimestamp` なしの `@incr` | `MIN_DELTA` モードを含め、保持されている変更だけを読み取ります |
-| `incrementType = MIN_DELTA` で `startTimestamp` を明示した `@incr` | 不完全な正味変更を返さないよう、`Changelog offset has expired according to changelog.ttl_seconds` で失敗します |
-| `incrementType = DETAIL` または `APPEND_ONLY` の `@incr` | 実効開始位置を最初に保持されている TSO へ移動し、要求されたウィンドウのうち保持されている部分だけを返します |
-| `type = min_delta` の Table Stream | パーティションの消費オフセットが期限切れの場合、同じエラーで失敗します |
-| `type = detail` または `append_only` の Table Stream | 期限切れの変更をスキップし、最初に保持されている TSO から読み取ります |
-| MoW スナップショット読み取り（`FOR TIME AS OF`、`FOR VERSION AS OF`、または Stream の `@snapshot()`） | 再構築に changelog が必要な場合、before image が保持ウィンドウ内にないため、期限切れの対象スナップショットは同じエラーで失敗します |
-| `changelog()` テーブル関数 | TTL フィルターを適用しません。物理クリーンアップで削除されるまで、期限切れの生レコードも表示できます |
+| `@incr`（`startTimestamp` の指定なし） | 保持されている変更のみを読み取ります。`MIN_DELTA` モードでも同様です |
+| `@incr`（`incrementType = MIN_DELTA` を指定し、`startTimestamp` を明示） | 不完全な正味の変更を返すことを防ぐため、`Changelog offset has expired according to changelog.ttl_seconds` エラーになります |
+| `@incr`（`incrementType = DETAIL` または `APPEND_ONLY`） | 実際の開始位置を保持されている最初の TSO まで進め、要求されたウィンドウのうち保持されている範囲だけを返します |
+| Table Stream（`type = min_delta`） | パーティションの読み取りオフセットが期限切れの場合は、同じエラーになります |
+| Table Stream（`type = detail` または `append_only`） | 期限切れの変更をスキップし、保持されている最初の TSO から読み取ります |
+| MoW のスナップショット読み取り（`FOR TIME AS OF`、`FOR VERSION AS OF`、または Stream の `@snapshot()`） | 復元に Changelog が必要で、対象のスナップショットが期限切れの場合は、同じエラーになります。必要な変更前イメージが保持ウィンドウ内に残っていないためです |
+| `changelog()` テーブル関数 | TTL によるフィルタリングは行いません。物理クリーンアップで削除されるまでは、期限切れの未加工レコードが表示される場合があります |
 
-期限切れ処理はコンシューマーを待ちません。Stream が `IS_STALE` / `STALE_REASON` によって利用可能と報告されている場合でも、保持ウィンドウ内に変更を消費してください。現在の実装では、これらのフィールドは TTL の期限切れを報告しません。必要な変更が期限切れになった後は、完全なスナップショットから下流データを再構築してください。Table Stream の場合は、[リセット手順](table-stream-advanced#reset-reset)を使用して下流を再ロードし、オフセットを進めます。IVM の内部 Stream は、[マテリアライズドビューの更新タスク](../../query-acceleration/materialized-view/async-materialized-view/incremental-materialized-view#internal-table-streams)で管理します。
+変更はコンシューマーが読み取ったかどうかにかかわらず期限切れになります。`IS_STALE` / `STALE_REASON` が Stream を引き続き使用可能と示していても、保持ウィンドウ内に変更を読み取ってください。現在の実装では、これらのフィールドは TTL による期限切れを報告しません。必要な変更が期限切れになった場合は、完全なスナップショットから下流のデータを再構築します。Table Stream の場合は、[reset procedure](table-stream-advanced#reset-reset) に従って下流のデータを再ロードし、オフセットを進めます。IVM の内部 Stream は [materialized view refresh tasks](../../query-acceleration/materialized-view/async-materialized-view/incremental-materialized-view#internal-table-streams) で管理します。
 
-### 例：変更が期限切れになってもベースデータは保持される {#example-expired-changes-with-base-data-preserved}
+### 変更が期限切れになってもベーステーブルのデータが残る例 {#example-expired-changes-with-base-data-preserved}
 
-この例は、`CREATE` と `LOAD` 権限、およびクエリ用の `SELECT` 権限を持つユーザーで、既存のデータベース内で実行してください。
+この例は、`CREATE` と `LOAD` の権限、およびクエリ用の `SELECT` 権限がある既存のデータベースで実行します。
 
 ```sql
 CREATE TABLE changelog_ttl_demo (id INT, value INT)
@@ -348,7 +349,7 @@ SELECT COUNT(*) AS change_count
 FROM changelog_ttl_demo@incr("incrementType" = "DETAIL");
 ```
 
-挿入直後、クエリは次を返します。
+挿入直後のクエリは、次の結果を返します。
 
 ```text
 +--------------+
@@ -358,7 +359,7 @@ FROM changelog_ttl_demo@incr("incrementType" = "DETAIL");
 +--------------+
 ```
 
-30 秒を超えて待ってから、増分クエリを再度実行します。
+30 秒より長く待ってから、増分クエリを再実行します。
 
 ```sql
 SELECT COUNT(*) AS change_count
@@ -373,7 +374,7 @@ FROM changelog_ttl_demo@incr("incrementType" = "DETAIL");
 +--------------+
 ```
 
-ベース行は引き続き存在します。
+ベーステーブルの行は残っています。
 
 ```sql
 SELECT id, value FROM changelog_ttl_demo;
@@ -389,32 +390,32 @@ SELECT id, value FROM changelog_ttl_demo;
 
 ### 物理クリーンアップと容量計画 {#physical-cleanup-and-capacity-planning}
 
-バックグラウンド compaction は、アイドル状態のテーブルを含め、完全に期限切れになった changelog Rowset を回収します。期限切れでないレコードも含む Rowset は、すべてのレコードが期限切れになるまで保持されます。クリーンアップでは、ベーステーブルのデータとバージョンの連続性が保持されます。ストレージは非同期に回収されるため、TTL はファイルがその時点で消える期限でも、厳密なストレージ容量上限でもありません。
+バックグラウンドのコンパクションは、すべてのレコードが期限切れになった Changelog の Rowset のストレージ領域を回収します。書き込みのないテーブルも対象です。期限切れになっていないレコードを含む Rowset は、その中のすべてのレコードが期限切れになるまで保持されます。クリーンアップの際も、ベーステーブルのデータとバージョンの連続性は維持されます。ストレージ領域は非同期で回収されるため、TTL によってファイルの削除時刻や厳密なストレージ容量の上限が決まるわけではありません。
 
-自動クリーンアップには、BE で `enable_feature_changelog = true` が設定され、自動 compaction が有効になっている必要があります。BE 設定またはテーブルプロパティ `disable_auto_compaction = true` を設定すると自動クリーンアップが一時停止しますが、増分読み取りでは引き続き期限切れレコードがフィルターされます。BE の再起動後、クリーンアップは Master FE のハートビートから有効な基準 TSO を受け取るまで待機します。
+自動クリーンアップには、各 BE で `enable_feature_changelog = true` を設定し、自動コンパクションを有効にする必要があります。BE の設定またはテーブルプロパティで `disable_auto_compaction = true` を指定すると、自動クリーンアップが停止します。増分読み取りでは、引き続き期限切れのレコードが除外されます。BE の再起動後、クリーンアップは Master FE のハートビートで有効な基準 TSO を受信するまで待機します。
 
-Changelog の保持は時間だけで制限され、サイズまたは件数の制限はありません。書き込み量、TTL、クリーンアップ遅延に基づいてストレージを確保してください。before image を有効にした MoW テーブルでは、更新ごとに古い値のコピーも追加で保存されます。TTL は最大消費遅延、更新間隔、想定停止時間をカバーし、復旧のための時間も含めて設定してください。
+Changelog の保持は時間のみに基づき、サイズや件数による上限はありません。書き込み量、TTL、クリーンアップの遅延に応じてストレージ容量を確保してください。変更前イメージを有効にした MoW テーブルでは、更新のたびに変更前の値のコピーが一つ追加で保存されます。最大の読み取り遅延、リフレッシュ間隔、想定される停止時間よりも長く TTL を設定し、復旧に必要な時間も確保してください。
 
-## 書き込みオーバーヘッド {#write-overhead}
+## 書き込みのオーバーヘッド {#write-overhead}
 
 <!-- Knowledge type: Performance notes -->
 <!-- Use cases: Evaluating load throughput before going to production -->
 
-Changelog を有効にすると、すべての書き込みで変更レコードが追加生成され、永続化されます。MoW テーブルでは、更新と削除で before image を作成するために古い値も読み取ります。ロードスループットは明らかに低下し、実際の低下量はテーブルスキーマと更新比率によって異なります。推奨事項は次のとおりです。
+Changelog を有効にすると、書き込みのたびに変更レコードが追加で生成され、永続化されます。MoW テーブルでは、更新や削除時に変更前イメージを作成するため、変更前の値も読み取ります。データロードのスループットは目に見えて低下し、低下幅はテーブルスキーマと更新の割合によって変わります。
 
-- 増分消費が本当に必要なテーブルだけで有効にする。
-- 本番環境へ移行する前に、現実的な書き込みワークロードでスループットの変化を評価する。
-- 変更前の値が不要な場合（たとえば `append_only` 消費だけを行う場合や最新値だけが重要な場合）は、`changelog.need_historical_value` を有効にしない。
+- 増分読み取りが必要なテーブルに限って有効にしてください。
+- 本番環境に導入する前に、実運用に近い書き込みワークロードでスループットの変化を評価してください。
+- `changelog.need_historical_value` は、変更前の値が必要な場合にのみ有効にしてください。たとえば、`append_only` で読み取る場合や、最新の値だけが必要な場合は、変更前の値は不要です。
 
 ## changelog() テーブル関数によるトラブルシューティング {#troubleshooting-with-the-changelog-table-function}
 
 <!-- Knowledge type: Troubleshooting -->
 <!-- Use cases: Confirming whether a write produced the expected changes / Inspecting the change history of a key -->
 
-`changelog()` テーブル関数は、テーブルの生の変更レコードを返します。たとえば、書き込みによって期待した変更が生成されたかどうかの確認や、キーの変更履歴の調査に使用できます。
+`changelog()` テーブル関数は、テーブルの未加工の変更レコードを返します。書き込みによって想定どおりの変更が記録されたかを確認したり、特定のキーの変更履歴を調べたりできます。
 
 :::caution
-`changelog()` は主に内部デバッグ用であり、本番データパイプラインでの使用は推奨されません。出力形式とパラメータはバージョン間で変更される可能性があります。実際の増分消費には [Table Stream](table-stream) または [`@incr`](incremental-query) を使用してください。
+`changelog()` は主に内部デバッグ用で、本番のデータパイプラインでの使用は推奨されません。出力形式やパラメーターはバージョンによって変わる可能性があります。実運用で増分読み取りを行う場合は、[Table Stream](table-stream) または [`@incr`](incremental-query) を使用してください。
 :::
 
 ```sql
@@ -429,14 +430,14 @@ WHERE order_id = 1
 ORDER BY __DORIS_CHANGELOG_TSO__, __DORIS_CHANGELOG_LSN__;
 ```
 
-| パラメータ | 必須 | 説明 |
+| パラメーター | 必須 | 説明 |
 |---|---|---|
 | `table` | はい | テーブル名 |
-| `db` | いいえ | データベース名。デフォルトは現在のデータベース |
-| `partition` | いいえ | コンマ区切りのパーティション名。デフォルトはすべてのパーティション |
-| `tablet` | いいえ | コンマ区切りの Tablet ID。デフォルトはすべての Tablet |
+| `db` | いいえ | データベース名。デフォルトは現在のデータベースです |
+| `partition` | いいえ | カンマ区切りのパーティション名。デフォルトではすべてのパーティションが対象です |
+| `tablet` | いいえ | カンマ区切りのタブレット ID。デフォルトではすべてのタブレットが対象です |
 
-`changelog()` は保存された生レコードを、変更の折りたたみや TTL フィルターなしで読み取ります。`__DORIS_CHANGELOG_OP__` は生のエンコーディング（`0` 挿入、`1` 更新、`2` 削除）を使用します。物理クリーンアップが完了するまで、期限切れのレコードがここに表示される場合があります。`changelog.need_historical_value = true` のテーブルで `changelog()` に対して `SELECT *` を実行すると、before image 列も返されます。これらの列名は予約済みプレフィックス `__DORIS_` で始まります。`changelog()` に基づいてビュー、CTAS テーブル、またはマテリアライズドビューを定義する場合は、列を明示し、非表示列と before image 列に別名を付けてください。完全な構文は [CHANGELOG テーブル関数](../../sql-manual/sql-functions/table-valued-functions/changelog)にあります。
+`changelog()` は、変更の集約や TTL によるフィルタリングを行わずに、保存された未加工のレコードを読み取ります。`__DORIS_CHANGELOG_OP__` には未加工のレコードのコードが使われます（`0` は挿入、`1` は更新、`2` は削除）。物理クリーンアップが完了するまでは、期限切れのレコードが表示される場合があります。テーブルで `changelog.need_historical_value = true` が設定されている場合、`SELECT *` で `changelog()` を読み取ると、変更前イメージの列も返されます。これらの列名は予約済みのプレフィックス `__DORIS_` で始まります。`changelog()` を使ってビュー、CTAS テーブル、マテリアライズドビューを定義する場合は、列を明示的に列挙し、非表示列と変更前イメージの列に別名を付けてください。完全な構文は、[CHANGELOG table function](../../sql-manual/sql-functions/table-valued-functions/changelog) を参照してください。
 
 ## よくあるエラー {#common-errors}
 
@@ -444,21 +445,21 @@ ORDER BY __DORIS_CHANGELOG_TSO__, __DORIS_CHANGELOG_LSN__;
 
 | エラーメッセージ | 原因 | 対処 |
 |---|---|---|
-| `Property binlog.format is no longer supported, use "changelog.enable" = "true" to enable changelog, or remove it for CCR binlog` | ステートメントで、初期の開発ビルドが changelog を有効にするために使用していた `binlog.format` を指定している | `"changelog.enable" = "true"` で changelog を有効にする。CCR binlog の場合はプロパティを削除する |
-| `Property binlog.need_historical_value is no longer supported, use changelog.need_historical_value instead` | 初期の開発ビルドで使用されていたプロパティ名を指定している | `changelog.need_historical_value` を使用する |
-| `Table <db>.<table> was created with "binlog.format" = "ROW", which is no longer supported; drop the table and create it again with "changelog.enable" = "true"` | テーブルが初期の開発ビルドで作成された | テーブルを削除し、`"changelog.enable" = "true"` で再作成する |
-| `Cannot create table <table> with changelog when enable_feature_changelog=false` | FE で changelog が有効になっていない | `fe.conf` に `enable_feature_changelog = true` を設定し、FE を再起動する |
-| `changelog.ttl_seconds must be greater than 0` | TTL が `0` または負の値 | 秒単位の正の整数を設定する。デフォルトは `86400` |
-| `Changelog offset has expired according to changelog.ttl_seconds` | `MIN_DELTA` の開始位置または MoW スナップショットが保持ウィンドウ外にある | 完全なスナップショットから下流を再構築し、消費位置を再調整する。[読み取りへの影響](#effect-on-reads)を参照 |
-| `not support change changelog.enable from false to true` | 既存テーブルで `ALTER TABLE` を使用して changelog を有効にしようとした | Changelog はテーブル作成時にのみ有効にできます。changelog を有効にした新しいテーブルを作成してデータをロードし、`ALTER TABLE ... REPLACE WITH TABLE` で 2 つのテーブルを入れ替える |
-| `not support change changelog.enable from true to false` | changelog が有効なテーブルで `changelog.enable = false` を設定しようとした | 一度有効にした changelog は無効にできない |
-| `not support change changelog.need_historical_value from true to false` | `changelog.need_historical_value` を変更した | このプロパティは作成後に変更できない |
-| `Property <property> requires "changelog.enable" = "true"` | changelog を有効にしていないテーブルの `CREATE TABLE` で `changelog.ttl_seconds` または `changelog.need_historical_value` を設定した | テーブルで changelog を有効にするか、プロパティを削除する |
-| `changelog.ttl_seconds can not be set because changelog is not enabled for table: <table>` | changelog を持たないテーブルで `ALTER TABLE` により `changelog.ttl_seconds` を設定した | changelog の保持期間を持てるのは changelog が有効なテーブルだけ |
-| `Duplicate table model don't support record historical value` | Duplicate Key テーブルで `changelog.need_historical_value = true` を設定した | Duplicate Key テーブルには before image がない。プロパティを削除するか、before image が必要なら Unique Key MoW テーブルを使用する |
-| `Unique merge-on-write tables with cluster keys do not support changelog` | MoW テーブルにクラスタキーがある | クラスタキーなしでテーブルを作成する |
-| `Only duplicate and mow table model support changelog` | テーブルモデルが Aggregate Key または Unique Key Merge-on-Read | Duplicate Key または Unique Key MoW テーブルを使用する。デフォルトで changelog が有効なデータベースでは、このようなテーブルに `"changelog.enable" = "false"` を設定する |
-| `Table <table> can not enable both binlog and changelog` | `CREATE TABLE` で `binlog.enable` と `changelog.enable` の両方を `true` に設定した | どちらか一方を選択する。[CCR binlog](#ccr-binlog)を参照 |
-| `Can not create table <table> with changelog in database <db> because the database enables binlog` | データベースで CCR binlog が有効になっている | CCR binlog を有効にしていないデータベースでテーブルを作成する |
-| `Cannot create temporary table with changelog enable` | 一時テーブルで `"changelog.enable" = "true"` を設定した | 一時テーブルに changelog は設定できない |
-| `Not allowed to perform current operation on Table With changelog` | `MODIFY COLUMN`、`RENAME COLUMN`、`ORDER BY`、`BUILD INDEX`、bloom filter プロパティの変更など、許可されていない DDL を実行した | [DDL の制限](#ddl-restrictions)の許可一覧を参照 |
+| `Property binlog.format is no longer supported, use "changelog.enable" = "true" to enable changelog, or remove it for CCR binlog` | ステートメントで、以前の開発ビルドで Changelog を有効にするために使われていた `binlog.format` を指定しています | `"changelog.enable" = "true"` で Changelog を有効にしてください。CCR binlog を使う場合は、このプロパティを削除してください |
+| `Property binlog.need_historical_value is no longer supported, use changelog.need_historical_value instead` | 以前の開発ビルドのプロパティ名を使用しています | `changelog.need_historical_value` を使用してください |
+| `Table <db>.<table> was created with "binlog.format" = "ROW", which is no longer supported; drop the table and create it again with "changelog.enable" = "true"` | 以前の開発ビルドで作成されたテーブルです | テーブルを削除し、`"changelog.enable" = "true"` を指定して作成し直してください |
+| `Cannot create table <table> with changelog when enable_feature_changelog=false` | FE で Changelog が有効になっていません | `enable_feature_changelog = true` を `fe.conf` に設定して FE を再起動してください |
+| `changelog.ttl_seconds must be greater than 0` | TTL が `0` または負の値です | 秒単位の正の整数を指定してください。デフォルトは `86400` です |
+| `Changelog offset has expired according to changelog.ttl_seconds` | `MIN_DELTA` の開始位置または MoW のスナップショットが保持ウィンドウ外です | 完全なスナップショットから下流のデータを再構築し、読み取り位置を合わせ直してください。[Effect on reads](#effect-on-reads) を参照してください |
+| `not support change changelog.enable from false to true` | `ALTER TABLE` で既存のテーブルの Changelog を有効にしようとしました | Changelog を有効にできるのはテーブル作成時のみです。Changelog を有効にした新しいテーブルを作成し、データをロードしてから、`ALTER TABLE ... REPLACE WITH TABLE` で二つのテーブルを入れ替えてください |
+| `not support change changelog.enable from true to false` | Changelog を有効にしたテーブルで `changelog.enable = false` を設定しました | Changelog は一度有効にすると、無効にできません |
+| `not support change changelog.need_historical_value from true to false` | `changelog.need_historical_value` を変更しようとしました | このプロパティはテーブル作成後に変更できません |
+| `Property <property> requires "changelog.enable" = "true"` | `changelog.ttl_seconds` または `changelog.need_historical_value` を `CREATE TABLE` で指定しましたが、テーブルの Changelog が有効になっていません | テーブルの Changelog を有効にするか、該当するプロパティを削除してください |
+| `changelog.ttl_seconds can not be set because changelog is not enabled for table: <table>` | `ALTER TABLE` で `changelog.ttl_seconds` を Changelog が無効なテーブルに設定しようとしました | Changelog の保持期間は、Changelog を有効にしたテーブルにのみ適用されます |
+| `Duplicate table model don't support record historical value` | `changelog.need_historical_value = true` を Duplicate Key テーブルに設定しました | Duplicate Key テーブルでは変更前イメージを記録できません。プロパティを削除するか、変更前イメージが必要な場合は Unique Key MoW テーブルを使ってください |
+| `Unique merge-on-write tables with cluster keys do not support changelog` | MoW テーブルにクラスターキーがあります | クラスターキーを指定せずにテーブルを作成してください |
+| `Only duplicate and mow table model support changelog` | テーブルモデルが Aggregate Key または Unique Key Merge-on-Read です | Duplicate Key または Unique Key MoW テーブルを使用してください。デフォルトで Changelog が有効なデータベースで、サポート対象外のモデルのテーブルを使う場合は、対象のテーブルに `"changelog.enable" = "false"` を設定してください |
+| `Table <table> can not enable both binlog and changelog` | `CREATE TABLE` で `binlog.enable` と `changelog.enable` の両方を `true` に設定しました | どちらか一方を選んでください。[CCR binlog](#ccr-binlog) を参照してください |
+| `Can not create table <table> with changelog in database <db> because the database enables binlog` | データベースで CCR binlog が有効になっています | CCR binlog が無効なデータベースにテーブルを作成してください |
+| `Cannot create temporary table with changelog enable` | `"changelog.enable" = "true"` を一時テーブルに設定しました | 一時テーブルでは Changelog を使用できません |
+| `Not allowed to perform current operation on Table With changelog` | `MODIFY COLUMN`、`RENAME COLUMN`、`ORDER BY`、`BUILD INDEX`、ブルームフィルターのプロパティ変更など、許可されていない DDL 操作を実行しました | [DDL restrictions](#ddl-restrictions) の許可されている操作の一覧を参照してください |
