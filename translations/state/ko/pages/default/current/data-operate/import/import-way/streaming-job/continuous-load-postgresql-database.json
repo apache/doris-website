@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "c76b1b7c0922ddd7f44b523e8715e82b545d89264372882947bc84ebcea6574c",
-    "sourceTechnicalHash": "1ba8824150c8bb53053a0409379af7ec4604a0c9fcf2471ee36f5ac2349e6e50",
-    "targetHash": "3853a066a1996fa541f4c0b7d1671642836368b3066d597ba967a15f896bb15e",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "cce796f3caff4f712e19c08e8837d8ec17aca3628a62a3e89759680d19031956",
+    "sourceTechnicalHash": "4796dc1053ae7756b3d06599655a79a8e15f405e0b2c586bc195128b9d35f5b6",
+    "targetHash": "bba1db295c325c07281f0e9e388a6e4f8a8213fb20852e4e7e561e17c5817069",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T20:45:22.666Z",
+    "translatedAt": "2026-12-18T14:10:26.437Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "c76b1b7c0922ddd7f44b523e8715e82b545d89264372882947bc84ebcea6574c",
-      "targetHash": "3853a066a1996fa541f4c0b7d1671642836368b3066d597ba967a15f896bb15e",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 88: expected [\"inlineCode\",null,null,\"\\\"table.create.properties.replication_num\\\" = \\\"1\\\"\"]; received [\"inlineCode\",null,null,\"TO DATABASE\"]\nprotected node 89: expected [\"inlineCode\",null,null,\"TO DATABASE\"]; received [\"inlineCode\",null,null,\"\\\"table.create.properties.replication_num\\\" = \\\"1\\\"\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "cce796f3caff4f712e19c08e8837d8ec17aca3628a62a3e89759680d19031956",
+      "targetHash": "bba1db295c325c07281f0e9e388a6e4f8a8213fb20852e4e7e561e17c5817069",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Operating procedure -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 운영 절차 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Continuously sync an entire PostgreSQL database to Doris -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: PostgreSQL 전체 데이터베이스를 Doris에 지속적으로 동기화 -->\"]\nprotected node 7: expected [\"html\",null,null,\"<!-- Knowledge type: Operating procedure -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 운영 절차 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 88: expected [\"inlineCode\",null,null,\"\\\"table.create.properties.replication_num\\\" = \\\"1\\\"\"]; received [\"inlineCode\",null,null,\"TO DATABASE\"]\nprotected node 89: expected [\"inlineCode\",null,null,\"TO DATABASE\"]; received [\"inlineCode\",null,null,\"\\\"table.create.properties.replication_num\\\" = \\\"1\\\"\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 88: expected [\"inlineCode\",null,null,\"\\\"table.create.properties.replication_num\\\" = \\\"1\\\"\"]; received [\"inlineCode\",null,null,\"TO DATABASE\"]\nprotected node 89: expected [\"inlineCode\",null,null,\"TO DATABASE\"]; received [\"inlineCode\",null,null,\"\\\"table.create.properties.replication_num\\\" = \\\"1\\\"\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
-        "blob": "9f8d379708f35ab263551a4b8bf052de3d1ca635"
+        "blob": "a8ad3e2cf9ef201621724ab77576b17121ac13d6"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
-        "blob": "80cab6e69f71ceb40b4a914b958d2bd265b7319d"
+        "blob": "f1e06a81edaf8c17c7fd1f723061e65aa3d611a7"
       }
     }
   }

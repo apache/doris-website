@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "469612a9de86b800a24cef2de5b67aafca0bfbab7f0c7efbab4a3d34e9b9597f",
-    "sourceTechnicalHash": "51a4ab52b41a2d5f9409b9a8847a92ca08591a1579429ec23d07e6d05ac13698",
-    "targetHash": "023987fe1927f9004a392f9b19e0fd825f680921ab6b58a3fad4319e26a2ac7a",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "5e964ac100ffe3001275efcd2eceb5483846505d9f363c717e62e98ce9d24ceb",
+    "sourceTechnicalHash": "576867adecf17ba75bcfb2b2737495e9034d9de1a585d6aebe78dddf236449e5",
+    "targetHash": "a23a57fad840696b17f50e2f7a17960621aca6f3b1a1f2902602582dbd3b1c75",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T20:34:20.927Z",
+    "translatedAt": "2026-12-18T14:07:42.497Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "469612a9de86b800a24cef2de5b67aafca0bfbab7f0c7efbab4a3d34e9b9597f",
-      "targetHash": "023987fe1927f9004a392f9b19e0fd825f680921ab6b58a3fad4319e26a2ac7a",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"ErrorMsg\"]; received [\"inlineCode\",null,null,\"select * from jobs(...)\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"select * from jobs(...)\"]; received [\"inlineCode\",null,null,\"ErrorMsg\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "5e964ac100ffe3001275efcd2eceb5483846505d9f363c717e62e98ce9d24ceb",
+      "targetHash": "a23a57fad840696b17f50e2f7a17960621aca6f3b1a1f2902602582dbd3b1c75",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature overview + architecture selection decision -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 기능 개요 + 아키텍처 선택 결정 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Real-time data ingestion selection / continuous load operations -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 실시간 데이터 수집 선택 / 지속적 적재 운영 -->\"]\nprotected node 16: expected [\"html\",null,null,\"<!-- Knowledge type: Architecture selection decision -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 아키텍처 선택 결정 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"ErrorMsg\"]; received [\"inlineCode\",null,null,\"select * from jobs(...)\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"select * from jobs(...)\"]; received [\"inlineCode\",null,null,\"ErrorMsg\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"ErrorMsg\"]; received [\"inlineCode\",null,null,\"select * from jobs(...)\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"select * from jobs(...)\"]; received [\"inlineCode\",null,null,\"ErrorMsg\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
-        "blob": "c2fdd0f8cd6ea67df136a8794a96531398348276"
+        "blob": "7ff82fcacd25e1ba88dc7a8e604d7643d89dbed4"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
-        "blob": "10bba96c9c2430fbb9b61a2f311565148bde7417"
+        "blob": "ef0169c51c1f5269820683a1c4b0f396ed64f2f3"
       }
     }
   }

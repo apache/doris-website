@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "a23be43423189b1071af4dc0a26de8988ebdf7d108de69afe0fd607c684bb6b2",
-    "sourceTechnicalHash": "c6c77a63cadb8ec5445a719a5a04e88138fd5c6202d92153079633cdbd11c6d9",
-    "targetHash": "396f7e850c5f8d9f7bf57d7efcb1d096d5398ad81801a1e160606fd382339e20",
-    "reviewStatus": "manual",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "4d9bd28d2a4866f9ce9e136d10a54addd15f0ba962d5f13b69bffd059a44bc8a",
+    "sourceTechnicalHash": "54db889bc2552f4a0f7e3a0755c0e782b66532a667d16373786d7e85fce899e0",
+    "targetHash": "4b6bb7ea2064950195d989597aa61e11d1b8a61b8506653771cc32bdc0a6eade",
+    "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T20:02:58.438Z",
+    "translatedAt": "2026-12-18T13:58:00.589Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "a23be43423189b1071af4dc0a26de8988ebdf7d108de69afe0fd607c684bb6b2",
-      "targetHash": "ce8aca111bb8cd46d69d856b7bb458251420aa351a14386078cb7ab1260a7a8a",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 19: expected [\"code\",\"sql\",null,\"select * from jobs(\\\"type\\\"=\\\"insert\\\") where ExecuteType = \\\"STREAMING\\\"\\n             Id: 1765332859199\\n             Name: mysql_db_sync\\n          Definer: root\\n      ExecuteType: STREAMING\\nRecurringStrategy: \\\\N\\n           Status: RUNNING\\n       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')\\n       CreateTime: 2025-12-10 10:19:35\\n SucceedTaskCount: 1\\n  FailedTaskCount: 0\\nCanceledTaskCount: 0\\n          Comment: \\n       Properties: \\\\N\\n    CurrentOffset: {\\\"ts_sec\\\":\\\"1765284495\\\",\\\"file\\\":\\\"binlog.000002\\\",\\\"pos\\\":\\\"9350\\\",\\\"kind\\\":\\\"SPECIFIC\\\",\\\"splitId\\\":\\\"binlog-split\\\",\\\"row\\\":\\\"1\\\",\\\"event\\\":\\\"2\\\",\\\"server_id\\\":\\\"1\\\"}\\n        EndOffset: \\\\N\\n    LoadStatistic: {\\\"scannedRows\\\":24,\\\"loadBytes\\\":1146,\\\"fileNumber\\\":0,\\\"fileSize\\\":0}\\n         ErrorMsg: \\\\N\"]; received [\"code\",\"sql\",null,\"select * from jobs(\\\"type\\\"=\\\"insert\\\") where ExecuteType = \\\"STREAMING\\\"\\n             Id: 1765332859199\\n             Name: mysql_db_sync\\n          Definer: root\\n      ExecuteType: STREAMING\\nRecurringStrategy: \\\\N\\n           Status: RUNNING\\n       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')\\n       CreateTime: 2025-12-10 10:19:35\\n SucceedTaskCount: 1\\n  FailedTaskCount: 0\\nCanceledTaskCount: 0\\n          Comment:\\n       Properties: \\\\N\\n    CurrentOffset: {\\\"ts_sec\\\":\\\"1765284495\\\",\\\"file\\\":\\\"binlog.000002\\\",\\\"pos\\\":\\\"9350\\\",\\\"kind\\\":\\\"SPECIFIC\\\",\\\"splitId\\\":\\\"binlog-split\\\",\\\"row\\\":\\\"1\\\",\\\"event\\\":\\\"2\\\",\\\"server_id\\\":\\\"1\\\"}\\n        EndOffset: \\\\N\\n    LoadStatistic: {\\\"scannedRows\\\":24,\\\"loadBytes\\\":1146,\\\"fileNumber\\\":0,\\\"fileSize\\\":0}\\n         ErrorMsg: \\\\N\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "4d9bd28d2a4866f9ce9e136d10a54addd15f0ba962d5f13b69bffd059a44bc8a",
+      "targetHash": "4b6bb7ea2064950195d989597aa61e11d1b8a61b8506653771cc32bdc0a6eade",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure + Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 절차 + 구성 매개변수 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Mirror sync of a whole MySQL database to Doris -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 전체 MySQL 데이터베이스를 Doris로 미러 동기화 -->\"]\nprotected node 9: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 절차 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 7: expected [\"link\",\"../../../../lakehouse/catalogs/jdbc-catalog-overview.md\",null]; received [\"inlineCode\",null,null,\"Load\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"include_tables\"]; received [\"inlineCode\",null,null,\"Create\"]\nprotected node 9: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"inlineCode\",null,null,\"Load\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 19: expected [\"code\",\"sql\",null,\"select * from jobs(\\\"type\\\"=\\\"insert\\\") where ExecuteType = \\\"STREAMING\\\"\\n             Id: 1765332859199\\n             Name: mysql_db_sync\\n          Definer: root\\n      ExecuteType: STREAMING\\nRecurringStrategy: \\\\N\\n           Status: RUNNING\\n       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')\\n       CreateTime: 2025-12-10 10:19:35\\n SucceedTaskCount: 1\\n  FailedTaskCount: 0\\nCanceledTaskCount: 0\\n          Comment: \\n       Properties: \\\\N\\n    CurrentOffset: {\\\"ts_sec\\\":\\\"1765284495\\\",\\\"file\\\":\\\"binlog.000002\\\",\\\"pos\\\":\\\"9350\\\",\\\"kind\\\":\\\"SPECIFIC\\\",\\\"splitId\\\":\\\"binlog-split\\\",\\\"row\\\":\\\"1\\\",\\\"event\\\":\\\"2\\\",\\\"server_id\\\":\\\"1\\\"}\\n        EndOffset: \\\\N\\n    LoadStatistic: {\\\"scannedRows\\\":24,\\\"loadBytes\\\":1146,\\\"fileNumber\\\":0,\\\"fileSize\\\":0}\\n         ErrorMsg: \\\\N\"]; received [\"code\",\"sql\",null,\"select * from jobs(\\\"type\\\"=\\\"insert\\\") where ExecuteType = \\\"STREAMING\\\"\\n             Id: 1765332859199\\n             Name: mysql_db_sync\\n          Definer: root\\n      ExecuteType: STREAMING\\nRecurringStrategy: \\\\N\\n           Status: RUNNING\\n       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')\\n       CreateTime: 2025-12-10 10:19:35\\n SucceedTaskCount: 1\\n  FailedTaskCount: 0\\nCanceledTaskCount: 0\\n          Comment:\\n       Properties: \\\\N\\n    CurrentOffset: {\\\"ts_sec\\\":\\\"1765284495\\\",\\\"file\\\":\\\"binlog.000002\\\",\\\"pos\\\":\\\"9350\\\",\\\"kind\\\":\\\"SPECIFIC\\\",\\\"splitId\\\":\\\"binlog-split\\\",\\\"row\\\":\\\"1\\\",\\\"event\\\":\\\"2\\\",\\\"server_id\\\":\\\"1\\\"}\\n        EndOffset: \\\\N\\n    LoadStatistic: {\\\"scannedRows\\\":24,\\\"loadBytes\\\":1146,\\\"fileNumber\\\":0,\\\"fileSize\\\":0}\\n         ErrorMsg: \\\\N\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
-        "blob": "106a09607f3bbdc3f9cd33ce2e27be4a6ade7fc5"
+        "blob": "e4b9b2d8e166d75491e95bb3495b152847a67bd5"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
-        "blob": "41672149fc49f044b25389e98bdf14f20a5bf59f"
+        "blob": "b83fe67f48fc475e8d2b309d611d25326fbd8519"
       }
     }
   }
