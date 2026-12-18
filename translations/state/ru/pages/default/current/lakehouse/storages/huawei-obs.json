@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/storages/huawei-obs.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/storages/huawei-obs.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "e425f6f43b19c06fdd53521cda8c75a064384ac4602aa6d888711c2c97c78930",
-    "sourceTechnicalHash": "ad405e96600b8cd0b729fec3ca08bbd307b8f53c6cc06218bfc0f36c8704afe8",
-    "targetHash": "32e936b6850aa3e301ac9adc6d25d37bd701fca6274f6759c09251f4ee64f644",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "a9ff1f228be8972544f9db9005ae842401f5b3e13e3da9b501a03d96058451ca",
+    "sourceTechnicalHash": "3d550265889b67a625d2930de19d50f3a962b4b70746a581db692daa04f384fb",
+    "targetHash": "1e6c104e87b6d6d71ecac3f15c894d8bd3c610142980c4f856f2e377f45dd284",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T08:12:52.211Z",
+    "translatedAt": "2026-12-18T23:44:41.780Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "e425f6f43b19c06fdd53521cda8c75a064384ac4602aa6d888711c2c97c78930",
-      "targetHash": "32e936b6850aa3e301ac9adc6d25d37bd701fca6274f6759c09251f4ee64f644",
+      "sourceHash": "a9ff1f228be8972544f9db9005ae842401f5b3e13e3da9b501a03d96058451ca",
+      "targetHash": "1e6c104e87b6d6d71ecac3f15c894d8bd3c610142980c4f856f2e377f45dd284",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/storages/huawei-obs.md",
+        "blob": "d44b6f4472ebe600ad04b8151bf0a424ddaea11c"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/huawei-obs.md",
+        "blob": "61357cda4d46633267945e9c89a5e9e4372a34ee"
+      }
     }
   }
 }

@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/storages/minio.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/storages/minio.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "a786a8f80095dd2871cc6eb70f16360f44302f58386cc164c4ab3efef6a85be5",
-    "sourceTechnicalHash": "e56c9c6ebdce825424900c8318d1abc6ca373cd97f527d778822476eadd4ae8b",
-    "targetHash": "cf1b598d9d6da754ebdad5a022173b22b20937dcbdae3792a352ef6d5f3e866a",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "aa6e42f0fc16a91b7d948119516254664bbcd918b125c11c210bd4a16faf057e",
+    "sourceTechnicalHash": "74ee1b7ffb1d30f400ffb26dc611a2dc0b3902a536958ef1709e18b802268559",
+    "targetHash": "00006f5c17c3dd14fff34434181cc17fcf8f6b22326a53939dd8c8a9e980d94e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T08:13:29.433Z",
+    "translatedAt": "2026-12-18T23:45:37.091Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "a786a8f80095dd2871cc6eb70f16360f44302f58386cc164c4ab3efef6a85be5",
-      "targetHash": "cf1b598d9d6da754ebdad5a022173b22b20937dcbdae3792a352ef6d5f3e866a",
+      "sourceHash": "aa6e42f0fc16a91b7d948119516254664bbcd918b125c11c210bd4a16faf057e",
+      "targetHash": "00006f5c17c3dd14fff34434181cc17fcf8f6b22326a53939dd8c8a9e980d94e",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/storages/minio.md",
+        "blob": "b47f76133463c2ea8d046faca7fabcaec36abd06"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/minio.md",
+        "blob": "dc4351680c8b7b4f0857b3c2efe9a9faf112c799"
+      }
     }
   }
 }
