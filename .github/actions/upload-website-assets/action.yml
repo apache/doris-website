@@ -35,6 +35,18 @@ runs:
         role-session-name: doris-${{ github.run_id }}-${{ github.run_attempt }}
         role-session-expiration: 3600
 
+    - name: Prune unchanged files already in OSS
+      shell: bash
+      env:
+        OSS_ACCESS_KEY_ID: ${{ steps.aliyun.outputs.aliyun-access-key-id }}
+        OSS_ACCESS_KEY_SECRET: ${{ steps.aliyun.outputs.aliyun-access-key-secret }}
+        OSS_SESSION_TOKEN: ${{ steps.aliyun.outputs.aliyun-security-token }}
+      run: |
+        python3 .github/scripts/website_oss_publish.py prune \
+          --destination "$RUNNER_TEMP/website-public" \
+          --immutable-destination "$RUNNER_TEMP/website-immutable" \
+          --manifest "$RUNNER_TEMP/website-public-manifest.json"
+
     - name: Upload public files to the website prefix
       shell: bash
       env:
@@ -44,6 +56,10 @@ runs:
       run: |
         set -euo pipefail
         upload() {
+          if [ -z "$(find "$RUNNER_TEMP/$1" -type f -print -quit)" ]; then
+            echo "No changed files to upload for $1"
+            return 0
+          fi
           ossutil cp "$RUNNER_TEMP/$1/" "oss://$WEBSITE_OSS_BUCKET/site/" \
             --recursive --force --mode StsToken --config-file /dev/null \
             --region "$WEBSITE_OSS_REGION" --endpoint "$WEBSITE_OSS_ENDPOINT" \

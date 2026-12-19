@@ -48,7 +48,8 @@ async function buildLocales({siteDir = process.cwd(), outDir = 'build', locales:
     const execute = run ?? ((args) => new Promise((resolve, reject) => {
         const child = spawn(process.execPath,[path.join(__dirname,'build-locale.cjs'), ...args],{
             cwd:siteDir,stdio:'inherit',env:{...process.env,
-                ...((samplePlan || process.env.DORIS_COMPILER_MODE !== 'parallel') && {DORIS_I18N_STRUCTURE_CACHE:path.join(stage,'structure-cache')})},
+                ...((samplePlan || process.env.DORIS_COMPILER_MODE !== 'parallel' || process.env.DORIS_I18N_STRUCTURE_CACHE)
+                    && {DORIS_I18N_STRUCTURE_CACHE:process.env.DORIS_I18N_STRUCTURE_CACHE || path.join(stage,'structure-cache')})},
         });
         console.log(JSON.stringify({event:'locale_process_start', mode:args[0], locale:args[0] === 'plan' ? null : args[3], pid:child.pid}));
         const stop = signal => child.kill(signal);

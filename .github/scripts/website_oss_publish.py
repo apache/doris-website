@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -27,12 +28,18 @@ def public_path(parts):
     return not any(part in PRIVATE or part.startswith('.env') for part in parts)
 
 
-def digest(file):
-    value = hashlib.sha256()
+def digests(file):
+    sha = hashlib.sha256()
+    md5 = hashlib.md5()
     with file.open('rb') as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b''):
-            value.update(block)
-    return value.hexdigest()
+            sha.update(block)
+            md5.update(block)
+    return sha.hexdigest(), md5.hexdigest()
+
+
+def digest(file):
+    return digests(file)[0]
 
 
 class EntryAssets(HTMLParser):
@@ -86,7 +93,10 @@ def prepare(source, destination, run_id, attempt, source_sha, locales=('en',)):
                 continue
             target = destination.joinpath(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(Path(directory) / name, target)
+            try:
+                os.link(Path(directory) / name, target)
+            except OSError:
+                shutil.copy2(Path(directory) / name, target)
             count += 1
     checks = set()
     entries = [source / ('index.html' if locale == 'en' else f'{locale}/index.html') for locale in locales]
@@ -111,8 +121,14 @@ def prepare(source, destination, run_id, attempt, source_sha, locales=('en',)):
     (destination / probe).parent.mkdir(parents=True, exist_ok=True)
     (destination / probe).write_text(f'{source_sha}\n{run_id}-{attempt}\n')
     checks.add(probe)
-    records = {file.relative_to(destination).as_posix(): {'sha256': digest(file), 'bytes': file.stat().st_size}
-               for file in sorted(destination.rglob('*')) if file.is_file()}
+    records = {}
+    for file in sorted(destination.rglob('*')):
+        if not file.is_file():
+            continue
+        sha, md5 = digests(file)
+        records[file.relative_to(destination).as_posix()] = {
+            'sha256': sha, 'md5': md5, 'bytes': file.stat().st_size,
+        }
     for key in sorted(checks):
         parts = Path(key).parts
         if not public_path(parts) or '..' in parts or key.startswith('/'):
@@ -174,9 +190,77 @@ def verify(manifest, fetch=urlopen, pause=time.sleep):
         print('Verified CDN asset: ' + key, flush=True)
 
 
+def list_remote_objects(bucket, region, endpoint, prefix='site/', run=subprocess.run):
+    """List remote OSS objects under prefix, returning {relative_key: (size, md5)}."""
+    remote = {}
+    token = None
+    while True:
+        command = [
+            'ossutil', 'api', 'list-objects-v2',
+            '--bucket', bucket, '--prefix', prefix, '--max-keys', '1000',
+            '--output-format', 'json', '--mode', 'StsToken', '--config-file', os.devnull,
+            '--region', region, '--endpoint', endpoint,
+            '--retry-times', '3', '--read-timeout', '60', '--connect-timeout', '30',
+        ]
+        if token:
+            command.extend(['--continuation-token', token])
+        completed = run(command, capture_output=True, text=True, timeout=120, check=False)
+        if completed.returncode != 0:
+            raise RuntimeError('OSS object listing failed; raw diagnostics are not logged')
+        payload = json.JSONDecoder().raw_decode(completed.stdout.lstrip())[0]
+        for item in payload.get('Contents') or []:
+            key = item.get('Key') or ''
+            if not key.startswith(prefix):
+                continue
+            etag = str(item.get('ETag') or '').strip('"').lower()
+            # Only single-part objects have an MD5 ETag; multipart ETags carry "-N"
+            # and are never skipped so they are always uploaded safely.
+            if not re.fullmatch(r'[0-9a-f]{32}', etag):
+                continue
+            remote[key.removeprefix(prefix)] = (int(item['Size']), etag)
+        if not payload.get('IsTruncated'):
+            break
+        token = payload.get('NextContinuationToken')
+        if not token:
+            raise RuntimeError('OSS object listing truncated without NextContinuationToken')
+    return remote
+
+
+def prune_unchanged(destination, immutable, manifest, remote):
+    """Remove staged files whose exact size and MD5 already match OSS."""
+    probe = manifest.get('probe')
+    files = manifest.get('files') or {}
+    skipped = 0
+    remaining = 0
+    for tree in (Path(destination), Path(immutable)):
+        if not tree.is_dir():
+            continue
+        for file in sorted(tree.rglob('*')):
+            if not file.is_file():
+                continue
+            rel = file.relative_to(tree).as_posix()
+            expected = files.get(rel)
+            existing = remote.get(rel)
+            if (rel != probe and expected and existing
+                    and expected.get('md5')
+                    and existing == (expected['bytes'], expected['md5'])):
+                file.unlink()
+                skipped += 1
+            else:
+                remaining += 1
+        for directory, _, _ in os.walk(tree, topdown=False):
+            path = Path(directory)
+            if path != tree:
+                try:
+                    path.rmdir()
+                except OSError:
+                    pass
+    return {'skipped': skipped, 'remaining': remaining}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['prepare', 'verify'])
+    parser.add_argument('operation', choices=['prepare', 'prune', 'verify'])
     parser.add_argument('--manifest', required=True)
     parser.add_argument('--destination')
     parser.add_argument('--immutable-destination')
@@ -197,6 +281,23 @@ def main():
         partition_immutable_assets(target, immutable, manifest)
         Path(args.manifest).write_text(json.dumps(manifest, indent=2) + '\n')
         print(f"Prepared {manifest['uploadedFileCount']} public files; original ASF artifact preserved")
+    elif args.operation == 'prune':
+        target = Path(args.destination).resolve()
+        immutable = Path(args.immutable_destination).resolve()
+        runner_temp = Path(os.environ['RUNNER_TEMP']).resolve()
+        if target.parent != runner_temp or immutable.parent != runner_temp or target == immutable:
+            raise ValueError('Public staging must stay in the runner temporary directory')
+        manifest = json.loads(Path(args.manifest).read_text())
+        try:
+            remote = list_remote_objects(
+                os.environ['WEBSITE_OSS_BUCKET'],
+                os.environ['WEBSITE_OSS_REGION'],
+                os.environ['WEBSITE_OSS_ENDPOINT'],
+            )
+            stats = prune_unchanged(target, immutable, manifest, remote)
+            print(f"Pruned {stats['skipped']} unchanged OSS files; {stats['remaining']} remaining to upload")
+        except Exception as error:
+            print(f"::warning::Skipping incremental OSS prune ({type(error).__name__}); falling back to full upload")
     else:
         verify(json.loads(Path(args.manifest).read_text()))
 

@@ -140,6 +140,38 @@ test('a registry-only commit samples all configured languages and active version
     assert.equal(selected.publicationAllowed, false);
     assert.equal(plan({root, base, event: {pull_request: {labels: [{name: 'ci/full'}]}}}).mode, 'full');
 });
+test('content-only sample plans compile only affected locales plus one managed fallback for English edits', t => {
+    const root = directory(t);
+    fs.mkdirSync(path.join(root, 'docs'), {recursive: true});
+    fs.mkdirSync(path.join(root, 'i18n/ja/docusaurus-plugin-content-docs/current'), {recursive: true});
+    fs.mkdirSync(path.join(root, 'i18n/zh-CN/docusaurus-plugin-content-docs/current'), {recursive: true});
+    fs.mkdirSync(path.join(root, 'translations'), {recursive: true});
+    fs.writeFileSync(path.join(root, 'versions.json'), JSON.stringify(['4.x', '3.x']));
+    fs.copyFileSync(path.resolve(__dirname, '../../../translations/config.json'), path.join(root, 'translations/config.json'));
+    fs.writeFileSync(path.join(root, 'docs/topic.md'), '# Topic\n');
+    fs.writeFileSync(path.join(root, 'i18n/ja/docusaurus-plugin-content-docs/current/topic.md'), '# トピック\n');
+    fs.writeFileSync(path.join(root, 'i18n/zh-CN/docusaurus-plugin-content-docs/current/topic.md'), '# 主题\n');
+    const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', stdio: 'pipe'}).trim();
+    const commit = () => {git('add', '.'); git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', 'commit', '-qm', 'Fixture');};
+    git('init', '-q'); commit();
+    const base = git('rev-parse', 'HEAD');
+
+    // Localized-only translation edit builds only the changed locale.
+    fs.appendFileSync(path.join(root, 'i18n/ja/docusaurus-plugin-content-docs/current/topic.md'), '\n更新。\n');
+    commit();
+    assert.deepEqual(plan({root, base}).locales, ['ja']);
+
+    // English-only doc edit builds en + one representative managed locale.
+    git('reset', '--hard', base);
+    fs.appendFileSync(path.join(root, 'docs/topic.md'), '\nEnglish update.\n');
+    commit();
+    assert.deepEqual(plan({root, base}).locales, ['en', 'ja']);
+
+    // English + zh-CN edit builds en, zh-CN, and one representative managed locale.
+    fs.appendFileSync(path.join(root, 'i18n/zh-CN/docusaurus-plugin-content-docs/current/topic.md'), '\n中文更新。\n');
+    commit();
+    assert.deepEqual(plan({root, base}).locales, ['en', 'zh-CN', 'ja']);
+});
 test('unselected MDX modules leave the compiler graph while native layouts and non-doc pages remain', () => {
     const routes = [
         {

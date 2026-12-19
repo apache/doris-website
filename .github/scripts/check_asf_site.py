@@ -17,6 +17,9 @@ PUBLISH_EVENTS = {
     ".github/workflows/manual-deploy-website.yml": {"workflow_dispatch"},
 }
 SITE_REF = "refs/heads/asf-site"
+CRON_WORKFLOW_RUNS = "actions/workflows/cron-deploy-website.yml/runs"
+FAILURE_STATUSES = ("failure", "timed_out")
+MAX_FAILURES_PER_COMMIT = 2
 
 
 def gh_api(endpoint, *options):
@@ -70,6 +73,38 @@ def rebuild_reason(record, current_site, current_source):
     return None
 
 
+def failed_runs_for_commit(repo, source_sha, request=api, current_run_id=None):
+    """Count prior failed/timed-out Cron Deploy runs for the exact source commit."""
+    seen = set()
+    for status in FAILURE_STATUSES:
+        data = request(
+            f"{repo}/{CRON_WORKFLOW_RUNS}?branch=master&head_sha={source_sha}&status={status}&per_page=10"
+        )
+        for run in data.get("workflow_runs") or []:
+            run_id = run.get("id")
+            if current_run_id is not None and str(run_id) == str(current_run_id):
+                continue
+            if run.get("head_sha") == source_sha and run.get("conclusion") in FAILURE_STATUSES:
+                seen.add(run_id)
+                if len(seen) >= MAX_FAILURES_PER_COMMIT:
+                    return len(seen)
+    return len(seen)
+
+
+def should_rebuild(record, current_site, current_source, failures=0, max_failures=MAX_FAILURES_PER_COMMIT):
+    reason = rebuild_reason(record, current_site, current_source)
+    if reason is None:
+        return False, None
+    if failures >= max_failures:
+        return (
+            False,
+            f"Skipping automatic rebuild for {current_source}: {failures} prior Cron Deploy "
+            f"run(s) already failed on this commit (reason: {reason}). Push a fix to master "
+            "or run Manual Deploy to retry.",
+        )
+    return True, reason
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_sha", type=revision)
@@ -79,9 +114,15 @@ def main():
     refs = api(f"{repo}/git/matching-refs/heads/asf-site")
     current_site = next((revision(ref["object"]["sha"]) for ref in refs if ref["ref"] == SITE_REF), None)
     reason = rebuild_reason(record, current_site, args.source_sha)
-    print(f"::warning::{reason}" if reason else "asf-site matches the last trusted publication.")
+    failures = 0
+    if reason is not None:
+        failures = failed_runs_for_commit(
+            repo, args.source_sha, current_run_id=os.environ.get("GITHUB_RUN_ID")
+        )
+    rebuild, message = should_rebuild(record, current_site, args.source_sha, failures=failures)
+    print(f"::warning::{message}" if message else "asf-site matches the last trusted publication.")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
-        print(f"rebuild={'true' if reason else 'false'}", file=output)
+        print(f"rebuild={'true' if rebuild else 'false'}", file=output)
 
 
 if __name__ == "__main__":

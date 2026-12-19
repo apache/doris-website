@@ -11,16 +11,16 @@ committed lockfile after source planning. Source snapshot checks remain enabled.
 | README, planning or review notes only | Configuration, move/link and workflow security checks; no dependency installation or site build |
 | CI and tooling | Applicable unit tests and fixtures for the changed subsystem; no real-site build |
 | Shared UI, shared UI registry, routing, SEO, localization or sidebars | Representative real documents in five languages and every active version; native content fixtures for content/locale implementations, publishing fixtures for delivery/host implementations |
-| Documentation or assets | Changed documents and import dependants only; English source changes select all five languages, localized changes select English and the affected locales |
+| Documentation or assets | Changed documents and import dependants only; English source changes select English, any explicitly changed locales, and one representative managed locale; localized-only changes select only the affected locales |
 | Dependencies or active versions | Representative five-language samples |
 | Other tooling or unclassified inputs | Offline checks; no automatic multilingual document build |
 | `ci/full` PR label or manual `validation=full` | Full five-language publication build and verification |
 
 Manual `validation=sample` uses representative samples when no content changed,
 and affected-document selection for content edits. Full compilation is requested
-only by `ci/full` or manual `validation=full`. Removing a
-`ci/full` label runs the automatic policy again. Scheduled and manual deployment
-workflows still build complete publication artifacts; this PR check never deploys.
+only by `ci/full` (on PR open/sync/reopen) or manual `validation=full`. Scheduled
+and manual deployment workflows still build complete publication artifacts; this
+PR check never deploys.
 
 `translations/shared/registry.json` is a known shared UI input. Changes to its
 messages or dependency inventory select representative real documents in every
@@ -76,11 +76,11 @@ latest/lead articles remain as dependencies of ordinary list/card pages. Other
 representative blog examples are included only for framework samples.
 
 Locale processes still run sequentially on one runner. During a sample build,
-content-addressed Markdown structures and aligned headings are shared through a
-fresh temporary directory owned by that build. Keys include all parser inputs;
-translation decisions and route/verification results are always computed anew.
-Only a bounded memory cache is retained, and it is released before bundling.
-The cache is removed with the build stage, so cold builds need no external cache.
+content-addressed Markdown structures and aligned headings are shared through
+`DORIS_I18N_STRUCTURE_CACHE` (falling back to a fresh temporary directory owned
+by that build when unset). Keys include all parser inputs; translation decisions
+and route/verification results are always computed anew. Only a bounded memory
+cache is retained, and it is released before bundling.
 
 Links from rendered pages use the complete native route graph, generated redirect
 aliases and existing static files. Anchors on rendered destinations receive the
