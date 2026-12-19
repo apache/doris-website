@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/transaction.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/transaction.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
     "sourceHash": "9430bff38572db96b769a04713ac19cbc1477776bc00a39695be9a33691afbb7",
     "sourceTechnicalHash": "e1679f2d93a9952945dcfeee9369dbee74293491091a1ab3ae89b72913e6c352",
-    "targetHash": "31e8424921e1f5d70765fcdb633478a2194a3b805246e5b9d0fc6ab77cba5bdb",
+    "targetHash": "bd6511c9da63d24e764c48b421e2e80dab62816a040b94e3e9681d356ca7e98d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:00:42.167Z",
+    "translatedAt": "2026-12-18T21:13:14.887Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
       "sourceHash": "9430bff38572db96b769a04713ac19cbc1477776bc00a39695be9a33691afbb7",
-      "targetHash": "31e8424921e1f5d70765fcdb633478a2194a3b805246e5b9d0fc6ab77cba5bdb",
+      "targetHash": "bd6511c9da63d24e764c48b421e2e80dab62816a040b94e3e9681d356ca7e98d",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/transaction.md",
+        "blob": "ecdda6077c1a4fd23ca85f938334993691606330"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/transaction.md",
+        "blob": "971f3b36e9f50bc9fc448b61077045870bbef0aa"
+      }
     }
   }
 }

@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/update/unique-update-concurrent-control.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/update/unique-update-concurrent-control.md",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "2d7fb2cc15cb26a49e67c7405c4093bd294f0038862eff1522f90c575426b08f",
-    "sourceTechnicalHash": "f62216e5ebbe69615f24d2c76ebe3d171e4c0f39b9c298ddd3120d499b8c41eb",
-    "targetHash": "f1c86f02b4262ed7c83974dd614c1ddb2f6d511ce909e00e12beb9df59dc03c8",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "f8c7a68818f09fc58556e9a60748305b3a82d963932252080e81774216baa267",
+    "sourceTechnicalHash": "15e7bad456a0c2532bd747e71bc1ee402fe682cd187831372c0301a8a2a58348",
+    "targetHash": "40cedfced49550a89e1e69e16b93ed0a03c4d3ae60e9e68bdbe38bab8dbcb908",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T05:27:06.772Z",
+    "translatedAt": "2026-12-18T21:19:36.336Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "2d7fb2cc15cb26a49e67c7405c4093bd294f0038862eff1522f90c575426b08f",
-      "targetHash": "f1c86f02b4262ed7c83974dd614c1ddb2f6d511ce909e00e12beb9df59dc03c8",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 18: expected [\"inlineCode\",null,null,\"function_column.sequence_col\"]; received [\"inlineCode\",null,null,\"CREATE TABLE\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"function_column.sequence_type\"]; received [\"inlineCode\",null,null,\"PROPERTIES\"]\nprotected node 20: expected [\"inlineCode\",null,null,\"PROPERTIES\"]; received [\"inlineCode\",null,null,\"function_column.sequence_col\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f8c7a68818f09fc58556e9a60748305b3a82d963932252080e81774216baa267",
+      "targetHash": "40cedfced49550a89e1e69e16b93ed0a03c4d3ae60e9e68bdbe38bab8dbcb908",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature description + Procedure -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 기능 설명 + 절차 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: High-concurrency data ingestion / Out-of-order updates on the Unique Key model / UPDATE transaction control -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 높은 동시성의 데이터 적재 / Unique Key 모델에서 순서가 뒤바뀐 업데이트 / UPDATE 트랜잭션 제어 -->\"]\nprotected node 3: expected [\"html\",null,null,\"<!-- Knowledge type: Concept description -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 개념 설명 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"html\",null,null,\"<!-- Knowledge type: Concept description -->\"]; received [\"inlineCode\",null,null,\"UPDATE\"]\nprotected node 4: expected [\"html\",null,null,\"<!-- Knowledge type: Configuration parameter -->\"]; received [\"html\",null,null,\"<!-- Knowledge type: Concept description -->\"]\nprotected node 5: expected [\"html\",null,null,\"<!-- Applicable scenarios: Concurrent execution of multiple UPDATE statements -->\"]; received [\"html\",null,null,\"<!-- Knowledge type: Configuration parameter -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 18: expected [\"inlineCode\",null,null,\"function_column.sequence_col\"]; received [\"inlineCode\",null,null,\"CREATE TABLE\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"function_column.sequence_type\"]; received [\"inlineCode\",null,null,\"PROPERTIES\"]\nprotected node 20: expected [\"inlineCode\",null,null,\"PROPERTIES\"]; received [\"inlineCode\",null,null,\"function_column.sequence_col\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/update/unique-update-concurrent-control.md",
-        "blob": "66d405072f69c7fab5ab178ba33eb02710f97035"
+        "blob": "c0f3ceb517434c98119c1d0f4136ed7496cd0427"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/update/unique-update-concurrent-control.md",
-        "blob": "d1acca1c0f35191f99abdda3c57b7af0da6cf2ab"
+        "blob": "3c0489293342faa8a5f078974bf32add60377a3b"
       }
     }
   }

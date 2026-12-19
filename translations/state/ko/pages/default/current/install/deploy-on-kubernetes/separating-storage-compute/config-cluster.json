@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "12e35bb31b75712c10032544126ec066a25aff379b194126108cbd9fc5519611",
-    "sourceTechnicalHash": "15e1488765f0925ff9b1eab0ec013b221beea9cb5c0d1efa3c757a4460d92067",
-    "targetHash": "f121781d04bdf077b95ed7d95fae8ab510f9d05a0acca7b6e80bbb27a91f70df",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "3828e9c6cc9875734c81f95960cb987b070d0d1731c4ec3a5f5d27bd67297ec6",
+    "sourceTechnicalHash": "2c3b0197ae22431d14ef94b3fa80e570e544ed359d102a5edcc2db0b8612cef8",
+    "targetHash": "feee7f96581d322937daadf990581571db5252f2c2c41174ec013bf511f997bc",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:04:33.109Z",
+    "translatedAt": "2026-12-18T21:21:48.524Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "12e35bb31b75712c10032544126ec066a25aff379b194126108cbd9fc5519611",
-      "targetHash": "f121781d04bdf077b95ed7d95fae8ab510f9d05a0acca7b6e80bbb27a91f70df",
+      "sourceHash": "3828e9c6cc9875734c81f95960cb987b070d0d1731c4ec3a5f5d27bd67297ec6",
+      "targetHash": "feee7f96581d322937daadf990581571db5252f2c2c41174ec013bf511f997bc",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+        "blob": "0aea48afc486fa4bd061852839ae8af12db0b4c5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+        "blob": "895978864fcb4fea50fbae96f720df951d36a630"
+      }
     }
   }
 }
