@@ -42,7 +42,7 @@ Doris 支持通过 **Streaming Job** 的方式，从多种数据源持续导入�
 
 ## 支持的数据源与同步模式
 
-持续导入支持以下数据源和同步模式。S3 通知导入和一次性导入自 Doris 4.1.6 版本起支持：
+持续导入支持以下数据源和同步模式。S3 通知导入和一次性导入在 4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起支持：
 
 | 数据源     | 支持版本          | SQL 映射同步                                                          | 自动建表同步                                                                | 配置指南                                                                                                                                  |
 | :--------- | :---------------- | :-------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -242,7 +242,7 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | `doris_fe_streaming_job_per_job_succeed_task_count` | 累计成功的 Task 数。 |
 | `doris_fe_streaming_job_per_job_failed_task_count` | 累计失败的 Task 数。 |
 | `doris_fe_streaming_job_per_job_lag_bytes` | 最近一次成功获取的 CDC 日志积压字节数，对应 `jobs()` 的 `LagBytes`。无有效值时为 `-1`，例如全量快照阶段或 S3 导入。 |
-| `doris_fe_streaming_job_per_job_lag_messages` | 仅适用于 [S3 通知导入](./continuous-load-s3-notification.md)（4.1.6 起）。对应 `EndOffset.lagMessages`，无法获取 SQS 可见消息数时不输出该指标。 |
+| `doris_fe_streaming_job_per_job_lag_messages` | 仅适用于 [S3 通知导入](./continuous-load-s3-notification.md)（4.1.6 / 4.2.0 起）。对应 `EndOffset.lagMessages`，无法获取 SQS 可见消息数时不输出该指标。 |
 | `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | 最近已提交批次的源端事件时间（Unix 秒），不可用时为 `0`。 |
 | `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | 最近一次 Task 成功完成的时间（Unix 秒），尚无成功记录时为 `0`。 |
 
@@ -263,6 +263,12 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | `doris_fe_streaming_job_get_meta_count` | 获取源端元数据的总次数，包含失败的尝试。 |
 | `doris_fe_streaming_job_get_meta_latency` | 获取源端元数据的累计耗时（毫秒）。 |
 | `doris_fe_streaming_job_get_meta_fail_count` | 获取源端元数据失败并导致作业暂停的次数。 |
+
+## 配置 CDC 驱动和快照并行度
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，指定 HTTP 或 HTTPS 地址下载 CDC JDBC 驱动需要全局 `ADMIN` 权限。没有该权限时，请使用集群预装的驱动。
+
+在这些版本中，自动建表同步（`FROM ... TO ...`）会按执行 BE 的 CPU 核数自动选择快照并行度。8 核 BE 在默认上限下可同时调度 4 个 split。若希望保持原有的串行调度，在源端属性中设置 `"snapshot_parallelism" = "1"`。这一调整不改变 SQL 映射同步中 CDC Stream TVF 的默认值。
 
 ## 通用参数
 

@@ -39,7 +39,9 @@
 
 ## 日期类型
 
-日期类型包括 DATE、TIME、DATETIME 和 TIMESTAMPTZ，DATE 类型只存储日期精确到天，DATETIME 类型存储日期和时间，可以精确到微秒。TIME 类型只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**。TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
+日期类型包括 DATE、TIME、DATETIME、TIMESTAMPTZ 和 TIMESTAMP_NS，DATE 类型只存储日期精确到天，DATETIME 类型存储日期和时间，可以精确到微秒。TIME 类型只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**。TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
+
+自 4.2.0 起，[TIMESTAMP_NS](./date-time/TIMESTAMP-NS.md) 可存储不带时区、固定 9 位小数秒的时间。需要随会话时区转换显示的时间点仍请使用 TIMESTAMPTZ。
 
 对日期类型进行计算，或将其转换为数字，请使用类似 [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp) 等函数，直接将其 CAST 为数字类型的结果不受保证。在未来的版本中，此类 CAST 行为将会被禁止。
 
@@ -60,6 +62,10 @@
 ## 二进制类型
 
 1. [VARBINARY](./binary-type/VARBINARY)：变长二进制字节序列，M 为最大长度（单位：字节）。与 VARCHAR 类似，但按字节序存储与比较，不涉及字符集或排序规则，适合存储任意二进制数据（如文件片段、加密数据、压缩数据等）。自 4.0 起支持，当前不支持建表和存储，可以结合Catalog 映射其他数据库的BINARY到DORIS中使用。
+
+## UUID 类型
+
+自 4.2.0 起，[UUID](./uuid.md) 用 16 字节存储 128 位标识符，可用于主键、分桶和等值关联。需要生成原生 UUID 值时使用 `UUID_V4()` 或 `UUID_V7()`，原有 `UUID()` 函数仍返回字符串。
 
 ## 半结构化类型
 

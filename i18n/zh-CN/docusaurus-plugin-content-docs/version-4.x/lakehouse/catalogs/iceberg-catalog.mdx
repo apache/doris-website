@@ -268,6 +268,16 @@ ORDER BY entry_name;
 
 请参阅[Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)，了解 Doris 4.2 的完整映射表、精度和不支持的类型。
 
+### Iceberg V3 的纳秒时间戳和 Variant
+
+自 4.2.0 起，不带时区的 `timestamp_ns` 与 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 双向映射，嵌套字段也保留 9 位小数秒。使用格式版本 3 并保持 `enable_file_scanner_v2=true`。带时区的 `timestamptz_ns` 暂不支持。普通 `timestamp` 仍为微秒精度。
+
+读取 Iceberg Parquet 的 Variant 列时，Doris 使用 Variant V2 执行格式，可以直接[分组、去重和等值关联](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#支持的运算与-cast-规则)。4.2.0 的读写范围如下。
+
+- 向含 Variant 的表写入时，要求 `format-version=3`、文件格式为 Parquet，且 `write.parquet.shred-variants` 为 `false`。写入只支持未拆分的编码。
+- 已有表的顶层和嵌套 Variant 字段均可写入。通过 Doris 建表或新增 Variant 列时只支持顶层列，默认值只能是 `NULL`。
+- 源列为 VARIANT 时须使用 V2 执行格式。若来自 Doris 内表，请先检查 FE 的 `enable_variant_v2`。
+
 ### 列名大小写
 
 Doris 保留 Iceberg 表中列名的原始大小写，并在读取时按不区分大小写的方式匹配列。含大写字母或大小写混合的列名（如 `UserId`、`ORDER_ID`）可以正常查询。
@@ -1943,7 +1953,28 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE
 
-INSERT OVERWRITE 会使用新的数据完全覆盖原有表中的数据。
+:::caution 4.2.0 起默认覆盖整张表
+
+对分区表执行 `INSERT OVERWRITE` 且省略 `PARTITION` 时，4.2.0 之前只替换本次写入的分区。自 4.2.0 起，[会话变量](../../sql-manual/basic-element/session-variables.md#iceberg_partition_overwrite_mode) `iceberg_partition_overwrite_mode` 默认为 `static`，会替换整张表。升级前请检查只写部分分区的定时任务，尤其是可能返回空结果的任务。
+
+:::
+
+| 写法 | 替换范围 | 输入为空时 |
+| --- | --- | --- |
+| 分区表，无 `PARTITION`，`static` | 全表，包括旧分区规范下的数据 | 清空整张表 |
+| 分区表，无 `PARTITION`，`dynamic` | 本次写入涉及的分区 | 原分区不变 |
+| 显式指定静态分区值 | 按给定分区条件覆盖，不受该变量影响 | 删除条件匹配的数据 |
+| 非分区表 | 全表 | 清空整张表 |
+
+例如，分区表 `daily_sales` 按 `dt` 分区，只想替换暂存表 `sales_delta` 中出现的日期时，在执行写入的同一会话中设置：
+
+```sql
+SET iceberg_partition_overwrite_mode = 'dynamic';
+INSERT OVERWRITE TABLE daily_sales SELECT * FROM sales_delta;
+SET iceberg_partition_overwrite_mode = 'static';
+```
+
+两张表的列顺序和类型须匹配。如果暂存表只有一天的数据，其他日期的数据会保留。以下为省略 `PARTITION` 的常见写法。
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES(val1, val2, val3, val4)

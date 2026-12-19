@@ -147,13 +147,7 @@ Doris 支持使用 Parquet 文件中的布隆过滤器进行数据过滤和裁�
 
 ## 示例
 
-- 本地文件（不带 scheme）
-
-    ```sql
-    SELECT * FROM parquet_meta(
-      "uri" = "/path/to/test.parquet"
-    );
-    ```
+自 4.1.6 / 4.2.0 起，未指定协议的本地路径会触发 `LOCAL TVF is disabled.`。请先将文件上传到远端存储，再指定完整 URI 和连接参数。
 
 - S3 文件（带 scheme + 存储参数）
 

@@ -57,6 +57,12 @@ Doris 通过 BE 配置文件中的以下参数控制文件缓存行为。
 
 查询会话的同名变量需要一并开启，取值和升级默认值说明见[会话变量列表](../../sql-manual/basic-element/session-variables.md#enable_file_cache)。
 
+### 异步回填与重启后的淘汰顺序
+
+自 4.1.4 起，可在 BE 上设置 `enable_async_file_cache_write=true`，把普通远端读取的缓存写入交给后台线程。默认关闭。显式预热和下载仍按同步语义完成。该设置适用于查询等待本地写盘时间较长的情况。调大并发前应先检查磁盘负载与 [BE 待写字节上限](../../admin-manual/config/be-config.md#async_file_cache_write_max_pending_bytes)。
+
+自 4.2.0 起，`file_cache_background_lru_dump_tail_record_num` 从 `5000000` 改为 `0`，默认不再通过后台转储恢复 LRU 队列尾部顺序。此设置不关闭 File Cache。需要保留旧策略时，可将其设回正数。
+
 ### 配置写入路径仅缓存索引
 
 当本地缓存空间有限，并且查询性能更依赖索引和 Segment 元数据时，可以启用索引优先（index-only）写入策略。该策略限制的是导入、Schema Change 和 Compaction 等写入路径向 File Cache **主动写入**的内容，不影响查询读取未命中数据后的缓存回填，也不影响缓存预热。

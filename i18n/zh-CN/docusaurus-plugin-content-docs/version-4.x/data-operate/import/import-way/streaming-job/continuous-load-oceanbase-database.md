@@ -121,7 +121,7 @@ SELECT * FROM target_db.users ORDER BY id;
 | 参数 | 是否必填 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `jdbc_url` | 是 | - | OBBinlog 服务的 JDBC 连接串，必须以 `jdbc:mysql://` 开头。 |
-| `driver_url` | 是 | - | MySQL Connector/J 驱动 jar 包路径，支持文件名、本地绝对路径或 HTTP URL。 |
+| `driver_url` | 是 | - | MySQL Connector/J 驱动 jar 包路径，支持文件名、本地绝对路径或 HTTP URL。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | `driver_class` | 是 | - | MySQL JDBC 驱动类名，例如 `com.mysql.cj.jdbc.Driver`。 |
 | `user` | 是 | - | OceanBase 用户名；租户信息按 OceanBase 的用户名格式填写。 |
 | `password` | 是 | - | OceanBase 用户密码。 |
@@ -133,7 +133,7 @@ SELECT * FROM target_db.users ORDER BY id;
 | `offset` | 否 | `latest` | `initial`：全量 + 增量；`snapshot`：仅全量；`earliest`：从当前可用的最早 Binlog 位点开始；`latest`：仅同步作业启动后的增量；也可使用 `{"file":"binlog.000001","pos":"154"}` 形式的精确位点。 |
 | `schema_change_behavior` | 否 | `evolve` | 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-oceanbase.md)。 |
 | `snapshot_split_size` | 否 | `40960` | 全量阶段每个 split 包含的行数，必须为正整数。 |
-| `snapshot_parallelism` | 否 | `1` | 全量阶段单个 Task 最多并行调度的 split 数，必须为正整数。 |
+| `snapshot_parallelism` | 否 | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，未指定时按执行 BE 的 CPU 核数除以 2 向下取整，最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。未指定并行度但指定了 `server_id` 时，自动值还受可用 ID 数量限制。 |
 | `skip_snapshot_backfill` | 否 | `true` | 是否跳过快照期间的 Binlog 回填。自动建表同步采用 at-least-once 语义。 |
 | `server_id` | 否 | 自动生成 | CDC Reader 的 server ID，可设置单值（如 `5400`）或闭区间（如 `5400-5408`）；区间内 ID 数量不得小于 `snapshot_parallelism`。 |
 | `ssl_mode` | 否 | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |

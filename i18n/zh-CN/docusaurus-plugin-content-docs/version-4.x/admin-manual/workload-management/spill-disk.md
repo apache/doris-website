@@ -141,6 +141,10 @@ ALTER WORKLOAD GROUP normal PROPERTIES ('max_memory_percent'='90%');
 ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 ```
 
+### 聚合落盘后的内存阈值
+
+4.1.6 / 4.2.0 将 [spill_aggregation_sink_mem_limit_bytes](../../sql-manual/basic-element/session-variables.md#spill_aggregation_sink_mem_limit_bytes) 的默认值从 64 GiB 调整为 64 MiB。该阈值仅在聚合已经开始落盘后生效。升级后如发现写盘次数变化，请检查会话是否沿用旧设置，超过 4 GiB 的值会按 4 GiB 处理。
+
 ## 监控落盘状态
 
 <!-- 知识类型: 监控运维 -->

@@ -129,7 +129,7 @@ Doris 元数据将保存在这里。强烈建议将此目录的存储为：
 
 #### `datasource_sensitive_property_pattern`
 
-计划在 Doris 4.2.0、5.0 及后续版本支持；不能将完整脱敏规则视为 4.0、4.1 或 3.x 的已有能力。
+自 Doris 4.2.0 起支持；不能将完整脱敏规则视为 4.0、4.1 或 3.x 的已有能力。
 
 - 类型：string
 - 是否可以动态配置：true
@@ -398,6 +398,21 @@ FE 之间元数据 HTTP 接口（`image`、`role`、`check`、`put`、`journal_i
 
 ### 服务
 
+#### `mysql_caching_sha2_password_clients`
+
+默认值：`auto`
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。控制 [MySQL 客户端](../../connection-integration/mysql-proto.mdx) 声明 `caching_sha2_password` 时的认证方式，不改变已有密码的存储格式。
+
+| 值 | 行为 |
+| --- | --- |
+| `auto` | 对声明此插件且 `_client_version` 主版本号至少为 9 的客户端执行完整认证，其他客户端切换到 `mysql_native_password` |
+| `all` | 对所有声明此插件的客户端执行完整认证 |
+| `none` | 沿用旧行为，切换到 `mysql_native_password` |
 #### `arrow_flight_deferred_query_idle_timeout_second`
 
 默认值：3600（秒）
@@ -975,7 +990,7 @@ http 请求处理/api/upload 任务的最大线程池
 
 #### `max_be_exec_version`
 
-目前支持的最新数据版本，不可修改，应与配套版本的 BE 中的`BeExecVersionManager::max_be_exec_version`一致。
+4.2.0 中为 `14`（4.1.5 为 `13`）。使用 `TIMESTAMP_NS` 时，`be_exec_version` 至少为 `14`。本项表示目前支持的最新数据版本，不可修改，应与配套版本的 BE 中的`BeExecVersionManager::max_be_exec_version`一致。
 
 #### `min_be_exec_version`
 
@@ -1026,6 +1041,15 @@ colocate join PlanFragment instance 的 memory_limit = exec_mem_limit / min (que
 
 ### 导入与导出
 
+#### `streaming_cdc_max_snapshot_parallelism`
+
+默认值：16
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.1.6 / 4.2.0 起支持。限制 CDC 自动建表同步中每个全量 Task 的 split 调度并行度。小于 1 按 1 处理。即使显式设置了 `snapshot_parallelism` 也不能超过该上限。详见[持续导入](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md)。
 #### `streaming_cdc_fetch_splits_batch_size`
 
 默认值：16（4.1.5 之前为 100）
@@ -1879,6 +1903,15 @@ HOUR: log 前缀是：yyyyMMddHH
 
 ### 存储
 
+#### `enable_variant_v2`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+控制 VARIANT 的 V2 执行和存储格式。自 4.2.0 起，Doris 内表的 [VARIANT 关系运算](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#支持的运算与-cast-规则) 和 Paimon Variant 列读写需要开启此项。Iceberg Variant 列在查询时独立使用 V2 执行格式。
 #### `inverted_index_storage_format`
 
 默认值：`V3`
@@ -1887,7 +1920,7 @@ HOUR: log 前缀是：yyyyMMddHH
 
 是否为 Master FE 节点独有的配置项：true
 
-新建倒排索引使用的默认存储格式。自 4.1.5 版本起，禁止新建 V1 格式倒排索引，也不允许通过动态配置设置为 `V1`。如果 `fe.conf` 或 `fe_custom.conf` 中生效的值为 `V1`，FE 将拒绝启动，应在升级前改为 `V2` 或 `V3`。已有 V1 表仍可读取，但不能继续添加倒排索引；需要新索引时，应重建为 V2 或 V3 格式的表。
+新建倒排索引使用的默认存储格式。自 4.2.0 起还支持 [SNII](../../table-design/index/inverted-index/overview.md#使用-snii-存储倒排索引)，需要按表启用时可直接设置同名表属性。自 4.1.5 版本起，禁止新建 V1 格式倒排索引，也不允许通过动态配置设置为 `V1`。如果 `fe.conf` 或 `fe_custom.conf` 中生效的值为 `V1`，FE 将拒绝启动，应在升级前改为 `V2` 或 `V3`。已有 V1 表仍可读取，但不能继续添加倒排索引；需要新索引时，应重建为 V2 或 V3 格式的表。
 
 #### `min_replication_num_per_tablet`
 
@@ -2466,6 +2499,25 @@ OlapTable 在做 schema change 时，允许的最大副本数，副本数过大�
 
 ### 外部表
 
+#### `s3_client_http_scheme`
+
+默认值：`https`
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+4.2.0 新增。指定未带协议的 S3 Endpoint 使用的协议，可选 `http` 或 `https`。显式协议优先，请同时核对 BE 和 Meta Service 的同名配置。详见 [S3 存储](../../lakehouse/storages/s3.md)。
+
+#### `jdbc_mysql_restricted_url_parameters`
+
+默认值：`allowLoadLocalInfile,allowUrlInLocalInfile,allowLoadLocalInfileInPath`
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。检查新建或变更 [MySQL JDBC Catalog](../../lakehouse/catalogs/jdbc-mysql-catalog.md) 时的有效连接 URL。默认列表中前两个选项只允许关闭，第三个选项仅允许空值。额外加入列表的其他参数禁止使用。
 #### `external_meta_cache_max_weight`
 
 默认值：`0`
@@ -2967,6 +3019,25 @@ Doris 为了兼用 mysql 周边工具生态，会内置一个名为 mysql 的数
 
 ### 计算与存储分离模式
 
+#### `enable_notify_be_after_load_txn_commit`
+
+默认值：true（4.2.0 之前为 false）
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+自 4.2.0 起默认开启。导入事务提交后，有 Tablet 提交信息时通知 BE 使临时 Rowset 可见。尚未完成的延迟提交不会触发这次通知。与 BE 的 `enable_cloud_make_rs_visible_on_be` 配合使用。
+
+#### `enable_partition_inverted_index_storage_format_rollout`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.2.0 新增。开启后可用表属性 `partition.inverted_index_storage_format` 指定新建分区的倒排索引格式（`V2`、`V3` 或 `SNII`）。关闭时忽略该属性。不会转换已有分区。**动态开启后不允许再动态关闭**，请先确认所有节点支持目标格式。
 #### `cloud_edit_log_roll_interval_second`
 
 默认值：3600（秒）
@@ -3081,7 +3152,7 @@ FE 向 Meta Service 获取版本号（Version）的超时时间。
 
 #### `enable_cloud_colocate_consistent_hash`
 
-默认值：true
+默认值：false（4.1.6 / 4.2.0 之前为 true）
 
 是否可以动态配置：false
 

@@ -582,6 +582,16 @@ Routine Load 作业共有 5 种状态，状态之间的转换关系如下：
 | `STOPPED` | 作业已停止，**无法重启** | `STOP ROUTINE LOAD` | 终态 |
 | `CANCELLED` | 作业已取消 | 库表删除等异常 | 终态 |
 
+### 在导入时加密数据
+
+自 4.1.3 起，Routine Load 的 `COLUMNS` 子句可引用已创建的 ENCRYPTKEY。确保作业账号可以使用该密钥。源数据的第三列通过临时列 `tmp_data` 传入，目标列 `encrypted_data` 保存密文的 Base64 文本。
+
+```sql
+COLUMNS(id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key)))
+```
+
+相同的表达式也可以用于 [Stream Load 列映射](./stream-load-manual.md#在列映射中引用加密密钥)。
+
 ## 导入示例
 
 <!-- 知识类型: 操作步骤 + 示例 -->

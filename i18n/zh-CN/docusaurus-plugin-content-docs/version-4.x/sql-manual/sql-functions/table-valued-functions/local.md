@@ -2,9 +2,26 @@
 {
     "title": "LOCAL",
     "language": "zh-CN",
-    "description": "Local 表函数（table-valued-function,tvf），可以让用户像访问关系表格式数据一样，读取并访问 be 上的文件内容。目前支持csv/csvwithnames/csvwithnamesandtypes/json/parquet/orc文件格式。"
+    "description": "4.1.6 / 4.2.0 起禁用 LOCAL 表值函数。了解如何迁移原有的本地文件读取和导出任务。"
 }
 ---
+
+:::caution 4.1.6 / 4.2.0 起禁用 LOCAL
+
+读取、查看 Schema 或向 `LOCAL()` 写入时，FE 返回 `LOCAL TVF is disabled.`。指定 `backend_id`、启用共享存储或更换账号都无法恢复访问。
+
+:::
+
+| 原用法 | 迁移方法 |
+| --- | --- |
+| 从 BE 本地文件读取数据并导入表 | 将文件传到导入客户端，通过 [Stream Load](../../../data-operate/import/import-way/stream-load-manual.md) 写入目标表 |
+| `SELECT ... FROM LOCAL(...)` 或 `FILE(...)` 访问本地文件 | 将文件上传到对象存储或 HDFS，改用 [S3](./s3.md) 或 [HDFS](./hdfs.md)，并配置远端路径与访问凭据 |
+| `PARQUET_META` 检查本地文件 | 上传后使用带存储协议的 [Parquet 路径](./parquet-meta.md) |
+| `INSERT INTO LOCAL(...)` | 改为[导出到 S3 或 HDFS](../../../lakehouse/file-analysis.md)，再按需下载 |
+
+## 4.1.5 及更早版本的用法
+
+以下语法、权限和示例仅供维护旧版本时参考。
 
 ## 描述
 

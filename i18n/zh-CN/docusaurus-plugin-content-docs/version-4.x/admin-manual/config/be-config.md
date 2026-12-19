@@ -362,6 +362,23 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 
 ### 查询
 
+#### `enable_task_executor_in_internal_table`
+
+* 类型：bool
+* 描述：控制内表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `enable_task_executor_in_external_table`
+
+* 类型：bool
+* 描述：控制外表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `lookup_connection_cache_block_pool_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。每个点查连接缓存条目保留的可复用结果块数。范围为 `1` 到 `32`。宽表、高连接数场景建议先使用默认值，避免预留过多内存。可动态修改。
+* 默认值：1
 #### `ignore_not_found_file_in_external_table`
 
 * 类型：bool
@@ -433,6 +450,24 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 
 ### compaction
 
+#### `enable_compaction_task_tracker`
+
+* 类型：bool
+* 描述：4.0.6 / 4.1.1 起支持。控制 BE 是否跟踪 Compaction 任务，可动态修改。详见 [be_compaction_tasks](../system-tables/information_schema/be_compaction_tasks.md)。
+* 默认值：true
+
+#### `compaction_task_tracker_max_records`
+
+* 类型：int32
+* 描述：4.0.6 / 4.1.1 起支持。每个 BE 保留的已结束 Compaction 任务数，可动态修改。非正值停止保留新的历史记录，不限制活跃任务数。
+* 默认值：10000
+
+
+#### `compaction_promotion_version_count`
+
+* 类型：int64
+* 描述：只适用于 Unique Key Merge-on-Write 表。控制是否按版本跨度将 Cumulative Compaction 的输出提升到 Base 层。4.2.0 起默认不按版本跨度触发。可动态修改。
+* 默认值：9223372036854775807（4.2.0 之前为 1000）
 #### `disable_auto_compaction`
 
 * 类型：bool
@@ -1055,6 +1090,11 @@ BaseCompaction:546859:
 
 ### 存储
 
+#### `s3_client_http_scheme`
+
+* 类型：string
+* 描述：自 4.2.0 起，未显式指定协议的 S3 Endpoint 默认使用 HTTPS。可设为 `http` 或 `https`，已指定协议的地址不受影响。修改后需重启 BE。
+* 默认值：`https`（4.2.0 之前为 `http`）
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool
@@ -1418,6 +1458,41 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 ### 存算分离模式
 
+#### `file_cache_background_lru_dump_tail_record_num`
+
+* 类型：int64
+* 描述：自 4.2.0 起默认关闭 File Cache 的 LRU 队列尾部转储。正数指定要保留的尾部记录数。可动态修改。
+* 默认值：0（4.2.0 之前为 5000000）
+
+#### `enable_cloud_make_rs_visible_on_be`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认开启。控制 BE 是否处理使已提交 Rowset 可见的任务。请同时核对 FE 的 `enable_notify_be_after_load_txn_commit`。可动态修改。
+* 默认值：true（4.2.0 之前为 false）
+
+#### `cloud_mow_sync_rowsets_when_load_txn_begin`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认关闭。控制 Merge-on-Write 表在开始导入事务时是否同步 Rowset。可动态修改。
+* 默认值：false（4.2.0 之前为 true）
+
+#### `enable_cloud_single_rowset_compaction`
+
+* 类型：bool
+* 描述：4.2.0 新增。允许在 `size_based` 策略下对含重叠 Segment 的单个 Rowset 进行[分组 Compaction](../trouble-shooting/compaction.md#存算分离下单个-rowset-的分组-compaction)。可动态修改。
+* 默认值：false
+
+#### `cloud_single_rowset_compaction_min_segments`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 至少包含这么多重叠单元才考虑分组 Compaction。首次按 Segment 数判断，已分组时按组数判断。可动态修改。
+* 默认值：512
+
+#### `cloud_single_rowset_compaction_segment_group_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 分组 Compaction 每组最多包含的 Segment 数，已有分组时按组计。取值大于 1 时才能执行分组。可动态修改。
+* 默认值：64
 #### `deploy_mode`
 
 * 默认值：""
@@ -1501,7 +1576,7 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 #### `async_file_cache_write_max_pending_bytes`
 
 * 类型：int64
-* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。取值为 `-1` 表示不限制。
+* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。在 4.1.5 和 4.2.0 中，`-1` 表示取 1 GiB 和 BE 内存上限 1% 中的较大值。显式设置时必须为正数。该上限包含排队和正在执行的任务，由成功初始化的缓存实例均分。
 * 默认值：-1
 
 #### `enable_file_cache_write_from_s3_file_writer`

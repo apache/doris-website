@@ -36,6 +36,14 @@ Apache Doris 完整兼容 **MySQL 网络通信协议**。因此，所有遵循�
 
 > 如需自定义端口，请同步修改 FE 节点上 `fe.conf` 的 `query_port` 配置项并重启 FE。
 
+## MySQL 9 客户端与大请求
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，FE 默认对声明使用 `caching_sha2_password` 且上报 `_client_version` 主版本号至少为 9 的客户端执行完整认证。例如，符合条件的 `mysql` 和 `mysqldump` 9.x 无需加载旧的客户端认证插件。其他客户端默认仍切换到 `mysql_native_password`。若驱动的握手信息与预期不同，可检查各 FE 的 [mysql_caching_sha2_password_clients](../admin-manual/config/fe-config.md#mysql_caching_sha2_password_clients)。
+
+从上述版本开始，FE 会按 [max_allowed_packet](../sql-manual/basic-element/session-variables.md#max_allowed_packet) 检查客户端发来的完整逻辑包，默认上限为 16 MiB。超限时 FE 返回错误 `1153 (08S01) Got a packet bigger than 'max_allowed_packet' bytes` 并断开连接。请重新连接并减少每次批量写入的行数，或改用 [Stream Load](../data-operate/import/import-way/stream-load-manual.md)。
+
+4.2.0 中通过预处理语句分块上传长参数时，`COM_STMT_SEND_LONG_DATA` 按单个参数累计大小。超限错误在执行时返回，拆分同一参数的发送次数无法绕过上限。
+
 ## 连接示例
 
 下面针对不同的 MySQL 客户端 / 语言驱动，给出最小化连接示例。可通过 Tab 切换查看：

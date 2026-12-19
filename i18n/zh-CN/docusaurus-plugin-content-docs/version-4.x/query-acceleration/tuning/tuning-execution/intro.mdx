@@ -2,7 +2,7 @@
 {
     "title": "执行调优",
     "language": "zh-CN",
-    "description": "Apache Doris 执行调优章节导航：并行度调整、RuntimeFilter 等待时间、数据倾斜处理与基于 Hint 的 CBO 规则控制。"
+    "description": "Apache Doris 执行调优章节导航：并行度调整、RuntimeFilter 等待时间、数据倾斜处理与旧版 CBO Hint 的迁移。"
 }
 ---
 
@@ -36,8 +36,8 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 
 <div className="cards-grid">
 <GettingStartedCard
-    title="使用 Hint 控制 CBO 规则"
-    description="当自适应优化不够时，使用 `USE_CBO_RULE` Hint 显式开启聚合下推等代价改写规则。"
+    title="CBO Hint 迁移与历史用法"
+    description="4.2.0 起不再解析 USE_CBO_RULE 和 NO_USE_CBO_RULE。查看迁移方法和旧版本用法。"
     link="../tuning-plan/controlling-hints-with-cbo-rule"
 />
 </div>

@@ -418,6 +418,9 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 
 ## 注意事项
 
+- 自 4.2.0 起，可使用 [UUID](../../../basic-element/sql-data-types/uuid.md) 和 [TIMESTAMP_NS](../../../basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 作为列类型。UUID 列可使用 `DEFAULT UUID_V4()` 或 `DEFAULT UUID_V7()`，不能作为 RANGE 或 LIST 分区列。
+- 自 4.2.0 起，`CHAR(n)` 和 `VARCHAR(n)` 的默认值按照 UTF-8 字节数校验。多字节文本须按字节预留长度。例如，`VARCHAR(3)` 可容纳一个常用汉字，不能容纳两个。
+
 - 数据库（Database）中不能包含具有相同名称的表（Table），视图（View）。
 - 表名，列名，rollup 名，不能使用[保留关键字（Reserved Keywords）](../../../basic-element/reserved-keywords.md)
 - CREATE TABLE … LIKE：

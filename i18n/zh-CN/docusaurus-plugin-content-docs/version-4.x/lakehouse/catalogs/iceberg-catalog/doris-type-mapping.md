@@ -22,14 +22,14 @@
 | fixed(N) | VARBINARY(N) | 自 4.1.5 版本起保留固定二进制宽度。 |
 | string                                 | string               |                       |
 | binary                                 | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`。 |
-| uuid | UUID | 4.2 映射为原生 `UUID`；4.1.5 映射为 `VARBINARY(16)`。 |
+| uuid | UUID | 自 4.2.0 起映射为原生 [UUID](../../../sql-manual/basic-element/sql-data-types/uuid.md)；4.1.5 映射为 `VARBINARY(16)`。 |
 | struct                                 | struct（2.1.3 版本开始支持） |                       |
 | map                                    | map（2.1.3 版本开始支持）    |                       |
 | list                                   | array                |                       |
-| timestamp_ns (without timezone) | TIMESTAMP_NS | 保留纳秒精度，不按会话时区转换。 |
+| timestamp_ns (without timezone) | TIMESTAMP_NS | 自 4.2.0 起支持，保留纳秒精度，不按会话时区转换。 |
 | timestamptz_ns (with timezone) | UNSUPPORTED | 不支持带时区的纳秒时间戳。 |
 | time | UNSUPPORTED | 不映射为 Doris `TIME`。 |
-| variant | VARIANT | Iceberg V3 Variant；读取需要参与查询的 BE 支持 Variant。 |
+| variant | VARIANT | Iceberg V3 Parquet 列使用 Variant V2 执行格式。详见[读写限制](../iceberg-catalog.mdx#iceberg-v3-的纳秒时间戳和-variant)。 |
 | other                                  | UNSUPPORTED          |                       |
 
 ## 使用说明

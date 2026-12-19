@@ -6,7 +6,7 @@
 }
 ---
 
-本页收录 4.1.5 新增的 Meta Service 配置项，尚未覆盖全部配置。Meta Service 使用 `doris_cloud.conf`；这些配置不属于 FE 的 `fe.conf` 或 BE 的 `be.conf`。
+本页收录部分 Meta Service 配置项。Meta Service 使用 `doris_cloud.conf`；这些配置不属于 FE 的 `fe.conf` 或 BE 的 `be.conf`。
 
 ## 事务管理
 
@@ -26,3 +26,16 @@
 ```properties
 enable_get_prepare_txn_by_coordinator_by_running_key = true
 ```
+
+## 对象存储
+
+### `s3_client_http_scheme`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | String |
+| 默认值 | `https`（4.2.0 之前为 `http`） |
+| 是否支持动态修改 | 否 |
+| 版本 | 4.2.0 默认值变更 |
+
+控制 Meta Service 访问未指定协议的 S3 Endpoint 时使用的协议，取值为 `http` 或 `https`。显式指定的协议优先。升级前请同时检查 [FE](./fe-config.md#s3_client_http_scheme) 和 [BE](./be-config.md#s3_client_http_scheme) 的同名配置。
