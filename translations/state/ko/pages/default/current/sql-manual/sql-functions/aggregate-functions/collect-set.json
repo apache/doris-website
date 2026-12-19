@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/aggregate-functions/collect-set.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/aggregate-functions/collect-set.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "705c52bd1330c1bf5babe4ed72c1425df2fa9a9debd67d3e89e6b18df7105bfe",
-    "sourceTechnicalHash": "9622a2f36ac402fddd0fe72207996f8f01162a0584f8c4ae7bcdcfd522e599a1",
-    "targetHash": "133cb243368b9e4cbb9391988eeebe5b0c59551f4f8343ee71e8ed50e617ecdb",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "0c30cde3c540beeef0d8466e3ec07cbbcb20e9a756cb7612d946edc2f3727902",
+    "sourceTechnicalHash": "42b1a3a88489259ce5927965c150719a05450a51f92281ad14ae1fefa28726ea",
+    "targetHash": "d3ae8d6d9239c00239e3d14a5de2170af154d639a6242d84c939ec346c54d293",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T04:16:24.749Z",
+    "translatedAt": "2026-12-19T21:27:59.044Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "705c52bd1330c1bf5babe4ed72c1425df2fa9a9debd67d3e89e6b18df7105bfe",
-      "targetHash": "133cb243368b9e4cbb9391988eeebe5b0c59551f4f8343ee71e8ed50e617ecdb",
+      "sourceHash": "0c30cde3c540beeef0d8466e3ec07cbbcb20e9a756cb7612d946edc2f3727902",
+      "targetHash": "d3ae8d6d9239c00239e3d14a5de2170af154d639a6242d84c939ec346c54d293",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/aggregate-functions/collect-set.md",
+        "blob": "4dc732ba32478abc4b600e710147d94827f310cb"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/aggregate-functions/collect-set.md",
+        "blob": "070bb01d803e3875255b252cffa88023256a162a"
+      }
     }
   }
 }
