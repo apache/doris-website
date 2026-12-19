@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/storages/huawei-obs.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/storages/huawei-obs.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "e425f6f43b19c06fdd53521cda8c75a064384ac4602aa6d888711c2c97c78930",
-    "sourceTechnicalHash": "ad405e96600b8cd0b729fec3ca08bbd307b8f53c6cc06218bfc0f36c8704afe8",
-    "targetHash": "5637a5c9a5fc17ec6b8ce42bddf0612f1f1bbbfe9a4f2d7fe57764bfd3674333",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "a9ff1f228be8972544f9db9005ae842401f5b3e13e3da9b501a03d96058451ca",
+    "sourceTechnicalHash": "3d550265889b67a625d2930de19d50f3a962b4b70746a581db692daa04f384fb",
+    "targetHash": "493bfac7a85b0b6765b27409cefcec55a62337d5ea60380d4f233d39969036c2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:45:02.178Z",
+    "translatedAt": "2026-12-19T14:37:46.486Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "e425f6f43b19c06fdd53521cda8c75a064384ac4602aa6d888711c2c97c78930",
-      "targetHash": "5637a5c9a5fc17ec6b8ce42bddf0612f1f1bbbfe9a4f2d7fe57764bfd3674333",
+      "sourceHash": "a9ff1f228be8972544f9db9005ae842401f5b3e13e3da9b501a03d96058451ca",
+      "targetHash": "493bfac7a85b0b6765b27409cefcec55a62337d5ea60380d4f233d39969036c2",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/storages/huawei-obs.md",
+        "blob": "d44b6f4472ebe600ad04b8151bf0a424ddaea11c"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/huawei-obs.md",
+        "blob": "61357cda4d46633267945e9c89a5e9e4372a34ee"
+      }
     }
   }
 }
