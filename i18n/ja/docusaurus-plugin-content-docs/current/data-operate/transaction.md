@@ -2,19 +2,19 @@
 {
     "title": "トランザクション",
     "language": "ja",
-    "description": "トランザクションは、一つ以上の SQL 文を含む操作です。これらの文はすべて成功するか、すべて失敗するかのいずれかであり、分割できない作業単位を構成します。"
+    "description": "トランザクションは、一つ以上の SQL ステートメントを含む操作です。これらのステートメントはすべて成功するか、すべて失敗するかのいずれかであり、分割できない一つの処理単位を構成します。"
 }
 ---
 
-トランザクションは、一つ以上の SQL 文を含む操作です。これらの文はすべて成功するか、すべて失敗するかのいずれかであり、分割できない作業単位を構成します。
+トランザクションは、一つ以上の SQL ステートメントを含む操作です。これらのステートメントはすべて成功するか、すべて失敗するかのいずれかであり、分割できない一つの処理単位を構成します。
 
-## 概要
+## 概要 {#overview}
 
-単一のクエリまたは DDL 文は暗黙的なトランザクションです。クエリまたは DDL を含む複数文のトランザクションはサポートされていません。デフォルトでは、各書き込みは個別の暗黙的なトランザクションですが、複数の書き込みを明示的なトランザクションにまとめることができます。現在、Doris はネストされたトランザクションをサポートしていません。
+単一のクエリまたは DDL ステートメントは、暗黙的なトランザクションとして扱われます。クエリや DDL を含む複数ステートメントのトランザクションはサポートされていません。デフォルトでは、個々の書き込みはそれぞれ暗黙的なトランザクションとして扱われます。複数の書き込みをまとめて明示的なトランザクションにすることもできます。現在、Doris はトランザクションのネストをサポートしていません。
 
-### 明示的なトランザクション
+### 明示的なトランザクション {#explicit-transaction}
 
-明示的なトランザクションでは、ユーザーがトランザクションの開始、コミット、ロールバックを明示的に実行する必要があります。現在、トランザクション内で DDL 文とクエリ文はサポートされていません。
+明示的なトランザクションでは、ユーザー自身がトランザクションを開始し、コミットまたはロールバックします。現在、明示的なトランザクション内では DDL やクエリを実行できません。
 
 ```sql
 BEGIN; 
@@ -22,41 +22,41 @@ BEGIN;
 COMMIT; / ROLLBACK;
 ```
 
-### 暗黙的なトランザクション
+### 暗黙的なトランザクション {#implicit-transaction}
 
-暗黙的なトランザクションでは、実行する SQL 文の前後に、トランザクションを開始・コミットする文をユーザーが明示的に追加しません。
+暗黙的なトランザクションでは、実行する一つ以上の SQL ステートメントの前後に、ユーザーが開始とコミットのステートメントを明示的に追加することはありません。
 
-Doris では、[Group Commit](./import/load-best-practices/group-commit-manual.md) を除き、各ロード文の実行開始時にトランザクションが開始されます。文が正常に完了すると自動的にコミットされ、失敗すると自動的にロールバックされます。各クエリと DDL 文も暗黙的なトランザクションです。
+Doris では、[Group Commit](./import/load-best-practices/group-commit-manual.md) を除き、データロードの各ステートメントは実行開始時にトランザクションを開きます。ステートメントが正常に完了するとトランザクションは自動的にコミットされ、失敗すると自動的にロールバックされます。クエリや DDL も、それぞれ暗黙的なトランザクションとして扱われます。
 
-### 分離レベル
-現在、Doris がサポートする分離レベルは READ COMMITTED のみです。READ COMMITTED では、文の実行開始前にコミットされたデータだけが見え、未コミットのデータは見えません。
+### 分離レベル {#isolation-level}
+現在 Doris がサポートしている分離レベルは READ COMMITTED のみです。READ COMMITTED では、ステートメントから参照できるのは、その実行開始前にコミットされたデータだけです。未コミットのデータは参照できません。
 
-単一の文は、実行開始時にアクセスするテーブルのスナップショットを取得します。つまり、文の開始前に完了した他のトランザクションのコミットだけが見え、その文の実行中に他のトランザクションが行ったコミットは見えません。
+単一のステートメントを実行すると、その実行開始時に対象テーブルのスナップショットを取得します。つまり、単一のステートメントから参照できるのは、実行開始前に他のトランザクションがコミットした内容だけです。ステートメントの実行中に他のトランザクションがコミットした内容は参照できません。
 
-複数文のトランザクション内で文を実行する場合は、次のようになります。
+複数のステートメントを含むトランザクション内でステートメントを実行する場合は、次のように動作します。
 
-* 文の実行開始前にコミットされたデータだけが見えます。最初の文と次の文の間に別のトランザクションがコミットした場合、同じトランザクション内で連続する二つの文が異なるデータを見ることがあります。
-* 現在、同じトランザクション内の先行する文による変更は見えません。
+* ステートメントから参照できるのは、その実行開始前にコミットされたデータだけです。最初のステートメントと二番目のステートメントの間に別のトランザクションがコミットされると、同じトランザクション内で連続する二つのステートメントが異なるデータを参照することがあります。
+* 現在、同じトランザクション内で先に実行したステートメントによる変更は参照できません。
 
-### データの欠落と重複の防止
+### データの消失と重複の防止 {#no-loss-no-duplication}
 
-Doris には、書き込み時のデータの欠落と重複を防ぐ仕組みが二つあります。Label の仕組みは単一のトランザクションでの重複を防ぎ、二相コミットは複数のトランザクションにまたがる重複防止の調整を可能にします。
+Doris には、データの消失や重複を防いで書き込むための仕組みが二つあります。Label の仕組みは単一のトランザクションの重複実行を防ぎます。二相コミットを使うと、複数のトランザクションを調整して重複を防ぐことができます。
 
-#### Label の仕組み
+#### Label の仕組み {#label-mechanism}
 
-Doris のトランザクションまたはロードには Label を設定できます。通常、Label は業務上の意味を持つユーザー定義の文字列です。設定しない場合は内部で UUID 文字列が生成されます。Label の主な目的は、トランザクションまたはロードタスクを一意に識別し、同じ Label を持つトランザクションやロードが一度だけ正常に実行されるようにすることです。Label の仕組みにより、ロードされるデータの欠落と重複を防ぎます。上流のデータソースが At-Least-Once セマンティクスを保証できれば、Doris の Label の仕組みと組み合わせて Exactly-Once セマンティクスを実現できます。Label はデータベース内で一意です。
+Doris のトランザクションやデータロードには Label を設定できます。Label は通常、業務ロジック上の意味を持つ、ユーザーが定義した文字列です。Label が設定されていない場合は、内部で UUID 文字列が生成されます。Label の主な目的は、トランザクションやデータロードタスクを一意に識別し、同じ Label のトランザクションやデータロードが正常に実行されるのは一度だけであることを保証することです。Label の仕組みにより、データロード時のデータの消失や重複を防げます。上流のデータソースが At-Least-Once セマンティクスを保証できる場合は、Doris の Label の仕組みと組み合わせることで Exactly-Once セマンティクスを実現できます。Label はデータベース内で一意です。
 
-Doris は、経過時間と件数に基づいて Label を削除します。デフォルトでは、Label の数が 2000 を超えると削除処理が開始され、3 日を超えた Label も削除されます。削除された Label と同じ名前は再び正常に使用できるため、その Label による重複排除は行われなくなります。
+Doris は、Label の経過時間と件数に基づいて Label を削除します。デフォルトでは、Label の件数が 2000 を超えると削除処理が始まります。また、作成から 3 日を超えた Label もデフォルトで削除されます。Label が削除されると、重複排除が適用されなくなり、同じ名前の Label を使った処理が再び正常に実行されるようになります。
 
-Label は通常、`business logic + time` という形式で設定します。例: `my_business1_20220330_125000`。この Label は、業務 `my_business1` が `2022-03-30 12:50:00` に生成したデータのバッチを示すために使用されます。この形式にすると、業務側で Label によってロードタスクの状態を照会し、その日時のバッチが正常にロード済みかどうかを明確に判断できます。未完了の場合は、同じ Label でロードを再試行できます。
+Label は通常、`business logic + time` の形式で設定します。たとえば、`my_business1_20220330_125000` です。この Label は通常、業務 `my_business1` が `2022-03-30 12:50:00` に生成したデータのバッチを表します。このように Label を設定すると、業務側で Label を使ってデータロードタスクのステータスを照会し、その時刻のバッチがすでに正常にロードされたかどうかを確認できます。まだ正常にロードされていなければ、同じ Label を使ってデータロードを再試行できます。
 
-#### StreamLoad 2PC
+#### StreamLoad 2PC {#streamload-2pc}
 
-[StreamLoad 2PC](#stream-load-2pc) は、主に Flink から Doris への書き込みで EOS セマンティクスを実現するために使用します。
+[StreamLoad 2PC](#stream-load-2pc) は主に、Flink が Doris に書き込む際に EOS セマンティクスを実現するために使われます。
 
-## 明示的なトランザクションの操作
+## 明示的なトランザクションの操作 {#explicit-transaction-operations}
 
-### トランザクションの開始
+### トランザクションを開始する {#begin-a-transaction}
 
 ```sql
 BEGIN;
@@ -64,33 +64,33 @@ BEGIN;
 BEGIN WITH LABEL {user_label}; 
 ```
 
-現在のセッションですでにトランザクションが進行中の場合、Doris はこの文を無視します。つまり、トランザクションはネストできません。
+このステートメントを実行した時点で、現在のセッションですでにトランザクションが進行中であれば、Doris はそのステートメントを無視します。つまり、トランザクションをネストすることはできません。
 
-### トランザクションのコミット
+### トランザクションをコミットする {#commit-a-transaction}
 
 ```sql 
 COMMIT;
 ```
 
-現在のトランザクションで行ったすべての変更をコミットします。
+このステートメントは、現在のトランザクションで行ったすべての変更をコミットします。
 
-### トランザクションのロールバック
+### トランザクションをロールバックする {#roll-back-a-transaction}
 
 ```sql
 ROLLBACK;
 ```
 
-現在のトランザクションで行ったすべての変更を取り消します。
+このステートメントは、現在のトランザクションで行ったすべての変更を取り消します。
 
-トランザクションはセッション単位です。セッションが中断または終了すると、トランザクションも自動的にロールバックされます。
+トランザクションはセッション単位で管理されます。セッションが中断されたり閉じられたりすると、トランザクションも自動的にロールバックされます。
 
-## 複数の SQL 文による書き込み
+## 複数の SQL ステートメントによる書き込み {#writing-multiple-sql-statements}
 
-現在、Doris はトランザクション内で二種類の書き込み方法をサポートしています。
+現在、Doris では、トランザクション内で書き込む方法が二つあります。
 
-### 単一テーブルへの複数の `INSERT INTO VALUES` 書き込み
+### 単一のテーブルへの `INSERT INTO VALUES` による複数回の書き込み {#multiple-insert-into-values-writes-to-a-single-table}
 
-テーブルの構造を次のようにします。
+テーブルの構造は次のとおりとします。
 
 ```sql
 CREATE TABLE `dt` (
@@ -125,13 +125,13 @@ Query OK, 0 rows affected (1.02 sec)
 {'label':'txn_insert_b55db21aad7451b-b5b6c339704920c5', 'status':'VISIBLE', 'txnId':'10013'}
 ```
 
-この書き込み方法では、書き込みの原子性を確保できるだけでなく、Doris の `INSERT INTO VALUES` の書き込み性能も向上します。
+この書き込み方法では、書き込みの原子性を確保でき、Doris の `INSERT INTO VALUES` の書き込み性能も向上します。
 
-`Group Commit` とトランザクション書き込みの両方を有効にした場合は、トランザクション書き込みが適用されます。
+ユーザーが `Group Commit` とトランザクション内の書き込みを両方有効にした場合は、トランザクション内の書き込みが適用されます。
 
-### 複数テーブルにまたがる `INSERT INTO SELECT`、`UPDATE`、`DELETE` の書き込み
+### 複数のテーブルへの `INSERT INTO SELECT`、`UPDATE`、`DELETE` による複数回の書き込み {#multiple-insert-into-select-update-and-delete-writes-across-tables}
 
-上記と同じスキーマを持つ `dt1`、`dt2`、`dt3` の三つのテーブルがあるとします。データは次のとおりです。
+上記と同じスキーマを持つ三つのテーブル `dt1`、`dt2`、`dt3` があるとします。それぞれのデータは次のとおりです。
 
 ```sql
 mysql> SELECT * FROM dt1;
@@ -162,7 +162,7 @@ mysql> SELECT * FROM dt3;
 Empty set (0.03 sec)
 ```
 
-`dt1` と `dt2` のデータを `dt3` にロードし、同時にテーブル `dt1` のスコアを更新し、テーブル `dt2` のデータを削除するトランザクション書き込みを実行します。
+トランザクション内で `dt1` と `dt2` のデータを `dt3` にロードします。同じトランザクションで、テーブル `dt1` のスコアを更新し、テーブル `dt2` のデータを削除します。
 
 ```sql
 mysql> BEGIN;
@@ -191,7 +191,7 @@ Query OK, 0 rows affected (0.03 sec)
 {'label':'txn_insert_442a6311f6c541ae-b57d7f00fa5db028', 'status':'VISIBLE', 'txnId':'11024'}
 ```
 
-データを照会します。
+クエリでデータを確認します。
 
 ```sql
 # Scores for rows with id >= 4 are increased by 10
@@ -237,11 +237,11 @@ mysql> SELECT * FROM dt3;
 10 rows in set (0.01 sec)
 ```
 
-#### 分離レベル
+#### 分離レベル {#isolation-level-1}
 
-Doris のトランザクション書き込みの分離レベルは `READ COMMITTED` です。次の二点に注意してください。
+Doris のトランザクション内の書き込みでは、分離レベルは `READ COMMITTED` です。次の二つの点に注意してください。
 
-* トランザクション内の複数の文は、それぞれの文の実行開始時点でコミット済みのデータを読み取ります。例:
+* トランザクションに複数のステートメントがある場合、各ステートメントは、自身の実行開始時点ですでにコミットされているデータを読み取ります。以下はその例です。
 
     ```sql
      timestamp | ------------ Session 1 ------------  |  ------------ Session 2 ------------
@@ -255,9 +255,9 @@ Doris のトランザクション書き込みの分離レベルは `READ COMMITT
        t5      | COMMIT;                              |
     ```
 
-* トランザクション内の複数の文は、同じトランザクション内の他の文による変更を読み取れません。例:
+* トランザクションに複数のステートメントがある場合、各ステートメントは、同じトランザクション内の他のステートメントによる変更を読み取れません。以下はその例です。
 
-    トランザクションの開始前に、テーブル `dt1` に 5 行、`dt2` にも 5 行のデータがあり、`dt3` は空だとします。次の文を実行します。
+    トランザクションの開始前に、テーブル `dt1` には 5 行、テーブル `dt2` には 5 行のデータがあり、テーブル `dt3` は空だとします。次のステートメントを実行します。
 
     ```sql
     BEGIN;
@@ -268,7 +268,7 @@ Doris のトランザクション書き込みの分離レベルは `READ COMMITT
     COMMIT;
     ```
 
-    具体例:
+    具体例は次のとおりです。
 
     ```sql
     # Create tables and write data
@@ -324,11 +324,11 @@ Doris のトランザクション書き込みの分離レベルは `READ COMMITT
     5 rows in set (0.01 sec)
     ```
 
-#### トランザクション内で文が失敗した場合
+#### トランザクション内で失敗したステートメント {#failed-statements-in-a-transaction}
 
-トランザクション内の文が失敗した場合、その操作はすでに自動的にロールバックされています。ただし、同じトランザクション内で正常に実行された他の文は、その後もコミットまたはロールバックできます。トランザクションが正常にコミットされると、成功した文による変更が反映されます。
+トランザクション内でステートメントの実行に失敗すると、その操作は自動的にロールバックされます。同じトランザクション内で正常に実行された他のステートメントによる変更は、引き続きコミットまたはロールバックできます。トランザクションが正常にコミットされると、正常に実行されたステートメントによる変更が反映されます。
 
-例:
+以下はその例です。
 
 ```sql
 mysql> BEGIN;
@@ -351,7 +351,7 @@ Query OK, 0 rows affected (0.02 sec)
 {'label':'txn_insert_c5940d31bf364f57-a48b628886415442', 'status':'VISIBLE', 'txnId':'11058'}
 ```
 
-照会します。
+クエリを実行します。
 
 ```sql
 # The data from dt1 is written into dt3, the row with id = 7 from dt2 is written successfully, and the other writes failed
@@ -369,19 +369,19 @@ mysql> SELECT * FROM dt3;
 6 rows in set (0.01 sec)
 ```
 
-#### よくある問題
+#### よくある問題 {#common-issues}
 
-* 書き込み先の複数テーブルは同じデータベースに属している必要があります。そうでない場合は、`Transaction insert must be in the same database` というエラーが発生します。
+* 書き込み先の複数のテーブルは、同じデータベースに属している必要があります。異なるデータベースに属している場合は、`Transaction insert must be in the same database` エラーが発生します。
 
-* 二種類のトランザクション書き込みモード、`INSERT INTO SELECT` / `UPDATE` / `DELETE` と `INSERT INTO VALUES` は混在できません。混在させると、`Transaction insert can not insert into values and insert into select at the same time` というエラーが発生します。
+* トランザクション内の書き込みには、`INSERT INTO SELECT` / `UPDATE` / `DELETE` と `INSERT INTO VALUES` の二つの方式があります。これらを混在させると、`Transaction insert can not insert into values and insert into select at the same time` エラーが発生します。
 
-* [Delete 操作](delete/delete-manual.md)には、条件式による削除と Using 句による削除の二つの方法があります。分離レベルを維持するため、トランザクション内で同じテーブルを削除する場合は、そのテーブルへの書き込みより先に削除を実行する必要があります。そうしないと、`Can not delete because there is a insert operation for the same table` というエラーが発生します。
+* [Delete operation](delete/delete-manual.md) には、述語で削除する方法と、Using 句を使って削除する方法の二つがあります。分離レベルを維持するため、トランザクション内で同じテーブルに対して削除と書き込みを行う場合は、削除を先に実行する必要があります。書き込みを先に行うと、`Can not delete because there is a insert operation for the same table` エラーが発生します。
 
-* `BEGIN` から開始したロードが Doris に設定されたタイムアウトを超えると、トランザクションはロールバックされ、ロードは失敗します。現在のタイムアウトには、セッション変数 `insert_timeout` と `query_timeout` の大きい方の値が使用されます。
+* `BEGIN` から開始したデータロードが Doris で設定されたタイムアウトを超えると、トランザクションはロールバックされ、データロードは失敗します。現在、タイムアウトにはセッション変数 `insert_timeout` と `query_timeout` のうち、大きい方の値が使われます。
 
-* JDBC で Doris に接続してトランザクション操作を行う場合は、JDBC URL に `useLocalSessionState=true` を追加してください。追加しないと、`This is in a transaction, only insert, update, delete, commit, rollback is acceptable.` というエラーが発生することがあります。
+* JDBC で Doris に接続してトランザクションを操作する場合は、JDBC URL に `useLocalSessionState=true` を追加してください。この設定がなければ、`This is in a transaction, only insert, update, delete, commit, rollback is acceptable.` エラーが発生することがあります。
 
-## Stream Load 2PC
+## Stream Load 2PC {#stream-load-2pc}
 
 **1. HTTP ヘッダーに `two_phase_commit:true` を設定して、二相コミットを有効にします。**
 
@@ -407,9 +407,9 @@ curl  --location-trusted -u user:passwd -H "two_phase_commit:true" -T test.txt h
 }
 ```
 
-**2. トランザクションのコミット操作を実行します（リクエストは FE と BE のどちらにも送信できます）。**
+**2. トランザクションをコミットします（リクエストは FE と BE のどちらに送信してもかまいません）。**
 
-- トランザクション ID で指定できます。
+- トランザクション ID でトランザクションを指定できます。
 
   ```shell
   curl -X PUT --location-trusted -u user:passwd -H "txn_id:18036" -H "txn_operation:commit" http://fe_host:http_port/api/{db}/{table}/_stream_load_2pc
@@ -419,7 +419,7 @@ curl  --location-trusted -u user:passwd -H "two_phase_commit:true" -T test.txt h
   }
   ```
 
-- Label でも指定できます。
+- Label でもトランザクションを指定できます。
 
   ```shell
   curl -X PUT --location-trusted -u user:passwd  -H "label:55c8ffc9-1c40-4d51-b75e-f2265b3602ef" -H "txn_operation:commit"  http://fe_host:http_port/api/{db}/{table}/_stream_load_2pc
@@ -429,9 +429,9 @@ curl  --location-trusted -u user:passwd -H "two_phase_commit:true" -T test.txt h
   }
   ```
 
-**3. トランザクションの中止操作を実行します（リクエストは FE と BE のどちらにも送信できます）。**
+**3. トランザクションを中止します（リクエストは FE と BE のどちらに送信してもかまいません）。**
 
-- トランザクション ID で指定できます。
+- トランザクション ID でトランザクションを指定できます。
 
   ```shell
   curl -X PUT --location-trusted -u user:passwd  -H "txn_id:18037" -H "txn_operation:abort"  http://fe_host:http_port/api/{db}/{table}/_stream_load_2pc
@@ -441,7 +441,7 @@ curl  --location-trusted -u user:passwd -H "two_phase_commit:true" -T test.txt h
   }
   ```
 
-- Label でも指定できます。
+- Label でもトランザクションを指定できます。
 
   ```shell
   curl -X PUT --location-trusted -u user:passwd  -H "label:55c8ffc9-1c40-4d51-b75e-f2265b3602ef" -H "txn_operation:abort"  http://fe_host:http_port/api/{db}/{table}/_stream_load_2pc
@@ -451,11 +451,11 @@ curl  --location-trusted -u user:passwd -H "two_phase_commit:true" -T test.txt h
   }
   ```
 
-## Broker Load の複数テーブルトランザクション
+## Broker Load のマルチテーブルトランザクション {#broker-load-multi-table-transactions}
 
-すべての Broker Load タスクは原子的に反映されます。同じロードタスクで複数テーブルにロードする場合も、原子性が保証されます。Label の仕組みを使用して、データの欠落と重複を防ぐこともできます。
+Broker Load のデータロードタスクは、すべてアトミックに反映されます。同じデータロードタスクで複数のテーブルにロードする場合も、原子性が保証されます。Label の仕組みを使えば、データの消失や重複を防いでデータロードを行うこともできます。
 
-次の例では、ワイルドカードで HDFS 上の二組のファイルを指定し、二つのテーブルにロードします。
+次の例では、HDFS からデータをロードします。ワイルドカードに一致する二組のファイルを選び、二つのテーブルに分けてロードします。
 
 ```sql
 LOAD LABEL example_db.label2
@@ -481,4 +481,4 @@ WITH BROKER hdfs
 );
 ```
 
-ワイルドカードで `file-10*` と `file-20*` の二組のファイルを指定し、それぞれ二つのテーブル `my_table1` と `my_table2` にロードします。このうち `my_table1` ではパーティション `p1` にロードし、元ファイルの二列目と三列目の値にそれぞれ 1 を加算してからロードします。
+ワイルドカードで指定した二組のファイル `file-10*` と `file-20*` を、二つのテーブル `my_table1` と `my_table2` にそれぞれロードします。`my_table1` ではパーティション `p1` がロード先となり、ソースファイルの二列目と三列目の値を 1 ずつ増やしてからロードします。

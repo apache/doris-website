@@ -8,57 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/incremental/overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/incremental/overview.md",
-    "sourceCommit": "67589e0c2bf5c0bb50ed71c34b0760e1a293b478",
-    "sourceHash": "ce551452652a68cfe98b3813ec987b1f1995eacb92cc09529568c79827e03189",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "3a7ad52b92fc05b27a224a95cb822ada96eead34b2dd4a4d350929b6e4b79f7c",
     "sourceTechnicalHash": "e73454f8c622a0d85dbe11a4813224124595f0b980b82d962fa272905babf8e0",
-    "targetHash": "2af43648c6c9b25b3093fa670bdf607db8fd863466464806c2f27852a6e6f826",
+    "targetHash": "36dffe4a270b5455d59b5d9b11797ca5cb99cbd6eabc49f1f8fc6b49a4175f18",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T13:17:32.582Z",
+    "translatedAt": "2026-12-18T19:00:24.915Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "glossary-version-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "ce551452652a68cfe98b3813ec987b1f1995eacb92cc09529568c79827e03189",
-      "targetHash": "2af43648c6c9b25b3093fa670bdf607db8fd863466464806c2f27852a6e6f826",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"DETAIL\"]; received [\"inlineCode\",null,null,\"@incr\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"@incr\"]; received [\"inlineCode\",null,null,\"DETAIL\"]"
-        }
-      ],
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "3a7ad52b92fc05b27a224a95cb822ada96eead34b2dd4a4d350929b6e4b79f7c",
+      "targetHash": "36dffe4a270b5455d59b5d9b11797ca5cb99cbd6eabc49f1f8fc6b49a4175f18",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"10\",\"5.0\",\"5.0.0\",\"5.0.0\"]; received [\"1\",\"10\",\"5.0\",\"5.0.0\",\"5.0.0\"]\nprotected node 25: expected [\"inlineCode\",null,null,\"DETAIL\"]; received [\"inlineCode\",null,null,\"@incr\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"@incr\"]; received [\"inlineCode\",null,null,\"DETAIL\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"DETAIL\"]; received [\"inlineCode\",null,null,\"@incr\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"@incr\"]; received [\"inlineCode\",null,null,\"DETAIL\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"DETAIL\"]; received [\"inlineCode\",null,null,\"@incr\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"@incr\"]; received [\"inlineCode\",null,null,\"DETAIL\"]"
-            }
-          ]
+          "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/incremental/overview.md",
+        "blob": "21ff9fcf1b74ef5a3e21c2c03dea75420a8abbf3"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/incremental/overview.md",
+        "blob": "6ae154c5110da8f891eec1666dec5ce34bb1e164"
+      }
     }
   }
 }

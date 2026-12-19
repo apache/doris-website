@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "c2d7b80090020e2b2b5e927bc649cace844a29232623020fef93401fa2a94ee4",
-    "sourceTechnicalHash": "ef45743857fb604d9437140171f9a44f1fb10082ac44b81b313dd8560e14ed97",
-    "targetHash": "da8e865bb86500dd422c4b6496e1e5e4e80a4beb7e54233200e6b4dc5873542a",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "97a2f8212cf683822797edc36eaa53c3b4169be90cd64fd3b603fa651d60b768",
+    "sourceTechnicalHash": "8fcb12b2b33909864e956b1e3b3b056cc1e34722b307a91a78d355c824df112b",
+    "targetHash": "b2e30aff093f5f27d606136ea278efdc18b34f2ec4eab111d79679af863b9a93",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T17:40:42.250Z",
+    "translatedAt": "2026-12-18T18:39:45.855Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "c2d7b80090020e2b2b5e927bc649cace844a29232623020fef93401fa2a94ee4",
-      "targetHash": "da8e865bb86500dd422c4b6496e1e5e4e80a4beb7e54233200e6b4dc5873542a",
+      "sourceHash": "97a2f8212cf683822797edc36eaa53c3b4169be90cd64fd3b603fa651d60b768",
+      "targetHash": "b2e30aff093f5f27d606136ea278efdc18b34f2ec4eab111d79679af863b9a93",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Concept -->\"]; received [\"html\",null,null,\"<!-- 知識タイプ: 概念 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Upstream schema changes during MySQL Auto Table Creation Sync -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: MySQL 自動テーブル作成同期中の上流スキーマ変更 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
-        "blob": "9575d2f49d7fc930b2e15d798a44813caff0a2e0"
+        "blob": "ae2d6b8442be3d4c27443d1aae7fd3729b0548c0"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
-        "blob": "fad68e62e75cb0aff754362434220fd54aaf8422"
+        "blob": "d6ddf7c5487c70a6eedd3c18b059b3d501ea403e"
       }
     }
   }

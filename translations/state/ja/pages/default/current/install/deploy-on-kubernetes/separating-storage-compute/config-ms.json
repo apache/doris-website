@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
-    "sourceCommit": "d8f1f2a5c7a8462cb16d49d71719bb7d8fce9c43",
-    "sourceHash": "d53b11ac03a81fdcd7b70c9ab6ebf227e06e2e39811446898921693cd85d1a2f",
-    "sourceTechnicalHash": "00d303d22737bce2725debb750b7dedf214a28d155a82591476a9809c08edb7c",
-    "targetHash": "8aa9004456468112cd5ed191ee3ad98ad9f3354370927c390f0960d2ffd387be",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "69ef91554956c38c0f2eed75e3bf0612697bbd9c17de21cffe310e94db428146",
+    "sourceTechnicalHash": "bb8f28fa2949a5e3e90b087cc918321966b68fa97d9743ad802e2917772b1f30",
+    "targetHash": "29c59450eee0719a55dc789145c0553e15684e31cfc8e84f1a9c3058c38e4d07",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-18T08:54:28.218Z",
+    "translatedAt": "2026-12-18T19:13:59.209Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "d53b11ac03a81fdcd7b70c9ab6ebf227e06e2e39811446898921693cd85d1a2f",
-      "targetHash": "8aa9004456468112cd5ed191ee3ad98ad9f3354370927c390f0960d2ffd387be",
+      "sourceHash": "69ef91554956c38c0f2eed75e3bf0612697bbd9c17de21cffe310e94db428146",
+      "targetHash": "29c59450eee0719a55dc789145c0553e15684e31cfc8e84f1a9c3058c38e4d07",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"120\",\"180\",\"180\",\"2\",\"2\",\"2\",\"3\",\"30\",\"300\",\"300\",\"4\",\"4\",\"4\",\"5\"]; received [\"1\",\"1\",\"1\",\"120\",\"180\",\"180\",\"2\",\"2\",\"2\",\"2\",\"2\",\"3\",\"30\",\"300\",\"300\",\"4\",\"4\",\"4\",\"5\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
-        "blob": "81d148a282a57aee05feaefcac450cbe01adb0a4"
+        "blob": "f35295ab54de430097ae7c7cee2154125bad7b7d"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
-        "blob": "a8ebab149523f997d128e9b2f11df7c3c05c1a30"
+        "blob": "905ff7c6967fea29c1d0418d510fb7d0fc3c0ec3"
       }
     }
   }
