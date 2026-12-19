@@ -61,7 +61,7 @@ for (const isServer of [true, false]) test(`production ${isServer ? 'SSR' : 'cli
     assert(!matched[0].test(path.join(root, 'registry.js')));
     assert(!plugin.configureWebpack({...base, mode:'development'}, isServer).module.rules.some(rule => rule.test(registryFile)));
     const compiler = rspack({...base,module:{rules:[...base.module.rules,...changes.module.rules]},
-        optimization:changes.optimization??base.optimization});
+        optimization:{...base.optimization,...changes.optimization}});
     const stats = await new Promise((resolve,reject)=>compiler.run((error,result)=>error?reject(error):resolve(result)));
     await new Promise((resolve,reject)=>compiler.close(error=>error?reject(error):resolve()));
     assert(!stats.hasErrors(),stats.toString({all:false,errors:true}));

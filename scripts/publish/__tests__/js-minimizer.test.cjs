@@ -43,7 +43,8 @@ test('production clients replace only the SWC JavaScript minimizer', () => {
     assert(result.optimization.minimizer[0] instanceof TerserPlugin);
     assert.equal(result.optimization.minimizer[1], css);
     assert.equal(result.mergeStrategy['optimization.minimizer'], 'replace');
-    assert.equal(plugin.configureWebpack(config, true).optimization, undefined);
+    assert.equal(plugin.configureWebpack(config, true).optimization?.minimizer, undefined);
+    assert.equal(plugin.configureWebpack(config, true).optimization?.realContentHash, false);
     assert.equal(plugin.configureWebpack({...config, mode: 'development'}, false).optimization, undefined);
     const standard = {mode: 'production', optimization: {minimizer: [new TerserPlugin(), css]}};
     assert.deepEqual(plugin.configureWebpack(standard, false).optimization, standard.optimization);
