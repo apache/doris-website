@@ -8,44 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
-    "sourceCommit": "86b74d856b11f04d9fc5888e6da3d3ef3c83c168",
-    "sourceHash": "58f882ed1909cecc68c8efeab059d8f9f8baacd58e1f85abcd4aecaf4f3b7763",
-    "sourceTechnicalHash": "28246e1412e243685242ee6d56828495913ad013755b183a3083b4496bba297e",
-    "targetHash": "6b8daa36eaa987d1a16bc4570380253b9e5f01c6485afbe8bda43992594d0900",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "850caa1d56b123a3e082319af37c0811bc1e6db3efc6b757f441dbb48bbc490d",
+    "sourceTechnicalHash": "872f37bc9d799a1c2dfb25ace01716447f258467bd35dd45371be3bba38da642",
+    "targetHash": "a434a94d274d9707c247964d503c56a11658074533bf0f9604acd8e45ff822a6",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T07:19:00.276Z",
+    "translatedAt": "2026-12-18T14:27:14.928Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "58f882ed1909cecc68c8efeab059d8f9f8baacd58e1f85abcd4aecaf4f3b7763",
-      "targetHash": "6b8daa36eaa987d1a16bc4570380253b9e5f01c6485afbe8bda43992594d0900",
+      "sourceHash": "850caa1d56b123a3e082319af37c0811bc1e6db3efc6b757f441dbb48bbc490d",
+      "targetHash": "a434a94d274d9707c247964d503c56a11658074533bf0f9604acd8e45ff822a6",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Operational steps -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 운영 단계 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Pre-deployment check / Environment configuration -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 배포 전 검사 / 환경 구성 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: 1"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
@@ -53,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
-        "blob": "e628df91b710320e3306fd74ae83e0101ba66031"
+        "blob": "532363496975c729e81441b84e450993fb396cd6"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
-        "blob": "aa7248a8bc4c8b5236b0a8b25462ed87c093d775"
+        "blob": "cae69cd06b6b091b318cc319983a9d77b487fcbc"
       }
     }
   }

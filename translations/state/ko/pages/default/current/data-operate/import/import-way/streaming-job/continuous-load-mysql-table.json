@@ -8,44 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "e68f1e6e67ed6765bf762406505c061c997f8d9cfd4cc0209549e327c86dcc2d",
-    "sourceTechnicalHash": "16ea972b163cda4c21bad73b86692f99b367a0d0752d3af354fbe56af73815ff",
-    "targetHash": "be4a06759ad9c05d6e3e37ff028a2cfa9f0de81911f2195345311e923d28e411",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "ac9e9b7e4812a7f5ee154442b9925060a85d795c1921377b95ca68f9c45999be",
+    "sourceTechnicalHash": "edd80ebc61a4969a5d11de77e2f39fa390023fdc013930db54d2e14526f4e4d7",
+    "targetHash": "e18259161e25563550efb20005db8d803fc18b767303912f5673502a3707de72",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T20:11:12.830Z",
+    "translatedAt": "2026-12-18T14:01:20.607Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "e68f1e6e67ed6765bf762406505c061c997f8d9cfd4cc0209549e327c86dcc2d",
-      "targetHash": "be4a06759ad9c05d6e3e37ff028a2cfa9f0de81911f2195345311e923d28e411",
+      "sourceHash": "ac9e9b7e4812a7f5ee154442b9925060a85d795c1921377b95ca68f9c45999be",
+      "targetHash": "e18259161e25563550efb20005db8d803fc18b767303912f5673502a3707de72",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Operation steps / Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 작업 단계 / 구성 매개변수 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Real-time sync of a single MySQL table to Doris with column mapping or data transformation -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 열 매핑 또는 데이터 변환이 필요한 MySQL 단일 테이블의 Doris 실시간 동기화 -->\"]\nprotected node 65: expected [\"inlineCode\",null,null,\"offset\"]; received [\"inlineCode\",null,null,\"ALTER JOB\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: 1"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
@@ -53,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
-        "blob": "beca83534df4d29735ffa6c344a27ffaa3cd896f"
+        "blob": "37d7d493e6aea0305860bbeb533655dc94cbd370"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
-        "blob": "ab620b1a3ee6d659419256a7fc50c4bc14e61b65"
+        "blob": "e0afe2aadbd8286f541d390d5eb0427bcae2c76c"
       }
     }
   }

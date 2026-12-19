@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "0d4504f2c2bb150c90c5760fcb7785c5c1c31f6cf24effb859c04aacb66ac365",
-    "sourceTechnicalHash": "0ef9f4675554c67eef4de46fc24f2b723dd88727d7733988dfbf4ca44d07d96c",
-    "targetHash": "2cd43fcdb46606d009a96044d7a9f9dffe6f11043d0f1044acbd5462fa932e1e",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "434cc8529fedf28ac2da38383b9c0507caf093aaeb1e15768bf0d14cc8f94139",
+    "sourceTechnicalHash": "a727e330f0be48ce4a7cee2b8523a7c973eda1b7e0b3a46596ec639ab918e49b",
+    "targetHash": "e1c77b1c8d7abc5c84627d060220ce75e9808e634f04ce14596e9a96e5027ffc",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T21:02:41.933Z",
+    "translatedAt": "2026-12-18T14:19:02.001Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "0d4504f2c2bb150c90c5760fcb7785c5c1c31f6cf24effb859c04aacb66ac365",
-      "targetHash": "2cd43fcdb46606d009a96044d7a9f9dffe6f11043d0f1044acbd5462fa932e1e",
+      "sourceHash": "434cc8529fedf28ac2da38383b9c0507caf093aaeb1e15768bf0d14cc8f94139",
+      "targetHash": "e1c77b1c8d7abc5c84627d060220ce75e9808e634f04ce14596e9a96e5027ffc",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 2: expected [\"inlineCode\",null,null,\"s3://example-bucket/data/*.csv\"]; received [\"inlineCode\",null,null,\"us-east-1\"]\nprotected node 3: expected [\"inlineCode\",null,null,\"us-east-1\"]; received [\"inlineCode\",null,null,\"s3://example-bucket/data/*.csv\"]\nprotected node 45: expected [\"inlineCode\",null,null,\"offset\"]; received [\"inlineCode\",null,null,\"ALTER JOB\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
-        "blob": "fbee49706bbbaa46dd2a47f015e16773cd0d4bcd"
+        "blob": "a710f3c7a856a415f450a2afd68abbccd6dc187c"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md",
-        "blob": "078de88aec2016d8d4e74c51723a22bfa5140d94"
+        "blob": "798e2b9cc1284c741c954e16af71eb4633a65b95"
       }
     }
   }
