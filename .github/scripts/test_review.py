@@ -276,6 +276,8 @@ class WorkflowTests(unittest.TestCase):
                     self.assertNotIn("secrets.", json.dumps(job), name)
                     self.assertNotIn("write", job.get("permissions", {}).values(), name)
             for job in workflow["jobs"].values():
+                # GitHub Actions rejects runner.* expressions in job-level env.
+                self.assertNotIn("runner.", json.dumps(job.get("env") or {}), name)
                 for step in job.get("steps", []):
                     if "uses" in step and not step["uses"].startswith("./"):
                         self.assertRegex(step["uses"], r"@[0-9a-f]{40}$", name)

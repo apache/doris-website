@@ -64,7 +64,6 @@ jobs:
         DOCUSAURUS_SSR_CONCURRENCY: '8'
         DOCUSAURUS_PERF_LOGGER: 'true'
         DORIS_BUILD_METRICS: 'true'
-        DORIS_I18N_STRUCTURE_CACHE: ${{ runner.temp }}/doris-i18n-structure-cache
     steps:
         - name: Checkout
           uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -118,6 +117,9 @@ jobs:
               restore-keys: |
                   i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-
                   i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-
+
+        - name: Configure cache environment
+          run: echo "DORIS_I18N_STRUCTURE_CACHE=$RUNNER_TEMP/doris-i18n-structure-cache" >> "$GITHUB_ENV"
 
         - name: Add Swap Space
           run: |

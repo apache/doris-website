@@ -42,8 +42,6 @@ jobs:
         runs-on: ubuntu-22.04
         env:
             BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
-            DORIS_I18N_STRUCTURE_CACHE: ${{ runner.temp }}/doris-i18n-structure-cache
-            PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
         steps:
             - name: Checkout PR merge commit (${{ github.sha }})
               uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -121,6 +119,12 @@ jobs:
                   restore-keys: |
                       i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-
                       i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-
+
+            - name: Configure cache environment
+              if: steps.detect.outputs.validation_mode != 'skip'
+              run: |
+                  echo "DORIS_I18N_STRUCTURE_CACHE=$RUNNER_TEMP/doris-i18n-structure-cache" >> "$GITHUB_ENV"
+                  echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
 
             - name: Validate manual content and shared messages
               if: steps.detect.outputs.validation_mode != 'skip'
