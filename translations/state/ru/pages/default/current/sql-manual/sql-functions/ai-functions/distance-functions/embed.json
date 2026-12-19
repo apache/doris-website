@@ -8,70 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
-    "sourceCommit": "1fe3a22bd5392f5ee86fba8afcc0a24e883dc059",
-    "sourceHash": "1c01383e523193974bbee4b689113aaf2c865cc92bb877e4ac224792ef1036d5",
-    "sourceTechnicalHash": "851ca80b8bf3742a97b6be7780eec2aa00b4094770e5ded04b75123247a0ee42",
-    "targetHash": "5d8a98f10c875db8a0a1ad828efa38d2eee34af7de1762679d307762b65239f4",
-    "reviewStatus": "manual",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "1f56518a681f094b31e9a990a0188491c026f21dba8c44c2d1a4cf73f75a0999",
+    "sourceTechnicalHash": "950edc3b6da30347b57aa34c90c517db4d0ed312ca178175552c5465254d919b",
+    "targetHash": "f5e4b736515f3e64a5afc676bbeb61734d44dfd926265466d1306704df3a137f",
+    "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-29T07:51:37.303Z",
+    "translatedAt": "2026-12-19T23:44:48.681Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "1c01383e523193974bbee4b689113aaf2c865cc92bb877e4ac224792ef1036d5",
-      "targetHash": "bc9a6ab190681ce136edb538e9c39852239f269dbce67828e4d733cbc0508c1a",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- \\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]; received [\"html\",null,null,\"<!--\\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]\nprotected node 57: expected [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\n            \\\"uri\\\": \\\"https://example.com/images/product.png\\\",\\n            \\\"content_type\\\": \\\"image/png\\\"\\n        }' AS JSON)\\n    )\\n) AS image_embedding_dimension;\"]; received [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\\\n            \\\"uri\\\": \\\"https://example.com/images/product.png\\\",\\\\n            \\\"content_type\\\": \\\"image/png\\\"\\\\n        }' AS JSON)\\n    )\\n) AS image_embedding_dimension;\"]\nprotected node 59: expected [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\n            \\\"uri\\\": \\\"s3://example-bucket/videos/demo.mp4\\\",\\n            \\\"content_type\\\": \\\"video/mp4\\\",\\n            \\\"endpoint\\\": \\\"s3.us-east-1.amazonaws.com\\\",\\n            \\\"region\\\": \\\"us-east-1\\\",\\n            \\\"ak\\\": \\\"<access_key>\\\",\\n            \\\"sk\\\": \\\"<secret_key>\\\"\\n        }' AS JSON)\\n    )\\n) AS video_embedding_dimension;\"]; received [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\\\n            \\\"uri\\\": \\\"s3://example-bucket/videos/demo.mp4\\\",\\\\n            \\\"content_type\\\": \\\"video/mp4\\\",\\\\n            \\\"endpoint\\\": \\\"s3.us-east-1.amazonaws.com\\\",\\\\n            \\\"region\\\": \\\"us-east-1\\\",\\\\n            \\\"ak\\\": \\\"<access_key>\\\",\\\\n            \\\"sk\\\": \\\"<secret_key>\\\"\\\\n        }' AS JSON)\\n    )\\n) AS video_embedding_dimension;\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "1f56518a681f094b31e9a990a0188491c026f21dba8c44c2d1a4cf73f75a0999",
+      "targetHash": "f5e4b736515f3e64a5afc676bbeb61734d44dfd926265466d1306704df3a137f",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "frontmatter",
-              "message": "Restore front matter field: title"
-            },
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\ntechnical front matter: expected {}; received {\"\\\\u0022description\\\\u0022\":\"\\\\u0022Генерирует вектор эмбеддинга для текста\",\"\\\\u0022language\\\\u0022\":\"\\\\u0022ru\\\\u0022\",\"\\\\u0022title\\\\u0022\":\"\\\\u0022EMBED\\\\u0022\",\"видео или аудио.\\\\u0022\":null,\"изображения\":null}\nprotected node 1: expected [\"html\",null,null,\"<!-- \\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]; received [\"html\",null,null,\"<!--\\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\\u0022License\\\\u0022); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\\u0022AS IS\\\\u0022 BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]\nprotected node 57: expected [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\n            \\\"uri\\\": \\\"https://example.com/images/product.png\\\",\\n            \\\"content_type\\\": \\\"image/png\\\"\\n        }' AS JSON)\\n    )\\n) AS image_embedding_dimension;\"]; received [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\\\u0022uri\\\\u0022: \\\\u0022https://example.com/images/product.png\\\\u0022,\\\\n            \\\\u0022content_type\\\\u0022: \\\\u0022image/png\\\\u0022\\\\n        }' AS JSON)\\n    )\\n) AS image_embedding_dimension;\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- \\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]; received [\"html\",null,null,\"<!--\\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]\nprotected node 65: expected [\"code\",\"sql\",null,\"SELECT \\n    id, title, content,\\n    COSINE_DISTANCE(embedding, EMBED(\\\"How to apply for travel reimbursement?\\\")) AS score\\nFROM knowledge_base\\nORDER BY score ASC\\nLIMIT 2;\"]; received [\"code\",\"sql\",null,\"SELECT\\n    id, title, content,\\n    COSINE_DISTANCE(embedding, EMBED(\\\"How to apply for travel reimbursement?\\\")) AS score\\nFROM knowledge_base\\nORDER BY score ASC\\nLIMIT 2;\"]\nprotected node 68: expected [\"code\",\"sql\",null,\"SELECT \\n    id, title, content,\\n    L2_DISTANCE(embedding, EMBED(\\\"How to access the company intranet\\\")) AS distance\\nFROM knowledge_base\\nORDER BY distance ASC\\nLIMIT 2;\"]; received [\"code\",\"sql\",null,\"SELECT\\n    id, title, content,\\n    L2_DISTANCE(embedding, EMBED(\\\"How to access the company intranet\\\")) AS distance\\nFROM knowledge_base\\nORDER BY distance ASC\\nLIMIT 2;\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- \\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]; received [\"html\",null,null,\"<!--\\nLicensed to the Apache Software Foundation (ASF) under one\\nor more contributor license agreements.  See the NOTICE file\\ndistributed with this work for additional information\\nregarding copyright ownership.  The ASF licenses this file\\nto you under the Apache License, Version 2.0 (the\\n\\\"License\\\"); you may not use this file except in compliance\\nwith the License.  You may obtain a copy of the License at\\n\\n  http://www.apache.org/licenses/LICENSE-2.0\\n\\nUnless required by applicable law or agreed to in writing,\\nsoftware distributed under the License is distributed on an\\n\\\"AS IS\\\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY\\nKIND, either express or implied.  See the License for the\\nspecific language governing permissions and limitations\\nunder the License.\\n-->\"]\nprotected node 57: expected [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\n            \\\"uri\\\": \\\"https://example.com/images/product.png\\\",\\n            \\\"content_type\\\": \\\"image/png\\\"\\n        }' AS JSON)\\n    )\\n) AS image_embedding_dimension;\"]; received [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\\\n            \\\"uri\\\": \\\"https://example.com/images/product.png\\\",\\\\n            \\\"content_type\\\": \\\"image/png\\\"\\\\n        }' AS JSON)\\n    )\\n) AS image_embedding_dimension;\"]\nprotected node 59: expected [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\n            \\\"uri\\\": \\\"s3://example-bucket/videos/demo.mp4\\\",\\n            \\\"content_type\\\": \\\"video/mp4\\\",\\n            \\\"endpoint\\\": \\\"s3.us-east-1.amazonaws.com\\\",\\n            \\\"region\\\": \\\"us-east-1\\\",\\n            \\\"ak\\\": \\\"<access_key>\\\",\\n            \\\"sk\\\": \\\"<secret_key>\\\"\\n        }' AS JSON)\\n    )\\n) AS video_embedding_dimension;\"]; received [\"code\",\"sql\",null,\"SELECT ARRAY_SIZE(\\n    EMBED(\\n        'multimodal_embed_resource',\\n        CAST('{\\\\n            \\\"uri\\\": \\\"s3://example-bucket/videos/demo.mp4\\\",\\\\n            \\\"content_type\\\": \\\"video/mp4\\\",\\\\n            \\\"endpoint\\\": \\\"s3.us-east-1.amazonaws.com\\\",\\\\n            \\\"region\\\": \\\"us-east-1\\\",\\\\n            \\\"ak\\\": \\\"<access_key>\\\",\\\\n            \\\"sk\\\": \\\"<secret_key>\\\"\\\\n        }' AS JSON)\\n    )\\n) AS video_embedding_dimension;\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
-        "blob": "80d32664bc9d2f3982fc5c376ddef0f72e3db2d7"
+        "blob": "85a7ed56ef72173c4fc790f24878363abd953b26"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
-        "blob": "3d33e7640d6ffd8ed48ff0d8e73d0c9d4218c6df"
+        "blob": "5fabc02d10d06d6d6a2a3c402299661071c7d8f4"
       }
     }
   }
