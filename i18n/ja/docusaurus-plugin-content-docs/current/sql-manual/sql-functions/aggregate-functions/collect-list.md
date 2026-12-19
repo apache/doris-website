@@ -2,36 +2,38 @@
 {
     "title": "COLLECT_LIST",
     "language": "ja",
-    "description": "列の NULL 以外の値をすべて配列に集約する集約関数です。"
+    "description": "列のすべての値を配列にまとめる集約関数です。"
 }
 ---
 
-## 説明
+## 説明 {#description}
 
-列の NULL 以外の値をすべて配列に集約する集約関数です。
+列のすべての値を配列にまとめる集約関数です。
 
-## 別名
+## 別名 {#alias}
 
 - GROUP_ARRAY
 
-## 構文
+## 構文 {#syntax}
 
 ```sql
 COLLECT_LIST(<expr> [,<max_size>])
 ```
 
-## パラメータ
+## パラメータ {#parameters}
 
 | パラメータ | 説明 |
 | -- | -- |
-| `<expr>` | 配列に格納する値を決める式。サポートされる型: Bool、TinyInt、SmallInt、Integer、BigInt、LargeInt、Float、Double、Decimal、Date、Datetime、TimestampNs、Timestamptz、IPV4、IPV6、UUID、String、Array、Map、Struct。 |
-| `<max_size>` | 結果の配列の要素数を max_size 以下に制限する省略可能なパラメータ。サポートされる型: Integer。 |
+| `<expr>` | 配列に格納する値を決める式です。対応する型は Bool、TinyInt、SmallInt、Integer、BigInt、LargeInt、Float、Double、Decimal、Date、Datetime、TimestampNs、Timestamptz、IPV4、IPV6、UUID、String、Array、Map、Struct です。 |
+| `<max_size>` | 結果の配列の要素数を最大 max_size 個に制限するオプションのパラメータです。対応する型は Integer です。 |
 
-## 戻り値
+## 戻り値 {#return-value}
 
-NULL 以外のすべての値を含む ARRAY 型の値を返します。グループに NULL 以外の値がない場合は、空の配列を返します。
+NULL 以外のすべての値を含む ARRAY 型の値を返します。グループ内に有効なデータがない場合は、空の配列を返します。
 
-## 例
+返される配列の要素の順序は保証されません。結果を並べ替えるには `array_sort` を使用します。ただし、`max_size` を指定した場合は、並べ替えてもどの要素が残るかは保証されません。以下は考えられる出力の一例です。結果を並べ替えても、どの要素が残るかは決まりません。
+
+## 例 {#example}
 
 ```sql
 -- setup
@@ -68,4 +70,18 @@ select k1,collect_list(k2),collect_list(k3,1) from collect_list_test group by k1
 |    2 | [100, 200]       | ["x"]              |
 |    3 | []               | []                 |
 +------+------------------+--------------------+
+```
+
+入力に NULL しか含まれない場合は、空の配列を返します。
+
+```sql
+SELECT COLLECT_LIST(CAST(NULL AS INT)) AS result;
+```
+
+```text
++--------+
+| result |
++--------+
+| []     |
++--------+
 ```
