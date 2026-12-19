@@ -2,13 +2,13 @@
 {
     "title": "INNER_PRODUCT_APPROXIMATE",
     "language": "ko",
-    "description": "innerproduct의 근사 버전입니다. 관련 배열 열에 ann 인덱스가 생성되어 있으면 이 함수의 결과를 인덱스에서 가져올 수 있습니다."
+    "description": "innerproduct의 근사 버전입니다. 해당 배열 열에 ANN 인덱스가 생성되어 있으면 이 함수의 결과를 인덱스에서 가져올 수 있습니다."
 }
 ---
 
 ## 설명 {#description}
 
-`inner_product`의 근사 버전입니다. 관련 배열 열에 ann 인덱스가 생성되어 있으면 이 함수의 결과를 인덱스에서 가져올 수 있습니다.
+`inner_product`의 근사 버전입니다. 해당 배열 열에 ANN 인덱스가 생성되어 있으면 이 함수의 결과를 인덱스에서 가져올 수 있습니다.
 
 ## 구문 {#syntax}
 
@@ -19,15 +19,23 @@ INNER_PRODUCT_APPROXIMATE(<array1>, <array2>)
 ## 매개변수 {#parameters}
 
 | 매개변수 | 설명 |
-| -- |--|
-| `<array1>` | 첫 번째 벡터입니다. 입력 배열의 원소 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE을 지원하며, 원소 수는 array2와 같아야 합니다. |
-| `<array2>` | 두 번째 벡터입니다. 입력 배열의 원소 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE을 지원하며, 원소 수는 array1과 같아야 합니다. |
+| -- | -- |
+| `<array1>` | 첫 번째 벡터입니다. 지원되는 배열 요소 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE입니다. 비어 있지 않은 배열에는 `NULL` 요소가 없어야 합니다. 4.2.1부터는 배열 전체가 `NULL`이거나 빈 배열(`[]`)이어도 됩니다. |
+| `<array2>` | 두 번째 벡터입니다. 지원되는 배열 요소 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE입니다. 비어 있지 않은 배열에는 `NULL` 요소가 없어야 합니다. 4.2.1부터는 배열 전체가 `NULL`이거나 빈 배열(`[]`)이어도 됩니다. |
 
-## 반환 값 {#return-value}
+두 배열이 모두 비어 있지 않으면 요소 개수가 같아야 합니다.
 
-크기가 같은 두 벡터의 내적을 반환합니다. 반환 타입은 `FLOAT`입니다.
+## 반환값 {#return-value}
 
-입력 배열 중 하나라도 `NULL`이거나 `NULL` 원소를 포함하면 함수가 오류를 반환합니다.
+두 벡터의 내적을 널을 허용하는 `FLOAT`로 반환합니다. 입력 배열에는 다음 규칙이 적용됩니다.
+
+- 어느 한쪽 배열 전체가 `NULL`이거나 비어 있으면(`[]`) 결과는 `NULL`입니다. `NULL`/`NULL`과 `[]`/`[]`의 경우도 여기에 포함됩니다.
+- 비어 있지 않은 배열에 `NULL` 요소가 들어 있으면 오류가 발생합니다. 다른 인수로 `NULL`이나 `[]`를 전달해도 해당 배열은 여전히 유효하지 않습니다.
+- 비어 있지 않은 두 배열의 요소 개수가 서로 다르면 오류가 발생합니다.
+
+4.2.1부터는 반환값에 널이 허용되며, 배열이 `NULL`이거나 비어 있으면 `NULL`을 반환합니다. 4.2.1 이전에는 반환 타입이 널을 허용하지 않는 `FLOAT`입니다. 배열이 `NULL`이면 `First argument for function inner_product_approximate cannot be null`과 같은 오류가 발생하며, 빈 배열을 전달하면 다른 배열도 비어 있는 경우를 제외하고 배열 크기 불일치 오류가 발생합니다.
+
+ANN 인덱스를 사용할 수 있는 조건과 쿼리 동작은 [vector search overview](../../../../table-design/index/vector-index/overview.md#empty-vectors-and-null-distances)를 참조하세요.
 
 ## 예제 {#examples}
 
@@ -57,7 +65,7 @@ FROM S3(
   "format" = "csv");
 ```
 
-ann 인덱스로 가속할 수 있는 ann topn 검색을 수행합니다:
+ANN 인덱스로 가속할 수 있는 ANN TopN 검색을 실행합니다.
 
 ```sql
 SELECT id,
@@ -88,17 +96,7 @@ LIMIT  10
 10 rows in set (0.04 sec)
 ```
 
-입력 배열이 `NULL`이면 함수가 오류를 반환합니다:
-
-```sql
-SELECT INNER_PRODUCT_APPROXIMATE(NULL, [1, 2]);
-```
-
-```text
-ERROR 1105 (HY000): errCode = 2, detailMessage = (127.0.0.1)[INVALID_ARGUMENT]First argument for function inner_product_approximate cannot be null
-```
-
-입력 배열에 `NULL` 원소가 포함되어 있으면 함수가 오류를 반환합니다:
+입력 배열에 `NULL` 요소가 들어 있으면 함수가 오류를 반환합니다.
 
 ```sql
 SELECT INNER_PRODUCT_APPROXIMATE([1, NULL], [1, 2]);
@@ -106,4 +104,19 @@ SELECT INNER_PRODUCT_APPROXIMATE([1, NULL], [1, 2]);
 
 ```text
 ERROR 1105 (HY000): errCode = 2, detailMessage = (127.0.0.1)[INVALID_ARGUMENT]First argument for function inner_product_approximate cannot have null
+```
+
+4.2.1부터는 빈 배열이나 `NULL`을 입력하면 `NULL`을 반환합니다.
+
+```sql
+SELECT INNER_PRODUCT_APPROXIMATE(CAST([] AS ARRAY<FLOAT>), [1, 2]) AS empty_result,
+       INNER_PRODUCT_APPROXIMATE(CAST(NULL AS ARRAY<FLOAT>), [1, 2]) AS null_result;
+```
+
+```text
++--------------+-------------+
+| empty_result | null_result |
++--------------+-------------+
+|         NULL |        NULL |
++--------------+-------------+
 ```
