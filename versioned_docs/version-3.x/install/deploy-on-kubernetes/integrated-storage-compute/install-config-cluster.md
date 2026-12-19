@@ -163,7 +163,7 @@ spec:
 Update the configuration to the [DorisCluster resource](install-doris-cluster.md#step-2-custom-the-template-and-deploy-cluster) that needs to be deployed.
 
 :::tip Tip
-Please ensure that `enable_fqdn_mode=true` is included in the startup configuration.. If you want to use IP mode and K8s have the ability that the pod IP keep the same after restarted, please refer to the issue [#138](https://github.com/apache/doris-operator/issues/138) to config.
+Kubernetes deployments support only FQDN mode. Keep `enable_fqdn_mode = true` in `fe.conf`, and do not set the environment variable `HOST_TYPE=IP` for BE, CN, or Broker. A Pod gets a new IP when it is recreated, and a node that identifies itself by its IP (IP mode) then can no longer rejoin the cluster. To move a cluster that already runs in IP mode to FQDN mode, see [Migrate to FQDN Mode](https://doris.apache.org/docs/4.x/install/deploy-on-kubernetes/integrated-storage-compute/migrate-to-fqdn).
 :::
 
 ### Custom BE startup configuration

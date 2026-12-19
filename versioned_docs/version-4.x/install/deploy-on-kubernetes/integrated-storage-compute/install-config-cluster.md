@@ -194,7 +194,7 @@ spec:
 ```
 
 :::tip Tip
-For Kubernetes deployments, FQDN mode is recommended. Add enable_fqdn_mode=true to the startup configuration. If you want to use IP mode and the Kubernetes cluster can guarantee that the pod IP does not change after restart, refer to issue [#138](https://github.com/apache/doris-operator/issues/138) to configure IP mode startup.
+Kubernetes deployments support only FQDN mode. Keep `enable_fqdn_mode = true` in `fe.conf`, and do not set the environment variable `HOST_TYPE=IP` for BE, CN, or Broker. A Pod gets a new IP when it is recreated, and a node that identifies itself by its IP (IP mode) then can no longer rejoin the cluster. To move a cluster that already runs in IP mode to FQDN mode, see [Migrate to FQDN Mode](migrate-to-fqdn.md).
 :::
 
 ### BE Customized Startup Configuration
