@@ -103,6 +103,7 @@ const sidebars: SidebarsConfig = {
                                 'install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster',
                                 'install/deploy-on-kubernetes/integrated-storage-compute/access-cluster',
                                 'install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation',
+                                'install/deploy-on-kubernetes/integrated-storage-compute/migrate-to-fqdn',
                             ],
                         },
                         {
