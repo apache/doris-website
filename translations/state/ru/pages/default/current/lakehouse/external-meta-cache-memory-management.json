@@ -8,30 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/external-meta-cache-memory-management.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/external-meta-cache-memory-management.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "6346492aa66c52ff363203753c77978409bba884c5d3f9c3ec73426e5c06e48d",
-    "sourceTechnicalHash": "c49e6451f486c0f659cd59d5d60221f4b7acf33608dd5a45f30da71162352586",
-    "targetHash": "781851d13c4e192d1cbc2fb6949ad1f4df98d0a07c6e98b9eb78310c3b82624c",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "e73980dd7a06864815878e55be3a1e53d6ee6dc9389aaa5cae92f14adf1b1988",
+    "sourceTechnicalHash": "bdebafaf8523ab2aaf868f8f38a8274969358c46ae5265c93955c3684d64bf6a",
+    "targetHash": "d7d96b4813d82ccda8b2f761398b186e571904ef74c460e1699812db036904bd",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T18:00:53.376Z",
+    "translatedAt": "2026-12-18T23:40:41.626Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "modelCalls": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "6346492aa66c52ff363203753c77978409bba884c5d3f9c3ec73426e5c06e48d",
-      "targetHash": "781851d13c4e192d1cbc2fb6949ad1f4df98d0a07c6e98b9eb78310c3b82624c",
+      "sourceHash": "e73980dd7a06864815878e55be3a1e53d6ee6dc9389aaa5cae92f14adf1b1988",
+      "targetHash": "d7d96b4813d82ccda8b2f761398b186e571904ef74c460e1699812db036904bd",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"external_meta_cache_max_weight\"]; received [\"inlineCode\",null,null,\"10%\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"10%\"]; received [\"inlineCode\",null,null,\"12.5%\"]\nprotected node 30: expected [\"inlineCode\",null,null,\"12.5%\"]; received [\"inlineCode\",null,null,\"external_meta_cache_max_weight\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/external-meta-cache-memory-management.md",
+        "blob": "eb913c7853d3b7ba52deb0a322b929182558573f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/external-meta-cache-memory-management.md",
+        "blob": "7c45be1e8d140f7713508d69a81c69966cc9c3a4"
+      }
     }
   }
 }
