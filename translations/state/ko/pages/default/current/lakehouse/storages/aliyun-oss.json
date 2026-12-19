@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/storages/aliyun-oss.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/storages/aliyun-oss.md",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "474df2216de0fb957a2b69b24e11322125c20c9dc581c38189d407cb41fd69af",
-    "sourceTechnicalHash": "f635231290ca4b4ade59dd8b263bfca6940fec2eebe312a300efefd3848ba6ac",
-    "targetHash": "99b3218548b01398c2f51dbddc95bb199a535c8f1bffff9386da7290ea08764a",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "6ab8cec66ff32300449077b479621765ddc4cda1c8de868c2b658c65d1369519",
+    "sourceTechnicalHash": "ab850ba37ae75208b6e62f75c47492f5f80c44409abbbd30c7040e8657a8f6de",
+    "targetHash": "843f85c5a6588c3717d57d7e75a585479be211826974cb3b62e17271748a36c5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T05:40:55.256Z",
+    "translatedAt": "2026-12-19T14:36:53.035Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "474df2216de0fb957a2b69b24e11322125c20c9dc581c38189d407cb41fd69af",
-      "targetHash": "99b3218548b01398c2f51dbddc95bb199a535c8f1bffff9386da7290ea08764a",
+      "sourceHash": "6ab8cec66ff32300449077b479621765ddc4cda1c8de868c2b658c65d1369519",
+      "targetHash": "843f85c5a6588c3717d57d7e75a585479be211826974cb3b62e17271748a36c5",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 2: expected [\"inlineCode\",null,null,\"S3(...)\"]; received [\"inlineCode\",null,null,\"INSERT INTO ... SELECT\"]\nprotected node 3: expected [\"inlineCode\",null,null,\"INSERT INTO ... SELECT\"]; received [\"inlineCode\",null,null,\"S3(...)\"]\nprotected node 24: expected [\"inlineCode\",null,null,\"hadoop/conf/core-site.xml,hadoop/conf/hdfs-site.xml\"]; received [\"inlineCode\",null,null,\"fe.conf\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/lakehouse/storages/aliyun-oss.md",
-        "blob": "565d924f1184122343fb93154815a4c475b8fd94"
+        "blob": "064077d86efbf70e36b3f89817628cf1643ffc5a"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/aliyun-oss.md",
-        "blob": "f0dee55d73183908c1f612c1927f10f584faaf6c"
+        "blob": "1a1358b09dc879557ae1e2f5cc2c84708c2fd1d1"
       }
     }
   }
