@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/incremental/overview.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/incremental/overview.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "ce551452652a68cfe98b3813ec987b1f1995eacb92cc09529568c79827e03189",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "3a7ad52b92fc05b27a224a95cb822ada96eead34b2dd4a4d350929b6e4b79f7c",
     "sourceTechnicalHash": "e73454f8c622a0d85dbe11a4813224124595f0b980b82d962fa272905babf8e0",
-    "targetHash": "eb06ea1550a5a21310ce89f74c6ed9dfba7aed921e58e635f5d90f46f00ca360",
+    "targetHash": "0988f2001c5035b99e4b95d7604530527550c49a0a60c49a54d99b866fd477d2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:26:27.784Z",
+    "translatedAt": "2026-12-18T16:31:53.223Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ce551452652a68cfe98b3813ec987b1f1995eacb92cc09529568c79827e03189",
-      "targetHash": "eb06ea1550a5a21310ce89f74c6ed9dfba7aed921e58e635f5d90f46f00ca360",
+      "sourceHash": "3a7ad52b92fc05b27a224a95cb822ada96eead34b2dd4a4d350929b6e4b79f7c",
+      "targetHash": "0988f2001c5035b99e4b95d7604530527550c49a0a60c49a54d99b866fd477d2",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/incremental/overview.md",
+        "blob": "21ff9fcf1b74ef5a3e21c2c03dea75420a8abbf3"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/incremental/overview.md",
+        "blob": "6ae154c5110da8f891eec1666dec5ce34bb1e164"
+      }
     }
   }
 }
