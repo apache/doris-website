@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/data-source/migrate-data-from-other-oltp.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/data-source/migrate-data-from-other-oltp.md",
-    "sourceCommit": "9a969fc33c1fa48ba09267331512f7620dd23084",
-    "sourceHash": "7bd4e9b2bf1c5a21f9ba4c6ac300e0ae311e37e55574f00eb2ebb987c7309aec",
-    "sourceTechnicalHash": "18c224cbfae3e18dfbfc0397c04c48d8b3ae2dea8beb317abda008d1d28c41ac",
-    "targetHash": "7de4e36dbfe4e05e0bfb49e4144ff532951a638e57e0308c672767291a36d2e0",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "788625d514be426589fa800ce373139a4f82468bd8273bc8d0e94db008e90ab3",
+    "sourceTechnicalHash": "b5fbef965d020dbd97694dbfa67b0bc75f976fb75fb3487f39e4df343406231d",
+    "targetHash": "c61d018acfff268a3882f960cd59c8c6319cdde86b762ba082b934a4d6f4ff9a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-31T04:44:43.662Z",
+    "translatedAt": "2026-12-17T18:47:56.546Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "7bd4e9b2bf1c5a21f9ba4c6ac300e0ae311e37e55574f00eb2ebb987c7309aec",
-      "targetHash": "7de4e36dbfe4e05e0bfb49e4144ff532951a638e57e0308c672767291a36d2e0",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"2\",\"2\",\"2.1\",\"2.2\",\"3\",\"3\",\"4\",\"4\",\"5\",\"5\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2.1\",\"2.2\",\"3\",\"3\",\"4\",\"4\",\"5\",\"5\"]\nprotected node 27: expected [\"inlineCode\",null,null,\"PROPERTIES('replication_num' = 'N')\"]; received [\"inlineCode\",null,null,\"CTAS\"]\nprotected node 28: expected [\"inlineCode\",null,null,\"CTAS\"]; received [\"inlineCode\",null,null,\"PROPERTIES('replication_num' = 'N')\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "788625d514be426589fa800ce373139a4f82468bd8273bc8d0e94db008e90ab3",
+      "targetHash": "c61d018acfff268a3882f960cd59c8c6319cdde86b762ba082b934a4d6f4ff9a",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"2\",\"2\",\"2.1\",\"2.2\",\"3\",\"3\",\"4\",\"4\",\"5\",\"5\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2.1\",\"2.2\",\"3\",\"3\",\"4\",\"4\",\"5\",\"5\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Architecture selection decision / Operational steps -->\"]; received [\"html\",null,null,\"<!-- ナレッジタイプ: アーキテクチャ選定の判断 / 操作手順 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Migrating or synchronizing data from OLTP databases (MySQL / SQL Server / Oracle / PostgreSQL) to Apache Doris -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: OLTP データベース（MySQL / SQL Server / Oracle / PostgreSQL）から Apache Doris へのデータ移行または同期 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 27: expected [\"inlineCode\",null,null,\"PROPERTIES('replication_num' = 'N')\"]; received [\"inlineCode\",null,null,\"CTAS\"]\nprotected node 28: expected [\"inlineCode\",null,null,\"CTAS\"]; received [\"inlineCode\",null,null,\"PROPERTIES('replication_num' = 'N')\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"2\",\"2\",\"2.1\",\"2.2\",\"3\",\"3\",\"4\",\"4\",\"5\",\"5\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2.1\",\"2.2\",\"3\",\"3\",\"4\",\"4\",\"5\",\"5\"]\nprotected node 27: expected [\"inlineCode\",null,null,\"PROPERTIES('replication_num' = 'N')\"]; received [\"inlineCode\",null,null,\"CTAS\"]\nprotected node 28: expected [\"inlineCode\",null,null,\"CTAS\"]; received [\"inlineCode\",null,null,\"PROPERTIES('replication_num' = 'N')\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/data-source/migrate-data-from-other-oltp.md",
-        "blob": "88ac452aee67008efb0c8878c866ffc3ba018e6a"
+        "blob": "0f4ec55803e4530c5825e7639ddcde405fa98084"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/data-source/migrate-data-from-other-oltp.md",
-        "blob": "4a4e9201b2335481c12e8adb28ee75d1b8227acb"
+        "blob": "fb4caa4e90b982c6a1b2b9f25818019f8a43b468"
       }
     }
   }
