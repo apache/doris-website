@@ -86,7 +86,9 @@ Take the deployment of a 3 FE + 3 BE cluster as an example. The procedure is as 
 
 In a Kubernetes environment, there is no guarantee that the IP of a Pod stays the same after an unexpected restart, but its domain name does. After FQDN is enabled in Doris, you can rely on this property to keep the service reachable after a Pod restart.
 
-For the full procedure of deploying Doris on K8s, see [Deploy Doris on K8s](../../install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster).
+Kubernetes deployments support only FQDN mode. When you provide `fe.conf` through a ConfigMap, it must set `enable_fqdn_mode = true`, and BE, CN, and Broker must not set the environment variable `HOST_TYPE=IP`. To move a cluster on Kubernetes that runs in IP mode to FQDN mode, see [Migrate to FQDN Mode](../../install/deploy-on-kubernetes/integrated-storage-compute/migrate-to-fqdn.md).
+
+For the full procedure of deploying Doris on K8s, see [Deploy Doris on K8s](../../install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md).
 
 ## Server IP Change
 

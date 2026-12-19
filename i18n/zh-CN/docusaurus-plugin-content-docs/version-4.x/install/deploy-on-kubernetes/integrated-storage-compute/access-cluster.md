@@ -167,16 +167,71 @@ kubectl -n doris describe svc doriscluster-sample-fe-service
 mysql -h ac4828493dgrftb884g67wg4tb68gyut-1137856348.us-east-1.elb.amazonaws.com -P 9030 -uroot
 ```
 
-## StreamLoad 访问部署在 Kubernetes 的 Doris
+## 从 Kubernetes 外部访问 BE
 
-Doris 提供使用 StreamLoad 模式导入数据。客户端和 Doris 集群在同一个局域网内时，客户端可直接使用 FE 的地址作为请求地址，FE 服务接收请求并返回 HTTP 307 状态码以及 BE 的可访问地址，告诉客户端请求 BE 的地址导入数据。在 Kubernetes 上部署的 Doris 集群使用只在 Kubernetes 内部可访问的地址通信，当使用 StreamLoad 方式配置 FE 的可访问地址时，FE 通过重定向返回的是 BE 只在 Kubernetes 内部可访问的地址，导致在 Kubernetes 外部的客户端导入数据失败。
+有些客户端先连接 FE，再被引导到 BE：Stream Load 会按 HTTP 307 重定向到某个 BE，Arrow Flight SQL 客户端则从 BE 拉取查询结果。FE 返回给这些客户端的是 BE 在 Kubernetes 内部的地址，即 BE Pod 的主机名，Kubernetes 外部的客户端无法访问。要服务这类客户端，需要：
 
-在 Kubernetes 外部的客户端使用 StreamLoad 模式向部署在 Kubernetes 上的 Doris 集群导入数据时，需要配置可从外部访问的 BE 地址作为 StreamLoad 的导入地址。
+1. 按照 [NodePort 模式](#nodeport-模式)或 [LoadBalancer 模式](#loadbalancer-模式)将 FE 暴露到外部。
+2. 通过 BE 的 Service 暴露 BE。Service 相当于一层代理，把每个请求转发给其中一个 BE Pod。
+3. 告诉 Doris 外部客户端访问 BE 的地址，Stream Load 和 Arrow Flight SQL 的配置方法见下文。
 
-### 配置 BE Service 外部可访问
+下面的示例使用固定节点端口的 NodePort 模式：每个节点都会监听这些端口，`192.168.88.62` 是其中一个节点的 IP。使用 LoadBalancer 模式时，请改用 `EXTERNAL-IP` 和 Service 端口。
 
-按照 [NodePort](install-config-cluster.md#nodeport) 或者 [LoadBalancer](install-config-cluster.md#loadbalancer) 配置 BE 服务的 `Service`，使其可以从 Kubernetes 集群外部访问，然后更新 `DorisCluster` 资源。
+### 暴露 BE 的 Service
 
-### 配置 BE 代理地址
+按照 [NodePort](install-config-cluster.md#nodeport) 或 [LoadBalancer](install-config-cluster.md#loadbalancer) 配置 BE 的 Service。例如，把 Stream Load 使用的 `webserver_port`（8040）和 Arrow Flight SQL 使用的 `arrow_flight_sql_port`（8050）映射到固定的节点端口：
 
-按照 [NodePort](#nodeport-模式) 或者 [LoadBalancer](#loadbalancer-模式) 中获取访问地址的方式，获取可在 Kubernetes 外部访问的 BE 地址，以及 BE `webserver_port`（默认 8040）对应的端口：NodePort 模式使用节点 IP 和节点端口，LoadBalancer 模式使用 `EXTERNAL-IP` 和 8040。将获取到的地址和端口配置到 StreamLoad 导入请求的地址中。
+```yaml
+spec:
+  beSpec:
+    service:
+      type: NodePort
+      servicePorts:
+      - nodePort: 30040
+        targetPort: 8040
+      - nodePort: 30050
+        targetPort: 8050
+```
+
+只有 ConfigMap 中的 `fe.conf` 和 `be.conf` 设置了 `arrow_flight_sql_port` 时，FE 和 BE 的 Service 才会包含 Arrow Flight SQL 端口。
+
+### Stream Load
+
+从 Doris 3.1.0 开始，可以为 BE 设置 public endpoint，即 Kubernetes 外部客户端访问其 `webserver_port` 的地址。为每个 BE 设置相同的 public endpoint，也就是 BE Service 的地址：
+
+```sql
+ALTER SYSTEM MODIFY BACKEND "doriscluster-sample-be-0.doriscluster-sample-be-internal.doris.svc.cluster.local:9050"
+    SET ("tag.location" = "default", "tag.public_endpoint" = "192.168.88.62:30040");
+```
+
+该语句会替换 BE 的全部 tag，因此需要带上它当前的 `tag.location`，可以在 `SHOW BACKENDS` 的 `Tag` 列中查看。缺少 `tag.location` 时，语句会报错 `Backend must have location type tag`。
+
+然后向 FE 发送带有 `redirect-policy: public` 请求头的 Stream Load 请求。FE 会把请求重定向到 public endpoint，再由 BE 的 Service 转发给某个 BE：
+
+```shell
+curl --location-trusted -u root:${password} \
+    -H "Expect:100-continue" -H "redirect-policy: public" -H "column_separator:," \
+    -T data.csv http://192.168.88.62:30080/api/${db}/${table}/_stream_load
+```
+
+- 不带 `redirect-policy` 时，只有客户端访问 FE 使用的 IP 与 public endpoint 的 IP 相同（例如示例中两者使用同一个节点），FE 才会重定向到 public endpoint；否则 FE 会重定向到 BE 在 Kubernetes 内部的主机名，Kubernetes 外部的导入会失败。
+- 之后新增的 BE（例如 BE 扩容）在设置之前没有 public endpoint。FE 把导入请求发给这样的 BE 时，导入会失败，报错 `public endpoint is null, please check be public endpoint config`。
+- 其他重定向策略及其使用的 BE 地址，参见[复杂网络环境 Stream Load 实践](../../../data-operate/import/load-best-practices/stream-load-in-complex-network.md)。
+
+Doris 3.1.0 之前的版本，请直接向 BE Service 中与 `webserver_port` 对应的地址和端口发送 Stream Load 请求，而不是发送给 FE。
+
+### Arrow Flight SQL
+
+从 Doris 2.1.8 开始，BE 可以把位于所有 BE 之前的代理地址返回给 Arrow Flight SQL 客户端；查询结果在其他 BE 上时，接收请求的 BE 会去取回。在 [BE 的 ConfigMap](install-config-cluster.md#be-定制化启动配置) 的 `be.conf` 中，加入 BE Service 中与 `arrow_flight_sql_port` 对应的地址和端口，然后重启 BE：
+
+```text
+arrow_flight_sql_port = 8050
+public_host = 192.168.88.62
+arrow_flight_sql_proxy_port = 30050
+```
+
+然后让 Arrow Flight SQL 客户端连接 FE 的 Arrow Flight SQL 端口，例如 FE Service 把 8070 映射到节点端口 30070 时，连接 `grpc://192.168.88.62:30070`。详情参见[多 BE 共享同一个外部访问 IP](../../../connection-integration/arrow-flight-sql.md#多-be-共享同一个外部访问-ip)。
+
+### 限制
+
+通过 Thrift 端口（`be_port`，9060）直接从 BE 读取数据的客户端无法经过代理访问，例如使用 Thrift 方式读取的 Spark Doris Connector 和 Flink Doris Connector，因为每个请求都必须到达存有数据的 BE。请在 Kubernetes 内部运行这类客户端，或让它们能够直接访问每个 BE。

@@ -194,7 +194,7 @@ spec:
 ```
 
 :::tip 提示  
-Kubernetes 部署中，建议使用 FQDN 模式，启动配置中应添加 enable_fqdn_mode=true。如果想用 IP 模式，且 Kubernetes 集群能够保证 pod 重启后 IP 不发生变化，请参照 issue [#138](https://github.com/apache/doris-operator/issues/138) 进行配置 IP 模式启动。
+Kubernetes 部署只支持 FQDN 模式：`fe.conf` 中必须保留 `enable_fqdn_mode = true`，BE、CN 和 Broker 也不要设置环境变量 `HOST_TYPE=IP`。Pod 重建后 IP 会变化，用 IP 标识自己的节点（IP 模式）会因此无法重新加入集群。已经运行在 IP 模式下的集群，请参考[迁移到 FQDN 模式](migrate-to-fqdn.md)。
 :::
 
 ### BE 定制化启动配置
