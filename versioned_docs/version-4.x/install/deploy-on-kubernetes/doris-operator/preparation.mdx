@@ -104,20 +104,21 @@ If the nodes cannot access Docker Hub, mirror the images to a private registry f
 
 ## 5. Check Pod security policies and node system settings {#pod-security}
 
-Two kinds of Doris containers need elevated privileges. Before deployment, make sure that the admission policy of the target namespace (`doris` in the tutorials) allows them:
+Depending on whether you deploy **root** or **non-root** Doris images, different privilege levels apply. Before deployment, make sure that the admission policy of the target namespace (`doris` in the tutorials) allows the required settings:
 
-| Container | Required privilege | Enabled by default |
+| Container | Required privilege (root images) | Required privilege (non-root images) |
 | --- | --- | --- |
-| FE, BE, and MS main containers | Run as root (UID `0`) | Yes |
-| BE init container `default-init` | Privileged mode (`privileged: true`) | Yes. It is added to BE in the integrated storage and compute mode and to BE in compute groups of the compute-storage decoupled mode |
+| FE, BE, CN, and MS main containers | Run as root (UID `0`) by default | Run as an unprivileged user supplied by the image (or configured via `securityContext` / `containerSecurityContext`) |
+| BE / CN init container `default-init` | Privileged mode (`privileged: true`) by default | Omitted by default (`systemInitMode` defaults to `NodePrepared`) |
+| `doris-cgroup-helper` sidecar (only when `enableWorkloadGroup: true`) | Not used (main container runs privileged instead) | Privileged restartable init sidecar (`privileged: true`) with host cgroup mount; main Doris container stays unprivileged |
 
-`default-init` uses the BE image and runs the following command to set the system parameters required by BE:
+When `default-init` is enabled (root images by default, or `systemInitMode: Operator`), it uses the BE image with UID/GID `0` and runs:
 
 ```shell
 sysctl -w vm.max_map_count=2000000 && swapoff -a
 ```
 
-These commands change system settings of the node and affect other workloads on the same node. BE requires this privileged init container even if `enableWorkloadGroup` is not enabled.
+These commands change system settings of the node and affect other workloads on the same node.
 
 ### Check admission policies
 
@@ -134,7 +135,7 @@ NAME    STATUS   AGE   LABELS
 doris   Active   72m   app.kubernetes.io/component=doris-operator,app.kubernetes.io/instance=doris,app.kubernetes.io/name=namespace,app.kubernetes.io/part-of=doris-operator,control-plane=doris-operator,kubernetes.io/metadata.name=doris
 ```
 
-If the output contains `pod-security.kubernetes.io/enforce=baseline` or `pod-security.kubernetes.io/enforce=restricted`, the BE Pod is rejected, and the events of the BE StatefulSet contain a message like the following:
+If the output contains `pod-security.kubernetes.io/enforce=baseline` or `pod-security.kubernetes.io/enforce=restricted`, a Pod with a privileged `default-init` container is rejected, and the events of the BE StatefulSet contain a message like the following:
 
 ```text
 pods "doriscluster-sample-be-0" is forbidden: violates PodSecurity "baseline:latest": privileged (container "default-init" must not set securityContext.privileged=true)
@@ -142,12 +143,12 @@ pods "doriscluster-sample-be-0" is forbidden: violates PodSecurity "baseline:lat
 
 The absence of these labels does not guarantee that the Pods are allowed: the cluster may set a default Pod Security level through its admission configuration, or use tools such as Kyverno or OPA Gatekeeper. If in doubt, ask the cluster administrator.
 
-If the cluster enforces the `baseline` or `restricted` Pod Security Standard, or uses tools such as Kyverno or OPA Gatekeeper to forbid root or privileged containers, ask the cluster administrator to choose one of the following options:
+If the cluster enforces the `baseline` or `restricted` Pod Security Standard, or uses tools such as Kyverno or OPA Gatekeeper to forbid root or privileged containers, choose one of the following options:
 
-- Create a namespace- or workload-scoped exception for the namespace that runs Doris. Do not relax the policy cluster-wide.
-- Let the node administrator prepare the system settings in advance, then [skip the default initialization](#skip-default-system-init).
+- Use **non-root Doris images** with administrator-prepared nodes (`systemInitMode: NodePrepared`, which is the default for non-root identities). In namespaces enforcing the `restricted` Pod Security Standard, explicitly configure numeric `runAsUser` and `runAsGroup` in `containerSecurityContext` so the Operator does not need to launch an image-identity probe Pod.
+- Create a namespace- or workload-scoped exception for the namespace that runs Doris (for example, if you run root images, use `systemInitMode: Operator`, or enable `enableWorkloadGroup: true`). Do not relax the policy cluster-wide.
 
-To declare explicitly that the containers run as root, configure the container security context in the `DorisCluster` resource:
+To declare the container user explicitly, configure `containerSecurityContext` in the `DorisCluster` (or `DorisDisaggregatedCluster`) resource. Remove any explicit `runAsUser: 0` override when switching to a non-root image:
 
 ```yaml
 spec:
@@ -161,34 +162,52 @@ spec:
       runAsNonRoot: false
 ```
 
-This configuration does not bypass Kubernetes admission policies. When `enableWorkloadGroup: true` is configured for BE, Doris Operator also runs the BE main container in privileged mode to manage cgroups. Make sure that the security policy permits this as well, or disable the feature.
+This configuration does not bypass Kubernetes admission policies. When `enableWorkloadGroup: true` is configured for BE, CN, or a compute group:
+
+- For **root images**, Doris Operator runs the main container in privileged mode to manage cgroups.
+- For **non-root images**, the main container stays unprivileged and Doris Operator injects the privileged restartable init sidecar `doris-cgroup-helper`. This requires Kubernetes 1.29+ native sidecar support, Linux cgroup v2, the CPU controller, a containerd systemd scope on eligible nodes, and namespace admission allowing the privileged sidecar, host cgroup mount, and mount propagation.
 
 ### Check node swap {#node-swap}
 
 The BE startup script refuses to start when swap is enabled on the node. Production nodes usually have swap disabled, in which case `swapoff -a` does nothing.
 
-If swap is enabled on the node and the swap file is not visible inside the container (for example, kind running in Docker Desktop), `swapoff -a` fails, `default-init` exits with code 32, and the BE Pod stays in `Init:CrashLoopBackOff`. Disable swap on the node first. For test environments, you can also [skip the default initialization](#skip-default-system-init).
+If swap is enabled on the node and the swap file is not visible inside the container (for example, kind running in Docker Desktop), `swapoff -a` fails, `default-init` exits with code 32, and the BE Pod stays in `Init:CrashLoopBackOff`. Disable swap on the node first. For test environments, you can also [configure node initialization mode](#skip-default-system-init).
 
-### Skip the default initialization {#skip-default-system-init}
+### Configure node initialization mode (`systemInitMode`) {#skip-default-system-init}
 
-Let the node administrator set `vm.max_map_count` to at least `2000000` on every node that runs BE (and disable swap in production), then set `skipDefaultSystemInit: true` before the first deployment:
+Doris Operator supports choosing how BE/CN nodes are initialized via `systemInitMode` (`Operator` or `NodePrepared`), while keeping BE startup checks enabled in both explicit modes:
+
+- `systemInitMode: Operator`: Adds the privileged `default-init` container (UID/GID `0`) to raise low `vm.max_map_count` values and disable active swap.
+- `systemInitMode: NodePrepared`: Relies on administrator-prepared nodes and omits `default-init`, while keeping BE startup checks enabled. On every eligible node, set `vm.max_map_count` to at least `2000000`, disable swap, and ensure the BE container receives a numeric soft file-descriptor limit (`nofile`) of at least `60000`.
+- **Omitted `systemInitMode`**: Automatically selects `NodePrepared` when the main container resolves to a non-root identity (a non-zero UID from the security context or image, or `runAsNonRoot: true`), and keeps the legacy `default-init` for root identities.
+- **Legacy `skipDefaultSystemInit: true`**: Omitting `systemInitMode` and setting `skipDefaultSystemInit: true` retains the historical behavior—the Operator removes `default-init` and injects `SKIP_CHECK_ULIMIT=true` so BE skips `vm.max_map_count`, swap, and file-descriptor checks at startup. `skipDefaultSystemInit: true` conflicts with setting an explicit `systemInitMode`.
 
 ```yaml
-# Integrated storage and compute: set it in beSpec
+# Integrated storage and compute: set in beSpec (or cnSpec)
 spec:
   beSpec:
-    skipDefaultSystemInit: true
+    systemInitMode: NodePrepared
 ```
 
 ```yaml
-# Compute-storage decoupled: set it in each compute group
+# Compute-storage decoupled: set in each compute group
 spec:
   computeGroups:
   - uniqueId: cg1
-    skipDefaultSystemInit: true
+    systemInitMode: NodePrepared
 ```
 
-With this setting, the Operator no longer adds `default-init` and injects the environment variable `SKIP_CHECK_ULIMIT=true` into BE, so that BE skips the `vm.max_map_count`, swap, and file descriptor checks at startup. The setting takes effect only when BE is created for the first time: changing it on a deployed cluster does not remove `default-init`. In that case, delete the cluster resource (the PVCs are kept) and deploy it again. For details about the compute-storage decoupled mode, see [Node system initialization](../separating-storage-compute/config-cg.md#be-system-initialization).
+For details about the compute-storage decoupled mode, see [Node system initialization](../separating-storage-compute/config-cg.md#be-system-initialization).
+
+### Run preflight checks (`dorisctl preflight`) {#preflight-checks}
+
+Before deploying a non-root cluster or enabling `enableWorkloadGroup` on non-root images, you can run `dorisctl preflight` from the matching `doris-operator` release to validate image identity, node settings, Pod admission, and cgroup v2 / CPU controller support:
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris --probe
+```
+
+Use `--probe` when the image supplies the UID/GID so `dorisctl` can resolve image identity and check node cgroup v2 / CPU controller support using disposable Pods. Add `--require-verified` to fail on `PENDING` checks as well as `BLOCKED` checks.
 
 ## 6. Compute-storage decoupled: prepare object storage {#object-storage}
 

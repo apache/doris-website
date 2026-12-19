@@ -1039,3 +1039,90 @@ spec:
         liveTimeout: 60
     ```
   The configuration above sets the BE liveness timeout to 60 seconds.
+
+## Non-Root Runtime, Node Initialization, and Workload Group CPU Control {#non-root-runtime}
+
+Doris Operator supports running FE, BE, and CN with **non-root Doris images** (unprivileged process identity), alongside explicit node initialization control, PVC permission migration for root-to-non-root upgrades, and non-root Workload Group CPU control.
+
+### Non-Root Image Identity and Security Context
+
+The Doris container image supplies the default process UID/GID. Any explicit `runAsUser` / `runAsGroup` configured in `securityContext` or `containerSecurityContext` takes precedence over the image identity. When migrating from a root image to a non-root image, remove any explicit `runAsUser: 0` override.
+
+- Use immutable image tags or digests. When an image supplies its own UID/GID without explicit numeric IDs in the CR, Doris Operator runs a short-lived image-identity probe Pod (with no data mounts, no API token, and all Linux capabilities dropped) to resolve the numeric UID/GID.
+- In namespaces enforcing the Kubernetes **Restricted** Pod Security Standard, configure explicit numeric `runAsUser` and `runAsGroup` in `containerSecurityContext` so the Operator does not need to launch a probe Pod whose UID is unknown to admission.
+- For multi-architecture images, ensure every platform uses the same numeric UID/GID, and reference an image index digest or configure both numeric IDs explicitly.
+
+### Node Initialization Mode (`systemInitMode`)
+
+On `beSpec` and `cnSpec`, `systemInitMode` controls how host kernel parameters are prepared before BE/CN starts:
+
+| Value | Behavior |
+| --- | --- |
+| `Operator` | Adds the privileged `default-init` init container (UID/GID `0`) to raise low `vm.max_map_count` values and disable active swap. Keeps BE startup checks enabled. |
+| `NodePrepared` | Omits `default-init` and relies on administrator-prepared nodes (`vm.max_map_count >= 2000000`, swap disabled, and numeric soft `nofile >= 60000` for Doris 4.1.5+). Keeps BE startup checks enabled. |
+| Omitted (default) | Automatically selects `NodePrepared` for non-root identities (non-zero UID from security context or image, or `runAsNonRoot: true`), and keeps legacy `default-init` for root identities. |
+
+```yaml
+spec:
+  beSpec:
+    systemInitMode: NodePrepared
+  cnSpec:
+    systemInitMode: NodePrepared
+```
+
+:::tip Tip
+The legacy `skipDefaultSystemInit: true` flag removes `default-init` and injects `SKIP_CHECK_ULIMIT=true` (skipping BE startup checks). It is mutually exclusive with setting an explicit `systemInitMode`.
+:::
+
+### PVC Permission Migration (`volumePermissionMigration`)
+
+On `feSpec`, `beSpec`, and `cnSpec`, `volumePermissionMigration` controls how existing PVCs are prepared when changing a component's runtime UID/GID:
+
+| Mode | Behavior |
+| --- | --- |
+| `Auto` (default) | Repairs eligible dedicated StatefulSet PVCs **only** during a root-to-non-root transition. Uses a non-privileged UID-`0` repair init container (`privileged: false`) with `CHOWN`, `FOWNER`, and `DAC_OVERRIDE` capabilities; skips symlinks and read-only mounts, and checks shared/external volumes without rewriting them. Other UID/GID changes (such as between two different non-root UIDs) are rejected unless declared with `VerifyOnly`. |
+| `VerifyOnly` | Adds neither a repair init container nor an automatic `fsGroup`. Runs a verifier init container as the target UID/GID to check access to existing files and directory writes. Required when a storage administrator prepares permissions externally (for example, NFS `root_squash`, server-side ACLs, or Restricted Pod Security environments) or when performing an explicit cross-UID change or rollback. |
+
+When a `VerifyOnly` transition affects existing PVCs, declare both numeric `source` and `target` identities:
+
+```yaml
+spec:
+  beSpec:
+    systemInitMode: NodePrepared
+    volumePermissionMigration:
+      mode: VerifyOnly
+      source:
+        uid: 0
+        gid: 0
+      target:
+        uid: 10001
+        gid: 10001
+```
+
+For upgrade steps, progress tracking (`doris-volume-migration-<hash>`), and rollback guidance, see [Upgrade from Root Images to Non-Root Images](cluster-operation.md#upgrade-root-to-non-root).
+
+### Workload Group CPU Control (`enableWorkloadGroup`)
+
+Set `enableWorkloadGroup: true` on `beSpec` or `cnSpec` (default `false`) to enable OS-level Workload Group CPU control:
+
+```yaml
+spec:
+  beSpec:
+    enableWorkloadGroup: true
+  cnSpec:
+    enableWorkloadGroup: true
+```
+
+Behavior depends on the resolved container identity:
+
+- **Root images**: Keeps the legacy behavior—the BE/CN main container runs in privileged mode and the image entrypoint prepares cgroups.
+- **Non-root images**: The Doris main container remains unprivileged (no Linux capabilities) and Doris Operator injects a privileged restartable init sidecar (`doris-cgroup-helper`) with a shared Pod process namespace. Only `doris-cgroup-helper` mounts the host cgroup filesystem and delegates `/doris-helper/cgroup/query` to the Doris container while keeping `cpu.max`, `memory.max`, and parent `cgroup.type` under root ownership.
+
+Requirements and configuration notes for non-root Workload Group CPU control:
+
+- **Cluster and node requirements**: Requires Kubernetes 1.29+ native restartable init sidecars, Linux cgroup v2, the CPU controller, a containerd systemd scope on eligible nodes, and namespace admission allowing the privileged sidecar, host cgroup mount, and mount propagation. Run `dorisctl preflight -f cluster.yaml --operator-namespace doris --probe` to verify node eligibility.
+- **`be.conf` settings**: Leave `doris_cgroup_cpu_path` unset or set it to `/doris-helper/cgroup`. The helper wrapper preserves an explicit positive `num_cores` in `be.conf` or computes it from CPU affinity and cgroup `cpu.max` (disabling the entrypoint's `BE_CPU_LIMIT` override so it cannot overwrite the calculated value).
+- **Memory accounting**: BE's leader process stays in its original container memory domain and reads the real `memory.max`, while Workload Group worker threads share that memory domain and have their CPU controlled in threaded children—no numeric `mem_limit` override is required.
+- **Disabling**: Setting `enableWorkloadGroup: false` removes the `doris-cgroup-helper` sidecar, its mounts, and its startup wrapper on the next Pod rollout.
+
+For helper events and rollout troubleshooting, see [Non-root runtime, PVC migration, and cgroup helper troubleshooting](../doris-operator/status-and-troubleshooting.md#non-root-troubleshooting).

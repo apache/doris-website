@@ -118,3 +118,16 @@ kubectl -n doris logs deployment/doris-operator -c dorisoperator --tail=100
 - **Operator**：`operator.yaml` 与 `disaggregated-operator.yaml` 创建的是同一组资源（`doris` 命名空间中的 `doris-operator` Deployment、ServiceAccount，以及集群级的 `doris-operator` ClusterRole 等），两者都会同时启动存算一体和存算分离的控制器。区别在于 `disaggregated-operator.yaml` 额外授予 Pod 的 `update`、`delete` 权限和 `pods/exec` 的 `create` 权限，供存算分离控制器使用。
 
 需要同时运行两种模式时，按第 2 步的方法下载 `disaggregated-operator.yaml`，固定镜像版本后执行 `kubectl apply`。它会原地更新已存在的同名资源，已部署的集群不受影响。之后请不要再对该集群执行 `operator.yaml`，否则额外的权限会被移除。
+
+## 升级 Doris Operator 与 RBAC 权限 {#upgrade-operator-rbac}
+
+升级 Doris Operator（尤其是在将工作负载切换为非 root Doris 镜像，或启用 `systemInitMode`、`volumePermissionMigration`、非 root Workload Group CPU 隔离之前）时，请注意：
+
+1. **先升级 CRD 与 Operator**：在修改任何业务组件镜像或 CR 字段之前，先使用 `kubectl apply --server-side` 应用目标版本的 `crds.yaml`，并应用对应版本的 `operator.yaml`（或 `disaggregated-operator.yaml`）。已有 StatefulSet 在未修改镜像、初始化方式或运行身份前，会继续沿用现有配置。
+2. **核对更新后的 RBAC 权限**：如果你自行维护 RBAC 清单而非直接应用上游清单，请确认 Operator ServiceAccount 包含以下非 root 运行时所需权限：
+   - `doris-operator` `ClusterRole`：
+     - `pods`：在原有读/更新/删除权限基础上新增 `create`，用于在镜像提供 UID/GID 时创建短生命周期的镜像身份探测 Pod。
+     - `configmaps`：在 `get`、`list`、`watch` 基础上新增 `create`、`update`，用于将 PVC 权限迁移进度持久化到 `doris-volume-migration-<hash>`。
+     - `events`：新增 `create`、`patch`，用于在业务命名空间中记录迁移与 Workload Group Helper 事件。
+   - `leader-election-role` `Role`（位于 Operator 命名空间）：
+     - `events`：在 `create`、`patch` 基础上新增 `update`。

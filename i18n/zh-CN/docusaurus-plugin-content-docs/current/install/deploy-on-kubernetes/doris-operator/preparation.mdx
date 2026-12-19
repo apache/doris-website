@@ -104,20 +104,21 @@ BE 默认初始化容器直接使用所配置的 BE 镜像，不需要额外拉�
 
 ## 5. 确认 Pod 安全策略和节点系统参数 {#pod-security}
 
-Doris 有以下两类容器需要较高权限，请在部署前确认目标命名空间（教程使用 `doris`）的准入策略允许它们运行：
+根据部署的是 **root 镜像**还是**非 root 镜像**，Doris 容器所需的权限级别有所不同。请在部署前确认目标命名空间（教程使用 `doris`）的准入策略允许所需配置：
 
-| 容器 | 所需权限 | 是否默认启用 |
+| 容器 | root 镜像所需权限 | 非 root 镜像所需权限 |
 | --- | --- | --- |
-| FE、BE、MS 主容器 | 以 root（UID `0`）运行 | 是 |
-| BE 初始化容器 `default-init` | 特权模式（`privileged: true`） | 是。存算一体的 BE 和存算分离计算组的 BE 都会添加 |
+| FE、BE、CN、MS 主容器 | 默认以 root（UID `0`）运行 | 以镜像提供的非特权用户（或 `securityContext` / `containerSecurityContext` 指定的用户）运行 |
+| BE / CN 初始化容器 `default-init` | 默认以特权模式（`privileged: true`）运行 | 默认不注入（`systemInitMode` 默认选择 `NodePrepared`） |
+| `doris-cgroup-helper` sidecar（仅开启 `enableWorkloadGroup: true` 时） | 不使用（由主容器以特权模式运行） | 特权可重启 init sidecar（`privileged: true`）并挂载宿主机 cgroup；Doris 主容器保持非特权 |
 
-`default-init` 使用 BE 镜像，执行以下命令设置 BE 运行所需的系统参数：
+当启用 `default-init` 时（root 镜像默认行为，或显式配置 `systemInitMode: Operator`），该容器使用 BE 镜像并以 UID/GID `0` 执行：
 
 ```shell
 sysctl -w vm.max_map_count=2000000 && swapoff -a
 ```
 
-这些命令修改的是节点的系统设置，会影响该节点上的其他工作负载。即使没有开启 `enableWorkloadGroup`，BE 也需要这个特权初始化容器。
+这些命令修改的是节点的系统设置，会影响该节点上的其他工作负载。
 
 ### 检查准入策略
 
@@ -134,7 +135,7 @@ NAME    STATUS   AGE   LABELS
 doris   Active   72m   app.kubernetes.io/component=doris-operator,app.kubernetes.io/instance=doris,app.kubernetes.io/name=namespace,app.kubernetes.io/part-of=doris-operator,control-plane=doris-operator,kubernetes.io/metadata.name=doris
 ```
 
-如果输出中有 `pod-security.kubernetes.io/enforce=baseline` 或 `pod-security.kubernetes.io/enforce=restricted`，BE Pod 会被拒绝创建，BE 的 StatefulSet 事件中会出现类似信息：
+如果输出中有 `pod-security.kubernetes.io/enforce=baseline` 或 `pod-security.kubernetes.io/enforce=restricted`，带有特权 `default-init` 的 BE Pod 会被拒绝创建，BE 的 StatefulSet 事件中会出现类似信息：
 
 ```text
 pods "doriscluster-sample-be-0" is forbidden: violates PodSecurity "baseline:latest": privileged (container "default-init" must not set securityContext.privileged=true)
@@ -142,12 +143,12 @@ pods "doriscluster-sample-be-0" is forbidden: violates PodSecurity "baseline:lat
 
 没有这些标签不代表一定允许运行：集群也可能通过准入控制配置设置了默认的 Pod Security 级别，或者使用 Kyverno、OPA Gatekeeper 等工具。不确定时请向集群管理员确认。
 
-集群强制执行 `baseline` 或 `restricted` Pod Security Standard，或者通过 Kyverno、OPA Gatekeeper 等工具禁止 root 容器或特权容器时，请联系集群管理员选择以下一种处理方式：
+集群强制执行 `baseline` 或 `restricted` Pod Security Standard，或者通过 Kyverno、OPA Gatekeeper 等工具禁止 root 容器或特权容器时，可以选择以下处理方式之一：
 
-- 为 Doris 所在命名空间配置命名空间级或工作负载级的策略例外。请勿放宽整个集群的安全策略。
-- 由节点管理员预先完成系统参数设置，然后[跳过默认初始化](#skip-default-system-init)。
+- 使用**非 root Doris 镜像**并由节点管理员预先配置系统参数（`systemInitMode: NodePrepared`，非 root 身份下的默认值）。在强制执行 `restricted` Pod Security Standard 的命名空间中，请在 `containerSecurityContext` 中显式配置数字 `runAsUser` 和 `runAsGroup`，避免 Operator 启动镜像身份探测 Pod。
+- 为 Doris 所在命名空间配置命名空间级或工作负载级的策略例外（例如运行 root 镜像、使用 `systemInitMode: Operator` 或开启 `enableWorkloadGroup: true` 时）。请勿放宽整个集群的安全策略。
 
-如需显式声明容器以 root 运行，可以在 `DorisCluster` 资源中配置容器安全上下文：
+如需显式声明容器运行用户，可以在 `DorisCluster`（或 `DorisDisaggregatedCluster`）资源中配置 `containerSecurityContext`；切换到非 root 镜像时，请移除显式的 `runAsUser: 0` 覆盖：
 
 ```yaml
 spec:
@@ -161,23 +162,31 @@ spec:
       runAsNonRoot: false
 ```
 
-此配置不能绕过 Kubernetes 准入策略。当 BE 配置 `enableWorkloadGroup: true` 时，Doris Operator 还会以特权模式运行 BE 主容器以管理 cgroup，请确认安全策略同时允许，否则请关闭此功能。
+此配置不能绕过 Kubernetes 准入策略。当 BE、CN 或计算组配置 `enableWorkloadGroup: true` 时：
+
+- **root 镜像**：Doris Operator 以特权模式运行主容器以管理 cgroup。
+- **非 root 镜像**：主容器保持非特权运行，Doris Operator 会注入特权可重启 init sidecar `doris-cgroup-helper`。该模式要求集群支持 Kubernetes 1.29+ 原生 sidecar、节点启用 Linux cgroup v2、CPU controller 与 containerd systemd scope，且命名空间准入策略允许该特权 sidecar、宿主机 cgroup 挂载及挂载传播（mount propagation）。
 
 ### 检查节点 swap {#node-swap}
 
 BE 启动脚本检测到节点开启了 swap 时会拒绝启动。生产节点通常已关闭 swap，此时 `swapoff -a` 不做任何操作。
 
-如果节点开启了 swap，而 swap 文件在容器中不可见（例如在 Docker Desktop 中运行 kind），`swapoff -a` 会失败，`default-init` 以退出码 32 退出，BE Pod 停留在 `Init:CrashLoopBackOff`。请先关闭节点的 swap；测试环境也可以[跳过默认初始化](#skip-default-system-init)。
+如果节点开启了 swap，而 swap 文件在容器中不可见（例如在 Docker Desktop 中运行 kind），`swapoff -a` 会失败，`default-init` 以退出码 32 退出，BE Pod 停留在 `Init:CrashLoopBackOff`。请先关闭节点的 swap；测试环境也可以[配置节点初始化模式](#skip-default-system-init)。
 
-### 跳过默认初始化 {#skip-default-system-init}
+### 配置节点初始化模式（`systemInitMode`） {#skip-default-system-init}
 
-由节点管理员在每个运行 BE 的节点上将 `vm.max_map_count` 设置为不小于 `2000000`（生产环境同时关闭 swap），然后在首次部署前设置 `skipDefaultSystemInit: true`：
+Doris Operator 支持通过 `systemInitMode`（`Operator` 或 `NodePrepared`）选择 BE/CN 的节点系统初始化方式，且两种显式模式均保留 BE 启动参数检查：
+
+- `systemInitMode: Operator`：添加以 UID/GID `0` 运行的特权初始化容器 `default-init`，调高过低的 `vm.max_map_count` 并尝试关闭 swap。
+- `systemInitMode: NodePrepared`：不注入 `default-init`，依赖节点管理员预先配置节点并保留 BE 启动检查。需在每个可调度节点上将 `vm.max_map_count` 设为不小于 `2000000`、关闭 swap，并确保 BE 容器获得不小于 `60000` 的数字软文件句柄限制（`nofile`）。
+- **省略 `systemInitMode`**：当主容器解析为非 root 身份（安全上下文或镜像指定了非 0 UID，或设置了 `runAsNonRoot: true`）时，自动选择 `NodePrepared`；root 身份则保持原有的 `default-init`。
+- **历史字段 `skipDefaultSystemInit: true`**：省略 `systemInitMode` 且设置 `skipDefaultSystemInit: true` 时保留历史行为——Operator 移除 `default-init` 并注入 `SKIP_CHECK_ULIMIT=true`，使 BE 启动时跳过 `vm.max_map_count`、swap 和文件句柄数检查。`skipDefaultSystemInit: true` 不能与显式 `systemInitMode` 同时设置。
 
 ```yaml
-# 存算一体：在 beSpec 中设置
+# 存算一体：在 beSpec（或 cnSpec）中设置
 spec:
   beSpec:
-    skipDefaultSystemInit: true
+    systemInitMode: NodePrepared
 ```
 
 ```yaml
@@ -185,10 +194,20 @@ spec:
 spec:
   computeGroups:
   - uniqueId: cg1
-    skipDefaultSystemInit: true
+    systemInitMode: NodePrepared
 ```
 
-设置后，Operator 不再添加 `default-init`，并为 BE 注入环境变量 `SKIP_CHECK_ULIMIT=true`，使 BE 启动时跳过 `vm.max_map_count`、swap 和文件句柄数检查。该开关只在首次创建 BE 时生效：对已部署的集群修改该开关，`default-init` 不会被移除，需要删除集群资源（PVC 会保留）后重新部署。存算分离的详细说明见[节点系统初始化](../separating-storage-compute/config-cg.md#be-system-initialization)。
+存算分离的详细说明见[节点系统初始化](../separating-storage-compute/config-cg.md#be-system-initialization)。
+
+### 运行预检（`dorisctl preflight`） {#preflight-checks}
+
+在部署非 root 集群或在非 root 镜像上启用 `enableWorkloadGroup` 前，可使用对应 `doris-operator` 版本的 `dorisctl preflight` 检查镜像身份、节点系统参数、Pod 准入策略以及 cgroup v2 / CPU controller 支持情况：
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris --probe
+```
+
+当 UID/GID 由镜像提供时，请加上 `--probe`，使 `dorisctl` 通过临时探测 Pod 解析镜像身份并检查各可调度节点的 cgroup v2 / CPU controller 支持。添加 `--require-verified` 可在存在 `PENDING` 或 `BLOCKED` 项时返回非 0 退出码。
 
 ## 6. 存算分离：准备对象存储 {#object-storage}
 

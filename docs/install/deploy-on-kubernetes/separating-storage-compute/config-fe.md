@@ -410,3 +410,25 @@ spec:
     feSpec:
         logNotStore: true
 ```
+
+### PVC permission migration for non-root images {#fe-volume-permission-migration}
+
+When upgrading FE from a root image to a non-root image on existing PVCs, `feSpec` supports `volumePermissionMigration` (with the same schema available on `metaService` and each entry in `computeGroups`):
+
+- `mode: Auto` (default): Automatically repairs eligible dedicated FE PVCs during a root-to-non-root transition using a non-privileged UID-`0` init container (`CHOWN`, `FOWNER`, `DAC_OVERRIDE`). Rejects non-root-to-non-root UID/GID changes unless `VerifyOnly` is declared.
+- `mode: VerifyOnly`: Verifies externally prepared PVCs as the target UID/GID without adding a repair init container or automatic `fsGroup`. Declare both numeric `source` and `target` `{uid, gid}` when existing PVCs change identity:
+
+```yaml
+spec:
+    feSpec:
+        volumePermissionMigration:
+            mode: VerifyOnly
+            source:
+                uid: 0
+                gid: 0
+            target:
+                uid: 10001
+                gid: 10001
+```
+
+Remove any explicit `runAsUser: 0` override when switching to a non-root FE image, and upgrade Doris Operator and CRDs before changing the image. For compute-group node initialization (`systemInitMode`) and Workload Group CPU control, see [Configuring Compute Groups](config-cg.md#non-root-runtime).

@@ -240,6 +240,30 @@ admin set frontend config("disable_tablet_scheduler" = "true");
   
 当所有 Pod 都重建完毕进入 Running 状态后，升级完成。
 
+### 从 Root 镜像升级到非 Root 镜像 {#upgrade-root-to-non-root}
+
+将存量集群从 root Doris 镜像升级到非 root Doris 镜像时，请遵循以下步骤：
+
+1. **先升级 Doris Operator 与 CRD**（参见[升级 Doris Operator 与 RBAC 权限](install-doris-operator.md#upgrade-operator-rbac)），再修改各组件镜像。
+2. **移除显式 UID `0` 覆盖**：删除 `containerSecurityContext` 或 `securityContext` 中显式的 `runAsUser: 0` / `runAsNonRoot: false`，并使用不可变镜像 tag 或 digest。
+3. **准备节点并确认 `systemInitMode`**：非 root BE/CN 默认采用 `systemInitMode: NodePrepared`（要求可调度节点满足 `vm.max_map_count >= 2000000`、关闭 swap、软 `nofile >= 60000`）。如仍需使用特权 `default-init`，请显式配置 `systemInitMode: Operator`。
+4. **避免混做扩缩容或挂载变更**：请将副本扩缩容、挂载布局调整与跨身份（root → 非 root）镜像升级分步执行。
+
+| 切换场景 | 所需 CR 变更 | Operator 行为 |
+| --- | --- | --- |
+| 新建非 root 集群 | 正常创建 CR | 解析镜像 UID/GID，设置 `fsGroup` 并以该用户校验 PVC 可写挂载，不注入 root 修复容器。 |
+| root 镜像 → 非 root 镜像 | 更新 `image`（及可选 `volumePermissionMigration`） | 默认 `mode: Auto` 下，在启动目标用户前自动修复符合条件的专用 PVC。若 `enableWorkloadGroup: true`，会将特权主容器替换为非特权主容器 + `doris-cgroup-helper` sidecar。 |
+| 非 root → 非 root（相同 UID/GID） | 更新 `image` | 复用已有权限并做访问校验，不重复全量修复。 |
+| 非 root → 非 root（不同 UID/GID） | 配置 `volumePermissionMigration.mode: VerifyOnly` 及 `source`、`target` `{uid, gid}` | 拒绝自动改写权限；以目标 UID/GID 校验外部准备好的 PVC。 |
+
+#### 监控 PVC 权限迁移与安全回滚
+
+- **进度跟踪**：Doris Operator 在业务命名空间中通过名为 `doris-volume-migration-<hash>` 的 ConfigMap（`progress.json`）记录每个 PVC 的名称、PVC UID、ordinal、迁移方向、阶段及已验证 Pod revision。权限初始化成功且目标 revision Pod 变为 Ready 后，对应 PVC 状态进入 `Verified`。修复挂起期间，PVC finalizer 会防止同名 PVC 被误复用。
+- **外部存储准备（`VerifyOnly`）**：无论是 root 还是特权容器，都无法绕过 NFS `root_squash`、服务端 ACL、只读导出或禁止一切 UID `0` 容器的准入策略。这类环境需由存储管理员在存储服务端按目标数字 UID/GID 预先调整目录权限，并配置 `volumePermissionMigration.mode: VerifyOnly` 与 `source`、`target`。
+- **安全回滚**：
+  - 若所有受影响 ordinal 上的旧 Pod 均尚未被替换，直接恢复原镜像和 CR 配置即可取消迁移。
+  - 一旦有任意旧 Pod 已被替换（或状态不明确），请先停止正在进行的修复，按旧 UID/GID 准备 PVC 权限，再声明反向 `VerifyOnly` 迁移（`source` 为新 UID/GID，`target` 为旧 UID/GID）。回滚期间请保留原 PVC 与 Operator 进度 ConfigMap，以保留迁移后的新写入数据。
+
 ### 升级完成处理
 
 #### 验证集群节点状态

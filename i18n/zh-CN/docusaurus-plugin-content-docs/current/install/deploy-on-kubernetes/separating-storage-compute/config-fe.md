@@ -410,3 +410,25 @@ spec:
     feSpec:
         logNotStore: true
 ```
+
+### 非 Root 镜像的 PVC 权限迁移 {#fe-volume-permission-migration}
+
+在存量 PVC 上将 FE 从 root 镜像升级到非 root 镜像时，`feSpec` 支持配置 `volumePermissionMigration`（`metaService` 和每个 `computeGroups` 条目也支持相同结构）：
+
+- `mode: Auto`（默认）：在 root 到非 root 切换时自动修复符合条件的专用 FE PVC，使用非特权 UID `0` 初始化容器（`CHOWN`、`FOWNER`、`DAC_OVERRIDE`）。非 root 到非 root 的 UID/GID 变更会被拒绝，需显式声明 `VerifyOnly`。
+- `mode: VerifyOnly`：不注入修复初始化容器，也不自动设置 `fsGroup`，以目标 UID/GID 校验外部准备好的 PVC。已有 PVC 变更身份时需同时声明数字 `source` 和 `target` `{uid, gid}`：
+
+```yaml
+spec:
+    feSpec:
+        volumePermissionMigration:
+            mode: VerifyOnly
+            source:
+                uid: 0
+                gid: 0
+            target:
+                uid: 10001
+                gid: 10001
+```
+
+切换到非 root FE 镜像时请移除显式的 `runAsUser: 0` 覆盖，并在更新镜像前先升级 Doris Operator 与 CRD。计算组节点初始化（`systemInitMode`）与 Workload Group CPU 隔离参见[配置计算组](config-cg.md#non-root-runtime)。
