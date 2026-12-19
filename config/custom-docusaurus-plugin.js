@@ -5,6 +5,31 @@ const {entryOptions} = require('../scripts/i18n/locale-entry.cjs');
 const TerserPlugin = require('terser-webpack-plugin');
 const path = require('node:path');
 
+// Docusaurus 3.6 emits 8-hex-char [contenthash:8] chunk names while Rspack's
+// RealContentHashPlugin replaces old chunk hashes via raw substring matching
+// across emitted assets (web-infra-dev/rspack#8474). With thousands of chunks
+// per locale, an 8-char hash can match a substring inside a 32-char MD4 asset
+// URL and silently rewrite it. Widening to 16 hex chars uses the full 64-bit
+// xxhash64 digest while preserving immutable CDN caching and cross-locale dedup.
+const widenContentHash = value => typeof value === 'string'
+    ? value.replace(/\[contenthash:8\]/g, '[contenthash:16]')
+    : value;
+
+function widenCssExtractPlugins(plugins) {
+    if (!Array.isArray(plugins)) return null;
+    let changed = false;
+    const next = plugins.map(entry => {
+        const name = entry?.constructor?.name;
+        if (!['CssExtractRspackPlugin', 'MiniCssExtractPlugin'].includes(name) || !entry.options) return entry;
+        const filename = widenContentHash(entry.options.filename);
+        const chunkFilename = widenContentHash(entry.options.chunkFilename);
+        if (filename === entry.options.filename && chunkFilename === entry.options.chunkFilename) return entry;
+        changed = true;
+        return new entry.constructor({...entry.options, filename, chunkFilename});
+    });
+    return changed ? next : null;
+}
+
 function clientMinimizers(config) {
     return config.optimization.minimizer.map(minimizer => {
         if (minimizer.name !== 'SwcJsMinimizerRspackPlugin') return minimizer;
@@ -55,17 +80,31 @@ module.exports = function (context, options) {
                         options: {assetOrigin, siteOrigin: context.siteConfig.url ?? ''}}]});
             }
 
+            const isProd = config.mode === 'production';
+            const updatedPlugins = isProd ? widenCssExtractPlugins(config.plugins) : null;
+            const addedPlugins = enabled() ? [new SharedAssetsPlugin(),
+                ...(!isServer ? [new BootstrapAssetsPlugin(context.siteDir,entryOptions(context))] : [])] : [];
+            const mergeStrategy = {};
+            if (!isServer && isProd) mergeStrategy['optimization.minimizer'] = 'replace';
+            if (updatedPlugins) mergeStrategy.plugins = 'replace';
+
             return {
                 module: {rules},
-                ...(!isServer && config.mode === 'production' ? {
-                    mergeStrategy: {'optimization.minimizer': 'replace'},
-                    optimization: {minimizer: clientMinimizers(config)},
+                ...(Object.keys(mergeStrategy).length ? {mergeStrategy} : {}),
+                ...(isProd ? {
+                    // Server SSR bundles are ephemeral and never published;
+                    // disabling realContentHash avoids running Rspack's
+                    // substring replacement pass on rendered HTML/asset strings.
+                    optimization: isServer
+                        ? {realContentHash: false}
+                        : {minimizer: clientMinimizers(config)},
                 } : {}),
-                plugins: enabled() ? [new SharedAssetsPlugin(),
-                    ...(!isServer ? [new BootstrapAssetsPlugin(context.siteDir,entryOptions(context))] : [])] : [],
+                plugins: updatedPlugins ? [...updatedPlugins, ...addedPlugins] : addedPlugins,
                 ...(enabled() && config.cache ? {cache:{...config.cache,name:`${config.cache.name}-publish-v1`}} : {}),
                 output: {
                     ...config.output,
+                    ...(isProd && config.output?.filename !== undefined ? {filename: widenContentHash(config.output.filename)} : {}),
+                    ...(isProd && config.output?.chunkFilename !== undefined ? {chunkFilename: widenContentHash(config.output.chunkFilename)} : {}),
                     publicPath: `${assetOrigin}${localePublicPath}`,
                     // Keep general assets on CDN, but force worker chunks to same-origin
                     // to satisfy browser worker same-origin policy for Search worker bootstrap.
