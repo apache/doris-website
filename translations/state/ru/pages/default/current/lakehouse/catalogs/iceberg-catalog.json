@@ -8,45 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/iceberg-catalog.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/iceberg-catalog.mdx",
-    "sourceCommit": "69ecc79288512c3e2e665081e52bc44548383cd5",
-    "sourceHash": "35a6c84279e184d0256d95f0eb0dab459450461e9a5b59f592f704f9b46faa9d",
-    "sourceTechnicalHash": "f704deb3aabd4e7ad43ca6247650398b5dbce199408e5a34346a3af87a6fcfb7",
-    "targetHash": "e0c63e4194545933fe09b7f4ad6a223e1d71ad838cb51562e17e2907593dca8a",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "b89f152b03b63e749ea2419ac578285a255d319b4b5db34ab2fb4590091f76c6",
+    "sourceTechnicalHash": "3141fce93b938a8235407d3d4830ac46851ecc6bb87991ae04660ab061769bf2",
+    "targetHash": "b6085d263f406f5ee530509ea36ac57c0f4d930440e164debb31868743ba18ed",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-27T20:27:28.669Z",
+    "translatedAt": "2026-12-19T16:50:51.402Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "5f9e59a11f12864bda19ad944ec51c7d8426b4f44f914da483a5b02f322381c9",
-      "previousTargetHash": "4d0a2d456071b30ee5e2d4761cccf44ef8eeee6bec0e8d96be6996a117d57556",
-      "mode": "incremental",
-      "reason": "source-change-within-30-percent",
-      "sourceChange": {
-        "changedLines": 60,
-        "totalLines": 2801,
-        "ratio": 0.021420921099607283
-      },
-      "attempts": 2,
-      "acceptedWithWarnings": false,
-      "sourceHash": "35a6c84279e184d0256d95f0eb0dab459450461e9a5b59f592f704f9b46faa9d",
-      "targetHash": "e0c63e4194545933fe09b7f4ad6a223e1d71ad838cb51562e17e2907593dca8a",
-      "warnings": [],
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "b89f152b03b63e749ea2419ac578285a255d319b4b5db34ab2fb4590091f76c6",
+      "targetHash": "b6085d263f406f5ee530509ea36ac57c0f4d930440e164debb31868743ba18ed",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 644: expected [\"inlineCode\",null,null,\"iceberg.view.dialect-mode\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 645: expected [\"inlineCode\",null,null,\"true\"]; received [\"inlineCode\",null,null,\"iceberg.view.dialect-mode\"]\nprotected node 900: expected [\"inlineCode\",null,null,\"timestamp\"]; received [\"inlineCode\",null,null,\"DATETIME(0)\"]"
+        }
+      ],
       "history": [
         {
           "attempt": 1,
           "issues": [
             {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 475: expected [\"inlineCode\",null,null,\"iceberg.catalog.type\"]; received [\"inlineCode\",null,null,\"rest\"]\nprotected node 476: expected [\"inlineCode\",null,null,\"rest\"]; received [\"inlineCode\",null,null,\"iceberg.catalog.type\"]"
+              "check": "request",
+              "message": "Protected placeholders changed: preserve each DORIS_BLOCK marker once and in source order"
             }
           ]
         },
         {
           "attempt": 2,
-          "issues": []
+          "issues": [
+            {
+              "check": "request",
+              "message": "QA protected-content check: a fenced code block or standalone HTML comment changed or moved"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 644: expected [\"inlineCode\",null,null,\"iceberg.view.dialect-mode\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 645: expected [\"inlineCode\",null,null,\"true\"]; received [\"inlineCode\",null,null,\"iceberg.view.dialect-mode\"]\nprotected node 900: expected [\"inlineCode\",null,null,\"timestamp\"]; received [\"inlineCode\",null,null,\"DATETIME(0)\"]"
+            }
+          ]
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/iceberg-catalog.mdx",
+        "blob": "bbfb855a4b3c9c09b12236093a4c73f38a5802fd"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/iceberg-catalog.mdx",
+        "blob": "c11bbb048797ef121f599d4791b9f106818c4ce9"
+      }
     }
   }
 }
