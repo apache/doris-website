@@ -8,48 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/cdc-stream.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/cdc-stream.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "4ad33774a76e6b2085ec93a1eb0bb5069160fc61177cc941e6471f6eaec95bbe",
-    "sourceTechnicalHash": "b715c0088063e1f923b6339f742672a03225a6bd5f1cd164309d07b228ae9462",
-    "targetHash": "d8b5f01ff7f00f7d1fd785423ad31246a5b660f77f96742e15c3442493528f87",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "ef08ddccfe3c1df070b41c08894e959eb331e5ee11fb4d23483bc5d4504d1bd1",
+    "sourceTechnicalHash": "a73895666b1d666f460d8763fd3c696170235a9ea911b983c9ef356e75fc6819",
+    "targetHash": "6c2d8b9456b27c53f749b1780e12f695418396a7695f35ab350f9ac7dcb48518",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T12:36:48.191Z",
+    "translatedAt": "2026-12-20T16:30:21.328Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 3,
-      "modelCalls": 3,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "4ad33774a76e6b2085ec93a1eb0bb5069160fc61177cc941e6471f6eaec95bbe",
-      "targetHash": "d8b5f01ff7f00f7d1fd785423ad31246a5b660f77f96742e15c3442493528f87",
+      "sourceHash": "ef08ddccfe3c1df070b41c08894e959eb331e5ee11fb4d23483bc5d4504d1bd1",
+      "targetHash": "6c2d8b9456b27c53f749b1780e12f695418396a7695f35ab350f9ac7dcb48518",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: ETIMEDOUT"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: ETIMEDOUT"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/cdc-stream.md",
+        "blob": "818535ea969c615357278de00da07b91f454aef9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/cdc-stream.md",
+        "blob": "446a19502859058fb352754fa40623d2847df22a"
+      }
     }
   }
 }

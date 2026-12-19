@@ -8,39 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/partition-values.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/partition-values.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "e59f301ec54840d65046513b3671cb3481e31d1ee0f1b40c233d482e56256a0d",
-    "sourceTechnicalHash": "d0e9f88a2a9433427461c31a5e74ab999ffbcbe947f058fc7f3adee23fad7474",
-    "targetHash": "d07a69f9be0ddda8b2a9960d0228f77b7571e65897b7d0c35b7c5c0e29df1786",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "5815e77d314114f5501ef1e0184e1db1345aac5ae70c6be6a1f9d8485db0967b",
+    "sourceTechnicalHash": "2c5c3fd4afb338eca1881d322ed7a65d08e5581e072df93cfd840373d7c8271e",
+    "targetHash": "d63e0a93b31f6f6d3b488412b357d511bb37be90eff3aa74602895787d0040bf",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T12:33:46.844Z",
+    "translatedAt": "2026-12-20T16:31:46.863Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
-      "modelCalls": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "e59f301ec54840d65046513b3671cb3481e31d1ee0f1b40c233d482e56256a0d",
-      "targetHash": "d07a69f9be0ddda8b2a9960d0228f77b7571e65897b7d0c35b7c5c0e29df1786",
+      "sourceHash": "5815e77d314114f5501ef1e0184e1db1345aac5ae70c6be6a1f9d8485db0967b",
+      "targetHash": "d63e0a93b31f6f6d3b488412b357d511bb37be90eff3aa74602895787d0040bf",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex attempted a tool call during text-only translation\n\n1 !== 0\n"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/partition-values.md",
+        "blob": "beafef03c68eeb09535460044a42bd94c39edcad"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/partition-values.md",
+        "blob": "ac9128d797ff02abaa34671d504d3cc5384fe554"
+      }
     }
   }
 }

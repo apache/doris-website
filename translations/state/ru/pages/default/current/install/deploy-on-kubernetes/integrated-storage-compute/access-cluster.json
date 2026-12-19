@@ -8,35 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
-    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
-    "sourceHash": "860038a3994dc5f01b3451bf3f34f6fae635c7286551821b3fd0181600b09531",
-    "sourceTechnicalHash": "31546d99adff237517a29a2c914d87a4d69399d8fd3c54cadbd50f49b3cac17e",
-    "targetHash": "6b119d9367bf09577782e0d3d289b70fffd2f6337886f1833f52e65519929cc6",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "08e18764799e1dbb4dc56f85479e6961e6bbc81b4ae624a2f58391e78e91b32f",
+    "sourceTechnicalHash": "50bcbc28b1340b04663d4294b5bae3b527e0310563683e9fe2990d013ce2ed89",
+    "targetHash": "5c9ed9c21f5ca6055a697f7bf8b5d43837f161ed49b2c7973e9d2ac7f38e98d0",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-12T00:54:17.902Z",
+    "translatedAt": "2026-12-20T16:22:16.319Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "860038a3994dc5f01b3451bf3f34f6fae635c7286551821b3fd0181600b09531",
-      "targetHash": "6b119d9367bf09577782e0d3d289b70fffd2f6337886f1833f52e65519929cc6",
+      "sourceHash": "08e18764799e1dbb4dc56f85479e6961e6bbc81b4ae624a2f58391e78e91b32f",
+      "targetHash": "5c9ed9c21f5ca6055a697f7bf8b5d43837f161ed49b2c7973e9d2ac7f38e98d0",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 26: expected [\"inlineCode\",null,null,\"PORT(S)\"]; received [\"inlineCode\",null,null,\"9030:31545/TCP\"]\nprotected node 27: expected [\"inlineCode\",null,null,\"9030:31545/TCP\"]; received [\"inlineCode\",null,null,\"PORT(S)\"]\nprotected node 37: expected [\"inlineCode\",null,null,\"PORT(S)\"]; received [\"inlineCode\",null,null,\"9030:31545/TCP\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
-        "blob": "77379b92769d84e1125cc689338d6f3cf109adb7"
+        "blob": "5977c8588fa674aaa21404c703838bc1978a1f1c"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
-        "blob": "a431dac9f5fdb838442f22abb3e67074ebc30088"
+        "blob": "5074b886e702c08e1f4eae386759096d39c18a6b"
       }
     }
   }
