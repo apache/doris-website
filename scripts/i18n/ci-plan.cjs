@@ -80,23 +80,29 @@ function plan({root, base, event = {}, forceFull = false, forceSample = false}) 
         forceSample: forceSample || event.inputs?.validation === 'sample',
     });
     const dependencies = analyzeImpact(root, base, files);
+    const managed = managedLocales(root);
     const impact = buildScope(
         files,
         JSON.parse(fs.readFileSync(path.join(root, 'versions.json'))),
-        managedLocales(root),
+        managed,
         dependencies,
         {actionSubmodules},
     );
     let requested = impact.locales;
     if (selected.mode === 'full' || selected.selection === 'representative') requested = locales;
     else if (selected.mode === 'sample') {
-        // English source changes may alter any target's fallback or source
-        // freshness; use every locale until an exact dependency proof exists.
-        requested = files.some(file =>
-            /^(docs|versioned_docs|community|course|releasenotes|blog)\//.test(file),
-        )
-            ? locales
-            : [...new Set(['en', ...requested])];
+        // English source changes can affect fallback rendering in managed
+        // locales; compile English, any explicitly changed locales, plus one
+        // representative managed locale instead of duplicating every untouched
+        // locale's fallback build. Localized-only PRs compile only their own
+        // changed locales.
+        if (files.some(file => /^(docs|versioned_docs|community|course|releasenotes|blog)\//.test(file))) {
+            const hasManaged = requested.some(locale => managed.includes(locale));
+            const fallbackLocale = !hasManaged && managed.length ? [managed[0]] : [];
+            requested = [...new Set(['en', ...requested, ...fallbackLocale])];
+        } else {
+            requested = requested.length ? [...new Set(requested)] : ['en'];
+        }
     }
     if (selected.mode === 'sample' && selected.selection === 'changed' && dependencies.complete && dependencies.locales.length) requested = dependencies.locales;
     if (selected.mode === 'sample' && !requested.length) requested = locales;

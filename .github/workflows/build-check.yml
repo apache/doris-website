@@ -20,7 +20,7 @@ name: Build Check
 
 on:
     pull_request:
-        types: [opened, synchronize, reopened, labeled, unlabeled]
+        types: [opened, synchronize, reopened]
     workflow_dispatch:
         inputs:
             validation:
@@ -42,6 +42,8 @@ jobs:
         runs-on: ubuntu-22.04
         env:
             BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
+            DORIS_I18N_STRUCTURE_CACHE: ${{ runner.temp }}/doris-i18n-structure-cache
+            PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
         steps:
             - name: Checkout PR merge commit (${{ github.sha }})
               uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -109,6 +111,16 @@ jobs:
                   npm install -g yarn
                   yarn --frozen-lockfile
                   yarn key-features:generate
+
+            - name: Restore Markdown structure parse cache
+              if: steps.detect.outputs.validation_mode != 'skip'
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+              with:
+                  path: ${{ runner.temp }}/doris-i18n-structure-cache
+                  key: i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-${{ github.sha }}
+                  restore-keys: |
+                      i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-
+                      i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-
 
             - name: Validate manual content and shared messages
               if: steps.detect.outputs.validation_mode != 'skip'
@@ -190,12 +202,26 @@ jobs:
                       fi
                   done
 
+            - name: Cache browser verification tools
+              id: playwright-cache
+              if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample' || steps.detect.outputs.publish_fixture == 'true' || steps.detect.outputs.content_fixture == 'true' || steps.detect.outputs.sampling_fixture == 'true' || steps.detect.outputs.search_fixture == 'true' || steps.detect.outputs.blog_automation_fixture == 'true' || steps.detect.outputs.source_revisions_fixture == 'true' || steps.detect.outputs.release_policy_fixture == 'true' || steps.detect.outputs.locale_entry_fixture == 'true'
+              uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+              with:
+                  path: |
+                      ${{ runner.temp }}/doris-browser-tools
+                      ${{ runner.temp }}/ms-playwright
+                  key: playwright-chromium-${{ runner.os }}-1.64.1-v1
+
             - name: Install browser verification tools
               if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample' || steps.detect.outputs.publish_fixture == 'true' || steps.detect.outputs.content_fixture == 'true' || steps.detect.outputs.sampling_fixture == 'true' || steps.detect.outputs.search_fixture == 'true' || steps.detect.outputs.blog_automation_fixture == 'true' || steps.detect.outputs.source_revisions_fixture == 'true' || steps.detect.outputs.release_policy_fixture == 'true' || steps.detect.outputs.locale_entry_fixture == 'true'
               run: |
                   DORIS_BROWSER_TOOLS="$RUNNER_TEMP/doris-browser-tools"
-                  npm install --prefix "$DORIS_BROWSER_TOOLS" --no-save --no-package-lock playwright@1.64.1
-                  "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+                  if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ] || [ ! -x "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" ]; then
+                      npm install --prefix "$DORIS_BROWSER_TOOLS" --no-save --no-package-lock playwright@1.64.1
+                      "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+                  elif ! NODE_PATH="$DORIS_BROWSER_TOOLS/node_modules" node -e "const {chromium}=require('playwright'); chromium.launch({headless:true}).then(b=>b.close())" >/dev/null 2>&1; then
+                      "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" install-deps chromium
+                  fi
                   echo "NODE_PATH=$DORIS_BROWSER_TOOLS/node_modules" >> "$GITHUB_ENV"
 
             - name: Verify CI sampling adapter
@@ -251,7 +277,7 @@ jobs:
                   mkdir -p .i18n-build
                   free -m > .i18n-build/ci-memory-before.txt
                   if [ "$MODE" = "sample" ]; then
-                      /usr/bin/time -v -o .i18n-build/ci-build-time.txt node scripts/i18n/build-ci-sample.cjs
+                      DORIS_COMPILER_MODE=parallel /usr/bin/time -v -o .i18n-build/ci-build-time.txt node scripts/i18n/build-ci-sample.cjs
                   else
                       /usr/bin/time -v -o .i18n-build/ci-build-time.txt yarn build:publish --locales "${{ steps.detect.outputs.validation_locales }}"
                   fi

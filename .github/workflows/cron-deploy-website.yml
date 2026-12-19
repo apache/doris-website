@@ -1,11 +1,10 @@
 name: Cron Deploy
 
 on:
-    push:
-        branches:
-            - master
+    # Run twice daily (02:17 and 14:17 UTC) and skip building when master
+    # matches the last trusted asf-site publication.
     schedule:
-        - cron: '17 * * * *'
+        - cron: '17 2,14 * * *'
 permissions:
   contents: read
 # Serialize website uploads and ASF publication with manual deployment.
@@ -46,7 +45,7 @@ jobs:
 
   build:
     needs: source
-    if: github.event_name == 'push' || needs.source.outputs.rebuild == 'true'
+    if: needs.source.outputs.rebuild == 'true'
     outputs:
       locales: ${{ steps.publication-locales.outputs.locales }}
       artifact_id: ${{ steps.site-artifact.outputs.artifact-id }}
@@ -69,6 +68,7 @@ jobs:
         DOCUSAURUS_SSR_CONCURRENCY: '8'
         DOCUSAURUS_PERF_LOGGER: 'true'
         DORIS_BUILD_METRICS: 'true'
+        DORIS_I18N_STRUCTURE_CACHE: ${{ runner.temp }}/doris-i18n-structure-cache
     steps:
         - name: Checkout
           # v4 (the pinned @master commit predates the `filter` input) with
@@ -115,6 +115,15 @@ jobs:
           with:
               node-version: 20
               cache: yarn
+
+        - name: Cache Markdown structure parse cache
+          uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+          with:
+              path: ${{ runner.temp }}/doris-i18n-structure-cache
+              key: i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-${{ needs.source.outputs.source_sha }}
+              restore-keys: |
+                  i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-
+                  i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-
 
         - name: Refresh docs last-update map
           # Recompute scripts/last-update/data.json from the history fetched

@@ -2,7 +2,9 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -146,6 +148,72 @@ class PublishTests(unittest.TestCase):
                     else:
                         with self.assertRaisesRegex(ValueError, 'verification failed'):
                             publish.verify(manifest, fetch=fetch, pause=lambda _: None)
+
+    def test_list_remote_objects_paginates_and_ignores_multipart_etags(self):
+        pages = [
+            {
+                'IsTruncated': True,
+                'NextContinuationToken': 'tok-2',
+                'Contents': [
+                    {'Key': 'site/index.html', 'Size': 12, 'ETag': '"' + 'A' * 32 + '"'},
+                    {'Key': 'site/large.bin', 'Size': 99999999, 'ETag': '"' + 'b' * 32 + '-4"'},
+                    {'Key': 'other/ignored.txt', 'Size': 5, 'ETag': '"' + 'c' * 32 + '"'},
+                ],
+            },
+            {
+                'IsTruncated': False,
+                'Contents': [
+                    {'Key': 'site/assets/js/app.1234abcd.js', 'Size': 42, 'ETag': 'd' * 32},
+                ],
+            },
+        ]
+        seen_tokens = []
+
+        def fake_run(command, **_kwargs):
+            idx = len(seen_tokens)
+            seen_tokens.append(
+                command[command.index('--continuation-token') + 1]
+                if '--continuation-token' in command
+                else None
+            )
+            return subprocess.CompletedProcess(command, 0, json.dumps(pages[idx]) + '\n', '')
+
+        remote = publish.list_remote_objects('bucket', 'cn-beijing', 'https://oss.example', run=fake_run)
+        self.assertEqual(seen_tokens, [None, 'tok-2'])
+        self.assertEqual(remote, {
+            'index.html': (12, 'a' * 32),
+            'assets/js/app.1234abcd.js': (42, 'd' * 32),
+        })
+
+    def test_prune_unchanged_skips_matching_files_keeps_probe_and_preserves_build(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _ = self.artifact(root)
+            (source / 'assets/js/entry.1234abcd.js').write_text('console.log(1)')
+            public, immutable = root / 'public', root / 'immutable'
+            manifest = publish.prepare(source, public, '123', '1', 'a' * 40)
+            publish.partition_immutable_assets(public, immutable, manifest)
+            probe = manifest['probe']
+            remote = {
+                'index.html': (manifest['files']['index.html']['bytes'], manifest['files']['index.html']['md5']),
+                'assets/js/entry.1234abcd.js': (
+                    manifest['files']['assets/js/entry.1234abcd.js']['bytes'],
+                    manifest['files']['assets/js/entry.1234abcd.js']['md5'],
+                ),
+                # Changed content (same size, different MD5) must NOT be skipped.
+                'assets/css/main.123.css': (manifest['files']['assets/css/main.123.css']['bytes'], '0' * 32),
+                # Even if probe somehow existed remotely, it must NEVER be pruned.
+                probe: (manifest['files'][probe]['bytes'], manifest['files'][probe]['md5']),
+            }
+            stats = publish.prune_unchanged(public, immutable, manifest, remote)
+            self.assertEqual(stats['skipped'], 2)
+            self.assertFalse((public / 'index.html').exists())
+            self.assertFalse((immutable / 'assets/js/entry.1234abcd.js').exists())
+            self.assertTrue((public / 'assets/css/main.123.css').is_file())
+            self.assertTrue((immutable / probe).is_file())
+            # Original build output remains untouched even with hardlinked staging.
+            self.assertTrue((source / 'index.html').is_file())
+            self.assertTrue((source / 'assets/js/entry.1234abcd.js').is_file())
 
 
 if __name__ == '__main__':

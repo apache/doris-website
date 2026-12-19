@@ -105,7 +105,7 @@ test('the shared run names no language and sets mode and filters once', () => {
             for (const key of Object.keys(step.env ?? {})) assert(!key.startsWith('I18N_') || local.has(key), key);
             if (step.uses?.startsWith('actions/checkout@')) {
                 // Generation recounts against current master instead of the discovery commit.
-                assert.deepEqual(step.with, {ref: 'master', 'fetch-depth': 0, 'persist-credentials': false});
+                assert.deepEqual(step.with, {ref: 'master', 'fetch-depth': 0, filter: 'blob:none', 'persist-credentials': false});
             }
         }
     }

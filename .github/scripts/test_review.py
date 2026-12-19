@@ -335,11 +335,12 @@ class WorkflowTests(unittest.TestCase):
                              "${{ inputs.branch }}" if name.startswith("manual") else "master")
             if name == "cron-deploy-website.yml":
                 self.assertIn("schedule", workflow["on"])
+                self.assertNotIn("push", workflow["on"])
                 self.assertEqual(source["permissions"], {"contents": "read", "actions": "read"})
                 self.assertIn("github.ref == 'refs/heads/master'", source["if"])
                 self.assertNotIn("secrets.", json.dumps(source))
                 self.assertEqual(source["outputs"]["rebuild"], "${{ steps.integrity.outputs.rebuild }}")
-                self.assertEqual(build["if"], "github.event_name == 'push' || needs.source.outputs.rebuild == 'true'")
+                self.assertEqual(build["if"], "needs.source.outputs.rebuild == 'true'")
 
     def test_repository_secrets_work_without_new_environment_configuration(self):
         raw = subprocess.check_output(["node", "-e", """

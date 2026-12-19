@@ -3,7 +3,13 @@ import json
 import unittest
 from zipfile import ZipFile
 
-from check_asf_site import published_site, rebuild_reason
+from check_asf_site import (
+    CRON_WORKFLOW_RUNS,
+    failed_runs_for_commit,
+    published_site,
+    rebuild_reason,
+    should_rebuild,
+)
 
 
 MASTER = "a" * 40
@@ -56,3 +62,37 @@ class SiteIntegrityTests(unittest.TestCase):
             return data.getvalue()
 
         self.assertEqual(published_site(REPO, 42, MASTER, responses.__getitem__, cli), (SITE, MASTER))
+
+    def test_circuit_breaker_allows_one_retry_then_pauses_same_commit(self):
+        self.assertEqual(should_rebuild((SITE, MASTER), SITE, MASTER, failures=2), (False, None))
+        rebuild, message = should_rebuild((SITE, OLD_MASTER), SITE, MASTER, failures=0)
+        self.assertTrue(rebuild)
+        self.assertIn("has not been published", message)
+        rebuild, message = should_rebuild((SITE, OLD_MASTER), SITE, MASTER, failures=1)
+        self.assertTrue(rebuild)
+        self.assertIn("has not been published", message)
+        rebuild, message = should_rebuild((SITE, OLD_MASTER), SITE, MASTER, failures=2)
+        self.assertFalse(rebuild)
+        self.assertIn("Skipping automatic rebuild", message)
+        self.assertIn(MASTER, message)
+
+    def test_failed_runs_for_commit_counts_failures_and_timeouts_excluding_current_run(self):
+        responses = {
+            f"{REPO}/{CRON_WORKFLOW_RUNS}?branch=master&head_sha={MASTER}&status=failure&per_page=10": {
+                "workflow_runs": [
+                    {"id": 99, "head_sha": MASTER, "conclusion": "failure"},  # current run
+                    {"id": 10, "head_sha": MASTER, "conclusion": "failure"},
+                    {"id": 11, "head_sha": OLD_MASTER, "conclusion": "failure"},
+                    {"id": 12, "head_sha": MASTER, "conclusion": "cancelled"},
+                ]
+            },
+            f"{REPO}/{CRON_WORKFLOW_RUNS}?branch=master&head_sha={MASTER}&status=timed_out&per_page=10": {
+                "workflow_runs": [
+                    {"id": 13, "head_sha": MASTER, "conclusion": "timed_out"},
+                ]
+            },
+        }
+        self.assertEqual(
+            failed_runs_for_commit(REPO, MASTER, request=responses.__getitem__, current_run_id="99"),
+            2,
+        )
