@@ -3,7 +3,7 @@
     "title": "継続データロードの概要",
     "language": "ja",
     "sidebar_label": "概要",
-    "description": "MySQL、PostgreSQL、OceanBase、S3 などの Doris Streaming Job のデータソース、同期モード、一貫性セマンティクス、ジョブ状態、共通パラメータ、運用コマンドについて説明します。",
+    "description": "Doris の Streaming Job で利用できる MySQL、PostgreSQL、OceanBase、S3 などのデータソースと、同期モード、整合性セマンティクス、ジョブの状態、共通パラメータ、運用コマンドについて説明します。",
     "keywords": [
         "Doris 継続データロード",
         "Streaming Job",
@@ -11,8 +11,8 @@
         "PostgreSQL リアルタイム同期",
         "OceanBase リアルタイム同期",
         "S3 継続データロード",
-        "SQL Mapping Sync",
-        "Auto Table Creation Sync",
+        "SQL マッピング同期",
+        "テーブル自動作成同期",
         "exactly-once",
         "at-least-once",
         "autoResume"
@@ -20,240 +20,307 @@
 }
 ---
 
-:::caution 実験的機能
+:::caution 実験的な機能
 
-Doris の継続データロードは実験的機能であり、Doris 4.1.5 以降でサポートされています。
+Doris の継続データロードは実験的な機能で、Doris 4.1.5 以降でサポートされます。
 
 :::
 
 <!-- Knowledge type: Feature overview + architecture selection decision -->
 <!-- Applicable scenarios: Real-time data ingestion selection / continuous load operations -->
 
-Doris は **Streaming Job** を通じて、複数のデータソースから Doris テーブルへ継続的にデータロードできます。Job の送信後、Doris はロードジョブを継続して実行し、ソースからデータをリアルタイムで読み取って Doris テーブルに書き込みます。
+Doris では、**Streaming Job** を使って複数のデータソースから Doris テーブルに継続的にデータをロードできます。ジョブを送信すると、Doris はデータロードジョブを実行し続け、ソースからリアルタイムでデータを読み取って Doris テーブルに書き込みます。
 
-このドキュメントでは、次の質問に答えます。
+このドキュメントでは、以下の疑問に答えます。
 
-- 継続データロードでサポートされるデータソースと同期モードは何ですか？
-- SQL Mapping Sync と Auto Table Creation Sync はどのように選択しますか？
-- ジョブの状態はどのように遷移し、自動リカバリはどのように機能しますか？
-- 日常の運用でロードジョブを表示、停止、再開、削除するにはどうしますか？
-- FE と Job の共通設定パラメータには何がありますか？
+- 継続データロードでは、どのデータソースと同期モードをサポートしていますか？
+- SQL マッピング同期とテーブル自動作成同期は、どのように選び分けますか？
+- ジョブの状態はどのように遷移し、自動復旧はどのように動作しますか？
+- 日常の運用で、データロードジョブをどのように確認、一時停止、再開、削除しますか？
+- [ジョブの状態や処理待ちデータを監視する](#monitoring-metrics)にはどうすればよいですか？
+- FE とジョブには、どのような共通設定パラメータがありますか？
 
-## サポートされるデータソースと同期モード {#supported-data-sources-and-sync-modes}
+## サポートするデータソースと同期モード {#supported-data-sources-and-sync-modes}
 
-継続データロードでは、次のデータソースと同期モードがサポートされます。S3 通知と一回限りのデータロードは Doris 4.1.6 以降でサポートされます。
+継続データロードでは、以下のデータソースと同期モードをサポートします。S3 の通知による取り込みと一回限りの取り込みは、Doris 4.1.6 以降でサポートされます。
 
-| データソース | サポートバージョン | SQL Mapping Sync                                                  | Auto Table Creation Sync                                                | 設定ガイド                                                                                                                               |
+| データソース | 対応バージョン | SQL マッピング同期 | テーブル自動作成同期 | 設定ガイド |
 | :---------- | :----------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| MySQL       | 5.6, 5.7, 8.0.x    | [SQL Mapping による MySQL CDC](./continuous-load-mysql-table.md)    | [Auto Table Creation による MySQL CDC](./continuous-load-mysql-database.md) | [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md)                   |
-| PostgreSQL  | 14, 15, 16, 17     | [SQL Mapping による PostgreSQL CDC](./continuous-load-postgresql-table.md) | [Auto Table Creation による PostgreSQL CDC](./continuous-load-postgresql-database.md) | [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) |
-| OceanBase   | MySQL 互換モード | -                                                           | [Auto Table Creation による OceanBase CDC](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
-| S3          | -                  | [S3 継続データロード](./continuous-load-s3.md)                     | -                                                                       | -                                                                                                                                         |
+| MySQL | 5.6, 5.7, 8.0.x | [MySQL CDC の SQL マッピング同期](./continuous-load-mysql-table.md) | [MySQL CDC のテーブル自動作成同期](./continuous-load-mysql-database.md) | [汎用 MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) |
+| PostgreSQL | 14, 15, 16, 17 | [PostgreSQL CDC の SQL マッピング同期](./continuous-load-postgresql-table.md) | [PostgreSQL CDC のテーブル自動作成同期](./continuous-load-postgresql-database.md) | [汎用 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) |
+| OceanBase | MySQL 互換モード | - | [OceanBase CDC のテーブル自動作成同期](./continuous-load-oceanbase-database.md) | - |
+| S3 | - | [S3 の継続データロード](./continuous-load-s3.md) | - | - |
 
-上流の列型を Doris 型にマッピングする方法については、[MySQL](./data-type-mapping-mysql.md)、[PostgreSQL](./data-type-mapping-postgresql.md)、[OceanBase](./data-type-mapping-oceanbase.md) のデータ型マッピングを参照してください。
+ソース側の列のデータ型と Doris のデータ型の対応については、[MySQL](./data-type-mapping-mysql.md)、[PostgreSQL](./data-type-mapping-postgresql.md)、[OceanBase](./data-type-mapping-oceanbase.md) のデータ型マッピングを参照してください。
 
-## 同期方法の選択 {#how-to-choose-a-sync-method}
+## 同期方式の選び方 {#how-to-choose-a-sync-method}
 
 <!-- Knowledge type: Architecture selection decision -->
 
-SQL Mapping Sync と Auto Table Creation Sync は、**基盤となるメカニズムが完全に異なる** 2 つの継続データロード方法であり、「テーブル数」の違いではありません。**Auto Table Creation Sync は `include_tables` を使って単一テーブルのみを同期することもできます**。したがって、選択は必要な機能に基づいて行ってください。
+SQL マッピング同期とテーブル自動作成同期は、**内部の仕組みがまったく異なる**二つの継続データロード方式です。**テーブル自動作成同期でも、`include_tables` を使って単一のテーブルだけを同期できます**。同期対象のテーブル数にかかわらず、必要な機能に応じて方式を選んでください。
 
 ### 機能比較 {#capability-comparison}
 
-| 機能         | SQL Mapping Sync                                                | Auto Table Creation Sync                           |
+| 機能 | SQL マッピング同期 | テーブル自動作成同期 |
 | :----------------- | :-------------------------------------------------------------- | :------------------------------------------------- |
-| 基盤メカニズム | Job + TVF（`INSERT INTO tbl SELECT * FROM tvf()`）             | Job + ネイティブなデータベース全体の DDL（`FROM src TO DATABASE db`） |
-| 対象レベル       | 既存の Doris テーブル                                         | Doris データベースコンテナ                         |
-| 同期範囲         | 単一テーブル                                                  | 1 つから複数のテーブル、データベース全体まで（`include_tables` で制御） |
-| 自動テーブル作成 | テーブルを事前に作成する必要があります                                | 初回同期時に主キー テーブルを自動作成します |
-| SQL の柔軟性    | 列マッピング、フィルタリング、変換（SELECT 句）をサポート | 対象テーブルの名前変更と非キー列の除外をサポートします。SQL 式、行フィルタリング、データ変換はサポートしません |
-| セマンティック保証 | exactly-once                                                    | at-least-once                                      |
-| 必要な権限 | Load                                                           | Load + Create（テーブルを自動作成する場合） |
-| 代表的なシナリオ  | SQL 式、型変換、条件付きフィルタリングが必要なリアルタイム同期 | データベース全体またはテーブル群のミラー レプリケーション。単純な対象テーブル名の変更や列の削減が可能 |
+| 内部の仕組み | ジョブ + TVF（`INSERT INTO tbl SELECT * FROM tvf()`） | ジョブ + データベース全体を対象とするネイティブ DDL（`FROM src TO DATABASE db`） |
+| 同期先の単位 | 既存の Doris テーブル | テーブルを格納する Doris データベース |
+| 同期範囲 | 単一のテーブル | 単一のテーブルから複数のテーブル、データベース全体まで（`include_tables` で制御） |
+| テーブルの自動作成 | テーブルの事前作成が必要 | 初回の同期時に主キーテーブルを自動作成 |
+| SQL の柔軟性 | 列のマッピング、フィルタリング、変換に対応（SELECT 句） | 同期先テーブルの名前変更や非キー列の除外に対応。SQL 式、行のフィルタリング、データ変換には非対応 |
+| 保証されるセマンティクス | exactly-once | at-least-once |
+| 必要な権限 | Load | Load + Create（テーブルを自動作成する場合） |
+| 主な用途 | SQL 式、型変換、条件によるフィルタリングが必要なリアルタイム同期 | データベース全体やテーブル群のミラー複製。同期先テーブルの単純な名前変更や列の絞り込みが可能 |
 
-### 選択の推奨 {#selection-recommendations}
+### 選定の目安 {#selection-recommendations}
 
-- **データに SQL 処理を適用する必要がある、または exactly-once セマンティクスに厳しい要件がある** → **SQL Mapping Sync** を選択します
-- **Doris にテーブルを自動作成させ、1 つの設定でテーブル群を同期したい** → **Auto Table Creation Sync** を選択します
-- **データソースが OceanBase** → 現在は MySQL 互換モードの Auto Table Creation Sync のみがサポートされています
-- **データソースが S3 オブジェクトストレージ** → SQL Mapping Sync のみがサポートされます（S3 TVF を使用）
+- **データに SQL 処理を適用する必要がある場合や、exactly-once セマンティクスを厳密に求める場合** → **SQL マッピング同期**を選択します。
+- **Doris にテーブルを自動作成させ、一つの設定でテーブル群を同期したい場合** → **テーブル自動作成同期**を選択します。
+- **データソースが OceanBase の場合** → 現時点では、MySQL 互換モードでのテーブル自動作成同期のみをサポートします。
+- **データソースが S3 オブジェクトストレージの場合** → S3 TVF を使用する SQL マッピング同期のみをサポートします。
 
-## ジョブ状態の遷移 {#job-state-transitions}
+## ジョブの状態遷移 {#job-state-transitions}
 
 <!-- Knowledge type: Runtime mechanism -->
 
-Streaming Job は実行中に次の状態間を遷移します。**SQL Mapping Sync と Auto Table Creation Sync は同じステートマシンに従います**。
+Streaming Job は、実行中に以下の状態の間を遷移します。**SQL マッピング同期とテーブル自動作成同期は、同じ状態遷移モデルに従います**。
 
-![job-state-flow](/images/next/data-operate/streaming-job/job-state-flow.jpg)
+![ジョブの状態遷移図](/images/next/data-operate/streaming-job/job-state-flow.jpg)
 
-### 状態の説明 {#state-descriptions}
+### 各状態の説明 {#state-descriptions}
 
-| 状態        | 意味                                                                                                                  |
+| 状態 | 説明 |
 | :----------- | :----------------------------------------------------------------------------------------------------------------------- |
-| **PENDING**  | ジョブは作成済みですが、まだサブタスクがスケジュールされていません。次のスケジューリングラウンドで `StreamingTask` を作成するまで待機します。 |
-| **RUNNING**  | サブタスクが生成されて実行中です。ソースから増分データを読み取り、Doris に書き込みます。         |
-| **FINISHED** | ソースの消費が完全に完了し、ジョブは終了しています。S3 TVF ジョブは、すべてのファイルのロード後にこの状態になります。 |
-| **PAUSED**   | サブタスクが失敗するとジョブは自動的に一時停止され、`failReason` が記録されます。原因は `select * from jobs(...)` の `ErrorMsg` フィールドで確認できます。 |
+| **PENDING** | ジョブは作成済みで、サブタスクはまだスケジュールされていません。次のスケジューリングで `StreamingTask` が作成されるのを待っています。 |
+| **RUNNING** | サブタスクが作成され、実行中です。ソースから増分データを読み取り、Doris に書き込んでいます。 |
+| **FINISHED** | ソースのデータをすべて読み取り、ジョブが終了した状態です。S3 TVF ジョブは、すべてのファイルのデータロードが完了するとこの状態になります。 |
+| **PAUSED** | サブタスクが失敗し、ジョブが自動で一時停止されて `failReason` が記録されます。原因は `ErrorMsg` フィールドで確認できます。確認には `select * from jobs(...)` を実行します。 |
 
-### 自動リカバリ（autoResume） {#automatic-recovery-autoresume}
+### 自動復旧（autoResume） {#automatic-recovery-autoresume}
 
-ジョブが `PAUSED` になると、スケジューラは **指数バックオフ戦略** により定期的にリカバリを試みます。リカバリするとジョブは `PENDING` に戻り、サブタスクの作成を続行します。**手動操作は必要ありません。ネットワークの揺らぎや短時間の上流利用不可など、一時的な障害は自動的に吸収されます。**
+ジョブが `PAUSED` になると、スケジューラは**指数バックオフ**を使って定期的に復旧を試みます。復旧すると、ジョブは `PENDING` に戻り、サブタスクの作成を続けます。**ネットワークの揺らぎやソース側の短時間の停止など、一時的な障害からは自動で復旧するため、手動操作は不要です。**
 
-シナリオごとに適切なコマンドを使用してください。
+4.1.6 / 4.2.0 以降では、Doris がサポート対象外のスキーマ変更を検出すると、ジョブは `[SCHEMA_CHANGE_UNSUPPORTED]` で一時停止し、**自動では再開されません**。最初に同期先テーブルを確認し、変更と互換性のあるテーブルを用意してください。その後、`RESUME JOB` を手動で実行して今回の変更を受け入れます。
 
-- **すぐに再開する、またはトラブルシューティング後に手動で開始する**：[`RESUME JOB`](#resume-a-load-job) を使用します
-- **完全に停止して以降はスケジュールしない**：[`PAUSE JOB`](#pause-a-load-job)（手動で一時停止したジョブは autoResume で起動されません）または [`DROP JOB`](#delete-a-load-job) を使用します
+状況に応じてコマンドを使い分けてください。
 
-### CDC タスクの ID と失敗処理 {#cdc-task-identity-and-failure-handling}
+- **すぐに再開する場合や、問題を解消して手動で再開する場合**は、[`RESUME JOB`](#resume-a-load-job) を使用します。
+- **ジョブを完全に停止し、以降のスケジューリングを止める場合**は、[`PAUSE JOB`](#pause-a-load-job)（手動で一時停止したジョブは autoResume では再開されません）または [`DROP JOB`](#delete-a-load-job) を使用します。
 
-4.1.5 以降、Streaming CDC は書き込み、テーブルメタデータのクエリ、スキーマ変更に固定の管理者 ID ではなく、ジョブ作成者の Doris identity を使用します。作成者には対象テーブルに対する `LOAD`、自動テーブル作成には `CREATE`、スキーマ同期には対応する `ALTER` とテーブルを可視化する権限が必要です。実行中に権限を取り消すと、後続タスクにも影響します。ジョブに記録された作成者の権限付与を確認してください。
+### CDC タスクの実行主体と失敗時の処理 {#cdc-task-identity-and-failure-handling}
 
-`cdc_stream()` に基づく Streaming INSERT タスクが失敗しても、通常のタスク再試行フローには入りません。`jobs()` と `tasks()` でエラーを確認し、ソースまたは権限の問題を修正して、ジョブの状態に応じて再開してください。失敗したタスクが自動的に再生されるとは考えないでください。
+4.1.5 以降、Streaming CDC の書き込み、テーブルメタデータのクエリ、スキーマ変更に使う Doris のユーザー ID は、固定の管理者 ID からジョブ作成者の ID に変わりました。作成者には、同期先テーブルに対する `LOAD` 権限、テーブルの自動作成に必要な `CREATE` 権限、スキーマの同期に必要な `ALTER` 権限とテーブルを表示できる権限が必要です。実行中に権限を取り消すと、後続のタスクにも影響します。ジョブに記録されている作成者の権限を確認してください。
 
-## 共通操作 {#common-operations}
+`cdc_stream()` を使用する Streaming INSERT タスクが失敗しても、通常のタスクの再試行フローには入りません。`jobs()` と `tasks()` のエラーを調べ、データソースや権限の問題を解消してから、ジョブの状態に応じて再開してください。失敗したタスクが自動で再実行されることを前提にしないでください。
+
+## よく使う操作 {#common-operations}
 
 <!-- Knowledge type: Operational steps -->
 
-### ロード状態の表示 {#view-load-status}
+### データロードの状態を確認する {#view-load-status}
 
-すべての Streaming タイプの Insert Job をクエリします。
+次のクエリで、Streaming タイプの Insert ジョブをすべて取得します。
 
 ```sql
 select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 ```
 
-結果列：
+クエリ結果には以下の列が含まれます。
 
-| 列            | 説明                                                              |
+| 列 | 説明 |
 | ----------------- | ------------------------------------------------------------------------ |
-| ID                | Job ID                                                                   |
-| NAME              | Job 名                                                                   |
-| Definer           | Job の定義者                                                              |
-| ExecuteType       | Job のスケジューリングタイプ：*ONE_TIME/RECURRING/STREAMING/MANUAL*               |
-| RecurringStrategy | 繰り返し戦略。通常の Insert で使用され、ExecuteType=Streaming の場合は空です |
-| Status            | Job の状態                                                               |
-| ExecuteSql        | Job の Insert SQL ステートメント                                      |
-| CreateTime        | Job の作成時刻                                                        |
-| SucceedTaskCount  | 成功したタスク数                                               |
-| FailedTaskCount   | 失敗したタスク数                                                   |
-| CanceledTaskCount | キャンセルされたタスク数                                                 |
-| Comment           | Job のコメント                                                              |
-| Properties        | Job のプロパティ                                                           |
-| CurrentOffset     | Job が処理を完了したオフセット。ExecuteType=Streaming の場合のみ設定されます |
-| EndOffset         | データソースから取得した最大の EndOffset。ExecuteType=Streaming の場合のみ設定されます |
-| LoadStatistic     | Job の統計情報                                                           |
-| ErrorMsg          | Job のエラーメッセージ                                                 |
-| JobRuntimeMsg     | Job の実行時ヒント                                                 |
-| LagBytes          | ソースログ（MySQL / OceanBase の binlog または PostgreSQL の WAL）におけるバックログのバイト数。`-1` は現在値を利用できないことを示します。たとえば S3 データソースや完全なスナップショットフェーズなどです。 |
-| LastSourceEventTimestamp | コミット済みオフセットに記録された最新のソースイベントのタイムスタンプ（Unix 秒）。利用できない場合は空です。 |
-| LastTaskSuccessTime | 直近の Task が正常に完了した時刻                  |
+| ID | ジョブ ID |
+| NAME | ジョブ名 |
+| Definer | ジョブの定義者 |
+| ExecuteType | ジョブのスケジューリング種別（*ONE_TIME/RECURRING/STREAMING/MANUAL*） |
+| RecurringStrategy | 繰り返し実行の設定。通常の Insert で使用し、ExecuteType=Streaming の場合は空になります。 |
+| Status | ジョブの状態 |
+| ExecuteSql | ジョブの Insert SQL 文 |
+| CreateTime | ジョブの作成時刻 |
+| SucceedTaskCount | 成功したタスク数 |
+| FailedTaskCount | 失敗したタスク数 |
+| CanceledTaskCount | キャンセルされたタスク数 |
+| Comment | ジョブのコメント |
+| Properties | ジョブのプロパティ |
+| CurrentOffset | ジョブが処理を完了した位置を示すオフセット。ExecuteType=Streaming の場合にのみ設定されます。 |
+| EndOffset | ソース側で最後に確認された位置。`ExecuteType=STREAMING` の場合にのみ設定されます。S3 通知モードでは、`fileName` はバッチの位置を示し、`lagMessages` は SQS の可視メッセージの滞留数の推定値を示します。 |
+| LoadStatistic | ジョブの統計情報 |
+| ErrorMsg | ジョブのエラーメッセージ |
+| JobRuntimeMsg | ジョブの実行時の補足情報 |
+| LagBytes | ソースログ（MySQL / OceanBase の binlog または PostgreSQL の WAL）で処理待ちのデータのバイト数。S3 データソースやフルスナップショットの段階など、現在値を取得できない場合は `-1` になります。 |
+| LastSourceEventTimestamp | コミット済みのオフセットに記録された最新のソースイベントのタイムスタンプ（Unix 秒）。取得できない場合は空になります。 |
+| LastTaskSuccessTime | 最後に成功したタスクの完了時刻 |
 
-### タスク状態の表示 {#view-task-status}
+### タスクの状態を確認する {#view-task-status}
 
-Job ID で Job 配下のすべてのサブタスクをクエリします。
+次のクエリで、ジョブ ID を指定して、そのジョブのサブタスクをすべて取得します。
 
 ```sql
 select * from tasks("type"="insert") where jobId='<job_id>';
 ```
 
-結果列：
+クエリ結果には以下の列が含まれます。
 
-| 列        | 説明                                                          |
+| 列 | 説明 |
 | ------------- | -------------------------------------------------------------------- |
-| TaskId        | Task ID                                                              |
-| JobID         | JobID                                                                |
-| JobName       | Job 名                                                             |
-| Label         | ロードに使用される Task のラベル                               |
-| Status        | Task の状態                                                          |
-| ErrorMsg      | Task の失敗メッセージ                                                 |
-| CreateTime    | Task の作成時刻                                                   |
-| StartTime     | Task の開始時刻                                                      |
-| FinishTime    | Task の終了時刻                                                     |
-| LoadStatistic | Task の統計情報                                                      |
-| User          | Task の実行者                                                        |
-| RunningOffset | Task が現在同期しているオフセット情報。Job.ExecuteType=Streaming の場合のみ設定されます |
+| TaskId | タスク ID |
+| JobID | JobID |
+| JobName | ジョブ名 |
+| Label | タスクがデータロードに使用するラベル |
+| Status | タスクの状態 |
+| ErrorMsg | タスクの失敗時のメッセージ |
+| CreateTime | タスクの作成時刻 |
+| StartTime | タスクの開始時刻 |
+| FinishTime | タスクの終了時刻 |
+| LoadStatistic | タスクの統計情報 |
+| User | タスクの実行ユーザー |
+| RunningOffset | タスクが現在同期している位置のオフセット情報。Job.ExecuteType=Streaming の場合にのみ設定されます。 |
 
-### ロードジョブの一時停止 {#pause-a-load-job}
+### データロードジョブを一時停止する {#pause-a-load-job}
 
-指定したジョブを手動で一時停止します（一時停止したジョブは autoResume で起動されません）。
+次のコマンドで、指定したジョブを手動で一時停止します。一時停止したジョブは autoResume では再開されません。
 
 ```sql
 PAUSE JOB WHERE jobname = <job_name>;
 ```
 
-### ロードジョブの再開 {#resume-a-load-job}
+### データロードジョブを再開する {#resume-a-load-job}
 
-`PAUSED` 状態のジョブを再開します。
+次のコマンドで、`PAUSED` 状態のジョブを再開します。
 
 ```sql
 RESUME JOB WHERE jobName = <job_name>;
 ```
 
-### ロードジョブの削除 {#delete-a-load-job}
+### データロードジョブを削除する {#delete-a-load-job}
 
-指定したジョブを完全に削除します。削除後、そのジョブはスケジュールされません。
+次のコマンドで、指定したジョブを完全に削除します。削除後、そのジョブはスケジューリングされなくなります。
 
 ```sql
 DROP JOB WHERE jobName = <job_name>;
 ```
 
+## 監視メトリクス {#monitoring-metrics}
+
+マスター FE は、状態別のジョブ数、ジョブごとのメトリクス、FE 全体のメトリクスを `/metrics` で公開します。Prometheus のスクレイプ設定については、[監視とアラート](../../../../admin-manual/maint-monitor/monitor-alert.md)を参照してください。
+
+次のコマンドを実行する前に、`fe_host` と `8030` をマスター FE のホストと HTTP ポートに置き換えてください。
+
+```shell
+curl -fsS http://fe_host:8030/metrics | grep -E '^doris_fe_(streaming_job_|job\{.*type="STREAMING_JOB")'
+```
+
+この例では、S3 通知ジョブ `s3_event_job` で 8 件のタスクが正常に完了しており、SQS キューには可視メッセージが約 12 件あります。
+
+```text
+doris_fe_job{job="load", type="STREAMING_JOB", state="RUNNING"} 1
+doris_fe_streaming_job_per_job_lag_messages{job_id="12345", job_name="s3_event_job"} 12
+doris_fe_streaming_job_per_job_succeed_task_count{job_id="12345", job_name="s3_event_job"} 8
+```
+
+### ジョブの状態 {#job-states}
+
+`doris_fe_job{type="STREAMING_JOB"}` は、`state` ごとのジョブ数を示します。`PAUSED` の件数には、手動で一時停止されたジョブ（`USER_PAUSED`）と、エラーにより一時停止されたジョブ（`ABNORMAL_PAUSED`）が含まれます。三つの件数をすべて足し合わせると、一時停止中のジョブが二重に計上されます。
+
+エラーにより一時停止されたジョブだけを対象にアラートを出すには、以下の PromQL 式を使います。アラートが発生したら、一時停止されたジョブの `ErrorMsg` を確認してください。確認には [`jobs()`](#view-load-status) を使います。
+
+```text
+doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
+```
+
+### ジョブごとのメトリクス {#per-job-metrics}
+
+各ゲージには `job_id` と `job_name` のラベルがあります。ジョブを削除して同じ名前で別のジョブを作成した場合は、`job_id` で区別します。
+
+| メトリクス | 説明 |
+| --- | --- |
+| `doris_fe_streaming_job_per_job_scanned_rows` | スキャンした行の総数。 |
+| `doris_fe_streaming_job_per_job_filtered_rows` | フィルタリングで除外された行の総数。 |
+| `doris_fe_streaming_job_per_job_load_bytes` | ロードしたデータの総バイト数。 |
+| `doris_fe_streaming_job_per_job_succeed_task_count` | 成功したタスクの総数。 |
+| `doris_fe_streaming_job_per_job_failed_task_count` | 失敗したタスクの総数。 |
+| `doris_fe_streaming_job_per_job_lag_bytes` | 最後に正常に計測できた CDC ログの処理待ちバイト数。`LagBytes` に対応します。この値は `jobs()` で確認できます。フルスナップショットの段階や S3 からの取り込みなど、有効な計測値がない場合は `-1` になります。 |
+| `doris_fe_streaming_job_per_job_lag_messages` | [S3 通知による取り込み](./continuous-load-s3-notification.md)でのみ利用できます（4.1.6 以降）。`EndOffset.lagMessages` に対応します。SQS の可視メッセージ数が取得できない場合、FE はこのメトリクスを出力しません。 |
+| `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | 最後にコミットされたバッチのソースイベント時刻（Unix 秒）。取得できない場合は `0` になります。 |
+| `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | 最後に成功したタスクの完了時刻（Unix 秒）。成功したタスクが記録されていない場合は `0` になります。 |
+
+ジョブの処理が止まっているかを判断するには、まず処理待ちデータが増え続けているかを確認し、次に最後に成功したタスクの完了時刻と失敗したタスク数を確認します。ソース側に動きがない間は、ソースイベント時刻が変わらないことがあります。
+
+### FE 全体のメトリクス {#fe-wide-metrics}
+
+これらのカウンターは、FE 上のすべての継続データロードジョブを集計したもので、ジョブごとのラベルは付きません。
+
+| メトリクス | 説明 |
+| --- | --- |
+| `doris_fe_streaming_job_total_rows` | スキャンした行の総数。 |
+| `doris_fe_streaming_job_filter_rows` | フィルタリングで除外された行の総数。 |
+| `doris_fe_streaming_job_load_bytes` | ロードしたデータの総バイト数。 |
+| `doris_fe_streaming_job_task_execute_count` | 成功したタスクの総数。 |
+| `doris_fe_streaming_job_task_execute_time` | 成功したタスクの合計実行時間（ミリ秒）。 |
+| `doris_fe_streaming_job_task_failed_count` | 失敗したタスクの総数。 |
+| `doris_fe_streaming_job_get_meta_count` | ソースのメタデータ取得の試行総数。失敗した試行も含みます。 |
+| `doris_fe_streaming_job_get_meta_latency` | ソースのメタデータ取得にかかった合計時間（ミリ秒）。 |
+| `doris_fe_streaming_job_get_meta_fail_count` | ジョブの一時停止につながったソースメタデータの取得失敗回数。 |
+
 ## 共通パラメータ {#common-parameters}
 
 <!-- Knowledge type: Configuration parameters -->
 
-### FE 設定パラメータ {#fe-configuration-parameters}
+### FE の設定パラメータ {#fe-configuration-parameters}
 
-| パラメータ                            | デフォルト | 説明                                       |
+| パラメータ | デフォルト値 | 説明 |
 | ------------------------------------ | ------- | ------------------------------------------------- |
-| max_streaming_job_num                | 1024    | Streaming ジョブの最大数                  |
-| job_streaming_task_exec_thread_num   | 10      | StreamingTask の実行に使用するスレッド数   |
-| max_streaming_task_show_count        | 100    | メモリに保持する StreamingTask 実行レコードの最大数 |
+| max_streaming_job_num | 1024 | Streaming ジョブの最大数 |
+| job_streaming_task_exec_thread_num | 10 | StreamingTask の実行に使用するスレッド数 |
+| max_streaming_task_show_count | 100 | メモリに保持する StreamingTask の実行記録の最大件数 |
 
-### Job 共通ロード設定パラメータ {#job-common-load-configuration-parameters}
+### ジョブ共通のデータロード設定パラメータ {#job-common-load-configuration-parameters}
 
-次のパラメータは `CREATE JOB ... PROPERTIES (...)` で設定します。特に指定がない限り、MySQL、PostgreSQL、OceanBase の継続データロードジョブで使用できます。
+以下のパラメータは `CREATE JOB ... PROPERTIES (...)` で設定します。特に指定のない限り、MySQL、PostgreSQL、OceanBase の継続データロードジョブで使用できます。
 
-| パラメータ | デフォルト | 説明 |
+| パラメータ | デフォルト値 | 説明 |
 | --- | --- | --- |
-| `max_interval` | `10` | 上流に新しいデータがない場合のアイドルスケジューリング間隔（秒）。1 以上の整数のみ受け付け、`10s` などの単位サフィックスはサポートしません。 |
-| `compute_group` | 現在のセッションまたはユーザーのデフォルト計算グループ | コンピュートとストレージの分離モードでのみサポートされます。ジョブを実行する計算グループを指定します。明示的に設定する値を空にすることはできず、ユーザーにはその計算グループに対する USAGE 権限が必要です。このパラメータを設定せず、現在のセッションにもユーザーにも利用可能なデフォルト計算グループがない場合、ジョブの作成に失敗します。 |
-| `session.<variable_name>` | 対応するセッション変数のデフォルト値 | TVF モードでのみサポートされます。Job の INSERT タスクにセッション変数を設定します。たとえば `session.insert_max_filter_ratio` です。変数名と値は有効な Doris セッション変数でなければなりません。 |
+| `max_interval` | `10` | ソース側に新しいデータがないときのスケジューリング間隔（秒）。1 以上の整数のみ指定でき、`10s` のような単位の接尾辞はサポートされません。 |
+| `compute_group` | 現在のセッションまたはユーザーのデフォルトのコンピュートグループ | コンピュートとストレージを分離したモードでのみサポートされます。ジョブを実行するコンピュートグループを指定します。明示的に設定する場合は、空でない値を指定し、ユーザーにそのコンピュートグループの USAGE 権限が必要です。このパラメータが未設定で、現在のセッションにもユーザーにも利用可能なデフォルトのコンピュートグループがない場合、ジョブの作成は失敗します。 |
+| `session.<variable_name>` | 対応するセッション変数のデフォルト値 | TVF モードでのみサポートされます。ジョブの INSERT タスク用のセッション変数を設定します。例えば `session.insert_max_filter_ratio` を指定できます。変数名と値には、Doris のセッション変数として有効なものを指定してください。 |
 
-Job Property として使用する `offset` は、CDC ジョブの初期位置を設定しません。ジョブの作成時に、`FROM MYSQL`、`FROM POSTGRES`、`FROM OCEANBASE`、または `cdc_stream(...)` のソースパラメータで初期位置を設定してください。CDC ジョブを一時停止した後は、`ALTER JOB ... PROPERTIES ("offset" = '<json_offset>')` によって位置をリセットできます。MySQL と OceanBase では `{"file":"binlog.000001","pos":"154"}` を使用し、PostgreSQL では `{"lsn":"12345678"}` を使用します。`ALTER JOB` が受け付けるのは正確な JSON オフセットだけです。
+ジョブのプロパティとして指定する `offset` では、CDC ジョブの開始位置は設定されません。ジョブを作成するときは、`FROM MYSQL`、`FROM POSTGRES`、`FROM OCEANBASE`、または `cdc_stream(...)` のソースパラメータで開始位置を設定してください。CDC ジョブを一時停止した後は、`ALTER JOB ... PROPERTIES ("offset" = '<json_offset>')` で位置をリセットできます。MySQL と OceanBase では `{"file":"binlog.000001","pos":"154"}` を、PostgreSQL では `{"lsn":"12345678"}` を使用します。`ALTER JOB` では、位置を厳密に指定する JSON オフセットのみ使用できます。
 
 ## 制限事項 {#limitations}
 
 <!-- Knowledge type: Limitations / unsupported boundaries -->
 
-同期範囲、自動テーブル作成、一貫性セマンティクス（exactly-once / at-least-once）については [機能比較](#capability-comparison) で説明しています。このセクションでは、**サポートされない**制約と動作のみを示します。
+同期範囲、テーブルの自動作成、セマンティクスの保証（exactly-once / at-least-once）については、[機能比較](#capability-comparison)を参照してください。このセクションでは、制約と**サポート対象外**の動作のみを説明します。
 
-### 主キー テーブル {#primary-key-tables}
+### 主キーテーブル {#primary-key-tables}
 
-**主キーを持つ**上流テーブルのみ同期できます（どちらの同期方法でも同じです）。対応する Doris テーブルは **Unique Key** テーブルです。Auto Table Creation Sync では自動作成され、SQL Mapping Sync ではユーザーが作成します。主キーのないテーブルはサポートされません。
+両方の同期方式で、同期できるのは**主キーを持つ**ソース側のテーブルのみです。対応する Doris テーブルは **Unique Key** テーブルです。テーブル自動作成同期では自動で作成され、SQL マッピング同期ではユーザーが作成します。主キーのないテーブルはサポートされません。
 
 ### スキーマ変更（DDL） {#schema-change-ddl}
 
-DDL 同期は **[Auto Table Creation Sync 方法](#capability-comparison)** にのみ適用されます。[SQL Mapping Sync 方法](#capability-comparison) では DDL を一切同期しません。`cdc_stream()` テーブル関数は常に `schema_change_enabled` を `false` に強制します。
+DDL の同期は [テーブル自動作成同期](#capability-comparison)でのみ適用されます。SQL マッピング同期では DDL は同期されません。デフォルトでは、サポート対象の列の追加や削除が自動で同期されます。4.1.6 / 4.2.0 以降では、Doris がサポート対象外の列変更や主キー変更を検出するとジョブが一時停止するため、変更に手動で対処してからジョブを再開する必要があります。同期先テーブルのスキーマを自分で管理する場合は、`schema_change_behavior=ignore` を指定してスキーマの同期を無効にできます。Doris 4.1.5 ではサポート対象外の変更がスキップされ、スキーマの同期を無効にするパラメータはありません。
 
-- **MySQL、PostgreSQL、OceanBase**：同期されるのは `ADD COLUMN` と `DROP COLUMN` のみです。**列型の変更、`RENAME COLUMN`、主キー・制約・インデックス・パーティションの変更は同期されません**。Doris で手動適用してください。ソース固有の動作と制限については、[MySQL](./schema-change-mysql.md)、[PostgreSQL](./schema-change-postgresql.md)、[OceanBase](./schema-change-oceanbase.md) のスキーマ変更同期を参照してください。
+サポートされる変更、設定、復旧手順については、[MySQL](./schema-change-mysql.md)、[PostgreSQL](./schema-change-postgresql.md)、[OceanBase](./schema-change-oceanbase.md) のスキーマ変更の同期に関するドキュメントを参照してください。
 
-Auto Table Creation Sync では、スキーマ変更同期がデフォルトで有効です。現在、Doris にはこれを無効にする SQL プロパティはありません。
-
-## FAQ {#faq}
+## よくある質問 {#faq}
 
 <!-- Knowledge type: FAQ / troubleshooting -->
 
+### ソース側でサポート対象外のスキーマ変更が発生したときは、どう復旧すればよいですか？ {#recover-from-an-unsupported-source-schema-change}
+
+4.1.6 / 4.2.0 以降では、Doris がソース側のスキーマ変更を自動で適用できない場合、テーブル自動作成同期のジョブは `[SCHEMA_CHANGE_UNSUPPORTED]` で一時停止し、`CANNOT_RESUME_ERR` を報告することがあります。このエラーでは自動復旧は行われません。Doris の同期先テーブルを確認し、必要に応じて調整してから、[`RESUME JOB`](#resume-a-load-job) を手動で実行してください。詳しくは、[MySQL](./schema-change-mysql.md#recovery-after-an-unsupported-change)、[PostgreSQL](./schema-change-postgresql.md#recovery-after-an-unsupported-change)、[OceanBase](./schema-change-oceanbase.md#recovery-after-an-unsupported-change) のスキーマ変更の同期に関する復旧手順を参照してください。
+
 ### MySQL 接続エラー：Public Key Retrieval is not allowed {#mysql-connection-error-public-key-retrieval-is-not-allowed}
 
-**原因：** 設定された MySQL ユーザーは SHA256 パスワード認証を使用しており、TLS などのプロトコル経由でパスワードを送信する必要があります。
+**原因** 設定した MySQL ユーザーは SHA256 パスワード認証を使っています。この認証方式では、TLS などのプロトコルを通じてパスワードを送信する必要があります。
 
-**解決策 1：** JDBC URL に `allowPublicKeyRetrieval=true` パラメータを追加します。
+**解決策 1** JDBC URL に `allowPublicKeyRetrieval=true` パラメータを追加します。
 
 ```text
 jdbc:mysql://127.0.0.1:3306?allowPublicKeyRetrieval=true
 ```
 
-**解決策 2：** MySQL ユーザーの認証方式を `mysql_native_password` に変更します。
+**解決策 2** MySQL ユーザーの認証方式を `mysql_native_password` に変更します。
 
 ```sql
 ALTER USER 'username'@'%' IDENTIFIED WITH mysql_native_password BY 'password';

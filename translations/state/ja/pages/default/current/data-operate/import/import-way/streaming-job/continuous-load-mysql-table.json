@@ -8,78 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "e68f1e6e67ed6765bf762406505c061c997f8d9cfd4cc0209549e327c86dcc2d",
-    "sourceTechnicalHash": "16ea972b163cda4c21bad73b86692f99b367a0d0752d3af354fbe56af73815ff",
-    "targetHash": "ba278cd0d2479e8636dc926f077eb25063d3941f63e2ff685741ab4a0f5a9e2b",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "ac9e9b7e4812a7f5ee154442b9925060a85d795c1921377b95ca68f9c45999be",
+    "sourceTechnicalHash": "edd80ebc61a4969a5d11de77e2f39fa390023fdc013930db54d2e14526f4e4d7",
+    "targetHash": "d8e1166ac66276a952b0853b51578fd752f0166f2e9d7b5f2e425ea7ee092a92",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T05:00:26.059Z",
+    "translatedAt": "2026-12-18T04:40:47.747Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "e68f1e6e67ed6765bf762406505c061c997f8d9cfd4cc0209549e327c86dcc2d",
-      "targetHash": "ba278cd0d2479e8636dc926f077eb25063d3941f63e2ff685741ab4a0f5a9e2b",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.1.5\",\"4.1.5\"]\nprotected node 65: expected [\"inlineCode\",null,null,\"offset\"]; received [\"inlineCode\",null,null,\"ALTER JOB\"]\nprotected node 66: expected [\"inlineCode\",null,null,\"ALTER JOB\"]; received [\"inlineCode\",null,null,\"offset\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "ac9e9b7e4812a7f5ee154442b9925060a85d795c1921377b95ca68f9c45999be",
+      "targetHash": "d8e1166ac66276a952b0853b51578fd752f0166f2e9d7b5f2e425ea7ee092a92",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "headings",
-              "message": "missed comma between flow collection entries at line 5, column 2:\n    2:\n     ^"
-            },
-            {
-              "check": "syntax",
-              "message": "missed comma between flow collection entries at line 5, column 2:\n    2:\n     ^"
-            },
-            {
-              "check": "frontmatter",
-              "message": "missed comma between flow collection entries at line 5, column 2:\n    2:\n     ^"
-            },
-            {
-              "check": "protected-content",
-              "message": "missed comma between flow collection entries at line 5, column 2:\n    2:\n     ^"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.1.5\",\"4.1.5\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Operation steps / Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- ナレッジタイプ: 操作手順 / 構成パラメータ -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Real-time sync of a single MySQL table to Doris with column mapping or data transformation -->\"]; received [\"html\",null,null,\"<!-- 適用シナリオ: 列マッピングまたはデータ変換を伴う MySQL 単一テーブルの Doris へのリアルタイム同期 -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.1.5\",\"4.1.5\"]; received [\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.1.5\",\"4.1.5\"]\nprotected node 65: expected [\"inlineCode\",null,null,\"offset\"]; received [\"inlineCode\",null,null,\"ALTER JOB\"]\nprotected node 66: expected [\"inlineCode\",null,null,\"ALTER JOB\"]; received [\"inlineCode\",null,null,\"offset\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
-        "blob": "beca83534df4d29735ffa6c344a27ffaa3cd896f"
+        "blob": "37d7d493e6aea0305860bbeb533655dc94cbd370"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-table.md",
-        "blob": "ab620b1a3ee6d659419256a7fc50c4bc14e61b65"
+        "blob": "e0afe2aadbd8286f541d390d5eb0427bcae2c76c"
       }
     }
   }
