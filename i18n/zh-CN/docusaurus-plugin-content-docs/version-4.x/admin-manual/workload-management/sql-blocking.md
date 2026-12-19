@@ -243,6 +243,7 @@ Conditions 表示策略的触发条件，多个条件之间以逗号 `,` 分隔�
 | `be_scan_bytes` | 一个 SQL 在单个 BE 进程内扫描的字节数，多并发执行时为累加值（单位：字节） |
 | `query_time` | 一个 SQL 在单个 BE 进程上的运行时间（单位：毫秒） |
 | `query_be_memory_bytes` | 一个 SQL 在单个 BE 进程内使用的内存量，多并发执行时为累加值（单位：字节） |
+| `be_scan_bytes_from_remote_storage` | 4.1.3 起支持。当前查询在单个 BE 上从远端存储扫描的累计字节数，阈值为非负整数。适用于限制大范围远端扫描 |
 
 #### 执行动作（Actions）
 
@@ -328,7 +329,7 @@ CONDITIONS(username='test_user', query_time > 3000)
 ACTIONS(cancel_query);
 ```
 
-同理，也可以将 `username` 与 `be_scan_rows`、`be_scan_bytes` 或 `query_be_memory_bytes` 组合，用于限制特定用户的扫描量或 BE 内存使用量。
+同理，也可以将 `username` 与 `be_scan_rows`、`be_scan_bytes`、`be_scan_bytes_from_remote_storage` 或 `query_be_memory_bytes` 组合，用于限制特定用户的扫描量或 BE 内存使用量。详见 [Workload Policy 示例](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY.md#示例)。
 
 ### 注意事项
 - **异步执行延迟**：Policy 由异步线程每 500 ms 执行一次检查，策略生效存在一定滞后。运行时间极短的查询可能会在检查触发前已完成，从而绕过策略。

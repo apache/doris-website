@@ -10,6 +10,8 @@
 
 UUID 函数用于生成一个随机的通用唯一标识符（Universally Unique Identifier）。生成的 UUID 符合 RFC 4122 标准，格式为 8-4-4-4-12 的36个字符（包含连字符）。
 
+自 4.2.0 起，如需原生 [UUID 类型](../../../basic-element/sql-data-types/uuid.md)，可使用 [UUID_V4](../uuid-functions/uuid-v4.md) 或 [UUID_V7](../uuid-functions/uuid-v7.md)。`UUID()` 的返回类型仍为 `VARCHAR`。
+
 ## 语法
 
 ```sql
@@ -18,16 +20,13 @@ UUID()
 
 ## 参数
 
-无参数。
+| 参数 | 描述 |
+| --- | --- |
+| 无 | 不接受参数，包括 `NULL`。 |
 
 ## 返回值
 
-返回 VARCHAR 类型，为随机生成的 UUID 字符串。
-
-特殊情况：
-- 每次调用都会生成不同的 UUID
-- UUID 格式为：xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-- 生成的 UUID 全局唯一
+返回 `VARCHAR` 类型的 36 字符随机 UUID，格式为 `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`，不返回 `NULL`。每次调用独立生成，以下示例中的具体值会变化。
 
 ## 示例
 

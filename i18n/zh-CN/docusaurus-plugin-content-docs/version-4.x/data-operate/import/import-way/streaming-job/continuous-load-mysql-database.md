@@ -146,7 +146,7 @@ MySQL 源端 (`FROM MYSQL`) 支持的参数如下：
 | 参数                 | 默认值  | 说明                                                                                                                |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
 | jdbc_url             | -       | MySQL JDBC 连接串                                                                                                   |
-| driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) |
+| driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | driver_class         | -       | JDBC 驱动类名                                                                                                       |
 | user                 | -       | 源端同步账号的用户名。省略 `@主机` 部分。                                                                           |
 | password             | -       | 该同步账号的密码。                                                                                                  |
@@ -155,7 +155,7 @@ MySQL 源端 (`FROM MYSQL`) 支持的参数如下：
 | offset               | latest  | `latest`：仅增量同步；`initial`：全量 + 增量同步                                                                    |
 | `schema_change_behavior` | `evolve` | 可选。 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-mysql.md)。 |
 | snapshot_split_size  | 40960    | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步                                                   |
-| snapshot_parallelism | 1       | 全量阶段同步的并行度，即单次 Task 最多调度的 split 数量                                                             |
+| `snapshot_parallelism` | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，未指定时按执行 BE 的 CPU 核数除以 2 向下取整，最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。未指定并行度但指定了 `server_id` 时，自动值还受可用 ID 数量限制。 |
 
 ## 参考手册
 

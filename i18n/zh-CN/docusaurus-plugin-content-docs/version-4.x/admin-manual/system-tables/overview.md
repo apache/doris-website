@@ -23,6 +23,10 @@ Doris 集群内置多个系统数据库，用于存储 Doris 系统本身的一�
 所有用户默认对这个库下的所有表拥有读权限，但可查询的内容会根据用户实际的权限范围而不同。比如用户 A 只拥有 `db1.table1` 的权限。则用户查询 `information_schema.tables` 表时，只会返回 `db1.table1` 相关的信息。
 
 
+自 4.2.0 起，可通过 [extensions](./information_schema/extensions.md) 查看当前 FE 加载的引擎扩展及版本。
+
+通过 [be_compaction_tasks](./information_schema/be_compaction_tasks.md) 可查看正在执行和最近结束的 Compaction 任务。
+
 ## mysql
 
 `mysql` 库下的所有表都是虚拟表，本身并不存在物理实体。这些系统表包含如权限等信息，主要用于兼容 MySQL 生态。

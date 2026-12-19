@@ -23,6 +23,8 @@ CONDITIONS(<conditions>) ACTIONS(<actions>)
 1. `<workload_policy_name>`: Workload Policy 的名字
 
 2. `<conditions>`
+    - `username`，自 4.1.3 起支持。按查询携带的用户名匹配，只支持 `=`，值不能为空。
+    - `be_scan_bytes_from_remote_storage`，自 4.1.3 起支持。一个查询在单个 BE 上从远端存储扫描的累计字节数，阈值必须是非负整数。
     - be_scan_rows，一个 SQL 在单个 BE 进程内 Scan 的行数，如果这个 SQL 在 BE 上是多并发执行，那么就是多个并发的累加值。
     - be_scan_bytes，一个 SQL 在单个 BE 进程内 Scan 的字节数，如果这个 SQL 在 BE 上是多并发执行，那么就是多个并发的累加值，单位是字节。
     - query_time，一个 SQL 在单个 BE 进程上的运行时间，时间单位是毫秒。
@@ -70,3 +72,13 @@ CONDITIONS(<conditions>) ACTIONS(<actions>)
     ```Java
     create workload policy kill_big_query conditions(query_time > 3000) actions(cancel_query) properties('workload_group'='compute_group_a.wg1')
     ```
+
+仅取消指定用户的大范围远端扫描：
+
+```sql
+CREATE WORKLOAD POLICY limit_remote_scan
+CONDITIONS(username = 'test_user', be_scan_bytes_from_remote_storage > 10737418240)
+ACTIONS(cancel_query);
+```
+
+策略生效后，`test_user` 的查询在任一 BE 上从远端扫描超过 10 GiB，且被策略检查命中时，查询会被取消。各 BE 独立统计，不能用集群总扫描量判断是否应当触发。

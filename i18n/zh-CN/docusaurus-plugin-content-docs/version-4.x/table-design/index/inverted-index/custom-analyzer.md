@@ -320,7 +320,7 @@ SHOW BUILD INDEX WHERE TableName = 'articles';
 
 在 Doris 4.1.5 存算分离模式下，前一个示例中新增的分词索引会通过 Schema Change 构建历史数据。等待 `SHOW ALTER TABLE COLUMN` 显示 `FINISHED` 即可，再为该索引执行 `BUILD INDEX` 会被判断为不需要构建而拒绝。
 
-通过 `enable_add_index_for_new_data=true` 添加的不分词倒排索引和 NGram BloomFilter 索引支持单独补建历史数据。此时云模式语法为 `BUILD INDEX ON table_name`，不指定索引名。参见[按部署模式构建索引的示例](./overview.md#cloud-index-build)。上述 Doris 4.1.5 行为不描述较新内核中的 SNII 构建路径。
+通过 `enable_add_index_for_new_data=true` 添加的不分词倒排索引和 NGram BloomFilter 索引支持单独补建历史数据。此时云模式语法为 `BUILD INDEX ON table_name`，不指定索引名。参见[按部署模式构建索引的示例](./overview.md#cloud-index-build)。自 4.2.0 起，存算分离模式下的 SNII 分词倒排索引也支持补建历史数据，详见 [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md)。
 
 ### 关键说明
 

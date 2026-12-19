@@ -413,8 +413,27 @@ SELECT v FROM variant_tbl WHERE k = 2;
 
 ## 支持的运算与 CAST 规则
 
-- VARIANT 本身不支持与其他类型直接比较/运算，两个 VARIANT 之间也不支持直接比较。
-- 如需比较、过滤、聚合、排序，请对子列显式或隐式 CAST 到确定类型。
+自 4.2.0 起，使用 Variant V2 执行的值可以直接参与等值关联、分组、排序和去重。对于 Doris 内表和 `PARSE_TO_VARIANT` 生成的值，先检查处理查询的 FE 是否开启 `enable_variant_v2`（默认 `false`）。仍使用旧执行格式时，需先将值转换成具体类型。[Iceberg V3](../../../../lakehouse/catalogs/iceberg-catalog.mdx) 的 Variant 列直接采用 V2 执行格式。
+
+| 场景 | Variant V2 的行为 |
+| --- | --- |
+| 等值比较和关联 | 两个 VARIANT 值支持 `=`、`!=` 和 NULL 安全的 `<=>`。对象的字段顺序不影响相等性 |
+| 分组和去重 | 支持 `GROUP BY`、`DISTINCT`、`COUNT(DISTINCT ...)`、`UNION DISTINCT`、`INTERSECT` 和 `EXCEPT` |
+| 排序和窗口 | 支持 `ORDER BY`、Top N 和窗口中的 `PARTITION BY`、`ORDER BY` |
+| 大小比较和算术 | 对根值使用 `>`、`<` 等条件或做数值运算前，先 CAST 到目标类型。可排序不代表可以直接写范围谓词 |
+
+例如，在已开启 `enable_variant_v2` 的 FE 上，下列两个对象分在同一组，结果为一行，`events` 为 `2`。
+
+```sql
+WITH logs AS (
+    SELECT PARSE_TO_VARIANT('{"id":1,"region":"east"}') AS v
+    UNION ALL
+    SELECT PARSE_TO_VARIANT('{"region":"east","id":1}')
+)
+SELECT COUNT(*) AS events FROM logs GROUP BY v;
+```
+
+需要指定数值精度、日期格式或数组元素类型时，可按下例转换子列。
 
 ```sql
 -- 显式 CAST
@@ -427,7 +446,6 @@ SELECT * FROM tbl WHERE v['bool'];
 SELECT * FROM tbl WHERE v['str'] MATCH 'Doris';
 ```
 
-- VARIANT 本身不可直接用于 ORDER BY、GROUP BY、JOIN KEY 或聚合参数；对子列 CAST 后可正常使用。
 - 字符串类型可隐式转换为 VARIANT。
 
 | VARIANT         | Castable | Coercible |

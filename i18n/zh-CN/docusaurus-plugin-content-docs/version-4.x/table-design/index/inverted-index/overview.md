@@ -25,7 +25,7 @@
 
 :::caution 4.1.5 起禁止新建 V1 倒排索引
 
-新建索引请使用 V2 或 V3。已有 V1 表仍能读取，但不能继续添加倒排索引，也不能通过 `ALTER TABLE` 将索引存储格式原地升级，需要重建表。FE 的生效配置若仍为 `inverted_index_storage_format=V1`，升级后将无法启动，须提前修改 `fe.conf` / `fe_custom.conf`。详见[升级到 4.1.5](../../../admin-manual/cluster-management/upgrade.md#升级到-415)。
+新建索引请使用 V2 或 V3，4.2.0 起还可选择 SNII。已有 V1 表仍能读取，但不能继续添加倒排索引，也不能通过 `ALTER TABLE` 将索引存储格式原地升级，需要重建表。FE 的生效配置若仍为 `inverted_index_storage_format=V1`，升级后将无法启动，须提前修改 `fe.conf` / `fe_custom.conf`。详见[升级到 4.1.5](../../../admin-manual/cluster-management/upgrade.md#升级到-415)。
 
 :::
 
@@ -207,6 +207,35 @@ ORDER BY text_relevance DESC
 LIMIT 10;
 ```
 
+## 使用 SNII 存储倒排索引
+
+自 4.2.0 起，可为新表选择 `SNII`。该格式按需读取词典和倒排列表，适合索引放在对象存储、查询只读取少数词项或 VARIANT 子列的场景。FE 的默认存储格式仍为 `V3`。升级不会改写已有索引文件，指定存储格式也不会自动为列创建索引。
+
+在已有数据库中，使用具有建表、导入和查询权限的账号执行以下语句。单副本配置仅用于演示。
+
+```sql
+CREATE TABLE request_logs (
+    id BIGINT,
+    message STRING,
+    INDEX idx_message (message) USING INVERTED
+        PROPERTIES ("parser" = "english", "support_phrase" = "true")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES (
+    "replication_num" = "1",
+    "inverted_index_storage_format" = "SNII"
+);
+
+INSERT INTO request_logs VALUES (1, 'request timeout'), (2, 'request completed');
+SELECT id FROM request_logs WHERE message MATCH_PHRASE 'request timeout';
+```
+
+结果只包含 `id = 1`。执行 `SHOW CREATE TABLE request_logs` 可核对格式和索引定义。若要在自己的负载上评估收益，建议用相同数据比较冷缓存和热缓存下的延迟及远端读取量。
+
+- 只想在一次大范围检索中避免回填缓存时，可执行 `SET inverted_index_snii_read_no_write_file_cache = true;`。已有缓存仍可命中，未命中的 SNII 索引读取直接访问远端。该设置不影响数据文件或其他索引格式，详见[会话变量](../../../sql-manual/basic-element/session-variables.md#inverted_index_snii_read_no_write_file_cache)。
+- 存算分离集群需要分批切换格式时，可用表属性 `partition.inverted_index_storage_format` 指定新分区的格式。必须先开启 [FE 分区格式开关](../../../admin-manual/config/fe-config.md#enable_partition_inverted_index_storage_format_rollout)，默认关闭。存量分区保持原格式。
+
 ## 管理倒排索引
 
 ### 创建索引
@@ -252,7 +281,7 @@ BUILD INDEX ON cloud_index_example;
 SHOW BUILD INDEX WHERE TableName = 'cloud_index_example';
 ```
 
-构建任务异步执行。等待 `SHOW BUILD INDEX` 显示 `FINISHED` 后，历史数据才能使用该索引。云模式语法不指定索引名，`BUILD INDEX idx_tag ON cloud_index_example` 会被拒绝。以上 Doris 4.1.5 说明针对该版本已有的索引格式，不描述较新内核中独立的 SNII 构建路径。
+构建任务异步执行。等待 `SHOW BUILD INDEX` 显示 `FINISHED` 后，历史数据才能使用该索引。云模式语法不指定索引名，`BUILD INDEX idx_tag ON cloud_index_example` 会被拒绝。自 4.2.0 起，非 VARIANT 列上的 SNII 分词倒排索引也可通过 `BUILD INDEX ON table_name` 补建历史数据。含 VARIANT 值索引的表不支持该操作，详见 [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md)。
 
 ### 删除索引
 

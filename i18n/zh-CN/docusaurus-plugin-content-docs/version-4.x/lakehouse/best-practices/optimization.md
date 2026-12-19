@@ -38,6 +38,8 @@
 
 ## Split 数量限制
 
+4.2.0 将 `num_partitions_in_batch_mode` 和 `num_files_in_batch_mode` 的默认值从 `1024` 调整为 `1`。这两个阈值控制何时分批获取扫描范围，不限制查询可读取的文件总数。参见[外表扫描会话变量](../../sql-manual/basic-element/session-variables.md#num_partitions_in_batch_mode)。
+
 当查询外部表（Hive、Iceberg、Paimon 等）时，Doris 会将文件拆分成多个 split 进行并行处理。在某些场景下，尤其是存在大量小文件时，可能会生成过多的 split，导致：
 
 1. 内存压力：过多的 split 会消耗 FE 大量内存
@@ -87,7 +89,7 @@ File Scanner V2 会**始终执行安全的分区裁剪与表达式 ZoneMap 裁�
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enable_runtime_filter_partition_prune` | `true` | 是否启用 Runtime Filter 分区裁剪。File Scanner V2 始终启用安全的分区裁剪，设置为 `false` 对其无效 |
-| `enable_expr_zonemap_filter` | `false` | 是否启用表达式 ZoneMap 过滤。File Scanner V2 始终启用安全的表达式 ZoneMap 过滤 |
+| `enable_expr_zonemap_filter` | `true`（4.2.0 之前为 `false`） | 是否启用表达式 ZoneMap 过滤。File Scanner V2 始终启用安全的表达式 ZoneMap 过滤 |
 
 ### BE 侧细粒度 Split 切分
 
