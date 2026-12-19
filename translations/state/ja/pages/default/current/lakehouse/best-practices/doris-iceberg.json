@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/best-practices/doris-iceberg.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/best-practices/doris-iceberg.md",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "25332d82eb124649b01b6ef4f670da32a40b59f60191ce1def3470439cd74775",
-    "sourceTechnicalHash": "cf1725b244e421138a6e021937a83771d3f82216974bff3079283761d5c37614",
-    "targetHash": "4cdfc736c312efcb32e46fcfeac8687fa88d3de96b42736c2e9217f59114de4a",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "e04f1f79dd7309f02d668730d034b896ad8edd99ff9a1fef3cdcf09ec272ce90",
+    "sourceTechnicalHash": "24b0586b5d438c7793c75abd54af9fd23b573365b53dd8f6078a446d9bee8f13",
+    "targetHash": "1b5775548cc153e06296ae6b6d860626180ce0d5f66e7226776a6d8ddc0e089a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:13:52.225Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-19T18:47:16.631Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e04f1f79dd7309f02d668730d034b896ad8edd99ff9a1fef3cdcf09ec272ce90",
+      "targetHash": "1b5775548cc153e06296ae6b6d860626180ce0d5f66e7226776a6d8ddc0e089a",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/best-practices/doris-iceberg.md",
+        "blob": "e8f3273ccffaa901ff32d3dcbe3fc8e71698dc69"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/best-practices/doris-iceberg.md",
+        "blob": "e4e49fdfcd41a8292ecbaf892a11d101f383d2c8"
+      }
+    }
   }
 }

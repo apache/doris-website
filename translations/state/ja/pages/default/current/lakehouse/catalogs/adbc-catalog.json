@@ -8,13 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/adbc-catalog.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/adbc-catalog.md",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "a38a7e443169fc1f69a25255151a9ea9a6f484c7fbdbb5900ecd8099a574c63f",
-    "sourceTechnicalHash": "2cbd6c90a914641a5a5c26e37ba8ca738de64760f176692fdc41919e45cd959c",
-    "targetHash": "b2df02d3fcb8c07bd1f2b0a4656588847463d253ebc7e0f131d4383926b3b890",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "5a71a4249f3f0e2a1b99169757ed9e689a812f891811a0ba1cc9cae13e3b1612",
+    "sourceTechnicalHash": "8dc226358957bcc962bba2260c695eb83369a6f4a637202f29d3458bf494e827",
+    "targetHash": "e4ccdc0e217f1315f828187423680b451374e9170948f1e031aaa8c7c3fbb6e2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:13:52.226Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-19T19:00:47.691Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "5a71a4249f3f0e2a1b99169757ed9e689a812f891811a0ba1cc9cae13e3b1612",
+      "targetHash": "e4ccdc0e217f1315f828187423680b451374e9170948f1e031aaa8c7c3fbb6e2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "request",
+              "message": "QA protected-content check: a fenced code block or standalone HTML comment changed or moved"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/adbc-catalog.md",
+        "blob": "e7e8275fc00b3c5a18e27652fd7b3a596369ff26"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/adbc-catalog.md",
+        "blob": "6b9722ffb850740b063c9b40409cedde8bf1bbe4"
+      }
+    }
   }
 }

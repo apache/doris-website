@@ -8,47 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-pg-catalog.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-pg-catalog.md",
-    "sourceCommit": "a00ecb74bfde68f1858ff1b06a45b7025289e048",
-    "sourceHash": "1c6d80cd1541139acf1ce158d2f2ad78129874511b529b13b4ad65379c7cf2d7",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "6d10642aba9fb56bbfcac4aaed7de58a29efcdd5f2f4074153f8d4cf16ec0642",
     "sourceTechnicalHash": "f8aacc8d81cb44cfeb93bb9bbd5430beed9588dd3222735db7bef643a0e9e199",
-    "targetHash": "d6622ff38920383f4fe0267c4eb55f2509be79e11e27c3d3021aaa03f44031b8",
+    "targetHash": "d09e13989416ca171986eeca4599d4e4e1516b59886cb337d06a0690917cd335",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-20T05:09:03.202Z",
+    "translatedAt": "2026-12-19T19:22:44.968Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "glossary-version-changed",
-      "attempts": 3,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "1c6d80cd1541139acf1ce158d2f2ad78129874511b529b13b4ad65379c7cf2d7",
-      "targetHash": "d6622ff38920383f4fe0267c4eb55f2509be79e11e27c3d3021aaa03f44031b8",
+      "sourceHash": "6d10642aba9fb56bbfcac4aaed7de58a29efcdd5f2f4074153f8d4cf16ec0642",
+      "targetHash": "d09e13989416ca171986eeca4599d4e4e1516b59886cb337d06a0690917cd335",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 21: expected [\"inlineCode\",null,null,\"JAVA_OPTS\"]; received [\"inlineCode\",null,null,\"be.conf\"]\nprotected node 22: expected [\"inlineCode\",null,null,\"be.conf\"]; received [\"inlineCode\",null,null,\"JAVA_OPTS\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"11\",\"2\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"42\",\"42.5\",\"5432\",\"6\",\"8\"]; received [\"1\",\"1\",\"11\",\"2\",\"2\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"42\",\"42.5\",\"5432\",\"6\",\"8\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-pg-catalog.md",
+        "blob": "43d54eb9a2fe261318bba5212bb113e8607fff10"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-pg-catalog.md",
+        "blob": "1b3f16b637f07a94ef8e92e471bfc51b5691627c"
+      }
     }
   }
 }
