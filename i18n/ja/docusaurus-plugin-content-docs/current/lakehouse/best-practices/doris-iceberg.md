@@ -2,75 +2,75 @@
 {
     "title": "Doris と Iceberg の活用",
     "language": "ja",
-    "description": "新しいオープンなデータ管理アーキテクチャとして、データレイクハウスはデータウェアハウスの高性能とリアルタイム処理能力を"
+    "description": "データレイクハウスは、データウェアハウスの高い性能とリアルタイム性を取り入れた、新しいオープンなデータ管理アーキテクチャです。"
 }
 ---
 
-新しいオープンなデータ管理アーキテクチャであるデータレイクハウスは、データウェアハウスの高性能とリアルタイム処理能力に、データレイクの低コストと柔軟性を組み合わせます。これにより、さまざまなデータ処理や分析のニーズに対応しやすくなります。企業のビッグデータシステムでも採用が進んでいます。
+データレイクハウスは、データを管理するための新しいオープンなアーキテクチャです。データウェアハウスの高い性能とリアルタイム性に、データレイクの低コストと柔軟性を組み合わせることで、さまざまなデータ処理や分析のニーズに対応しやすくなります。企業のビッグデータ基盤でも採用が広がっています。
 
-近年のバージョンでは、Apache Doris とデータレイクの連携が強化され、成熟したデータレイクハウスソリューションが提供されています。
+近年のバージョンでは、Apache Doris がデータレイクとの連携を強化し、成熟したデータレイクハウスソリューションを提供するようになりました。
 
-- バージョン 0.15 以降、Apache Doris は Hive と Iceberg の外部テーブルを導入し、データレイクにおける Apache Iceberg との連携を模索してきました。
-- バージョン 1.2 から、Apache Doris は Multi-Catalog 機能を正式に導入しました。さまざまなデータソースのメタデータの自動マッピングとデータアクセスが可能になり、外部データの読み取りやクエリ実行についても多くの性能最適化が行われました。これにより、高速で使いやすいレイクハウスアーキテクチャを構築できます。
-- バージョン 2.1 では、Apache Doris はデータレイクハウスアーキテクチャをさらに強化しました。主要なデータレイク形式（Hudi、Iceberg、Paimon など）の読み書き能力を高め、複数の SQL 方言との互換性を導入し、既存システムから Apache Doris へのシームレスな移行を可能にしました。データサイエンスや大規模なデータ読み取りの用途向けには、高速な Arrow Flight 読み取りインターフェースを統合し、データ転送効率を 100 倍に向上させました。
+- バージョン 0.15 から、Apache Doris は Hive と Iceberg の外部テーブルを導入し、データレイク向けに Apache Iceberg と連携する可能性を探ってきました。
+- バージョン 1.2 から、Apache Doris は Multi-Catalog 機能を正式に導入しました。さまざまなデータソースのメタデータを自動でマッピングしてデータにアクセスできるようになり、外部データの読み取りやクエリの実行にも多くの性能改善が加わりました。これにより、高速で使いやすいデータレイクハウスを構築できます。
+- バージョン 2.1 では、Apache Doris のデータレイクハウスアーキテクチャがさらに強化されました。Hudi、Iceberg、Paimon などの主要なデータレイク形式の読み書き機能が向上しました。複数の SQL 方言との互換性も加わり、既存システムから Apache Doris へシームレスに移行できるようになりました。データサイエンスや大規模なデータ読み取りに向けて、Doris は高速読み取りインターフェースの Arrow Flight を統合し、データ転送効率を 100 倍に高めました。
 
-![Doris と Iceberg を使用したレイクハウスの構築](/images/lakehouse-architecture-for-doris-and-iceberg.png)
+![Doris と Iceberg を使ったデータレイクハウスの構築](/images/lakehouse-architecture-for-doris-and-iceberg.png)
 
-## Apache Doris & Iceberg
+## Apache Doris と Iceberg {#apache-doris--iceberg}
 
-Apache Iceberg は、オープンソースで高性能かつ信頼性の高いデータレイクのテーブル形式であり、大規模データの分析と管理を可能にします。Apache Doris を含む主要なクエリエンジンをサポートし、HDFS や各種オブジェクトストレージに対応しています。また、ACID 準拠、スキーマ進化、高度なフィルタリング、隠しパーティション、パーティションレイアウトの進化などの機能により、高性能なクエリ、データの信頼性と一貫性、タイムトラベルやバージョンのロールバックといった柔軟性を実現します。
+Apache Iceberg は、膨大なデータを分析・管理できる、オープンソースで高性能かつ信頼性の高いデータレイク向けテーブル形式です。Apache Doris を含む主要なクエリエンジンをサポートし、HDFS やさまざまなクラウドオブジェクトストレージと互換性があります。ACID 準拠、スキーマ進化、高度なフィルタリング、隠しパーティション、パーティションレイアウトの進化により、クエリの高い性能とデータの信頼性・一貫性を確保します。タイムトラベルやバージョンのロールバックにより、データを柔軟に管理できます。
 
-Apache Doris は、Iceberg の主要な機能をネイティブにサポートしています。
+Apache Doris は Iceberg の主な機能をネイティブでサポートしています。
 
-- Hive Metastore、Hadoop、REST、Glue、Google Dataproc Metastore、DLF など、複数の種類の Iceberg Catalog をサポートします。
-- Iceberg V1/V2 テーブル形式と、Position Delete および Equality Delete ファイルの読み取りをネイティブにサポートします。
-- テーブル関数を使用して、Iceberg テーブルのスナップショット履歴を照会できます。
-- タイムトラベル機能をサポートします。
-- Iceberg テーブルエンジンをネイティブにサポートします。Apache Doris から Iceberg テーブルを直接作成・管理し、データを書き込めます。多様なパーティション Transform 関数に対応し、隠しパーティションやパーティションレイアウトの進化などを利用できます。
-- Iceberg V2 テーブルで、`UPDATE`、`DELETE`、`MERGE INTO` を含む行レベルの DML をサポートします。
+- Hive Metastore、Hadoop、REST、Glue、Google Dataproc Metastore、DLF など、さまざまな種類の Iceberg カタログに対応しています。
+- Iceberg V1/V2 テーブル形式と、Position Delete および Equality Delete ファイルの読み取りをネイティブでサポートしています。
+- テーブル関数を使って Iceberg テーブルのスナップショット履歴をクエリできます。
+- タイムトラベル機能をサポートしています。
+- Iceberg テーブルエンジンをネイティブでサポートしており、Apache Doris から直接 Iceberg テーブルを作成・管理し、データを書き込めます。さまざまなパーティション変換関数をサポートし、隠しパーティションやパーティションレイアウトの進化に対応しています。
+- Iceberg V2 テーブルで、`UPDATE`、`DELETE`、`MERGE INTO` などの行レベル DML をサポートしています。
 
 Apache Doris と Apache Iceberg を組み合わせることで、効率的なデータレイクハウスをすばやく構築し、さまざまなリアルタイムデータ分析・処理のニーズに柔軟に対応できます。
 
-- Doris の高性能なクエリエンジンを使い、Iceberg テーブルのデータをほかのデータソースと結合して分析することで、**統合されたフェデレーションデータ分析プラットフォーム**を構築できます。
-- Doris から Iceberg テーブルを直接管理・構築し、データのクレンジング、処理、Iceberg テーブルへの書き込みを Doris 上で完結させることで、**データレイク向けの統合データ処理プラットフォーム**を構築できます。
-- Iceberg テーブルエンジンを介して Doris のデータをほかの上流・下流システムと共有し、さらに処理することで、**統合されたオープンデータストレージプラットフォーム**を構築できます。
+- Doris の高性能なクエリエンジンで Iceberg テーブルのデータと他のデータソースを関連付けて分析し、**フェデレーションによる統合データ分析基盤**を構築できます。
+- Doris から直接 Iceberg テーブルを作成・管理し、データのクレンジング、加工、Iceberg テーブルへの書き込みまでを Doris 内で完結させ、**データレイク向けの統合データ処理基盤**を構築できます。
+- Iceberg テーブルエンジンを通じて Doris のデータを上流および下流のシステムと共有し、それらのシステムで追加処理を行える**統合オープンデータストレージ基盤**を構築できます。
 
-今後、Apache Iceberg は Apache Doris のネイティブなテーブルエンジンの一つとして、データレイク形式のデータに対して、より包括的な分析・管理機能を提供していきます。Apache Doris はすでに `INSERT`、`UPDATE`、`DELETE`、`MERGE INTO` など、Iceberg の主要な行レベル DML をサポートしています。書き込み時のソート、増分データの読み取り、メタデータ管理などの機能も引き続き改善し、統合された高性能なリアルタイムデータレイクプラットフォームを構築していきます。
+今後、Apache Iceberg は Apache Doris のネイティブテーブルエンジンの一つとなり、データレイク形式のデータを分析・管理するための機能をさらに拡充します。Apache Doris は、`INSERT`、`UPDATE`、`DELETE`、`MERGE INTO` を含む Iceberg の基本的な行レベル DML をすでにサポートしています。今後も書き込み時のソート、増分データの読み取り、メタデータ管理などを改善し、Apache Iceberg とともに、高速でリアルタイム処理に対応する統合データレイク基盤の構築を進めます。
 
-詳細については、[Iceberg Catalog](../catalogs/iceberg-catalog.mdx) を参照してください。
+詳細は [Iceberg カタログ](../catalogs/iceberg-catalog.mdx) を参照してください。
 
-## ユーザーガイド
+## ユーザーガイド {#user-guide}
 
-このドキュメントでは、Docker 環境で Apache Doris と Apache Iceberg のテスト・デモ環境をすばやく構築し、各機能を使用する方法を説明します。
+ここでは、Docker を使って Apache Doris と Apache Iceberg のテスト・デモ環境をすばやく構築し、各機能を使う方法を説明します。
 
-このドキュメントで使用するスクリプトとコードは、[https://github.com/apache/doris/tree/master/samples/datalake/iceberg_and_paimon](https://github.com/apache/doris/tree/master/samples/datalake/iceberg_and_paimon) から入手できます。
+このドキュメントで使用するスクリプトとコードはすべて、[https://github.com/apache/doris/tree/master/samples/datalake/iceberg_and_paimon](https://github.com/apache/doris/tree/master/samples/datalake/iceberg_and_paimon) から入手できます。
 
-### 01 環境の準備
+### 01 環境の準備 {#01-environment-preparation}
 
-このドキュメントでは Docker Compose を使用して、次のコンポーネントとバージョンをデプロイします。
+Docker Compose を使って、以下のコンポーネントをデプロイします。
 
 | コンポーネント | バージョン |
 | --- | --- |
-| Apache Doris | デフォルトは 2.1.5、変更可能 |
+| Apache Doris | デフォルトは 2.1.5（変更可能） |
 | Apache Iceberg | 1.4.3 |
 | MinIO | RELEASE.2024-04-29T09-56-05Z |
 
-### 02 環境のデプロイ
+### 02 環境のデプロイ {#02-environment-deployment}
 
 1. すべてのコンポーネントを起動します。
 
 	`bash ./start_all.sh`
 
-2. 起動後、次のスクリプトを使用して Doris のコマンドラインにログインできます。
+2. 起動後、以下のスクリプトで Doris のコマンドラインにログインできます。
 
 	```
 	-- login doris
 	bash ./start_doris_client.sh
 	```
 
-### 03 Iceberg テーブルの作成
+### 03 Iceberg テーブルの作成 {#03-create-iceberg-table}
 
-Doris のコマンドラインにログインすると、Doris クラスターには Iceberg という名前の Iceberg Catalog がすでに作成されています（`SHOW CATALOGS` または `SHOW CREATE CATALOG iceberg` で確認できます）。この Catalog の作成文は次のとおりです。
+Doris のコマンドラインにログインした時点で、Doris クラスターには Iceberg という名前の Iceberg カタログが作成済みです（`SHOW CATALOGS`/`SHOW CREATE CATALOG iceberg` で確認できます）。このカタログの作成に使われた文は以下のとおりです。
 
 ```
 -- Already created
@@ -85,7 +85,7 @@ CREATE CATALOG `iceberg` PROPERTIES (
 );
 ```
 
-Iceberg Catalog にデータベースと Iceberg テーブルを作成します。
+Iceberg カタログにデータベースと Iceberg テーブルを作成します。
 
 ```
 mysql> SWITCH iceberg;
@@ -111,7 +111,7 @@ mysql> CREATE TABLE iceberg.nyc.taxis
 Query OK, 0 rows affected (0.15 sec)
 ```
 
-### 04 データの挿入
+### 04 データの挿入 {#04-data-insertion}
 
 Iceberg テーブルにデータを挿入します。
 
@@ -126,7 +126,7 @@ Query OK, 4 rows affected (1.61 sec)
 {'status':'COMMITTED', 'txnId':'10085'}
 ```
 
-`CREATE TABLE AS SELECT` を使用して Iceberg テーブルを作成します。
+`CREATE TABLE AS SELECT` を使って Iceberg テーブルを作成します。
 
 ```
 mysql> CREATE TABLE iceberg.nyc.taxis2 AS SELECT * FROM iceberg.nyc.taxis;
@@ -134,7 +134,11 @@ Query OK, 4 rows affected (0.25 sec)
 {'status':'COMMITTED', 'txnId':'10088'}
 ```
 
-### 05 データのクエリ
+:::tip
+PostgreSQL や MySQL などの業務データベースから、Doris でクエリする Iceberg テーブルにデータを継続的にレプリケートするには、[OLake Go](https://olake.io/) を利用できます。OLake Go は CDC に対応し、Apache Iceberg にデータを書き込むオープンソースの EL プラットフォームです。詳細は [OLake の連携ガイド](../../connection-integration/data-integration/olake.md) を参照してください。
+:::
+
+### 05 データのクエリ {#05-data-query}
 
 - 単純なクエリ
 
@@ -193,13 +197,13 @@ Query OK, 4 rows affected (0.25 sec)
 	....
 	```
 
-	`EXPLAIN VERBOSE` 文の結果を見ると、述語条件 `vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02'` が最終的に一つのパーティション（`partition=1/0`）だけに一致していることがわかります。
+	`EXPLAIN VERBOSE` 文の結果から、述語条件 `vendor_id = 2 and ts >= '2024-01-01' and ts < '2024-01-02'` によって、最終的に対象となるパーティションは一つだけであることがわかります（`partition=1/0`）。
 
-	また、テーブル作成時にパーティション Transform 関数 `DAY(ts)` を指定したため、データ中の元の値 `2024-01-01 03:25:15.000000` が、ファイルディレクトリ内のパーティション情報 `ts_day=2024-01-01` に変換されていることも確認できます。
+	また、テーブルの作成時にパーティション変換関数 `DAY(ts)` を指定したため、元データの値 `2024-01-01 03:25:15.000000` は、ファイルのディレクトリに含まれるパーティション情報 `ts_day=2024-01-01` に変換されます。
 
-### 06 タイムトラベル
+### 06 タイムトラベル {#06-time-travel}
 
-さらに数行のデータを挿入します。
+データをさらに数行挿入します。
 
 ```
 INSERT INTO iceberg.nyc.taxis VALUES (1, 1000375, 8.8, 55.55, 'Y', '2024-01-01 8:10:22'), (3, 1000376, 7.4, 32.35, 'N', '2024-01-02  1:14:45');
@@ -220,7 +224,7 @@ mysql> SELECT * FROM iceberg.nyc.taxis;
 6 rows in set (0.11 sec)
 ```
 
-`$snapshots` システムテーブルを使用して、テーブルのスナップショット情報を照会します（バージョン 4.1.4 より前は `iceberg_meta()` テーブル関数も使用できましたが、バージョン 4.1.4 以降は削除されています）。
+`$snapshots` システムテーブルを使って、テーブルのスナップショット情報をクエリします。バージョン 4.1.4 より前は、テーブル関数 `iceberg_meta()` も利用できました。この関数はバージョン 4.1.4 で削除されました。
 
 ```
 mysql> select * from iceberg.nyc.taxis$snapshots;
@@ -233,7 +237,7 @@ mysql> select * from iceberg.nyc.taxis$snapshots;
 2 rows in set (0.07 sec)
 ```
 
-`FOR VERSION AS OF` 文を使用して、指定したスナップショットを照会します。
+`FOR VERSION AS OF` 文を使って、指定したスナップショットをクエリします。
 
 ```
 mysql> SELECT * FROM iceberg.nyc.taxis FOR VERSION AS OF 8483933166442433486;
@@ -261,7 +265,7 @@ mysql> SELECT * FROM iceberg.nyc.taxis FOR VERSION AS OF 4726331391239920914;
 6 rows in set (0.04 sec)
 ```
 
-`FOR TIME AS OF` 文を使用して、指定したスナップショットを照会します。
+`FOR TIME AS OF` 文を使って、指定したスナップショットをクエリします。
 
 ```
 mysql> SELECT * FROM iceberg.nyc.taxis FOR TIME AS OF "2024-07-29 03:38:23";
@@ -287,9 +291,9 @@ mysql> SELECT * FROM iceberg.nyc.taxis FOR TIME AS OF "2024-07-29 03:40:22";
 4 rows in set (0.05 sec)
 ```
 
-### 07 Iceberg の行レベル DML
+### 07 Iceberg の行レベル DML {#07-iceberg-row-level-dml}
 
-行レベル DML（`UPDATE`、`DELETE`、`MERGE INTO`）を使用するには、対象テーブルが Iceberg V2 である必要があります。タイムトラベルのセクションで使用した `iceberg.nyc.taxis` の状態を変えないように、次の例では `iceberg.nyc.taxis2` から専用のテーブルを初期化します。
+行レベル DML（`UPDATE`、`DELETE`、`MERGE INTO`）を実行するには、対象テーブルが Iceberg V2 形式である必要があります。タイムトラベルのセクションで使用した `iceberg.nyc.taxis` の状態を維持するため、以下の例では `iceberg.nyc.taxis2` から専用のテーブルを初期化します。
 
 ```sql
 mysql> CREATE TABLE iceberg.nyc.taxis_dml
@@ -356,7 +360,7 @@ mysql> SELECT trip_id
 3 rows in set (0.06 sec)
 ```
 
-`MERGE INTO` を使用して、一つの文で既存の行を更新し、新しい行を挿入します。
+`MERGE INTO` を使って、一つの文で既存の行を更新し、新しい行を挿入します。
 
 ```sql
 mysql> MERGE INTO iceberg.nyc.taxis_dml t
@@ -392,11 +396,11 @@ mysql> SELECT vendor_id, trip_id, fare_amount, store_and_fwd_flag
 4 rows in set (0.09 sec)
 ```
 
-### 08 PyIceberg との連携
+### 08 PyIceberg との連携 {#08-interacting-with-pyiceberg}
 
 > Doris 2.1.8/3.0.4 以降を使用してください。
 
-前の例の状態を変えないように、以下の例では `nyc.taxis2` を使用します。
+ここまでの例で使用したテーブルの状態を維持するため、以下の例では `nyc.taxis2` を使います。
 
 Iceberg テーブルを読み込みます。
 
@@ -469,11 +473,11 @@ shape: (4, 6)
 └───────────┴─────────┴───────────────┴─────────────┴────────────────────┴─────────────────────┘
 ```
 
-> PyIceberg で Iceberg テーブルに書き込む方法については、[手順](#write-iceberg-table-by-pyiceberg)を参照してください。
+> PyIceberg で Iceberg テーブルに書き込む方法は、[手順](#write-iceberg-table-by-pyiceberg) を参照してください。
 
-### 09 付録
+### 09 付録 {#09-appendix}
 
-#### PyIceberg による Iceberg テーブルへの書き込み
+#### PyIceberg で Iceberg テーブルに書き込む {#write-iceberg-table-by-pyiceberg}
 
 Iceberg テーブルを読み込みます。
 
@@ -493,7 +497,7 @@ catalog = load_catalog(
 table = catalog.load_table("nyc.taxis2")
 ```
 
-`Arrow Table` を使用してテーブルに書き込みます。
+`Arrow Table` を使ってテーブルに書き込みます。
 
 ```python
 import pyarrow as pa
@@ -515,7 +519,7 @@ df = pa.Table.from_pydict(
 table.append(df)
 ```
 
-`Pandas DataFrame` を使用してテーブルに書き込みます。
+`Pandas DataFrame` を使ってテーブルに書き込みます。
 
 ```python
 import pyarrow as pa
@@ -534,7 +538,7 @@ df = pd.DataFrame(
 table.append(pa.Table.from_pandas(df))
 ```
 
-`Polars DataFrame` を使用してテーブルに書き込みます。
+`Polars DataFrame` を使ってテーブルに書き込みます。
 
 ```python
 import polars as pl

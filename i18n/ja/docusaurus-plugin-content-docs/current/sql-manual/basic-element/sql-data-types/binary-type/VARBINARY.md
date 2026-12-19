@@ -2,27 +2,29 @@
 {
     "title": "VARBINARY",
     "language": "ja",
-    "description": "可変長のバイナリバイト列です。M は最大長（バイト単位）を表します。"
+    "description": "可変長のバイナリデータを表すバイト列です。M は最大長（バイト単位）を表します。"
 }
 ---
 
 ## VARBINARY {#varbinary}
 ### 説明 {#description}
-可変長のバイナリバイト列です。M は最大長（バイト単位）を表します。
+可変長のバイナリデータを表すバイト列です。M は最大長（バイト単位）を表します。
 
-VARCHAR とは異なり、文字セットや照合順序による解釈を行わずに生のバイト列を保持します。そのため、ファイルの断片、ハッシュ、暗号化・圧縮されたデータなど、任意のバイナリデータに適しています。最大長は 2,147,483,647 です。
+VARCHAR とは異なり、文字セットや照合順序に基づく解釈を行わず、生のバイト列をそのまま保持します。ファイルの断片、ハッシュ値、暗号化データや圧縮データなど、任意のバイナリデータに適しています。最大長は 2,147,483,647 です。
 
-現在、VARBINARY カラムは、作成するマテリアライズドビューのカラムとして、また Group By キー、Join キー、比較述語での使用には対応していません。
+現在、VARBINARY 列を含むマテリアライズドビューは作成できません。また、VARBINARY 列を Group By キー、結合キー、比較述語に使用することもできません。
 
-バージョンと制約：4.0 以降でサポートされていますが、現在、Doris でのテーブル作成やデータ保存に使用するカラム型としてはサポートされていません。Catalogs を介して外部システムの BINARY/VARBINARY フィールドを Doris の VARBINARY にマッピングし、クエリで使用できます。
+Doris 4.0 以降では、カタログを通じて外部の `BINARY` および `VARBINARY` フィールドを `VARBINARY` としてクエリできます。Doris の内部テーブルは `VARBINARY` 列をサポートしていません。
 
-### 4.1.5 以降の外部型と制約 {#external-types-and-restrictions-since-415}
+Doris 5.0.0 以降では、[Iceberg カタログにバイナリ列を作成](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-binary-columns)できます。作成には `CREATE TABLE` または `CREATE TABLE AS SELECT` を使用します。`VARBINARY` と `VARBINARY(M)` はどちらも Iceberg の `BINARY` にマッピングされます。
 
-4.1.5 以降、Catalogs は外部のバイナリ型を常に `VARBINARY` として保持します。`enable.mapping.varbinary=false` を指定しても、`STRING` へのマッピングには戻りません。Iceberg の `fixed(N)` は、Block のシリアル化とデータ交換を経由する場合も含め、`VARBINARY(N)` にマッピングされます。開発版では、Iceberg の UUID は、4.1.5 で使用されていた `VARBINARY(16)` ではなく、ネイティブの `UUID` にマッピングされます。File TVFs でも、開発版ではバイナリマッピングが常に有効です。`enable_mapping_varbinary` は互換性のために受け付けられますが、その値は無視されます。4.1.5 では、この TVF オプションは引き続き設定可能で、デフォルト値は `false` です。
+### 4.1.5 以降の外部型と制限事項 {#external-types-and-restrictions-since-415}
 
-Hive Text のバイナリフィールドでは、Hive と互換性のある Base64 エンコードとデコードを使用します。16 進数表現を伴う変換では、`0x` プレフィックスと、偶数個の有効な 16 進数字が必要です。無効な入力に対しては `Invalid VARBINARY hex representation` が返されます。
+4.1.5 以降、カタログでは外部のバイナリ型が常に `VARBINARY` として保持されます。`enable.mapping.varbinary=false` を指定しても、`STRING` へのマッピングには戻りません。Iceberg の `fixed(N)` は `VARBINARY(N)` にマッピングされ、このマッピングは Block のシリアライズやデータ交換を経ても維持されます。開発版では、Iceberg の UUID はネイティブの `UUID` にマッピングされます。`VARBINARY(16)` は 4.1.5 でのマッピング先です。開発版のファイル TVF でも、バイナリ型のマッピングは常に有効です。互換性のため `enable_mapping_varbinary` は受け付けますが、その値は無視されます。4.1.5 では、この TVF オプションは引き続き設定可能で、デフォルト値は `false` です。
 
-このサポートによって、Doris の内部テーブルでネイティブのバイナリカラムを保存できるようになるわけではありません。VARBINARY は、Hash Join や Group By のキー、比較述語、`IN` や `NOT IN`、またはバイナリデータに対する意味づけが定義されていない `collect_set` などの操作には使用できません。Doris 4.1.5 では、これらの使用は明示的に拒否されます。
+Hive Text のバイナリフィールドには、Hive 互換の Base64 エンコードとデコードが使われます。十六進表現を伴う変換では、`0x` 接頭辞の後に、有効な十六進数字を偶数個指定する必要があります。入力が無効な場合は `Invalid VARBINARY hex representation` が返されます。
+
+Doris の内部テーブルへのバイナリ列のネイティブ格納は、この対応の対象外です。VARBINARY は、Hash Join や Group By のキー、比較述語、`IN` や `NOT IN`、または `collect_set` などバイナリデータに対する動作が定義されていない演算には使用できません。Doris 4.1.5 は、これらの使用を明示的に拒否します。
 
 ### キーワード {#keywords}
 VARBINARY

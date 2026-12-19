@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "822e48f9d0dfeccc17ccba8ed13e5160b7fa938bab886b22fedf1012bb425ce5",
-    "sourceTechnicalHash": "5dcc328ca46d280ec36e87e1b72a9019fa1a408b38c910eee470350ebcc6b245",
-    "targetHash": "173168ff1cf940852677c715bc60ed5eaea2a909bc4573758cc67ec0cf4e979b",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "7fcec798331366d08b8028d1efabf7618f4f3fad633885cef2ef65c07bf0fb19",
+    "sourceTechnicalHash": "0c4bb782e95617a27b3040042c7512d4cb227e9dc3cfdbb6b1d67031cba1be36",
+    "targetHash": "6ab8c579063b90d0079180b4799f2690d24d2b415b7f110f29233987692788d9",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-15T05:07:02.471Z",
+    "translatedAt": "2026-12-19T19:17:46.264Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "no-previous-translation",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "822e48f9d0dfeccc17ccba8ed13e5160b7fa938bab886b22fedf1012bb425ce5",
-      "targetHash": "173168ff1cf940852677c715bc60ed5eaea2a909bc4573758cc67ec0cf4e979b",
+      "sourceHash": "7fcec798331366d08b8028d1efabf7618f4f3fad633885cef2ef65c07bf0fb19",
+      "targetHash": "6ab8c579063b90d0079180b4799f2690d24d2b415b7f110f29233987692788d9",
       "warnings": [],
       "history": [
         {
@@ -35,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
-        "blob": "d5080921849471645c070dda9dc61aeea45a0cf8"
+        "blob": "8833269236a160473d26858866eddfad9e6a0db5"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
-        "blob": "a165509a8b98706c848f039757a37de15afad71d"
+        "blob": "0d84792bb1d2ced0c3617b0e9b80761606037f1c"
       }
     }
   }

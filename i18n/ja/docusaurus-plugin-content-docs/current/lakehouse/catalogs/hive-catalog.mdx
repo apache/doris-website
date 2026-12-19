@@ -2,26 +2,29 @@
 {
     "title": "Hive Catalog",
     "language": "ja",
-    "description": "Apache Doris の Hive Catalog は Hive Metastore および互換サービスに接続し、HDFS やオブジェクトストレージ上の Hive、Iceberg、Hudi テーブルのクエリと書き込みを可能にします。豊富な設定、型マッピング、クエリ操作、書き込み操作をサポートします。"
+    "description": "Apache Doris の Hive Catalog は、Hive Metastore やその互換サービスに接続し、HDFS やオブジェクトストレージ上の Hive、Iceberg、Hudi、Paimon テーブルをクエリしたり、書き込んだりできます。さまざまな設定、型マッピング、クエリ操作、書き込み操作に対応しています。"
 }
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Hive Metastore または Hive Metastore と互換性のあるメタデータサービスに接続すると、Doris は Hive のデータベースとテーブルの情報を自動的に取得し、データをクエリできます。
+Doris は Hive Metastore または Hive Metastore 互換のメタデータサービスに接続し、Hive のデータベースやテーブルの情報を自動的に取得して、データをクエリできます。
 
-Hive 以外にも、多くのシステムがメタデータの保存に Hive Metastore を使用しています。そのため、Hive Catalog を通じて Hive テーブルだけでなく、Iceberg や Hudi など、メタデータを Hive Metastore に保存するテーブル形式にもアクセスできます。
+Hive 以外にも、多くのシステムがメタデータの保存に Hive Metastore を使用しています。そのため、Hive Catalog からは Hive テーブルに加え、メタデータの保存に Hive Metastore を使う Iceberg、Hudi、Paimon などのテーブル形式にもアクセスできます。Paimon テーブルは 5.0.0 以降でサポートされます。詳細は [Paimon テーブルへのアクセス](#paimon-tables)を参照してください。
 
-## 適用シナリオ {#applicable-scenarios}
+## 利用シナリオ {#applicable-scenarios}
 
-| シナリオ     | 説明                                                  |
+| シナリオ | 説明 |
 |--------------|--------------------------------------------------------------|
 | クエリの高速化 | Doris の分散コンピューティングエンジンから Hive データに直接アクセスし、クエリを高速化します。 |
-| データ統合   | Hive データを読み取って Doris の内部テーブルに書き込むか、Doris のコンピューティングエンジンを使用して ZeroETL 処理を行います。 |
-| データの書き戻し   | Doris がサポートする任意のソースのデータを処理し、Hive テーブルに書き戻します。 |
+| データ統合 | Hive データを読み取って Doris の内部テーブルに書き込むか、Doris のコンピューティングエンジンで ZeroETL を実行します。 |
+| データの書き戻し | Doris がサポートする任意のデータソースから取得したデータを処理し、Hive テーブルに書き戻します。 |
 
-## Catalog の設定 {#configuring-catalog}
+{/* Preserve the previous automatic anchor while restoring the anchor used by installation guides. */}
+<span id="configuring-catalog"></span>
+
+## カタログの設定 {#configure-catalog}
 
 ### 構文 {#syntax}
 
@@ -42,107 +45,109 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   Hive Metastore の種類を指定します。
 
-  * `hms`: 標準の Hive Metastore サービス。
-  * `glue`: Hive Metastore 互換インターフェースを使用して AWS Glue メタデータサービスにアクセスします。
-  * `dlf`: Hive Metastore 互換インターフェースを使用して Alibaba Cloud DLF メタデータサービスにアクセスします。
+  * `hms` は標準の Hive Metastore サービスです。
+  * `glue` は Hive Metastore 互換インターフェースを使用して AWS Glue メタデータサービスにアクセスします。
+  * `dlf` は Hive Metastore 互換インターフェースを使用して Alibaba Cloud DLF メタデータサービスにアクセスします。
 
 * `<fs_defaultfs>`
 
-  Doris からこの Hive Catalog 内のテーブルにデータを書き込む場合、このパラメータが必要です。例:
+  Doris からこの Hive Catalog のテーブルにデータを書き込む場合は必須です。以下に設定例を示します。
 
   `'fs.defaultFS' = 'hdfs://namenode:port'`
 
 * `{MetaStoreProperties}`
 
-  MetaStoreProperties セクションには、Metastore メタデータサービスへの接続情報と認証情報を指定します。詳しくは「サポートされるメタデータサービス」のセクションを参照してください。
+  MetaStoreProperties セクションには、Metastore メタデータサービスの接続情報と認証情報を指定します。詳細は「サポートされるメタデータサービス」を参照してください。
 
 * `{StorageProperties}`
 
-  StorageProperties セクションには、ストレージシステムに関する接続情報と認証情報を指定します。詳しくは「サポートされるストレージシステム」のセクションを参照してください。
+  StorageProperties セクションには、ストレージシステムの接続情報と認証情報を指定します。詳細は「サポートされるストレージシステム」を参照してください。
 
 * `{HiveProperties}`
 
-  HiveProperties セクションには、Hive Catalog に関するプロパティを指定します。
+  HiveProperties セクションには、Hive Catalog 固有のプロパティを指定します。
 
-  * `get_schema_from_table`: デフォルト値は false です。通常、Doris は Hive Metastore からテーブルのスキーマ情報を取得します。ただし、`Storage schema reading not supported` エラーなど、互換性の問題が発生する場合があります。その場合は、このパラメータを true に設定すると、Table オブジェクトからテーブルのスキーマを直接取得できます。ただし、この方法ではカラムのデフォルト値に関する情報が無視されます。このプロパティはバージョン 2.1.10 および 3.0.6 以降でサポートされています。
+  * `get_schema_from_table` のデフォルト値は false です。デフォルトでは、Doris はテーブルのスキーマ情報を Hive Metastore から取得します。ただし、互換性の問題が生じ、`Storage schema reading not supported` などのエラーが発生する場合があります。その場合は、このパラメーターを true に設定すると、Table オブジェクトから直接テーブルスキーマを取得できます。この方法では列のデフォルト値の情報が無視されます。このプロパティはバージョン 2.1.10 および 3.0.6 以降でサポートされます。
 
-  * `hive.recursive_directories`: パーティションディレクトリを一覧表示する際に、サブディレクトリを再帰的に探索するかどうかを指定します。このパラメータはバージョン 3.0.2 以降でサポートされています。バージョン 4.0 より前のデフォルト値は `false` で、それ以降は `true` です。一部の Hive テーブルでは、パーティションのパスがテーブルスキーマ内のパーティション情報と一致しない場合があります。サブディレクトリ内のデータファイルを取得するには、このパラメータを true に設定する必要があります。
+  * `hive.recursive_directories` は、パーティションディレクトリを列挙する際にサブディレクトリを再帰的に走査するかどうかを指定します。このパラメーターはバージョン 3.0.2 以降でサポートされます。バージョン 4.0 より前のデフォルト値は `false` で、以降のバージョンでは `true` です。Hive テーブルによっては、パーティションのパスがテーブルスキーマ内のパーティション情報と一致しないことがあります。サブディレクトリ内のデータファイルを取得するには、このパラメーターを true に設定する必要があります。
 
-  * `hive.ignore_absent_partitions`: 存在しないパーティションを無視するかどうかを指定します。デフォルトは `true` です。`false` に設定すると、存在しないパーティションが見つかったときにクエリでエラーが報告されます。このパラメータはバージョン 3.0.2 以降でサポートされています。
+  * `hive.ignore_absent_partitions` は、存在しないパーティションを無視するかどうかを指定します。デフォルト値は `true` です。`false` に設定すると、クエリは存在しないパーティションに遭遇した際にエラーを返します。このパラメーターはバージョン 3.0.2 以降でサポートされます。
 
-  * `hive.staging_dir`: Hive への書き込みに使用する一時ステージングのルートディレクトリを設定します。書き込み時には、まずこのディレクトリにデータを書き込み、完了後に Hive テーブルの最終ディレクトリへ移動します。Hive テーブルのルートディレクトリからの相対パス、または絶対パスを指定できます。デフォルト値は `/tmp/.doris_staging` です。Hive テーブルへの書き込み時に、`/tmp` ディレクトリとテーブルディレクトリが異なる名前空間に属するため、書き込みに失敗することがあります。その場合は、このパラメータを相対パスに変更することで解決できます。このパラメータはバージョン 4.0.3 以降でサポートされています。
+  * `hive.staging_dir` は、Hive への書き込みで使用する一時ステージング領域のルートディレクトリを指定します。書き込み時は、最初にこのディレクトリにデータを書き込み、完了後に最終的な Hive テーブルディレクトリへ移動します。Hive テーブルのルートディレクトリからの相対パス、または絶対パスを指定できます。デフォルト値は `/tmp/.doris_staging` です。Hive テーブルに書き込む際に、`/tmp` ディレクトリとテーブルディレクトリが異なる名前空間に属しているために書き込みが失敗する場合があります。その場合は、このパラメーターを相対パスに変更すると解決できます。このパラメーターはバージョン 4.0.3 以降でサポートされます。
 
-  * `hive.parquet.time-zone`: FileScannerV2 が Hive テーブルを読み取る際、従来の Parquet `INT96` タイムスタンプを復元するために使用する互換タイムゾーンです。デフォルトは空で、タイムゾーン変換を行わず、`INT96` に保存された日時の各値を保持します。このプロパティは、Catalog 内の `INT96` ファイルが既知のタイムゾーンを使用して書き込み側で正規化された場合にのみ設定してください。Hudi テーブルは意図的にこのプロパティを無視し、従来どおり SQL セッションのタイムゾーンに従います。詳しくは [Parquet INT96 タイムスタンプの互換性](#timestamp-compatibility)を参照してください。
+  * `hive.parquet.time-zone` は、FileScannerV2 が Hive テーブルを読み取る際に、旧来の Parquet `INT96` タイムスタンプを復元するための互換タイムゾーンです。デフォルト値は空で、タイムゾーン変換を行わず、`INT96` に格納された日付と時刻のフィールドをそのまま保持します。カタログ内の `INT96` ファイルが書き込み側で既知のタイムゾーンを使って正規化されている場合に限り、このプロパティを設定してください。Hudi テーブルは設計上このプロパティを無視し、SQL セッションのタイムゾーンに関する従来の動作を維持します。詳細は [Parquet INT96 タイムスタンプの互換性](#timestamp-compatibility)を参照してください。
+
+  * `iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>`、`iceberg.view.compatible-dialects` は、Hive Metastore に保存された Iceberg ビューを Doris がどのように読み取るかを制御します。これらのプロパティは 5.0.0 以降で使用できます。方言モードのデフォルト値は `false` です。`iceberg.view.dialect-mode` を `true` に設定すると、ビューに保存された Doris SQL を実行できます。従来の Hive ビューには既存のクエリと権限のルールが引き続き適用されます。Alibaba Cloud DLF を使用する Hive Catalog では、方言モードを有効にできません。[Iceberg ビューの方言モード](./iceberg-catalog.mdx#view-dialect-mode)を参照してください。
 
 * `{CommonProperties}`
 
-  CommonProperties セクションには共通属性を指定します。詳しくは [Catalog の概要](../catalog-overview.md)の「共通プロパティ」を参照してください。
+  CommonProperties セクションには、共通プロパティを指定します。[カタログの概要](../catalog-overview.md)の「共通プロパティ」を参照してください。
 
 ## メタデータキャッシュ {#meta-cache}
 
-外部データソースへのアクセス性能を向上させるため、Apache Doris は Hive メタデータをキャッシュします。対象には、テーブルオブジェクト、パーティション名、パーティションオブジェクト、カラム統計、ファイル一覧、およびパーティションの絞り込みに使用する派生構造が含まれます。
+Apache Doris は、外部データソースへのアクセス性能を高めるために Hive のメタデータをキャッシュします。対象には、テーブルオブジェクト、パーティション名、パーティションオブジェクト、列統計、ファイル一覧、パーティションプルーニング用に生成された構造が含まれます。
 
 :::tip
-Doris 4.1.x より前のバージョンでは、メタデータキャッシュは主に FE の設定項目でグローバルに制御します。詳しくは [メタデータキャッシュ](../meta-cache.md)を参照してください。
-Doris 4.1.x 以降、Hive Catalog の外部メタデータキャッシュは統一された `meta.cache.*` キーで設定します。以下の項目は現行バージョンについて説明しています。Doris 4.1.x と 4.2.x では異なる項目を使用します。これらについては、このページの 4.x バージョンで説明しています。
+Doris 4.1.x より前のバージョンでは、メタデータキャッシュは主に FE の設定項目で全体を制御します。詳細は [メタデータキャッシュ](../meta-cache.md)を参照してください。
+Doris 4.1.x 以降、Hive Catalog の外部メタデータキャッシュは、統一された `meta.cache.*` キーで設定します。以下のエントリは現行バージョンのものです。Doris 4.1.x および 4.2.x では異なるエントリを使用するため、このページの 4.x 版を参照してください。
 :::
 
 ### キャッシュプロパティの設定 {#meta-cache-unified-model}
 
-各キャッシュ項目には、統一された形式の設定キー `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}` を使用します。Hive の `<engine>` は `hive` です。Iceberg テーブルを含む Hive Metastore Catalog では、[Iceberg Catalog](./iceberg-catalog.mdx#meta-cache) で説明する `iceberg` の項目も使用します。
+各キャッシュエントリには、統一された設定キー形式 `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}` を使用します。Hive の場合、`<engine>` は `hive` です。Iceberg テーブルを含む Hive Metastore カタログでは、`iceberg` のエントリも使用します。詳細は [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache)を参照してください。5.0.0 以降、カタログ内の Paimon テーブルには `paimon` のエントリが使用されます。[Paimon テーブルのメタデータキャッシュ](#paimon-tables-cache)を参照してください。
 
 | プロパティ | 例 | 意味 |
 |---|---|---|
-| `enable` | `true/false` | このキャッシュ項目を有効にするかどうか。 |
-| `ttl-second` | `600`, `0`, `-1` | `0` は項目を無効にします（即座に反映され、最新データの確認に使用できます）。`-1` は期限切れにならないことを意味し、その他の正の整数はアクセス時刻を基準とした TTL を秒単位で表します。 |
-| `capacity` | `10000` | キャッシュ項目の最大エントリ数。`0` は項目を無効にします。 |
-| `max-weight` | `1GB` | Doris 4.1.4 以降でサポートされます。項目が保持するメモリの推定量に対する任意の上限です。正の値が必要で、`0` は拒否されます。以下に示す対応項目でのみ指定できます。 |
+| `enable` | `true/false` | このキャッシュエントリを有効にするかどうかを指定します。 |
+| `ttl-second` | `600`, `0`, `-1` | `0` はエントリを無効にします。即座に反映されるため、最新のデータを参照する場合に使用できます。`-1` は無期限を表します。それ以外の正の整数は、アクセス時刻を起点とする TTL を秒単位で指定します。 |
+| `capacity` | `10000` | キャッシュに保持できるエントリの最大件数です。`0` はエントリを無効にします。 |
+| `max-weight` | `1GB` | Doris 4.1.4 以降でサポートされます。エントリが保持する推定メモリ量の上限を任意で設定できます。正の値が必要で、`0` は受け付けません。以下に示す対応エントリでのみ指定できます。 |
 
-**有効になる条件:** `enable=true`、`ttl-second != 0`、`capacity > 0` の場合に項目が有効になります。FE 全体、Catalog、または項目に対するメモリ制限がある場合は、推定メモリ使用量に基づいてキャッシュへの登録も制御されます。詳しくは [外部メタデータキャッシュのメモリ管理](../external-meta-cache-memory-management)を参照してください。
+**キャッシュが有効になる条件**は、`enable=true`、`ttl-second != 0`、`capacity > 0` をすべて満たすことです。FE 全体、カタログ、またはエントリ単位のメモリ上限がある場合は、推定メモリ使用量に基づいてキャッシュへの登録可否も判定されます。[外部メタデータキャッシュのメモリ管理](../external-meta-cache-memory-management)を参照してください。
 
 ### キャッシュモジュール {#meta-cache-unified-modules}
 
-Hive Catalog には次のキャッシュ項目があります。すべての項目で `max-weight` を指定できます。
+Hive Catalog には、以下のキャッシュエントリが含まれます。いずれも `max-weight` を指定できます。
 
-| 項目 (`<entry>`) | プロパティキーのプレフィックス | `ENTRY_NAME` | キャッシュされる内容と効果 | デフォルトの enable / TTL / capacity |
+| エントリ (`<entry>`) | プロパティキーのプレフィックス | `ENTRY_NAME` | キャッシュの内容と効果 | 有効化の設定 / TTL / 容量のデフォルト値 |
 |---|---|---|---|---|
-| `table` | `meta.cache.hive.table.` | `hive-table` | Hive Metastore から取得したテーブルオブジェクト。効果: プランニング時の Metastore との通信回数を減らします。 | `true` / 86400 s / 10000 |
-| `partition_names` | `meta.cache.hive.partition_names.` | `hive-partition-names` | パーティション名の一覧。効果: パーティションの列挙に利用します。無効にすると、新しいパーティションが即座に見えるようになります。 | `true` / 86400 s / 10000 |
-| `partition` | `meta.cache.hive.partition.` | `hive-partition` | 場所や入力形式などのパーティションオブジェクト。 | `true` / 86400 s / 100000 |
-| `column_stats` | `meta.cache.hive.column_stats.` | `hive-column-stats` | Hive Metastore から取得したカラム統計。 | `true` / 86400 s / 10000 |
-| `file` | `meta.cache.hive.file.` | `hive-file` | ファイル一覧。効果: リモートの LIST 操作を減らします。無効にすると、ファイルの変更が即座に見えるようになります。 | `true` / 86400 s / 10000 |
-| `partition_view` | `meta.cache.hive.partition_view.` | `hive-partition-view` | パーティション名から生成されたパーティションの絞り込み用構造。 | `true` / 86400 s / 1000 |
+| `table` | `meta.cache.hive.table.` | `hive-table` | Hive Metastore から取得したテーブルオブジェクトです。クエリ計画時の Metastore への往復通信が減ります。 | `true` / 86400 s / 10000 |
+| `partition_names` | `meta.cache.hive.partition_names.` | `hive-partition-names` | パーティション名の一覧です。パーティションの列挙に使用されます。無効にすると、新しいパーティションがすぐに表示されます。 | `true` / 86400 s / 10000 |
+| `partition` | `meta.cache.hive.partition.` | `hive-partition` | 保存場所や入力形式などの情報を持つパーティションオブジェクトです。 | `true` / 86400 s / 100000 |
+| `column_stats` | `meta.cache.hive.column_stats.` | `hive-column-stats` | Hive Metastore から取得した列統計です。 | `true` / 86400 s / 10000 |
+| `file` | `meta.cache.hive.file.` | `hive-file` | ファイル一覧です。リモートの LIST 操作が減ります。無効にすると、ファイルの変更がすぐに表示されます。 | `true` / 86400 s / 10000 |
+| `partition_view` | `meta.cache.hive.partition_view.` | `hive-partition-view` | パーティション名から生成したパーティションプルーニング用の構造です。 | `true` / 86400 s / 1000 |
 
-Hive テーブルのカラムスキーマは、すべての外部 Catalog が使用する共通の `default` エンジン（`meta.cache.default.schema.*`）によってキャッシュされます。
+Hive テーブルの列スキーマは、すべての外部カタログで使用される共有エンジン `default` (`meta.cache.default.schema.*`) によってキャッシュされます。
 
-### 従来のパラメータの対応付けと変換 {#meta-cache-mapping}
+### 従来のパラメーターのマッピングと変換 {#meta-cache-mapping}
 
-統一されたキーの使用を推奨します。次の従来の Catalog プロパティも引き続き受け付けられ、対応するキーに変換されます。
+統一キーの使用を推奨します。以下の従来のカタログプロパティも引き続き指定でき、対応する統一キーにマッピングされます。
 
-| 従来のプロパティキー | 統一されたキー | 説明 |
+| 従来のプロパティキー | 統一キー | 説明 |
 |---|---|---|
-| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` と `meta.cache.hive.table.ttl-second` | テーブルスキーマとテーブルオブジェクトのキャッシュの有効期限 |
-| `partition.cache.ttl-second` | `meta.cache.hive.partition_names.ttl-second` | パーティション名一覧の有効期限 |
+| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` と `meta.cache.hive.table.ttl-second` | テーブルスキーマとテーブルオブジェクトのキャッシュ有効期限 |
+| `partition.cache.ttl-second` | `meta.cache.hive.partition_names.ttl-second` | パーティション名の一覧の有効期限 |
 | `file.meta.cache.ttl-second` | `meta.cache.hive.file.ttl-second` | ファイル一覧の有効期限 |
 
 ### ベストプラクティス {#meta-cache-best-practices}
 
-* **最新データへのリアルタイムアクセス**: 各クエリで外部データソースの最新のパーティション変更やファイル変更を確認したい場合は、対応する `ttl-second` を `0` に設定します。
+* **最新データへのリアルタイムアクセス**。外部データソースのパーティションやファイルの最新の変更をクエリごとに反映するには、対応する `ttl-second` を `0` に設定します。
   ```sql
   -- Disable the file listing cache to see file changes in real time
   ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.file.ttl-second" = "0");
   -- Disable the partition name cache to see new partitions in real time
   ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.partition_names.ttl-second" = "0");
   ```
-* **性能の最適化**: メタデータの変更が少ない場合は、`capacity` と `ttl-second` を増やして Hive Metastore とファイルシステムへのアクセス負荷を軽減します。非常に大きなテーブルでは、`max-weight` を使用してファイル一覧とパーティションの絞り込み用キャッシュのサイズを制限します。
+* **パフォーマンスの最適化**。メタデータの変更頻度が低い場合は、`capacity` と `ttl-second` を増やすと、Hive Metastore とファイルシステムへのアクセス負荷を軽減できます。非常に大きなテーブルでは、`max-weight` でファイル一覧とパーティションプルーニングのキャッシュに上限を設定します。
 
 :::caution
-Catalog プロパティの変更に成功すると、影響を受けるメタデータキャッシュが破棄され、次回のアクセス時に新しい設定で再構築されます。`meta.cache.max-weight` または `schema.cache.ttl-second` を変更すると Catalog のすべてのキャッシュが破棄され、`meta.cache.<engine>.<entry>.*` を変更すると、そのエンジンのキャッシュが破棄されます。実行中のクエリには影響しません。
+カタログプロパティの変更が成功すると、影響を受けるメタデータキャッシュは破棄され、次回のアクセス時に新しい設定で再構築されます。`meta.cache.max-weight` または `schema.cache.ttl-second` を変更すると、そのカタログのすべてのキャッシュが破棄されます。`meta.cache.<engine>.<entry>.*` を変更すると、該当するエンジンのキャッシュが破棄されます。実行中のクエリには影響しません。
 :::
 
-### 監視 {#meta-cache-unified-observability}
+### キャッシュメトリクスの確認 {#meta-cache-unified-observability}
 
-キャッシュのメトリクスは、システムテーブル `information_schema.catalog_meta_cache_statistics` で確認できます。`ENTRY_NAME` には上表の名前が表示され、`default` エンジンの行は共通のテーブルスキーマキャッシュを表します。
+キャッシュメトリクスは、システムテーブル `information_schema.catalog_meta_cache_statistics` で確認できます。`ENTRY_NAME` には上の表に示した名前が表示され、`default` エンジンの行は共有のテーブルスキーマキャッシュを示します。
 
 ```sql
 SELECT engine_name, entry_name,
@@ -153,13 +158,13 @@ WHERE catalog_name = 'hive_ctl'
 ORDER BY engine_name, entry_name;
 ```
 
-このシステムテーブルについては、[catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md) のドキュメントを参照してください。
+このシステムテーブルの詳細は [catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md) を参照してください。
 
 ### サポートされる Hive バージョン {#supported-hive-versions}
 
 Hive 1.x、2.x、3.x、4.x をサポートします。
 
-Hive トランザクションテーブルはバージョン 3.x 以降でサポートされます。詳しくは「Hive トランザクションテーブル」のセクションを参照してください。
+Hive トランザクションテーブルはバージョン 3.x 以降でサポートされます。詳細は「Hive トランザクションテーブルのクエリ」を参照してください。
 
 ### サポートされるメタデータサービス {#supported-metadata-services}
 
@@ -167,9 +172,9 @@ Hive トランザクションテーブルはバージョン 3.x 以降でサポ�
 * [AWS Glue](../metastores/aws-glue.md)
 * [Aliyun DLF](../metastores/aliyun-dlf.md)
 
-> 注: Doris のバージョンによって、サポートされるサービスの種類とパラメータは多少異なります。「例」のセクションを参照してください。
+> Doris のバージョンによって、サポートされるサービスの種類やパラメーターが若干異なります。[使用例]を参照してください。
 
-### Hive Catalog の機能サポート一覧 {#hive-catalog-feature-support-matrix}
+### Hive Catalog の対応機能一覧 {#hive-catalog-feature-support-matrix}
 
 | メタデータサービス | テーブルのクエリ | ビューのクエリ | DDL 操作 | データの書き戻し |
 |------------------|-------------|------------|----------------|----------------|
@@ -183,15 +188,15 @@ Hive トランザクションテーブルはバージョン 3.x 以降でサポ�
 * [AWS S3](../storages/s3.md)
 * [Google Cloud Storage](../storages/gcs.md)
 * [Azure Blob](../storages/azure-blob.md)
-* [Apache Ozone](../storages/ozone.md)（4.0.4 以降でサポート）
+* [Apache Ozone](../storages/ozone.md) (4.0.4 以降でサポート)
 * [Alibaba Cloud OSS](../storages/aliyun-oss.md)
 * [Tencent Cloud COS](../storages/tencent-cos.md)
 * [Huawei Cloud OBS](../storages/huawei-obs.md)
 * [MINIO](../storages/minio.md)
 
-> Doris を通じて Hive テーブルを作成し、データを書き込むには、Catalog の属性に `fs.defaultFS` プロパティを明示的に追加する必要があります。クエリ専用の Catalog を作成する場合は、このパラメータを省略できます。
+> Doris で Hive テーブルを作成してデータを書き込むには、カタログのプロパティに `fs.defaultFS` を明示的に追加する必要があります。クエリ専用のカタログを作成する場合は、このパラメーターを省略できます。
 >
-> Doris のバージョンによって、サポートされるサービスの種類とパラメータは多少異なります。「例」のセクションを参照してください。
+> Doris のバージョンによって、サポートされるサービスの種類やパラメーターが若干異なります。[使用例]を参照してください。
 
 ### サポートされるデータ形式 {#supported-data-formats}
 
@@ -200,6 +205,8 @@ Hive トランザクションテーブルはバージョン 3.x 以降でサポ�
   * [Parquet](../file-formats/parquet.md)
 
   * [ORC](../file-formats/orc.md)
+
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+ の実験的機能。読み取り専用)
 
   * [Text/CSV/JSON](../file-formats/text.md)
 
@@ -215,27 +222,35 @@ Hive トランザクションテーブルはバージョン 3.x 以降でサポ�
 
   * [ORC](../file-formats/orc.md)
 
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+ の実験的機能。読み取り専用)
+
+* Paimon (5.0.0 以降)
+
+  * [Paimon Catalog](./paimon-catalog.mdx#supported-data-formats) と同じ
+
+Doris 5.0.0 の実験的機能を使用するための要件、対応するスキーマ進化、Hive のタイムスタンプに関する制約については、[Avro](../file-formats/avro.md) を参照してください。
+
 ## Parquet INT96 タイムスタンプの互換性 {#timestamp-compatibility}
 
-Hive テーブルには、異なるエンジンが生成したタイムスタンプファイルが含まれる場合があります。タイムゾーン変換が必要かどうかは、物理エンコーディングと書き込み側の動作によって決まります。Parquet の `INT96` 値にはタイムゾーンの注釈がないため、Doris はその値から書き込み側のタイムゾーンを推測しません。
+Hive テーブルには、異なるエンジンが生成したタイムスタンプを含むファイルが混在することがあります。タイムゾーン変換が必要かどうかは、物理エンコーディングと書き込み側の動作によって決まります。Parquet の `INT96` 値から書き込み側のタイムゾーンを推定することはありません。`INT96` にはタイムゾーンのアノテーションがないためです。
 
-4.1.5 以降、`hive.parquet.time-zone` には IANA タイムゾーン、または `-12:00` から `+14:00` までの UTC オフセットを指定できます。`UTC` と `GMT` は使用できますが、`CST` や `PRC` などの短い別名は拒否されます。[Parquet](../file-formats/parquet.md#timestamp-and-date-compatibility) を参照してください。
+4.1.5 以降、`hive.parquet.time-zone` には IANA タイムゾーン名、または `-12:00` から `+14:00` までの UTC オフセットを指定できます。`UTC` と `GMT` は指定できますが、`CST` や `PRC` などの短い別名は指定できません。[Parquet](../file-formats/parquet.md#timestamp-and-date-compatibility) を参照してください。
 
 ### Parquet INT96 タイムスタンプ {#parquet-int96-timestamps}
 
-FileScannerV2 は Parquet タイムスタンプを次のように処理します。
+FileScannerV2 は Parquet のタイムスタンプを以下のように処理します。
 
 | 物理エンコーディング | デフォルトの動作 | `hive.parquet.time-zone` の効果 |
 |---|---|---|
-| `DATETIMEV2` にマッピングされた `INT96` | ファイルに保存された日付と時刻の各値を保持します。SQL セッションのタイムゾーンによって値はシフトしません。 | 生の `INT96` 値を UTC 上の時点として扱い、設定された互換タイムゾーンに変換して、従来の書き込み側が正規化したタイムスタンプを復元します。 |
-| タイムスタンプの論理型を持つ `INT64` | Parquet の論理型のセマンティクスに従います。 | 影響を受けません。 |
+| `INT96` から `DATETIMEV2` へのマッピング | ファイルに格納された日付と時刻のフィールドをそのまま保持します。SQL セッションのタイムゾーンによる値のシフトはありません。 | 生の `INT96` 値を UTC の時点として扱い、設定された互換タイムゾーンに変換します。これにより、旧来の書き込み側が正規化したタイムスタンプを復元します。 |
+| タイムスタンプ論理型を持つ `INT64` | Parquet の論理型のセマンティクスに従います。 | 影響しません。 |
 
-たとえば、意図したローカルタイムスタンプが `Asia/Shanghai` における `2021-01-01 10:11:00` だとします。
+たとえば、意図したローカルタイムスタンプが `2021-01-01 10:11:00` で、タイムゾーンが `Asia/Shanghai` だとします。
 
-* ファイルが日時の各値をそのまま `10:11:00` として保存している場合は、`hive.parquet.time-zone` を設定しないでください。SQL セッションで `Asia/Shanghai` を使用していても、Doris は `10:11:00` を返します。
-* 従来の書き込み側が `INT96` に保存する前に値を UTC に正規化している場合、ファイルには `02:11:00` が含まれることがあります。Doris が `10:11:00` を復元できるよう、`hive.parquet.time-zone` を `Asia/Shanghai` に設定します。
+* ファイルにローカル時刻のフィールドが `10:11:00` としてそのまま格納されている場合は、`hive.parquet.time-zone` を設定しません。Doris は `10:11:00` を返します。SQL セッションで `Asia/Shanghai` を使用している場合も同様です。
+* 旧来の書き込み側が `INT96` に格納する前に値を UTC に正規化していれば、ファイル内の値は `02:11:00` になることがあります。`hive.parquet.time-zone` を `Asia/Shanghai` に設定すると、Doris は `10:11:00` に復元します。
 
-Catalog の作成時に互換タイムゾーンを設定します。
+互換タイムゾーンは、カタログの作成時に設定します。
 
 ```sql
 CREATE CATALOG hive_legacy_int96 PROPERTIES (
@@ -245,34 +260,34 @@ CREATE CATALOG hive_legacy_int96 PROPERTIES (
 );
 ```
 
-値には、`Asia/Shanghai` などの IANA タイムゾーン名、または `-12:00` から `+14:00` までの UTC オフセットを指定できます。無効な値を指定すると、Catalog の作成に失敗します。
+値には `Asia/Shanghai` などの IANA タイムゾーン名、または `-12:00` から `+14:00` までの UTC オフセットを指定できます。無効な値を指定すると、カタログの作成に失敗します。
 
 :::caution
-`hive.parquet.time-zone` は、Catalog 内の Hive テーブルで `DATETIMEV2` にマッピングされるすべての `INT96` タイムスタンプカラムに適用されます。同じ Hive Metastore 内の Iceberg テーブルには影響しません。Iceberg は独自のタイムスタンプのセマンティクスを定義しているためです。Hudi も意図的にこのプロパティを無視します。ネイティブのベースファイルスキャンと JNI による merge-on-read スキャンは、どちらも SQL セッションのタイムゾーンでタイムスタンプを解釈する従来の動作を維持します。Parquet のメタデータから、`INT96` の書き込み側がどの規則を使用したかを Doris が確実に判断することはできません。SQL セッションのタイムゾーンに合わせるためだけに、このプロパティを設定しないでください。1 つの Hive Metastore に、異なる規則で書き込まれた `INT96` ファイルを持つ Hive テーブルが含まれる場合は、可能であれば別々の Catalog を通じて公開してください。
+`hive.parquet.time-zone` は、カタログ内の Hive テーブルで `INT96` タイムスタンプから `DATETIMEV2` にマッピングされるすべての列に適用されます。Iceberg は独自のタイムスタンプセマンティクスを定義しているため、同じ Hive Metastore 内の Iceberg テーブルには影響しません。Hudi も設計上このプロパティを無視します。ネイティブのベースファイルスキャンと JNI のマージオンリードスキャンの両方で、SQL セッションのタイムゾーンを使ってタイムスタンプを解釈する従来の動作が維持されます。Parquet のメタデータから、`INT96` の書き込み側がどの規則を使ったかを確実に判別することはできません。SQL セッションのタイムゾーンに合わせるだけの目的で、このプロパティを設定しないでください。一つの Hive Metastore に、異なる規則で書き込まれた `INT96` ファイルを持つ Hive テーブルが含まれている場合は、可能な限り個別のカタログを通じて公開してください。
 :::
 
-同じプロパティは、Parquet ファイルを読み取るファイルのテーブル値関数でも使用できます。互換変換が適用されるのは、FileScannerV2 による Parquet `INT96` のデコードだけです。FileScannerV1 の動作は意図的に変更されておらず、異なる結果を返す場合があります。FileScannerV1 への切り替えは、この変更に対する互換性確保の手段ではありません。Parquet `INT64` の論理タイムスタンプには影響しません。`INT96` カラムが `TIMESTAMPTZ` にマッピングされる場合、Doris はこのプロパティを無視して UTC 上の時点を保持します。その値の表示には、引き続き `TIMESTAMPTZ` とセッションのタイムゾーンのセマンティクスが適用されます。
+Parquet ファイルを読み取るファイルテーブル値関数でも、同じプロパティを指定できます。互換性のための変換は、FileScannerV2 で Parquet の `INT96` をデコードするときにのみ適用されます。FileScannerV1 は設計上従来の動作を維持しており、異なる結果を返す場合があります。FileScannerV1 への切り替えは、この変更に対する互換性の確保には使えません。Parquet の `INT64` 論理タイムスタンプには影響しません。`INT96` 列が `TIMESTAMPTZ` にマッピングされる場合、Doris はこのプロパティを無視し、UTC の時点を保持します。その値の表示には引き続き `TIMESTAMPTZ` とセッションのタイムゾーンのセマンティクスが適用されます。
 
 ### 移行時の推奨事項 {#migration-recommendations}
 
-* Doris はデフォルトで Parquet `INT64` の論理タイムスタンプを書き込みます。Hive 2 や Hive 3 などの従来のリーダーで `INT96` が必要な場合にのみ、`enable_int96_timestamps = true` を設定してください。
-* この FileScannerV2 の動作を含むバージョンにアップグレードする際は、適用前に既存の Hive テーブルを確認してください。従来の書き込み側によって正規化された `INT96` ファイルを含む Catalog では、アップグレード後に異なる日時の値が返される場合があります。代表的な値を比較し、変換が必要な場合は `hive.parquet.time-zone` に書き込み側のタイムゾーンを設定します。Hudi は既存のセッションタイムゾーンに従う動作を維持するため、この変更に伴う移行は不要です。
-* `hive.parquet.time-zone` を設定する前に、代表的なファイルを調べ、既知のタイムスタンプ値と比較してください。不要な設定を行うと、修正しようとしているものと同種の時差が生じます。
-* `INT96` の書き込み規則が異なるファイルは別々の Catalog に分けるか、一貫した `INT64` エンコーディングに書き換えてください。
-* Doris が `enable_int96_timestamps = true` を指定して明示的に `INT96` をエクスポートする場合、エクスポート時のセッションタイムゾーンを使用してタイムスタンプを正規化します。そのファイルを FileScannerV2 で読み戻すには、`hive.parquet.time-zone` をエクスポート時のセッションタイムゾーンに設定します。[エクスポートの概要](../../data-operate/export/export-overview.md)を参照してください。
+* Doris はデフォルトで、Parquet に `INT64` の論理タイムスタンプを書き込みます。`enable_int96_timestamps = true` は、Hive 2 や Hive 3 など旧来の読み取り側が `INT96` を必要とする場合に限り設定してください。
+* この FileScannerV2 の動作を備えたバージョンにアップグレードする場合は、本番導入前に既存の Hive テーブルを確認してください。旧来の書き込み側が正規化した `INT96` ファイルを含むカタログでは、アップグレード後に異なるローカル時刻が返る可能性があります。代表的な値を比較し、変換が必要なら `hive.parquet.time-zone` に書き込み側のタイムゾーンを設定してください。Hudi は既存のセッションタイムゾーンの動作を維持するため、この変更に伴う移行は不要です。
+* `hive.parquet.time-zone` を設定する前に、代表的なファイルを調べ、既知のタイムスタンプ値を比較してください。不要な設定を行うと、本来補正すべきものと同種の時刻のずれが生じます。
+* `INT96` の書き込み規則が異なるファイルは別々のカタログに分けるか、統一した `INT64` エンコーディングで書き直してください。
+* Doris で `INT96` を明示的に指定してエクスポートするために `enable_int96_timestamps = true` を設定すると、エクスポートセッションのタイムゾーンを用いてタイムスタンプが正規化されます。ファイルを FileScannerV2 で読み戻すには、`hive.parquet.time-zone` にそのエクスポートセッションのタイムゾーンを設定してください。[エクスポートの概要](../../data-operate/export/export-overview.md)を参照してください。
 
-## カラム型のマッピング {#column-type-mapping}
+## 列の型マッピング {#column-type-mapping}
 
-Doris 4.2 の完全なマッピング表、精度の規則、サポートされない型については、[Hive から Doris へのデータ型のマッピング](hive-catalog/doris-type-mapping.md)を参照してください。
+Doris 4.2 の完全なマッピング表、精度のルール、サポートされていない型については、[Hive から Doris へのデータ型マッピング](hive-catalog/doris-type-mapping.md)を参照してください。
 
-## 例 {#examples}
+## 使用例 {#examples}
 ### Hive Metastore {#hive-metastore}
 
 <details>
     <summary>バージョン 3.1+</summary>
     <Tabs>
         <TabItem value='HDFS' label='HDFS' default>
-            Kerberos 認証なしで HMS と HDFS のサービスにアクセスする
+            Kerberos 認証なしで HMS および HDFS にアクセスする
             ```sql
             CREATE CATALOG hive_hms_hdfs_test_catalog PROPERTIES (
                 'type' = 'hms',
@@ -281,7 +296,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
                 'hadoop.username' = 'doris'
             );
             ```
-            Kerberos 認証を有効にして HMS と HDFS のサービスにアクセスする
+            Kerberos 認証を有効にして HMS および HDFS にアクセスする
             ```sql
             CREATE CATALOG hive_hms_hdfs_kerberos_test_catalog PROPERTIES (
                 'type' = 'hms',
@@ -329,7 +344,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
                 's3.secret_key' = '<sk>'
             );
             ```
-            IAM Assumed Role を使用して S3 アクセス認証情報を取得する（3.1.2+）
+            IAM Assumed Role を使用して S3 のアクセス認証情報を取得する (3.1.2+)
             ```sql
             CREATE CATALOG hive_hms_on_s3_iamrole PROPERTIES (
                 'type' = 'hms',
@@ -337,7 +352,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
                 's3.region'   = 'us-east-1',
                 's3.role_arn' = 'arn:aws:iam::543815668950:role/role'
             );
-            ```
+            ``` 
         </TabItem>
         <TabItem value='OSS' label='OSS'>
             Kerberos 認証なしで HMS にアクセスする
@@ -495,7 +510,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
     </Tabs>
 </details>
 <details>
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
 
     <Tabs>
         <TabItem value='HDFS' label='HDFS' default>
@@ -609,7 +624,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
     <summary>バージョン 3.1+</summary>
     <Tabs>
         <TabItem value='S3' label='S3' default>
-            AWS Glue と S3 ストレージサービスは同じ認証情報を共有します。
+            AWS Glue と S3 ストレージサービスで同じ認証情報を使用します。
             ```sql
             CREATE CATALOG hive_glue_on_s3_catalog PROPERTIES (
                 'type' = 'hms',
@@ -621,7 +636,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
             );
             ```
 
-            Glue サービスと S3 で認証情報が異なる場合は、次のように S3 の認証情報を別途指定できます。
+            Glue サービスと S3 で認証情報が異なる場合は、以下のように S3 の認証情報を個別に指定できます。
             ```sql
             CREATE CATALOG hive_glue_on_s3_catalog PROPERTIES (
                 'type' = 'hms',
@@ -637,9 +652,9 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
             );
             ```
 
-            IAM Assumed Role を使用して S3 アクセス認証情報を取得する（3.1.2+ 以降）
+            IAM Assumed Role を使用して S3 のアクセス認証情報を取得する (3.1.2+ 以降)
             ```sql
-            CREATE CATALOG `glue_hive_iamrole` PROPERTIES (
+            CREATE CATALOG `glue_hive_iamrole` PROPERTIES ( 
                 'type' = 'hms',
                 'hive.metastore.type' = 'glue',
                 'glue.region' = 'us-east-1',
@@ -651,14 +666,15 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
     </Tabs>
 </details>
 <details>
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
     <Tabs>
         <TabItem value='S3' label='S3' default>
-            AWS Glue と S3 ストレージサービスは同じ認証情報を共有します。
+            AWS Glue と S3 ストレージサービスで同じ認証情報を使用します。
 
             EC2 以外の環境では、[aws configure](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) を使用して認証情報を設定し、~/.aws ディレクトリに認証情報ファイルを生成する必要があります。
 
-            または、Catalog の作成時に認証情報プロバイダのファクトリクラスを明示的に指定できます。
+            カタログを作成する際に、認証情報プロバイダーのファクトリークラスを
+            明示的に指定することもできます。
 
             <b>"aws.catalog.credentials.provider.factory.class" = "com.amazonaws.glue.catalog.credentials.ConfigurationAWSCredentialsProviderFactory"</b>
             ```sql
@@ -697,7 +713,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
 </details>
 
 <details>
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
     <Tabs>
         <TabItem value='DLF 1.0' label='DLF 1.0' default>
             ```sql
@@ -720,7 +736,7 @@ Doris 4.2 の完全なマッピング表、精度の規則、サポートされ�
 
 ### 基本的なクエリ {#basic-query}
 
-Catalog を設定した後、次の方法で Catalog 内のテーブルデータをクエリできます。
+カタログを設定した後は、以下の方法でカタログ内のテーブルのデータをクエリできます。
 
 ```sql
 -- 1. switch to catalog, use database and query
@@ -738,11 +754,11 @@ SELECT * FROM hive_ctl.hive_db.hive_tbl LIMIT 10;
 
 ### Hive パーティションのクエリ {#querying-hive-partitions}
 
-Hive のパーティション情報は、次の 2 つの方法でクエリできます。
+Hive のパーティション情報は、以下の二つの方法でクエリできます。
 
 * `SHOW PARTITIONS FROM [catalog.][db.]hive_table`
 
-  この文は、指定した Hive テーブルのすべてのパーティションとその値を一覧表示します。
+  このステートメントは、指定された Hive テーブルのすべてのパーティションとその値を一覧表示します。
 
   ```sql
   SHOW PARTITIONS FROM hive_table;
@@ -758,9 +774,11 @@ Hive のパーティション情報は、次の 2 つの方法でクエリでき
   +--------------------------------+
   ```
 
-* `table$partitions` メタデータテーブルの使用
+  Paimon テーブルの場合、`SHOW PARTITIONS` はより多くの列を返します。[Paimon テーブルのクエリ](#paimon-tables-query)を参照してください。
 
-  バージョン 2.1.7 および 3.0.3 以降では、`table$partitions` メタデータテーブルを通じて Hive のパーティション情報をクエリできます。このテーブルはリレーショナルテーブルであり、各パーティションカラムがカラムとして表現されるため、任意の SELECT 文で使用できます。
+* `table$partitions` メタデータテーブルを使用する
+
+  バージョン 2.1.7 および 3.0.3 以降では、`table$partitions` メタデータテーブルを通じて Hive のパーティション情報をクエリできます。このテーブルは実質的にリレーショナルテーブルで、各パーティション列がテーブルの列として表されるため、任意の SELECT ステートメントで使用できます。
 
   ```sql
   SELECT * FROM hive_table$partitions;
@@ -776,51 +794,53 @@ Hive のパーティション情報は、次の 2 つの方法でクエリでき
   +------------+-------------+
   ```
 
-:::caution 動作の変更（4.1.4）
+:::caution 動作の変更 (4.1.4)
 
-バージョン 4.1.4 以降、Hive のディレクトリ形式のパーティション分割で使用されるデフォルトパーティションのマーカー `__HIVE_DEFAULT_PARTITION__` は、文字列 `\N` としてエンコードされる代わりに、実際の **NULL** 値に変換されます。同時に、パーティションパスに実際に保存されたリテラルの `\N` はデータとして保持されます。
+バージョン 4.1.4 以降、Hive のディレクトリベースのパーティション分割で使用されるデフォルトパーティションマーカー `__HIVE_DEFAULT_PARTITION__` は、実際の **NULL** 値として扱われます。従来は文字列 `\N` としてエンコードされていました。一方、パーティションパスに実際にリテラル `\N` が格納されている場合は、そのままデータとして保持されます。
 
-4.1.4 より前は、この 2 つを区別できず、どちらもクエリ結果に `\N` として表示されていました。アップグレード後は、`WHERE <partition_col> IS NULL` が Hive のデフォルトパーティションに正しく一致します。
+4.1.4 より前は、この二つのケースを区別できず、クエリ結果にはどちらも `\N` と表示されていました。アップグレード後は、`WHERE <partition_col> IS NULL` が Hive のデフォルトパーティションに正しく一致します。
 
 :::
 
 ### Hive トランザクションテーブルのクエリ {#querying-hive-transactional-tables}
 
-Hive トランザクションテーブルは ACID セマンティクスをサポートします。詳しくは [Hive Transactions](https://cwiki.apache.org/confluence/display/Hive/Hive+Transactions) を参照してください。
+Hive トランザクションテーブルは ACID セマンティクスをサポートします。詳細は [Hive のトランザクション](https://cwiki.apache.org/confluence/display/Hive/Hive+Transactions)を参照してください。
 
-* Hive トランザクションテーブルのサポート
+* Hive トランザクションテーブルのサポート範囲
 
-  | テーブルの種類                      | Hive でサポートされる操作        | Hive テーブルのプロパティ                                                | サポートされる Hive バージョン                                          |
+  | テーブルの種類 | Hive でサポートされる操作 | Hive テーブルのプロパティ | サポートされる Hive バージョン |
   | ------------------------------- | ----------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-  | Full-ACID トランザクションテーブル   | Insert、Update、Delete をサポート     | `'transactional'='true'`                                            | 4.x、3.x、2.x（2.x の読み取りには Hive での Major Compaction が必要）    |
-  | Insert-Only トランザクションテーブル | Insert のみをサポート                | `'transactional'='true'`, `'transactional_properties'='insert_only'` | 4.x、3.x、2.x（Catalog の作成時に `hive.version` を指定） |
+  | 完全な ACID トランザクションテーブル | Insert、Update、Delete をサポート | `'transactional'='true'` | 4.x、3.x、2.x (2.x で読み取るには Hive 側で Major Compaction が必要) |
+  | 挿入専用のトランザクションテーブル | Insert のみサポート | `'transactional'='true'`、`'transactional_properties'='insert_only'` | 4.x、3.x、2.x (カタログ作成時に `hive.version` を指定) |
 
 * 現在の制限事項
 
-  Original Files を含むケースはサポートされません。テーブルをトランザクションテーブルに変換すると、新しいデータファイルには Hive トランザクションテーブルのスキーマが使用されますが、既存のデータファイルは変換されません。これらのファイルを Original Files と呼びます。
+  Original Files を含むケースはサポートされていません。テーブルをトランザクションテーブルに変換すると、新しいデータファイルには Hive トランザクションテーブルのスキーマが使われますが、既存のデータファイルは変換されません。このようなファイルを Original Files と呼びます。
 
 ### Hive ビューのクエリ {#querying-hive-views}
 
-Hive ビューをクエリできますが、次の制限があります。
+Hive ビューをクエリできますが、いくつかの制約があります。
 
-* Hive ビューの定義（HiveQL）は、Doris がサポートする SQL 文と互換性がある必要があります。互換性がない場合は解析エラーが発生します。
+* Hive ビューの定義 (HiveQL) は、Doris がサポートする SQL ステートメントと互換性がある必要があります。互換性がない場合は、構文解析エラーが発生します。
 
-* HiveQL がサポートする関数の中には、Doris の関数と名前が同じでも動作が異なるものがあります。そのため、Hive と Doris で得られる結果が異なる場合があります。このような問題が発生した場合は、コミュニティに報告してください。
+* HiveQL でサポートされる関数の中には、Doris の関数と同名でも動作が異なるものがあります。そのため、Hive と Doris で結果が異なる場合があります。このような問題が発生した場合は、コミュニティに報告してください。
 
-### 関連パラメータ {#related-parameters}
+* 5.0.0 以降では、`iceberg.view.dialect-mode` を有効にすると Hive ビューに対して `SHOW CREATE VIEW` を実行できます。クエリには引き続きビューの HiveQL と既存の権限ルールが使用されます。同じメタストア内の Iceberg ビューについては、[Hive Catalog 経由で Iceberg ビューを読み取る](./iceberg-catalog.mdx#view-dialect-mode-hive-catalog)を参照してください。
+
+### 関連パラメーター {#related-parameters}
 
 * セッション変数
 
-| パラメータ名 | デフォルト値 | 説明 | 対応開始バージョン |
+| パラメーター名 | デフォルト値 | 説明 | 対応バージョン |
 | ----------| ---- | ---- | --- |
-| `hive_parquet_use_column_names` | `true` | Doris が Hive テーブルの Parquet データを読み取る際、デフォルトでは Hive テーブルのカラム名に基づき、Parquet ファイル内で同名のカラムを探してデータを読み取ります。この変数を `false` にすると、カラム名に関係なく Hive テーブル内のカラム順序に従って Parquet ファイルからデータを読み取ります。Hive の `parquet.column.index.access` 変数に似ています。このパラメータは最上位のカラム名にのみ適用され、Struct の内部では無効です。 | 2.1.6+、3.0.3+ |
-| `hive_orc_use_column_names` | `true` | `hive_parquet_use_column_names` と同様に、Hive テーブルの ORC データに適用されます。Hive の `orc.force.positional.evolution` 変数に似ています。 | 2.1.6+、3.0.3+ |
+| `hive_parquet_use_column_names` | `true` | Doris が Hive テーブルの Parquet データを読み取るときは、デフォルトで Hive テーブルの列名と同じ名前の列を Parquet ファイル内で探します。この変数が `false` の場合は、列名に関係なく、Hive テーブルの列順に従って Parquet ファイルからデータを読み取ります。Hive の `parquet.column.index.access` 変数に相当します。このパラメーターは最上位の列名にのみ適用され、Struct の内部には適用されません。 | 2.1.6+, 3.0.3+ |
+| `hive_orc_use_column_names` | `true` | `hive_parquet_use_column_names` と同様の設定で、Hive テーブルの ORC データに適用されます。Hive の `orc.force.positional.evolution` 変数に相当します。 | 2.1.6+, 3.0.3+ |
 
 ## 書き込み操作 {#write-operations}
 
-INSERT 文を使用して Hive テーブルにデータを書き込めます。Doris が作成した Hive テーブル、および互換性のある形式の既存の Hive テーブルでサポートされます。
+INSERT ステートメントを使用して Hive テーブルにデータを書き込めます。Doris で作成した Hive テーブル、および互換性のある形式の既存の Hive テーブルが対象です。
 
-パーティションテーブルでは、データに応じて対応するパーティションに自動的に書き込まれるか、新しいパーティションが作成されます。4.1.5 以降、`PARTITION (column = literal)` は静的パーティション、および静的パーティションカラムと動的パーティションカラムの組み合わせをサポートします。静的パーティションカラムは INSERT の対象カラムリストと SELECT または VALUES の出力から除外し、残りの動的パーティションカラムを入力で指定します。
+パーティションテーブルでは、対応するパーティションに自動的にデータが書き込まれます。必要に応じて、データに基づいて新しいパーティションが作成されます。4.1.5 以降、`PARTITION (column = literal)` では、静的パーティションの指定と、静的パーティション列と動的パーティション列の併用をサポートします。静的パーティション列は INSERT の対象列リストと SELECT または VALUES の出力から除外し、残りの動的パーティション列は入力に含めてください。
 
 ### INSERT INTO {#insert-into}
 
@@ -834,7 +854,7 @@ INSERT INTO hive_tbl(col1, col2) VALUES (val1, val2);
 INSERT INTO hive_tbl(col1, col2, partition_col1, partition_col2) VALUES (1, 2, "beijing", "2023-12-12");
 ```
 
-4.1.5 以降、静的パーティション、または静的パーティションと動的パーティションの組み合わせへの書き込みをサポートします。
+4.1.5 以降では、静的パーティションへの書き込みや、静的パーティションと動的パーティションを組み合わせた書き込みが可能です。
 
 ```sql
 -- Full Static Partition
@@ -859,7 +879,7 @@ INSERT OVERWRITE TABLE hive_tbl VALUES (val1, val2, val3, val4);
 INSERT OVERWRITE TABLE hive_ctl.hive_db.hive_tbl(col1, col2) SELECT col1, col2 FROM internal.db1.tbl1;
 ```
 
-4.1.5 以降、静的パーティション、または静的パーティションと動的パーティションの組み合わせへの書き込みをサポートします。
+4.1.5 以降では、静的パーティションへの書き込みや、静的パーティションと動的パーティションを組み合わせた書き込みが可能です。
 
 ```sql
 -- Full Static Partition
@@ -875,17 +895,17 @@ INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
 SELECT col1, col2, partition_col2 FROM source_table;
 ```
 
-INSERT OVERWRITE のセマンティクスは Hive と同じで、次のように動作します。
+INSERT OVERWRITE のセマンティクスは Hive と同じで、以下のように動作します。
 
-* 対象テーブルがパーティションテーブルで、ソーステーブルが空の場合、操作は何も行いません。対象テーブルは変更されません。
+* 対象がパーティションテーブルで、ソーステーブルが空の場合、操作による影響はありません。対象テーブルはそのままです。
 
-* 対象テーブルが非パーティションテーブルで、ソーステーブルが空の場合、対象テーブルのデータは消去されます。
+* 対象が非パーティションテーブルで、ソーステーブルが空の場合、対象テーブルのデータはすべて削除されます。
 
-* 4.1.5 以降、書き込み時に静的パーティションを指定できるほか、静的パーティションと動的パーティションを組み合わせたモードもサポートされます。ただし、静的パーティションを指定しても、ソースクエリの結果が空の場合、指定したパーティションのデータは消去されません。
+* 4.1.5 以降では、書き込み時に静的パーティションを指定する方法と、静的パーティションと動的パーティションを併用する方法がサポートされます。静的パーティションを指定していても、ソースクエリの結果が空であれば、そのパーティションのデータは削除されません。
 
-**静的パーティションの完全な例（4.1.5 以降）**
+**静的パーティションを使った一連の例 (4.1.5 以降)**
 
-このページで説明した Hive Catalog を設定し、既存の `hive_ctl.hive_db` データベースを用意して、テーブルの作成、書き込み、クエリの権限を付与します。書き込みに使用する Catalog では `fs.defaultFS` の設定が必要です。この例では、静的な日付と動的な地域を組み合わせた後、完全に指定した 1 つの静的パーティションを上書きします。
+このページの手順に従って Hive Catalog を設定し、既存の `hive_ctl.hive_db` データベースを用意して、テーブル作成、書き込み、クエリの権限を付与します。書き込みに使用するカタログでは `fs.defaultFS` を設定しておく必要があります。この例では、静的に指定した日付と動的なリージョンを組み合わせてから、すべてのキーを明示した一つの静的パーティションを上書きします。
 
 ```sql
 CREATE TABLE hive_ctl.hive_db.static_write_demo (
@@ -915,23 +935,23 @@ SELECT id, dt, region FROM hive_ctl.hive_db.static_write_demo ORDER BY id;
 +----+------------+----------+
 ```
 
-静的パーティションの値はリテラルである必要があります。同じパーティションキーを複数回指定したり、明示的な INSERT カラムリストに静的パーティションカラムを重複して指定したりしないでください。静的キー名の照合では大文字と小文字が区別されません。存在しないパーティションカラムを指定するとエラーになります。
+静的パーティションの値にはリテラルを指定する必要があります。同じパーティションキーを複数回指定したり、静的パーティション列を INSERT の明示的な列リストに含めたりしないでください。静的パーティションキーの名前の照合では大文字と小文字を区別しません。存在しないパーティション列を指定するとエラーになります。
 
 ### CTAS {#ctas}
 
-`CTAS (CREATE TABLE AS SELECT)` 文を使用すると、Hive テーブルを作成してデータを挿入できます。
+`CTAS (CREATE TABLE AS SELECT)` ステートメントを使用して、Hive テーブルを作成し、データを挿入できます。
 
 ```sql
 CREATE TABLE hive_ctas ENGINE=hive AS SELECT * FROM other_table;
 ```
 
-次のように、CTAS ではファイル形式やパーティション方式なども指定できます。
+以下の例のように、CTAS ではファイル形式やパーティション分割方法などを指定できます。
 
 ```sql
 CREATE TABLE hive_ctas ENGINE=hive
 PARTITION BY LIST (pt1, pt2) ()
 AS SELECT col1, pt1, pt2 FROM part_ctas_src WHERE col1 > 0;
-
+    
 CREATE TABLE hive_ctl.hive_db.hive_ctas (col1, col2, pt1) ENGINE=hive
 PARTITION BY LIST (pt1) ()
 PROPERTIES (
@@ -941,33 +961,32 @@ PROPERTIES (
 AS SELECT col1, pt1 AS col2, pt2 AS pt1 FROM test_ctas.part_ctas_src WHERE col1 > 0;
 ```
 
-### 関連パラメータ {#related-parameters-1}
+### 関連パラメーター {#related-parameters-1}
 
 * BE の設定
 
-  | パラメータ名                                                                | デフォルト値                                                                                                     | 説明 |
+  | パラメーター名 | デフォルト値 | 説明 |
   | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------- |
-  | `hive_sink_max_file_size`                                                     | 1GB                                                                                                               | データファイルの最大サイズ。データサイズがこの制限を超えると、現在のファイルを閉じ、新しいファイルを作成して書き込みを続けます。 |
-  | `table_sink_partition_write_max_partition_nums_per_writer`                    | 128                                                                                                               | BE ノード上の各インスタンスが書き込めるパーティションの最大数。 |
-  | `table_sink_non_partition_write_scaling_data_processed_threshold`             | 25MB                                                                                                              | 非パーティションテーブルで書き込みの並列度を増やし始めるデータ量のしきい値。`table_sink_non_partition_write_scaling_data_processed_threshold` 分のデータが追加されるたびに、新しい writer（インスタンス）が使用されます。この仕組みはデータ量に応じて writer（インスタンス）の数を調整し、同時書き込みのスループットを高めます。データ量が少ない場合はリソースを節約し、ファイル数を抑えます。 |
-  | `table_sink_partition_write_min_data_processed_rebalance_threshold`           | 25MB                                                                                                              | パーティションテーブルの再バランスを開始するための最小データ量のしきい値。`現在までの累積データ量` - `前回の再バランス以降または初期累積以降のデータ量` >= `table_sink_partition_write_min_data_processed_rebalance_threshold` の場合に再バランスが実行されます。最終的なファイルサイズのばらつきが大きい場合は、このしきい値を下げるとバランスが改善します。ただし、しきい値を下げると再バランスのコストが増え、性能に影響する可能性があります。 |
-  | `table_sink_partition_write_min_partition_data_processed_rebalance_threshold` | 15MB                                                                                                              | 再バランスを開始するための最小パーティションデータ量のしきい値。`現在のパーティションデータ量` >= `しきい値` \* `そのパーティションに割り当て済みのタスク数` の場合に再バランスが実行されます。最終的なファイルサイズのばらつきが大きい場合は、このしきい値を下げるとバランスが改善します。ただし、しきい値を下げると再バランスのコストが増え、性能に影響する可能性があります。 |
-
+  | `hive_sink_max_file_size` | 1GB | データファイルの最大サイズです。データサイズがこの上限を超えると、現在のファイルを閉じ、新しいファイルを作成して書き込みを続けます。 |
+  | `table_sink_partition_write_max_partition_nums_per_writer` | 128 | BE ノード上の各インスタンスが書き込めるパーティションの最大数です。 |
+  | `table_sink_non_partition_write_scaling_data_processed_threshold` | 25MB | 非パーティションテーブルで書き込みのスケーリングを開始するデータ量のしきい値です。データ量が `table_sink_non_partition_write_scaling_data_processed_threshold` 分増えるごとに、新しいライター (インスタンス) を使用します。データ量に応じてライター (インスタンス) 数を調整することで、並行書き込みのスループットを高め、データ量が少ないときはリソース消費とファイル数を抑えます。 |
+  | `table_sink_partition_write_min_data_processed_rebalance_threshold` | 25MB | パーティションテーブルの再バランスを開始するための最小データ量です。`current accumulated data volume` - `data volume since last rebalancing or initial accumulation` >= `table_sink_partition_write_min_data_processed_rebalance_threshold` を満たすと、再バランスが実行されます。最終的なファイルサイズに大きなばらつきがある場合は、このしきい値を下げるとばらつきを抑えられます。ただし、しきい値を下げると再バランスのコストが増え、パフォーマンスに影響することがあります。 |
+  | `table_sink_partition_write_min_partition_data_processed_rebalance_threshold` | 15MB | 再バランスを開始するためのパーティション単位の最小データ量です。`current partition data volume` >= `threshold` \* `number of tasks already allocated to the partition` を満たすと、再バランスが実行されます。最終的なファイルサイズに大きなばらつきがある場合は、このしきい値を下げるとばらつきを抑えられます。ただし、しきい値を下げると再バランスのコストが増え、パフォーマンスに影響することがあります。 |
 
 ## データベースとテーブルの管理 {#database-and-table-management}
 
-ユーザーは Doris を通じて Hive Metastore 内のデータベースとテーブルを作成、削除できます。これらの操作で Doris が行うのは Hive Metastore API の呼び出しだけであり、Hive メタデータ自体を Doris が保存または永続化することはありません。
+Doris を通じて、Hive Metastore 内のデータベースやテーブルを作成、削除できます。これらの操作では、Doris は Hive Metastore API の呼び出しのみを行い、Hive のメタデータを自身で保存または永続化することはありません。
 
 ### データベースの作成と削除 {#creating-and-dropping-databases}
 
-`SWITCH` 文で適切な Catalog に切り替え、`CREATE DATABASE` 文を実行できます。
+`SWITCH` ステートメントで対象のカタログに切り替え、`CREATE DATABASE` ステートメントを実行できます。
 
 ```sql
 SWITCH hive_ctl;
 CREATE DATABASE [IF NOT EXISTS] hive_db;
 ```
 
-次のように、完全修飾名を使用してデータベースを作成したり、保存場所を指定したりすることもできます。
+以下の例のように、完全修飾名を使用したり、保存場所を指定したりしてデータベースを作成することもできます。
 
 ```sql
 CREATE DATABASE [IF NOT EXISTS] hive_ctl.hive_db;
@@ -976,7 +995,7 @@ CREATE DATABASE [IF NOT EXISTS] hive_ctl.hive_db
 PROPERTIES ('location'='hdfs://172.21.16.47:4007/path/to/db/');
 ```
 
-`SHOW CREATE DATABASE` コマンドでデータベースの保存場所を確認できます。
+データベースの保存場所は `SHOW CREATE DATABASE` コマンドで確認できます。
 
 ```sql
 mysql> SHOW CREATE DATABASE hive_db;
@@ -987,21 +1006,21 @@ mysql> SHOW CREATE DATABASE hive_db;
 +----------+---------------------------------------------------------------------------------------------+
 ```
 
-データベースを削除するには、次の文を実行します。
+データベースを削除するには、以下を実行します。
 
 ```sql
 DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
 ```
 
 :::caution
-Hive データベースを削除するには、まずそのデータベース内のすべてのテーブルを削除する必要があります。削除していない場合はエラーが発生します。この操作により、Hive 内の対応するデータベースも削除されます。
+Hive データベースを削除するには、最初にそのデータベース内のすべてのテーブルを削除する必要があります。テーブルが残っている場合はエラーが発生します。この操作により、Hive 側の対応するデータベースも削除されます。
 :::
 
 ### テーブルの作成と削除 {#creating-and-dropping-tables}
 
 - **テーブルの作成**
 
-  Doris では、Hive にパーティションテーブルと非パーティションテーブルの両方を作成できます。
+  Doris は Hive でパーティションテーブルと非パーティションテーブルの両方を作成できます。
 
   ```sql
   -- Create unpartitioned hive table
@@ -1019,7 +1038,7 @@ Hive データベースを削除するには、まずそのデータベース内
   PROPERTIES (
     'file_format'='parquet'
   );
-
+  
   -- Create partitioned hive table
   -- The partition columns must be in table's column definition list
   CREATE TABLE partition_table (
@@ -1035,7 +1054,7 @@ Hive データベースを削除するには、まずそのデータベース内
     'file_format'='orc',
     'compression'='zlib'
   );
-
+  
   -- Create text format table(Since 2.1.7 & 3.0.3)
   CREATE TABLE text_table (
       `id` INT,
@@ -1052,12 +1071,14 @@ Hive データベースを削除するには、まずそのデータベース内
   );
   ```
 
-  テーブルを作成した後は、`SHOW CREATE TABLE` コマンドで Hive テーブルの作成文を確認できます。
+  テーブルの作成後は、`SHOW CREATE TABLE` コマンドで Hive テーブルの作成ステートメントを確認できます。
 
-  Hive のテーブル作成構文とは異なり、Doris でパーティションテーブルを作成する場合、パーティションカラムをテーブルスキーマに含める必要があります。また、パーティションカラムはスキーマの末尾に、同じ順序で配置する必要があります。
+  Hive のテーブル作成構文とは異なり、Doris でパーティションテーブルを作成する場合は、パーティション列をテーブルスキーマに含める必要があります。また、パーティション列はスキーマの末尾に配置し、元の順序を維持してください。
+
+  上のステートメントはいずれも Hive テーブルを作成します。5.0.0 以降では、ステートメントで `ENGINE=paimon` を指定して Paimon テーブルを作成できます。[Paimon テーブルへの書き込みと管理](#paimon-tables-write)を参照してください。
 
   :::tip
-  ACID トランザクション機能がデフォルトで有効になっている Hive クラスターでは、Doris が作成するテーブルの `transactional` プロパティが `true` に設定されます。Doris がサポートする Hive トランザクションテーブルの機能は一部に限られるため、Doris 自身が作成した Hive テーブルを読み取れない場合があります。これを避けるには、テーブルプロパティに `"transactional" = "false"` を明示的に設定し、非トランザクションの Hive テーブルを作成します。
+  ACID トランザクション機能がデフォルトで有効になっている Hive クラスターでは、Doris が作成するテーブルの `transactional` プロパティは `true` に設定されます。Doris は Hive トランザクションテーブルの一部の機能のみをサポートするため、自身が作成した Hive テーブルを読み取れない場合があります。これを避けるには、テーブルのプロパティで `"transactional" = "false"` を明示的に設定して、非トランザクションの Hive テーブルを作成します。
 
   ```sql
   CREATE TABLE non_acid_table(
@@ -1073,80 +1094,299 @@ Hive データベースを削除するには、まずそのデータベース内
 
 - **テーブルの削除**
 
-  `DROP TABLE` 文で Hive テーブルを削除できます。テーブルを削除すると、パーティションデータを含むすべてのデータも削除されます。
+  `DROP TABLE` ステートメントで Hive テーブルを削除できます。テーブルを削除すると、パーティションのデータを含むすべてのデータも削除されます。
 
-- **カラム型のマッピング**
+- **列の型マッピング**
 
-  詳しくは「カラム型のマッピング」セクションを参照してください。次の制限事項に注意してください。
+  詳細は [列の型マッピング]を参照してください。以下の制約があります。
 
-  - カラムには、デフォルトの NULL 許容型を使用する必要があります。`NOT NULL` はサポートされません。
-  - Hive 3.0 はデフォルト値の設定をサポートします。デフォルト値を設定するには、Catalog プロパティに `"hive.version" = "3.0.0"` を明示的に追加します。
-  - 挿入するデータ型に互換性がない場合（数値型に `'abc'` を挿入する場合など）、値は `null` に変換されます。
+  - 列はデフォルトの NULL 許容型である必要があります。`NOT NULL` はサポートされていません。
+  - Hive 3.0 はデフォルト値の設定をサポートしています。デフォルト値を設定するには、カタログのプロパティに `"hive.version" = "3.0.0"` を明示的に追加してください。
+  - 挿入するデータの型に互換性がない場合 (たとえば数値型に `'abc'` を挿入する場合)、値は `null` に変換されます。
 
 - **パーティション分割**
 
-  Hive のパーティション型は、Doris の List パーティションに対応します。そのため、Doris で Hive のパーティションテーブルを作成するときは List パーティション構文を使用しますが、各パーティションを明示的に列挙する必要はありません。データの挿入時に、Doris がデータの値に基づいて対応する Hive パーティションを自動的に作成します。単一カラムおよび複数カラムによるパーティション分割をサポートします。
+  Hive のパーティションタイプは、Doris の List パーティションに相当します。そのため、Doris で Hive のパーティションテーブルを作成するときは List パーティション構文を使用します。個々のパーティションを明示的に列挙する必要はありません。Doris はデータの挿入時に、データ値に基づいて対応する Hive パーティションを自動的に作成します。単一列と複数列のパーティションテーブルをサポートします。
 
 - **ファイル形式**
 
-  - ORC（デフォルト）
+  - ORC (デフォルト)
   - Parquet
 
-    DATETIME 型を Parquet ファイルに書き込む場合、物理型には INT64 ではなく INT96 が使用されます。これは Hive 4.0 より前のバージョンの処理との互換性を保つためです。
+    Parquet ファイルに DATETIME 型を書き込むときは、物理型として INT96 が使用されます。これは、物理型を INT64 とした場合に互換性が得られない、4.0 より前の Hive バージョンの動作に合わせるためです。
 
-  - Text（バージョン 2.1.7 および 3.0.3 以降でサポート）
+  - Text (バージョン 2.1.7 および 3.0.3 以降でサポート)
 
-      Text 形式では、次のテーブルプロパティをサポートします。
+      Text 形式は、以下のテーブルプロパティをサポートします。
 
-		  - `field.delim`: カラムの区切り文字。デフォルトは `\1` です。
-		  - `line.delim`: 行の区切り文字。デフォルトは `\n` です。
-		  - `collection.delim`: 複合型の要素の区切り文字。デフォルトは `\2` です。
-		  - `mapkey.delim`: マップのキーと値の区切り文字。デフォルトは `\3` です。
-		  - `serialization.null.format`: `NULL` 値を保存する形式。デフォルトは `\N` です。
-		  - `escape.delim`: エスケープ文字。デフォルトは `\` です。
+		  - `field.delim` は列の区切り文字です。デフォルトは `\1` です。
+		  - `line.delim` は行の区切り文字です。デフォルトは `\n` です。
+		  - `collection.delim` は複合型の要素の区切り文字です。デフォルトは `\2` です。
+		  - `mapkey.delim` はマップのキーと値の区切り文字です。デフォルトは `\3` です。
+		  - `serialization.null.format` は `NULL` 値の格納形式です。デフォルトは `\N` です。
+		  - `escape.delim` はエスケープ文字です。デフォルトは `\` です。
 
 - **圧縮形式**
 
-  - Parquet: snappy（デフォルト）、zstd、plain（非圧縮）
-  - ORC: snappy、zlib（デフォルト）、zstd、plain（非圧縮）
-  - Text: gzip、deflate、bzip2、zstd、lz4、lzo、snappy、plain（デフォルト、非圧縮）
+  Doris でテーブルを作成したり、データを書き込んだりするときに、以下の圧縮コーデックを選択できます。`plain` は無圧縮を表します。
 
-- **ストレージ媒体**
+  | Doris のバージョン | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x、4.1.0–4.1.2 | `snappy` (デフォルト)、`zstd`、`plain` | `snappy`、`zlib` (デフォルト)、`zstd`、`plain` |
+  | 4.1.3 およびそれ以降の 4.1 リリース | `snappy` (デフォルト)、`zstd`、`plain`、`lz4` | `snappy`、`zlib` (デフォルト)、`zstd`、`plain`、`lz4` |
+  | 4.2.0 以降 (dev を含む) | `snappy` (デフォルト)、`zstd`、`plain`、`lz4`、`gzip` | `snappy`、`zlib` (デフォルト)、`zstd`、`plain`、`lz4` |
+
+  Hive の Text 形式への書き込みでは、`gzip`、`bzip2`、`zstd`、`lz4`、`snappy`、`plain` (デフォルト) がサポートされます。既存のファイルを読み取る際に対応する圧縮形式については、[Text/CSV/JSON](../file-formats/text.md) を参照してください。
+
+  Doris で作成するテーブルでは、`compression` プロパティでコーデックを指定します。既存の Hive テーブルに書き込む場合、Doris はファイル形式に応じてテーブルプロパティ `parquet.compression`、`orc.compress`、`text.compression` を参照します。
+
+- **ストレージメディア**
 
   - HDFS
   - オブジェクトストレージ
 
-## Hive Metastore イベントの購読 {#subscribing-to-hive-metastore-events}
+## Paimon テーブルへのアクセス {#paimon-tables}
 
-FE ノードが HMS の Notification Events を定期的に読み取ることで、Doris は Hive テーブルのメタデータの変更をリアルタイムで検出し、メタデータの鮮度を高めることができます。現在、次のイベントをサポートしています。
+5.0.0 以降、Hive Catalog は同じ Hive Metastore に登録されている Paimon テーブルの読み取りと書き込みに対応しています。Doris は組み込みの Paimon Connector プラグインを通じてこれらのテーブルにアクセスするため、Hive Metastore を使用する [Paimon Catalog](./paimon-catalog.mdx) と同じクエリ、書き込み、スキーマ変更が可能です。アクセスのために別の Paimon Catalog を用意する必要はありません。同じカタログ内の Hive、Iceberg、Hudi、Paimon のテーブルを一つのクエリで併用できます。
 
-| イベント            | 動作と対応する処理                                         |
-| ---------------- | ------------------------------------------------------------------------- |
-| CREATE DATABASE  | 対応するデータディレクトリにデータベースを作成します。                   |
-| DROP DATABASE    | 対応するデータディレクトリからデータベースを削除します。                   |
-| ALTER DATABASE   | 主にデータベースのプロパティ、コメント、デフォルトの保存場所の変更に関係します。これらの変更は Doris による外部データディレクトリのクエリに影響しないため、現在このイベントは無視されます。 |
-| CREATE TABLE     | 対応するデータベースにテーブルを作成します。                            |
-| DROP TABLE       | 対応するデータベースからテーブルを削除し、テーブルキャッシュを無効化します。 |
-| ALTER TABLE      | 名前が変更された場合は古いテーブルを削除して新しい名前でテーブルを作成します。それ以外の場合はテーブルキャッシュを無効化します。 |
-| ADD PARTITION    | 対応するテーブルのキャッシュ済みパーティション一覧にパーティションを追加します。 |
-| DROP PARTITION   | キャッシュ済みパーティション一覧からパーティションを削除し、パーティションキャッシュを無効化します。 |
-| ALTER PARTITION  | 名前が変更された場合は古いパーティションを削除して新しい名前でパーティションを作成します。それ以外の場合はパーティションキャッシュを無効化します。 |
+Paimon テーブルと Hive テーブルが一つの Hive Metastore を共有していて、一つのカタログ、一組のストレージ設定、一組の権限で管理したい場合は、Hive Catalog から Paimon テーブルに直接アクセスしてください。Paimon テーブルがファイルシステム、REST、JDBC、Alibaba Cloud DLF などの別のメタデータサービスを使用している場合は、Paimon Catalog を使用してください。
 
-:::tip
-1. データのインポートによってファイルが変更されると、パーティションテーブルでは `ALTER PARTITION` イベントが、非パーティションテーブルでは `ALTER TABLE` イベントが発生します。
+### 前提条件 {#paimon-tables-prerequisites}
 
-2. HMS を経由せずにファイルシステムを直接操作した場合、HMS は対応するイベントを生成せず、Doris はメタデータの変更を検出できません。
+* すべての FE ノードと BE ノードで 5.0.0 以降が稼働していること。
+* カタログは `hive.metastore.uris` を通じて Hive Metastore に接続します。メタデータサービスとして Alibaba Cloud DLF のみを使用するカタログからは Paimon テーブルにアクセスできず、アクセス時に `Paimon tables in Hive catalogs require a Hive Metastore` が返されます。
+* Paimon Connector プラグインは Doris に同梱されており、FE のデプロイディレクトリ配下の `plugins/connector/paimon` ディレクトリにあります。個別のインストールは不要です。
+
+Paimon テーブルを読み取るための追加のカタログプロパティは不要です。既存の Hive Catalog は、アップグレード後に Paimon テーブルを自動的に識別します。Paimon テーブルは Hive Catalog のメタデータサービス、ストレージ、認証の設定を使用し、常にカタログの Hive Metastore を通じてアクセスされます。Doris は `paimon.catalog.type` を `hms` に固定し、`paimon.metastore` を無視するため、これら二つのプロパティで Paimon テーブルを別のメタデータサービスに切り替えることはできません。
+
+Paimon テーブルを作成したり、データを書き込んだりするには、`fs.defaultFS` とその他の書き込みに必要なプロパティを [カタログの設定](#configure-catalog)に従って設定してください。また、ストレージの認証情報に、テーブルの保存場所でファイルを作成、書き込み、名前変更、削除する権限があることを確認してください。
+
+### Paimon テーブルの識別 {#paimon-tables-identification}
+
+Doris は、以下のいずれかの条件を満たす Hive Metastore 内のテーブルを Paimon テーブルとして識別します。
+
+* テーブルパラメーター `table_type` が `PAIMON` である。Paimon は Hive Metastore でテーブルを作成するときに、このパラメーターを設定します。
+* テーブルパラメーター `storage_handler` が `org.apache.paimon.hive.PaimonStorageHandler` である。たとえば、Hive で `STORED BY` を使って作成したテーブルが該当します。
+* テーブルの入力形式 (InputFormat) が `org.apache.paimon.hive.mapred.PaimonInputFormat` である。
+
+どの条件にも該当しないテーブルは、従来のルールに従って Iceberg、Hudi、または Hive のテーブルとして識別されます。
+
+### クイックスタート {#paimon-tables-quick-start}
+
+以下の例では、Hive Catalog の `hive_ctl` と、その中にある既存のデータベース `hive_db` を使用します。このカタログには Paimon 固有のプロパティは設定されていません。
+
+```sql
+CREATE CATALOG hive_ctl PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'fs.defaultFS' = 'hdfs://127.0.0.1:8020'
+);
+
+-- ENGINE=paimon creates a Paimon table
+CREATE TABLE hive_ctl.hive_db.events (
+    id INT,
+    name STRING,
+    region STRING
+) ENGINE=paimon
+PARTITION BY (region) ()
+PROPERTIES ('file.format' = 'parquet');
+
+-- Without ENGINE, the table is a Hive table
+CREATE TABLE hive_ctl.hive_db.labels (
+    id INT,
+    label STRING
+) PROPERTIES ('file_format' = 'parquet');
+
+INSERT INTO hive_ctl.hive_db.events VALUES (1, 'alice', 'east'), (2, 'bob', 'west');
+INSERT INTO hive_ctl.hive_db.labels VALUES (1, 'a'), (2, 'b');
+
+-- Join the Paimon table with the Hive table in one query
+SELECT e.id, e.name, e.region, l.label
+FROM hive_ctl.hive_db.events e
+JOIN hive_ctl.hive_db.labels l ON e.id = l.id
+ORDER BY e.id;
+```
+
+```text
++----+-------+--------+-------+
+| id | name  | region | label |
++----+-------+--------+-------+
+|  1 | alice | east   | a     |
+|  2 | bob   | west   | b     |
++----+-------+--------+-------+
+```
+
+他のエンジンが Hive Metastore に登録した Paimon テーブルも、三つの要素から成る名前を指定して、同じ方法でクエリできます。
+
+### Paimon テーブルのクエリ {#paimon-tables-query}
+
+Paimon Catalog と同じクエリ機能が Paimon テーブルで利用できます。主な機能を以下に示します。
+
+| 機能 | 構文 | 参照先 |
+| --- | --- | --- |
+| タイムトラベル | `FOR VERSION AS OF`、`FOR TIME AS OF`、`@options(...)` | [タイムトラベル](./paimon-catalog.mdx#time-travel) |
+| 増分クエリ | `@incr(...)` | [バッチ増分クエリ](./paimon-catalog.mdx#batch-incremental-query) |
+| ブランチとタグ | `@branch(...)`、`@tag(...)` | [ブランチとタグ](./paimon-catalog.mdx#branch-and-tag) |
+| ファイルメタデータ列 | `__paimon_file_path`、`__paimon_row_index` | [ファイルメタデータ列](./paimon-catalog.mdx#file-metadata-columns) |
+| システムテーブル | `tbl$snapshots`、`tbl$schemas`、`tbl$files`、`tbl$partitions`、`tbl$audit_log` など | [システムテーブル](./paimon-catalog.mdx#system-tables) |
+
+クイックスタートの続きとして、以下のステートメントでは、データをもう一度書き込み、スナップショットを一覧表示して、最初のスナップショットのデータを読み取ります。
+
+```sql
+INSERT INTO hive_ctl.hive_db.events VALUES (3, 'carol', 'east');
+
+SELECT snapshot_id, commit_kind FROM hive_ctl.hive_db.events$snapshots ORDER BY snapshot_id;
+```
+
+```text
++-------------+-------------+
+| snapshot_id | commit_kind |
++-------------+-------------+
+|           1 | APPEND      |
+|           2 | APPEND      |
++-------------+-------------+
+```
+
+```sql
+SELECT id, name FROM hive_ctl.hive_db.events FOR VERSION AS OF 1 ORDER BY id;
+```
+
+```text
++----+-------+
+| id | name  |
++----+-------+
+|  1 | alice |
+|  2 | bob   |
++----+-------+
+```
+
+メタデータを参照するステートメントも、Paimon Catalog と同じように動作します。
+
+* `DESC` と `SHOW CREATE TABLE` は、Paimon Catalog の場合と同じ結果を返します。`SHOW CREATE TABLE` は、テーブルの保存場所とテーブルプロパティを含む Paimon テーブルの定義を返します。
+* Paimon テーブルに対する `SHOW PARTITIONS` は、`Partition`、`PartitionKey`、`RecordCount`、`FileSizeInBytes`、`FileCount` の五つの列を返します。順に、パーティション名 (`region=east` など)、パーティション列名、レコード数、データファイルの合計サイズ (バイト単位)、データファイル数を表します。Hive テーブルでは、引き続き `Partition` 列のみを返します。
+* テーブル関数 `partition_values()` も Paimon テーブルをサポートし、クエリで使用するテーブルスナップショットのパーティションを返します。サポートされるパーティション列の型とエラー処理については、[PARTITION_VALUES](../../sql-manual/sql-functions/table-valued-functions/partition-values.md) を参照してください。
+
+### Paimon テーブルへの書き込みと管理 {#paimon-tables-write}
+
+Hive Catalog で `CREATE TABLE` を実行するときは、`ENGINE` に `hive` (デフォルト) または `paimon` を指定できます。
+
+* `ENGINE` を省略するか `ENGINE=hive` を指定すると、Doris は Hive テーブルを作成します。[テーブルの作成と削除](#creating-and-dropping-tables)を参照してください。
+* `ENGINE=paimon` を指定すると、Doris は Hive Metastore に Paimon テーブルを作成します。主キー、バケット、ファイル形式などの Paimon テーブルのオプションは `PROPERTIES` で指定します。たとえば、`primary-key`、`bucket`、`file.format` が使用できます。Paimon テーブルは Doris の `DISTRIBUTED BY` 句をサポートしていないため、バケット数は `bucket` プロパティで設定します。列定義は Paimon Catalog のルールに従います。`NOT NULL` がサポートされないことなど、上で説明した Hive テーブルの制約は Paimon テーブルには適用されません。
+
+作成後の Paimon テーブルでは、Paimon Catalog と同じ書き込みおよびスキーマ変更ステートメントを使用できます。具体的には、主キー付きテーブルでの `INSERT INTO`、`INSERT OVERWRITE`、`DELETE`、`UPDATE`、`MERGE INTO`、さらに `ALTER TABLE` による列の変更や `DROP TABLE` が使用できます。各ステートメントの制約も Paimon Catalog と同じです。Paimon Catalog のドキュメントの [書き込み操作](./paimon-catalog.mdx#write-operations)を参照してください。
+
+以下の例では、主キー付きテーブルを作成し、行の更新と削除を行ってから、列を追加します。
+
+```sql
+CREATE TABLE hive_ctl.hive_db.orders (
+    order_id INT NOT NULL,
+    amount INT
+) ENGINE=paimon
+PROPERTIES (
+    'primary-key' = 'order_id',
+    'bucket' = '2'
+);
+
+INSERT INTO hive_ctl.hive_db.orders VALUES (1, 10), (2, 20), (3, 30);
+UPDATE hive_ctl.hive_db.orders SET amount = amount + 1 WHERE order_id = 1;
+DELETE FROM hive_ctl.hive_db.orders WHERE order_id = 2;
+ALTER TABLE hive_ctl.hive_db.orders ADD COLUMN note STRING;
+
+SELECT order_id, amount FROM hive_ctl.hive_db.orders ORDER BY order_id;
+```
+
+```text
++----------+--------+
+| order_id | amount |
++----------+--------+
+|        1 |     11 |
+|        3 |     30 |
++----------+--------+
+```
+
+以下の点に注意してください。
+
+* パーティション分割された Paimon テーブルに書き込むときは、パーティション値をデータの通常の列として書き込みます。Paimon テーブルではパーティション名のリストを指定できません。たとえば、`INSERT INTO tbl PARTITION (p1) ...` は `Paimon tables do not support PARTITION name lists` を返します。静的パーティションを上書きする方法は、Paimon Catalog のドキュメントの [データの挿入と上書き](./paimon-catalog.mdx#insert-and-overwrite-data)を参照してください。
+* カタログを通じた書き込みが成功すると、その後のクエリから新しいデータをすぐに読み取れます。他のエンジンやカタログが書き込んだデータを読み取れるようになるタイミングについては、[Paimon テーブルのメタデータキャッシュ](#paimon-tables-cache)を参照してください。
+* Hive Catalog での `CREATE DATABASE` と `DROP DATABASE` は、常に Hive Metastore のデータベースに対して実行されます。Paimon テーブルと Hive テーブルは同じデータベース内に格納されます。
+
+### 権限 {#paimon-tables-privileges}
+
+Paimon テーブルでは Hive Catalog の権限を使用します。新しい権限の種類は追加されません。
+
+* カタログ、データベース、またはテーブルに対して付与された権限は、Hive テーブルと同様に Paimon テーブルにも適用されます。
+* `events$snapshots` などのシステムテーブルをクエリするには、対応するベーステーブルに対する `SELECT_PRIV` 権限が必要です。この例のベーステーブルは `events` です。
+
+:::caution
+5.0.0 にアップグレードすると、`hive_ctl.*.*` や `hive_ctl.hive_db.*` などのワイルドカードによる権限付与は、Hive Metastore 内の Paimon テーブルにも適用されます。アップグレード前に該当する権限付与を確認し、Hive Catalog 経由で Paimon テーブルへのアクセスを許可しないユーザーについては、権限の範囲を絞ってください。
 :::
 
-`fe.conf` の次のパラメータがこの機能に関係します。
+### Paimon テーブルのメタデータキャッシュ {#paimon-tables-cache}
 
-1. `enable_hms_events_incremental_sync`: メタデータの自動増分同期を有効にします。デフォルトでは無効です。
+Hive Catalog に含まれる Paimon テーブルは、`paimon` のキャッシュエントリを使用します。これらのエントリは [Paimon Catalog](./paimon-catalog.mdx#meta-cache) と同じキーを使用して Hive Catalog 上で設定し、Paimon テーブルにのみ適用されます。同じカタログ内の Hive テーブルでは、引き続き `hive` のエントリを使用します。
 
-2. `hms_events_polling_interval_ms`: イベントを読み取る間隔。デフォルトは 10000 ミリ秒です。
+| プロパティ | デフォルト値 | 説明 |
+| --- | --- | --- |
+| `meta.cache.paimon.table.ttl-second` | `86400` | 各 Paimon テーブルの最新スナップショットのキャッシュ TTL です。最終アクセス時から秒単位で計測されます。`schema.cache.ttl-second` が明示的に設定されていない場合は、Paimon テーブルのスキーマキャッシュの TTL としても使用されます。`0` または `-1` に設定すると、`schema.cache.ttl-second` が設定されていても両方のキャッシュが無効になります。ここでの `-1` はキャッシュの無効化を意味し、無期限を表す値ではありません。 |
+| `schema.cache.ttl-second` (統一キー `meta.cache.default.schema.ttl-second`) | `86400` | 明示的に設定すると、Paimon テーブルのスキーマキャッシュはこの TTL を使用します。ただし、`meta.cache.paimon.table.ttl-second` が `0` または `-1` の場合は除きます。Hive Catalog では、`schema.cache.ttl-second` は Hive テーブルのスキーマキャッシュとテーブルオブジェクトキャッシュにも影響します。[従来のパラメーターのマッピングと変換](#meta-cache-mapping)を参照してください。 |
+| `meta.cache.paimon.partition_view.enable` / `ttl-second` / `capacity` / `max-weight` | `true` / `86400` / `1000` / 未設定 | Paimon スナップショットから取得したパーティション一覧とパーティション統計のキャッシュです。`max-weight` は推定メモリ使用量の上限を任意で指定するものです。 |
 
-3. `hms_events_batch_size_per_rpc`: RPC ごとに読み取るイベントの最大数。デフォルトは 500 です。
+`CREATE CATALOG` と `ALTER CATALOG` は、指定された `meta.cache.paimon.*` プロパティを検証します。無効な値がある場合、ステートメントの実行は失敗します。`meta.cache.paimon.*` キーのうち、`partition_view` エントリでのみ `max-weight` を指定できます。
 
-この機能を使用するには（Huawei Cloud MRS を除く）、HMS の `hive-site.xml` を変更し、HMS と HiveServer2 の両方を再起動する必要があります。
+新しいデータは、以下のようにクエリに反映されます。
+
+* キャッシュの TTL 内では、クエリはキャッシュ済みの最新スナップショットを読み取り続けます。他のエンジンやカタログがコミットしたデータは、エントリの有効期限が切れるか、`REFRESH TABLE` を実行した後に参照できるようになります。TTL は最後のアクセスから計測されるため、頻繁にクエリされるテーブルでは、キャッシュされたスナップショットが使われ続ける場合があります。その場合、新しいデータを読み取るには手動で更新する必要があります。Hive Catalog で `REFRESH DATABASE` や `REFRESH CATALOG` を実行すると、そのカタログ内の Paimon テーブルのメタデータも更新されます。
+* クエリごとに最新のスナップショットを読み取るには、`meta.cache.paimon.table.ttl-second` を `0` に設定します。
+
+  ```sql
+  ALTER CATALOG hive_ctl SET PROPERTIES ('meta.cache.paimon.table.ttl-second' = '0');
+  ```
+
+### よくある質問 {#paimon-tables-faq}
+
+1. Paimon テーブルをクエリすると `Cannot serve paimon-on-HMS tables in catalog '<catalog>': the paimon connector plugin is not available` エラーが発生する
+
+    Doris が Paimon Connector プラグインを読み込めません。FE のデプロイディレクトリ配下の `plugins/connector/paimon` ディレクトリに必要なファイルがそろっていることを確認してください。プラグインを復元すると、次回のアクセス時に再読み込みされるため、カタログを作り直す必要はありません。
+
+2. Paimon テーブルにアクセスすると `Paimon tables in Hive catalogs require a Hive Metastore` エラーが発生する
+
+    このカタログはメタデータサービスとして Alibaba Cloud DLF のみを使用しているため、Paimon テーブルにアクセスできません。対象のテーブル用に [Paimon Catalog](./paimon-catalog.mdx) を作成してください。
+
+3. 他のエンジンが書き込んだばかりのデータがクエリ結果に反映されない
+
+    Doris は Paimon テーブルの最新スナップショットをキャッシュします。`REFRESH TABLE` を実行するか、`meta.cache.paimon.table.ttl-second` の値を下げてください。[Paimon テーブルのメタデータキャッシュ](#paimon-tables-cache)を参照してください。
+
+## Hive Metastore イベントのサブスクライブ {#subscribing-to-hive-metastore-events}
+
+FE ノードが HMS から通知イベントを定期的に読み取ることで、Doris は Hive テーブルのメタデータの変更をリアルタイムに検出し、より迅速に反映できます。現在、以下のイベントがサポートされています。
+
+| イベント | 操作と対応する動作 |
+| ---------------- | ------------------------------------------------------------------------- |
+| CREATE DATABASE  | 対応するデータディレクトリにデータベースを作成します。 |
+| DROP DATABASE    | 対応するデータディレクトリからデータベースを削除します。 |
+| ALTER DATABASE   | 主にデータベースのプロパティ、コメント、デフォルトの保存場所の変更に関係します。これらの変更は Doris の外部データディレクトリに対するクエリに影響しないため、このイベントは現在無視されます。 |
+| CREATE TABLE     | 対応するデータベースにテーブルを作成します。 |
+| DROP TABLE       | 対応するデータベースからテーブルを削除し、テーブルキャッシュを無効にします。 |
+| ALTER TABLE      | 名前が変更された場合は、古いテーブルを削除し、新しい名前でテーブルを作成します。それ以外の場合は、テーブルキャッシュを無効にします。 |
+| ADD PARTITION    | 対応するテーブルのキャッシュ済みパーティション一覧にパーティションを追加します。 |
+| DROP PARTITION   | キャッシュ済みのパーティション一覧からパーティションを削除し、パーティションキャッシュを無効にします。 |
+| ALTER PARTITION  | 名前が変更された場合は、古いパーティションを削除し、新しい名前でパーティションを作成します。それ以外の場合は、パーティションキャッシュを無効にします。 |
+
+:::tip
+1. データロードによってファイルが変更されると、パーティションテーブルでは `ALTER PARTITION` イベント、非パーティションテーブルでは `ALTER TABLE` イベントが発生します。
+
+2. HMS を経由せずにファイルシステムを直接操作すると、HMS は対応するイベントを生成せず、Doris はメタデータの変更を検出できません。
+:::
+
+この機能に関連する `fe.conf` のパラメーターは以下のとおりです。
+
+1. `enable_hms_events_incremental_sync` は、メタデータの自動増分同期を有効にします。デフォルトでは無効です。
+
+2. `hms_events_polling_interval_ms` は、イベントの読み取り間隔です。デフォルト値は 10000 ミリ秒です。
+
+3. `hms_events_batch_size_per_rpc` は、RPC ごとに読み取るイベントの最大数です。デフォルト値は 500 です。
+
+Huawei Cloud MRS を除く環境でこの機能を使用するには、HMS の `hive-site.xml` を変更し、HMS と HiveServer2 の両方を再起動する必要があります。
 
 ```xml
 <property>
@@ -1176,107 +1416,108 @@ Huawei Cloud MRS では、`hivemetastore-site.xml` を変更し、HMS と HiveSe
 
 ### トランザクションの仕組み {#transaction-mechanism}
 
-Hive への書き込み操作は、個別のトランザクションで実行されます。トランザクションがコミットされるまで、データは外部から見えません。コミット後に初めて、関連するテーブル操作がほかのユーザーから見えるようになります。
+Hive への書き込み操作は、個別のトランザクション内で実行されます。コミット前のデータは外部から参照できません。関連するテーブル操作が他のユーザーから見えるようになるのは、トランザクションのコミット後です。
 
-トランザクションは操作の原子性を保証します。つまり、トランザクション内のすべての操作がまとめて成功するか、まとめて失敗します。
+トランザクションは操作の原子性を保証します。つまり、トランザクション内のすべての操作はまとめて成功するか、まとめて失敗します。
 
-トランザクションは操作の分離性を完全には保証できませんが、ファイルシステム操作と Hive Metastore のメタデータ操作を分けることで、不整合を最小限に抑えます。
+トランザクションによる操作の分離性は完全には保証されませんが、ファイルシステムの操作と Hive Metastore のメタデータ操作を分けることで、不整合を最小限に抑えます。
 
-たとえば、Hive テーブルの複数のパーティションを変更するトランザクションで、タスクを 2 つのバッチに分けた場合、2 番目のバッチが完了する前に 1 番目のバッチが外部から見えることがあります。この場合、1 番目のバッチのパーティションは読み取れますが、2 番目のバッチのパーティションは読み取れません。
+たとえば、Hive テーブルの複数のパーティションを変更するトランザクションで、処理を二つのバッチに分けた場合、二番目のバッチが完了する前に、最初のバッチの結果が外部から見えることがあります。その時点では、最初のバッチのパーティションは読み取れますが、二番目のバッチのパーティションは読み取れません。
 
-トランザクションのコミット中に例外が発生した場合は、HDFS ファイルと Hive Metastore のメタデータに対する変更を含め、トランザクション全体がロールバックされます。ユーザーによる追加の操作は不要です。
+トランザクションのコミット中に例外が発生すると、HDFS ファイルや Hive Metastore のメタデータへの変更を含め、トランザクション全体がロールバックされます。ユーザーによる追加操作は不要です。
 
-### 同時書き込みの仕組み {#concurrent-writing-mechanism}
+### 並行書き込みの仕組み {#concurrent-writing-mechanism}
 
-Apache Doris は現在、複数の insert 文を使用した同時書き込みをサポートしています。ただし、同時書き込みによって競合が発生しないよう、ユーザーが確認する必要があります。
+Apache Doris は現在、複数の insert ステートメントによる並行書き込みをサポートしています。並行書き込みが競合しないようにする必要があります。
 
-通常の非トランザクション Hive テーブルには完全なトランザクション機構がないため、Apache Doris のトランザクション機構は不整合が生じる時間を最小限に抑えることを目指していますが、真の ACID 特性は保証できません。そのため、Apache Doris から Hive テーブルへの同時書き込みは、データの整合性に問題を引き起こす可能性があります。
+一般的な非トランザクションの Hive テーブルには完全なトランザクション機構がありません。Apache Doris のトランザクション機構は不整合が生じる時間を短くすることを目的としており、ACID 特性を完全には保証できません。そのため、Apache Doris から Hive テーブルに並行書き込みを行うと、データの整合性に問題が生じる可能性があります。
 
-1. **同時 `INSERT` 操作**
+1. **`INSERT` 操作の並行実行**
 
-2. `INSERT` 操作はデータを追加するため、同時に実行しても競合せず、期待どおりの結果になります。
+2. `INSERT` 操作はデータを追加します。並行実行しても競合せず、期待どおりの結果が得られます。
 
-3. **同時 `INSERT OVERWRITE` 操作**
+3. **`INSERT OVERWRITE` 操作の並行実行**
 
-4. 同じテーブルまたはパーティションに対して `INSERT OVERWRITE` を同時に実行すると、データの消失や破損につながり、結果が予測できなくなる場合があります。
+4. 同じテーブルまたはパーティションに対して `INSERT OVERWRITE` 操作を並行実行すると、データの消失や破損が発生し、結果が予測できなくなる場合があります。
 
-5. 一般的な対処方法は次のとおりです。
+5. 一般的な対処方法は以下のとおりです。
 
-   * パーティションテーブルでは、異なるパーティションにデータを書き込みます。異なるパーティションに対する同時操作は競合しません。
+   * パーティションテーブルでは、異なるパーティションにデータを書き込みます。異なるパーティションに対する並行操作は競合しません。
 
-   * 非パーティションテーブルでは、競合を避けるために `INSERT OVERWRITE` ではなく `INSERT` を使用します。
+   * 非パーティションテーブルでは、競合を避けるため、`INSERT` を使用し、`INSERT OVERWRITE` の使用を避けてください。
 
-   * 競合する可能性がある操作では、業務側で書き込み操作が同時に 1 つしか実行されないようにします。
+   * 競合する可能性のある操作では、アプリケーション側で同時に実行される書き込みを一つに制限してください。
 
 ### HDFS ファイル操作 {#hdfs-file-operations}
 
-HDFS 上の Hive テーブルデータは、通常、まず一時ディレクトリに書き込まれ、次に `rename` などのファイルシステム操作で確定されます。以下では、データ操作ごとに HDFS 上で実行されるファイル操作を詳しく説明します。
+HDFS 上の Hive テーブルにデータを書き込む場合、通常は最初に一時ディレクトリにデータを書き込み、その後 `rename` などのファイルシステム操作で書き込みを確定します。以下では、データ操作ごとに HDFS 上で行われる具体的なファイル操作を説明します。
 
-データ用の一時ディレクトリの形式は `/tmp/.doris_staging/<username>/<uuid>` です。
+データの一時ディレクトリの形式は `/tmp/.doris_staging/<username>/<uuid>` です。
 
-書き込まれるデータファイル名の形式は `<query-id>_<uuid>-<index>.<compress-type>.<file-type>` です。
+書き込まれるデータファイルの名前の形式は `<query-id>_<uuid>-<index>.<compress-type>.<file-type>` です。
 
-各シナリオにおけるファイル操作の例を示します。
+以下に、各シナリオでのファイル操作の例を示します。
 
 1. **非パーティションテーブル**
 
-   * **追加（データの追加）**
+   * **追記 (データを追加)**
 
-     * 対象テーブルのディレクトリ: `hdfs://ns/usr/hive/warehouse/example.db/table1`
+     * 対象テーブルディレクトリは `hdfs://ns/usr/hive/warehouse/example.db/table1` です。
 
-     * 一時ファイル: `hdfs://ns/tmp/.doris_staging/root/f02247cb662846038baae272af5eeb05/b35fdbcea3a4e39-86d1f36987ef1492_7e3985bf-9de9-4fc7-b84e-adf11aa08756-0.orc`
+     * 一時ファイルは `hdfs://ns/tmp/.doris_staging/root/f02247cb662846038baae272af5eeb05/b35fdbcea3a4e39-86d1f36987ef1492_7e3985bf-9de9-4fc7-b84e-adf11aa08756-0.orc` です。
 
-     * コミット段階で、すべての一時ファイルが対象テーブルのディレクトリに移動されます。
+     * コミット時に、すべての一時ファイルを対象テーブルディレクトリに移動します。
 
-   * **上書き（データの置き換え）**
+   * **上書き (データを置き換え)**
 
-     * 対象テーブルのディレクトリ: `hdfs://ns/usr/hive/warehouse/example.db/table1`
+     * 対象テーブルディレクトリは `hdfs://ns/usr/hive/warehouse/example.db/table1` です。
 
-     * 一時ファイル: `hdfs://ns/tmp/.doris_staging/root/f02247cb662846038baae272af5eeb05/b35fdbcea3a4e39-86d1f36987ef1492_7e3985bf-9de9-4fc7-b84e-adf11aa08756-0.orc`
+     * 一時ファイルは `hdfs://ns/tmp/.doris_staging/root/f02247cb662846038baae272af5eeb05/b35fdbcea3a4e39-86d1f36987ef1492_7e3985bf-9de9-4fc7-b84e-adf11aa08756-0.orc` です。
 
-     * コミット段階の手順:
+     * コミット時は以下の手順で処理します。
 
-       1. 対象テーブルのディレクトリを一時ディレクトリにリネームします: `hdfs://ns/usr/hive/warehouse/example.db/_temp_b35fdbcea3a4e39-86d1f36987ef1492_table1`
+       1. 対象テーブルディレクトリの名前を一時ディレクトリ名 `hdfs://ns/usr/hive/warehouse/example.db/_temp_b35fdbcea3a4e39-86d1f36987ef1492_table1` に変更します。
 
-       2. 一時ディレクトリを対象テーブルのディレクトリにリネームします。
+       2. 一時ディレクトリの名前を対象テーブルディレクトリ名に変更します。
 
-       3. 一時的に退避した対象テーブルのディレクトリを削除します。
+       3. 一時退避した対象テーブルディレクトリを削除します。
 
 2. **パーティションテーブル**
 
-   * **新規追加（新しいパーティションへの追加）**
+   * **追加 (新しいパーティションに追加)**
 
-     * 対象テーブルのディレクトリ: `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01`
+     * 対象テーブルディレクトリは `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01` です。
 
-     * 一時ファイル: `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc`
+     * 一時ファイルは `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc` です。
 
-     * コミット段階で、一時ディレクトリが対象テーブルのディレクトリにリネームされます。
+     * コミット時に、一時ディレクトリの名前を対象テーブルディレクトリ名に変更します。
 
-   * **追加（既存パーティションへのデータの追加）**
+   * **追記 (既存のパーティションにデータを追加)**
 
-     * 対象テーブルのディレクトリ: `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01`
+     * 対象テーブルディレクトリは `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01` です。
 
-     * 一時ファイル: `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc`
+     * 一時ファイルは `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc` です。
 
-     * コミット段階で、一時ディレクトリ内のファイルが対象テーブルのディレクトリに移動されます。
+     * コミット時に、一時ディレクトリ内のファイルを対象テーブルディレクトリに移動します。
 
-   * **上書き（既存パーティションの置き換え）**
+   * **上書き (既存のパーティションを置き換え)**
 
-     * 対象テーブルのディレクトリ: `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01`
+     * 対象テーブルディレクトリは `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01` です。
 
-     * 一時ファイル: `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc`
+     * 一時ファイルは `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc` です。
 
-     * コミット段階の手順:
+     * コミット時は以下の手順で処理します。
 
-       1. 対象パーティションのディレクトリを一時パーティションディレクトリにリネームします: `hdfs://ns/usr/hive/warehouse/example.db/table2/_temp_d678a74d232345e0-b659e2fb58e86ffd_part_col=2024-01-01`
+       1. 対象パーティションディレクトリの名前を一時パーティションディレクトリ名 `hdfs://ns/usr/hive/warehouse/example.db/table2/_temp_d678a74d232345e0-b659e2fb58e86ffd_part_col=2024-01-01` に変更します。
 
-       2. 一時パーティションディレクトリを対象パーティションのディレクトリにリネームします。
+       2. 一時パーティションディレクトリの名前を対象パーティションディレクトリ名に変更します。
 
-       3. 一時的に退避した対象パーティションのディレクトリを削除します。
+       3. 一時退避した対象パーティションディレクトリを削除します。
 
 ### 変更履歴 {#change-log}
 
-| Doris バージョン | サポートされた機能                              |
+| Doris のバージョン | 対応機能 |
 | ------------- | --------------------------------------------- |
-| 2.1.6         | Hive テーブルへの書き戻しをサポート       |
-| 3.0.4         | JsonSerDe 形式の Hive テーブルと、Hive4 のトランザクションテーブルをサポート。 |
+| 2.1.6         | Hive テーブルへの書き戻しに対応。 |
+| 3.0.4         | JsonSerDe 形式の Hive テーブルと、Hive4 のトランザクションテーブルに対応。 |
+| 5.0.0         | Hive Metastore に登録される Paimon テーブルの読み取り、書き込み、作成に対応。 |
