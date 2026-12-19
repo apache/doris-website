@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/tiered-storage/remote-storage.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/tiered-storage/remote-storage.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
     "sourceHash": "1f31a324b0dbd6cfe2a95612a9425d762606e55f999e411e4cd700ad0f5c8f00",
     "sourceTechnicalHash": "ba81c28e108b26d90e00686f6e2c7e8379be9a1ae4aceccb932223b47c0c9cef",
-    "targetHash": "fd5ecbc07fb825f84c07ff643c051bc27ddb43c40c1c0ed8843b366e638f5ee7",
+    "targetHash": "085c34840477b14cefb1041f547c8601e80b8288ee8b30f8e4114455e7daf6da",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T14:01:01.579Z",
+    "translatedAt": "2026-12-20T23:29:02.199Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
       "sourceHash": "1f31a324b0dbd6cfe2a95612a9425d762606e55f999e411e4cd700ad0f5c8f00",
-      "targetHash": "fd5ecbc07fb825f84c07ff643c051bc27ddb43c40c1c0ed8843b366e638f5ee7",
+      "targetHash": "085c34840477b14cefb1041f547c8601e80b8288ee8b30f8e4114455e7daf6da",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/tiered-storage/remote-storage.md",
+        "blob": "6309c1db9d45fdf3e7e96f627af763b582c3f20d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/tiered-storage/remote-storage.md",
+        "blob": "94b874edead0160f9b564b722f3b8fdb524230b5"
+      }
     }
   }
 }

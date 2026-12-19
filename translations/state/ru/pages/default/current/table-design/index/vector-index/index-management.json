@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/index/vector-index/index-management.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/index/vector-index/index-management.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "6cf433510d3358a9671ea4958843fb8db02d07bb772d19d66ef510bc0fd66354",
-    "sourceTechnicalHash": "96354223e2ea1338783c9f34db7dfc9f6ab017bbffad949287f3b2cff1d4fb6e",
-    "targetHash": "acb2138eec674639f2d6b4ce1638c7380d64d2523bfe316a3370b725a014c22a",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "6b2fbb3d6a085aac608e69a88a45d11de150ed2b1023107f8a136d99df813eda",
+    "sourceTechnicalHash": "951b604da0ab5fb30ab8953b440de31ff3be9b3062c2292c0bb90f6870826b0c",
+    "targetHash": "cdd85d428292bdb73edd2674cdcf7b151734fb204c4b8723b62bb3f189b9f45e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T13:58:33.695Z",
+    "translatedAt": "2026-12-20T23:25:17.692Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6cf433510d3358a9671ea4958843fb8db02d07bb772d19d66ef510bc0fd66354",
-      "targetHash": "acb2138eec674639f2d6b4ce1638c7380d64d2523bfe316a3370b725a014c22a",
+      "sourceHash": "6b2fbb3d6a085aac608e69a88a45d11de150ed2b1023107f8a136d99df813eda",
+      "targetHash": "cdd85d428292bdb73edd2674cdcf7b151734fb204c4b8723b62bb3f189b9f45e",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/vector-index/index-management.md",
+        "blob": "6ede518d6215cd6ba70b3c4258652fdf1f3db7bf"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/vector-index/index-management.md",
+        "blob": "41cf4da54b598a63ac5b98fdf4044c7f4686a04a"
+      }
     }
   }
 }

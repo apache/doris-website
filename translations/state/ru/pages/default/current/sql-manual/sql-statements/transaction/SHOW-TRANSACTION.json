@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "895a09d67dd1b53cabd56e8c96b6afabf43c1e871ebd647b5f71a3d7754e6151",
-    "sourceTechnicalHash": "17a438240a8a09255f3e314aa1b5de230221fb787c3460a8c8068c531066a815",
-    "targetHash": "50acf106298a66033d4e4a40137702274fbaf8215e47c61483acc7aed0599241",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "3550dfb686fe46b9d169ad38c4685aef64167c183c876f219321116a044ad131",
+    "sourceTechnicalHash": "b7dadc01fc7749a37bdb43391c2d7c1338c8bf82cf56e56b0b5c191dc5a701d5",
+    "targetHash": "127fc50d427c819e89e8ffea6483b7d78b15ab8e1940d341db8bbb58794186ab",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T13:54:12.457Z",
+    "translatedAt": "2026-12-20T23:22:43.961Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "895a09d67dd1b53cabd56e8c96b6afabf43c1e871ebd647b5f71a3d7754e6151",
-      "targetHash": "50acf106298a66033d4e4a40137702274fbaf8215e47c61483acc7aed0599241",
+      "sourceHash": "3550dfb686fe46b9d169ad38c4685aef64167c183c876f219321116a044ad131",
+      "targetHash": "127fc50d427c819e89e8ffea6483b7d78b15ab8e1940d341db8bbb58794186ab",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
+        "blob": "44b839afee47e51eb8e566af7b1a1ef4a27e15d0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
+        "blob": "bb3e45743e9899d77ca56c0a171db2163b06d147"
+      }
     }
   }
 }

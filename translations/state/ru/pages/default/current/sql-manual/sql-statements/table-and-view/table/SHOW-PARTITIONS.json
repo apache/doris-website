@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-statements/table-and-view/table/SHOW-PARTITIONS.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/table-and-view/table/SHOW-PARTITIONS.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "6dd92e13b900661c5c3fd56e3e3eb43fedd7fa875b2a6b3737e7639efc1278a5",
-    "sourceTechnicalHash": "8738001c6d5332f208769f9ff3e838efbfb5b568d4a1ddd0497cd98eaefa223a",
-    "targetHash": "37476ff0a2d910963928a6264ca24f8cd8425b0b43dfe7ebf8da0e35aa8e5e41",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "cfe220c3203a676aa5d69f166a1e8a0de8b1755fed4cf68dc255c846cef93764",
+    "sourceTechnicalHash": "d75562e6c82ec7cbab1b93b836d34a60d81f097d125408d62460a3e47aa03693",
+    "targetHash": "b8ca3bb99e61b8b3fe93516c9222f73df334906eb1e4ac67f1e0a34ac07562be",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T13:53:54.457Z",
+    "translatedAt": "2026-12-20T23:21:55.274Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6dd92e13b900661c5c3fd56e3e3eb43fedd7fa875b2a6b3737e7639efc1278a5",
-      "targetHash": "37476ff0a2d910963928a6264ca24f8cd8425b0b43dfe7ebf8da0e35aa8e5e41",
+      "sourceHash": "cfe220c3203a676aa5d69f166a1e8a0de8b1755fed4cf68dc255c846cef93764",
+      "targetHash": "b8ca3bb99e61b8b3fe93516c9222f73df334906eb1e4ac67f1e0a34ac07562be",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/table-and-view/table/SHOW-PARTITIONS.md",
+        "blob": "a124aea2da0c082c2c7ee993a12b82645c83d192"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/table-and-view/table/SHOW-PARTITIONS.md",
+        "blob": "58eb0d694b54e6774dddd9aa273b9cb0338f7cf3"
+      }
     }
   }
 }
