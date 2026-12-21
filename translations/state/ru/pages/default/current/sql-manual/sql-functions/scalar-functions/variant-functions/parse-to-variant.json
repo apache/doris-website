@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "23eb00cc48a3252f511d33dc8924110e76aae0e79bbfe71e14a55d6d7e89f8c4",
-    "sourceTechnicalHash": "aa3a42835337e930c205754cc8df6dda3721778c219da37dd6eb9cd55070eb96",
-    "targetHash": "6389e12870a613a2911bd3bcc4af09c7212e5dfae6bbcdc687077733b9cfeb1c",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "a733b7c79f83d8d79f03bde2d6029545eecce9acf569ab387f0dbacf3cc86c4f",
+    "sourceTechnicalHash": "5420010b75220f074c2a548f0052bafa309579e821dc135cb1536f4bb481e03a",
+    "targetHash": "79ae966d8daa3ad9be3b8b58655deddc29bf3e6540a18374621562c687115788",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T12:00:48.532Z",
+    "translatedAt": "2026-12-20T16:26:53.273Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "23eb00cc48a3252f511d33dc8924110e76aae0e79bbfe71e14a55d6d7e89f8c4",
-      "targetHash": "6389e12870a613a2911bd3bcc4af09c7212e5dfae6bbcdc687077733b9cfeb1c",
+      "sourceHash": "a733b7c79f83d8d79f03bde2d6029545eecce9acf569ab387f0dbacf3cc86c4f",
+      "targetHash": "79ae966d8daa3ad9be3b8b58655deddc29bf3e6540a18374621562c687115788",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
+        "blob": "5d5fa92322c2969e542f4aec618fa3ad9feb9df8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
+        "blob": "eba230276f0618699bbf9c1bff5dd2ea5ff2565a"
+      }
     }
   }
 }
