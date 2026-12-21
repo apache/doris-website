@@ -413,10 +413,14 @@ spec:
 
 ### 非 Root 镜像的 PVC 权限迁移 {#fe-volume-permission-migration}
 
-在存量 PVC 上将 FE 从 root 镜像升级到非 root 镜像时，`feSpec` 支持配置 `volumePermissionMigration`（`metaService` 和每个 `computeGroups` 条目也支持相同结构）：
+:::note 版本要求
+`volumePermissionMigration` 需要 **26.0.1 之后发布的 Doris Operator**（26.0.1 的 CRD 不包含该字段）。官方发布的 Doris 4.1.5 和 4.2.0 运行时镜像仍以 root 运行；官方非 root 镜像（默认 UID/GID `10001`）来自 Doris `master`（`apache/doris#70821`，计划于后续 Doris 4.2.x 版本提供），或基于 Doris 运行时 Dockerfile 自行构建。
+:::
+
+在存量 PVC 上将 FE 从 root 镜像升级到非 root 镜像时（26.0.1 之后发布的 Doris Operator），`feSpec` 支持配置 `volumePermissionMigration`（`metaService` 和每个 `computeGroups` 条目也支持相同结构）：
 
 - `mode: Auto`（默认）：在 root 到非 root 切换时自动修复符合条件的专用 FE PVC，使用非特权 UID `0` 初始化容器（`CHOWN`、`FOWNER`、`DAC_OVERRIDE`）。非 root 到非 root 的 UID/GID 变更会被拒绝，需显式声明 `VerifyOnly`。
-- `mode: VerifyOnly`：不注入修复初始化容器，也不自动设置 `fsGroup`，以目标 UID/GID 校验外部准备好的 PVC。已有 PVC 变更身份时需同时声明数字 `source` 和 `target` `{uid, gid}`：
+- `mode: VerifyOnly`：不注入修复初始化容器，也不自动设置 `fsGroup`，以目标 UID/GID 运行校验初始化容器（`check-volume-permissions`）校验外部准备好的 PVC。已有 PVC 变更身份时需同时声明数字 `source` 和 `target` `{uid, gid}`：
 
 ```yaml
 spec:

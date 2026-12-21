@@ -40,12 +40,14 @@ spec:
 
 ### Node system initialization {#be-system-initialization}
 
-Each compute group supports `systemInitMode` (`Operator` or `NodePrepared`) to control how host kernel parameters are prepared before BE starts, while keeping BE startup checks enabled in both explicit modes:
+By default on root images, Doris Operator adds a privileged `default-init` init container to raise `vm.max_map_count` to at least `2000000` and turn active swap off. In **Doris Operator 26.0.1 and earlier**, `default-init` runs `sysctl -w vm.max_map_count=2000000 && swapoff -a` silently (exiting with code `32` if `swapoff -a` fails). In **Doris Operator releases after 26.0.1**, `default-init` checks and prints current `vm.max_map_count` and `/proc/swaps` values, verifies that both changes took effect, and exits with code `1` plus a diagnostic message retained in the Pod termination message if the node cannot be modified from the container.
+
+In **Doris Operator releases after 26.0.1**, each compute group supports `systemInitMode` (`Operator` or `NodePrepared`, not present in 26.0.1 CRDs) while keeping BE startup checks enabled in both explicit modes:
 
 | Setting | Behavior |
 | --- | --- |
-| `systemInitMode: Operator` | Adds the privileged `default-init` init container (UID/GID `0`) running `sysctl -w vm.max_map_count=2000000 && swapoff -a`. These commands modify the underlying Linux node settings and affect other workloads on the node. |
-| `systemInitMode: NodePrepared` | Omits `default-init` and relies on administrator-prepared nodes (`vm.max_map_count >= 2000000`, swap disabled, and numeric soft `nofile >= 60000` for Doris 4.1.5+). Keeps BE startup checks enabled. |
+| `systemInitMode: Operator` | Adds the privileged `default-init` init container (UID/GID `0`, using the compute group image) to raise low `vm.max_map_count` values and disable active swap. These commands modify underlying Linux node settings and affect other workloads on the node. |
+| `systemInitMode: NodePrepared` | Omits `default-init` and relies on administrator-prepared nodes (`vm.max_map_count >= 2000000`, swap disabled, and numeric soft `nofile >= 60000`). Keeps BE startup checks enabled. |
 | Omitted (default) | Selects `NodePrepared` automatically when the compute container resolves to a non-root identity (a non-zero UID from the security context or image, or `runAsNonRoot: true`), and keeps legacy `default-init` for root identities. |
 
 When node administrators have already prepared the required settings, set `systemInitMode: NodePrepared` on the compute-group entry (keeping other fields and compute groups in your manifest):
@@ -58,7 +60,7 @@ spec:
 ```
 
 :::tip Tip
-Omitting `systemInitMode` and setting the legacy `skipDefaultSystemInit: true` retains the historical behavior: the Operator removes `default-init` and injects `SKIP_CHECK_ULIMIT=true` (skipping BE startup checks for `vm.max_map_count`, swap, and file descriptors). `skipDefaultSystemInit: true` conflicts with setting an explicit `systemInitMode`.
+On **Doris Operator 26.0.1 and earlier**—or in local test environments where swap remains enabled on the node (such as kind in Docker Desktop), where `NodePrepared` would fail BE's startup check—omit `systemInitMode` and set `skipDefaultSystemInit: true`. The Operator removes `default-init` and injects `SKIP_CHECK_ULIMIT=true` (skipping BE startup checks for `vm.max_map_count`, swap, and file descriptors). In 26.0.1 and earlier, toggling `skipDefaultSystemInit` on a deployed cluster does not remove `default-init`; delete the cluster resource (PVCs are kept) and redeploy, or upgrade the Operator first. `skipDefaultSystemInit: true` conflicts with setting an explicit `systemInitMode`.
 :::
 
 ## Scenario 2: Deploy Multiple Compute Groups for Business Isolation
@@ -480,9 +482,14 @@ Operator 26.0.1 also has a two-phase graceful rollout that requires a compatible
 
 ## Non-Root Runtime, PVC Permission Migration, and Workload Group CPU Control {#non-root-runtime}
 
-Compute groups in `DorisDisaggregatedCluster` support running non-root Doris BE images, migrating existing PVC permissions when transitioning from root to non-root images, and enabling per-compute-group Workload Group CPU control.
+:::note Version requirements
+- **Doris Operator**: `systemInitMode`, `enableWorkloadGroup` on compute groups, `volumePermissionMigration`, and the non-root `doris-cgroup-helper` sidecar require **Doris Operator releases after 26.0.1**. These fields are not in the 26.0.1 CRDs and fail CRD validation on 26.0.1.
+- **Apache Doris images**: Official Doris 4.1.5 and 4.2.0 runtime images run as root. Official non-root runtime images (defaulting to UID/GID `10001`) come from Doris `master` (`apache/doris#70821`, planned for a future Doris 4.2.x release), or custom non-root images built from the Doris runtime Dockerfiles.
+:::
 
-### Per-Compute-Group Workload Group CPU Control (`enableWorkloadGroup`)
+In **Doris Operator releases after 26.0.1**, compute groups in `DorisDisaggregatedCluster` support running non-root Doris BE images, migrating existing PVC permissions when transitioning from root to non-root images, and enabling per-compute-group Workload Group CPU control.
+
+### Per-Compute-Group Workload Group CPU Control (`enableWorkloadGroup`, Operator releases after 26.0.1)
 
 Set `enableWorkloadGroup: true` (default `false`) on an individual compute group to enable OS-level Workload Group CPU control:
 
@@ -500,12 +507,12 @@ spec:
 - **`be.conf` & resource accounting**: Leave `doris_cgroup_cpu_path` unset or set it to `/doris-helper/cgroup`. The helper wrapper preserves an explicit positive `num_cores` in `be.conf` (or derives it from CPU affinity and cgroup `cpu.max`, disabling `BE_CPU_LIMIT` overrides) and keeps the BE leader process in its original container memory domain so `memory.max` is accurately enforced. Setting `enableWorkloadGroup: false` removes the sidecar on the next rollout.
 - **Helm chart overrides**: When deploying with the disaggregated Helm chart, configure common compute-group defaults under `computeSpec` and per-group overrides (such as `enableWorkloadGroup`, `systemInitMode`, or `volumePermissionMigration`) under `computeGroupOverrides.<uniqueId>`.
 
-### PVC Permission Migration (`volumePermissionMigration`)
+### PVC Permission Migration (`volumePermissionMigration`, Operator releases after 26.0.1)
 
 Each `computeGroups` entry (as well as `feSpec` and `metaService`) supports `volumePermissionMigration` when switching an existing cluster's runtime UID/GID:
 
 - `mode: Auto` (default): Repairs eligible dedicated StatefulSet PVCs only during a root-to-non-root transition using a non-privileged UID-`0` init container (`CHOWN`, `FOWNER`, `DAC_OVERRIDE`). Rejects non-root-to-non-root UID/GID changes unless `VerifyOnly` is declared.
-- `mode: VerifyOnly`: Verifies externally prepared PVCs as the target UID/GID without adding a repair init container or automatic `fsGroup`. Required for NFS `root_squash`, server-side ACLs, Restricted Pod Security namespaces, non-root-to-non-root UID changes, or rollbacks.
+- `mode: VerifyOnly`: Verifies externally prepared PVCs (`check-volume-permissions`) as the target UID/GID without adding a repair init container or automatic `fsGroup`. Required for NFS `root_squash`, server-side ACLs, Restricted Pod Security namespaces, non-root-to-non-root UID changes, or rollbacks.
 
 ```yaml
 spec:
@@ -522,4 +529,4 @@ spec:
           gid: 10001
 ```
 
-Progress is recorded in `doris-volume-migration-<hash>` ConfigMaps in the cluster namespace. For troubleshooting migration events, `doris-cgroup-helper` diagnostics, and rollback guidance, see [Non-root runtime, PVC migration, and cgroup helper troubleshooting](../doris-operator/status-and-troubleshooting.md#non-root-troubleshooting).
+Progress is recorded in `doris-volume-migration-<hash>` ConfigMaps in the cluster namespace and in the cluster's `VolumePermissionMigration` status condition. For troubleshooting migration events, `doris-cgroup-helper` diagnostics, and rollback guidance, see [Non-root runtime, PVC migration, and cgroup helper troubleshooting](../doris-operator/status-and-troubleshooting.md#non-root-troubleshooting).

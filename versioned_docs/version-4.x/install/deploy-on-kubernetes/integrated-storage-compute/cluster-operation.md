@@ -242,6 +242,10 @@ The upgrade is complete when all Pods are recreated and enter the Running state.
 
 ### Upgrade from Root Images to Non-Root Images {#upgrade-root-to-non-root}
 
+:::note Version requirements
+Upgrading to non-root Doris images with automatic PVC permission migration (`volumePermissionMigration`), `systemInitMode`, and non-root Workload Group CPU control requires **Doris Operator releases after 26.0.1** (these fields are not in 26.0.1 CRDs). Official Doris 4.1.5 and 4.2.0 runtime images still run as root; official non-root images (defaulting to UID/GID `10001`) come from Doris `master` (`apache/doris#70821`, planned for a future Doris 4.2.x release), or custom builds from the Doris runtime Dockerfiles.
+:::
+
 When upgrading an existing cluster from root Doris images to non-root Doris images, follow these rules:
 
 1. **Upgrade Doris Operator and CRDs first** (see [Upgrade Doris Operator and RBAC permissions](install-doris-operator.md#upgrade-operator-rbac)) before updating component images.
@@ -252,14 +256,15 @@ When upgrading an existing cluster from root Doris images to non-root Doris imag
 | Transition | Required CR change | Operator behavior |
 | --- | --- | --- |
 | New non-root cluster | Create the normal CR | Resolves image UID/GID, sets `fsGroup`, and verifies writable PVC mounts as that user; no root repair container. |
-| Root image → non-root image | Update `image` (and optional `volumePermissionMigration`) | With default `mode: Auto`, repairs eligible dedicated PVCs before starting the target user. If `enableWorkloadGroup: true`, replaces the privileged main container with the unprivileged container + `doris-cgroup-helper` sidecar. |
+| Root image → non-root image | Update `image` (and optional `volumePermissionMigration`) | With default `mode: Auto`, dry-runs the new Pod template and repairs eligible dedicated PVCs before starting the target user. If `enableWorkloadGroup: true`, replaces the privileged main container with the unprivileged container + `doris-cgroup-helper` sidecar. |
 | Non-root → non-root (same UID/GID) | Update `image` | Reuses permissions and checks access without repeated full-tree repair. |
 | Non-root → non-root (different UID/GID) | Set `volumePermissionMigration.mode: VerifyOnly` with `source` and `target` `{uid, gid}` | Rejects automatic rewrite; verifies externally prepared PVCs as the target UID/GID. |
 
 #### Monitor PVC Permission Migration and Roll Back Safely
 
-- **Progress tracking**: Doris Operator records PVC migration state in a ConfigMap named `doris-volume-migration-<hash>` (`progress.json`) in the workload namespace, including claim name, PVC UID, ordinal, migration direction, phase, and verified Pod revision. A claim reaches `Verified` after the permission init succeeds and a Pod on the target revision becomes Ready. A PVC finalizer prevents claim name reuse while a repair is armed.
-- **External storage preparation (`VerifyOnly`)**: Neither root nor a privileged container can bypass NFS `root_squash`, server-side ACLs, read-only exports, or admission policies that prohibit all UID-`0` containers. In those environments, prepare the exported directories on the storage server for the target numeric UID/GID and set `volumePermissionMigration.mode: VerifyOnly` with `source` and `target`.
+- **Pre-rollout admission dry-run**: Before the first rollout of a migration, Doris Operator dry-runs a Pod of the new revision (including the Workload Group helper) with the API server. If admission rejects it (for example, a root repair init container in a `restricted` namespace), the StatefulSet keeps its current template, no migration state or PVC protection is recorded, and the `Reconciled` status condition / Warning event (`VolumePermissionMigrationBlocked`) quotes the admission error.
+- **Progress tracking**: Doris Operator records PVC migration state in a ConfigMap named `doris-volume-migration-<hash>` (`progress.json`) in the workload namespace, and reports progress in the `VolumePermissionMigration` status condition (`InProgress` or `PodWaiting`). A claim reaches `Verified` after the permission init succeeds and a Pod on the target revision becomes Ready. A PVC finalizer prevents claim name reuse while a repair is armed.
+- **External storage preparation (`VerifyOnly`)**: Neither root nor a privileged container can bypass NFS `root_squash`, server-side ACLs, read-only exports, or admission policies that prohibit all UID-`0` containers. In those environments, prepare the exported directories on the storage server for the target numeric UID/GID and set `volumePermissionMigration.mode: VerifyOnly` with `source` and `target`. On a running cluster, old Pods keep writing until replaced, so if `check-volume-permissions` fails on newly written files, re-prepare that volume and delete the waiting Pod to retry immediately.
 - **Safe rollback**:
   - If the old Pod at every affected ordinal is still unchanged, restoring the previous image and CR configuration cancels the migration.
   - Once any old Pod has been replaced (or state is uncertain), stop any running repair, prepare PVC permissions for the previous UID/GID, and declare a reverse `VerifyOnly` migration (`source` = new UID/GID, `target` = old UID/GID). Keep the same PVCs and the Operator progress ConfigMap during rollback to preserve writes made after migration.

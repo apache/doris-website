@@ -413,10 +413,14 @@ spec:
 
 ### PVC permission migration for non-root images {#fe-volume-permission-migration}
 
-When upgrading FE from a root image to a non-root image on existing PVCs, `feSpec` supports `volumePermissionMigration` (with the same schema available on `metaService` and each entry in `computeGroups`):
+:::note Version requirements
+`volumePermissionMigration` requires **Doris Operator releases after 26.0.1** (this field is not in the 26.0.1 CRDs). Official Doris 4.1.5 and 4.2.0 runtime images still run as root; official non-root images (defaulting to UID/GID `10001`) come from Doris `master` (`apache/doris#70821`, planned for a future Doris 4.2.x release), or custom builds from the Doris runtime Dockerfiles.
+:::
+
+When upgrading FE from a root image to a non-root image on existing PVCs (Doris Operator releases after 26.0.1), `feSpec` supports `volumePermissionMigration` (with the same schema available on `metaService` and each entry in `computeGroups`):
 
 - `mode: Auto` (default): Automatically repairs eligible dedicated FE PVCs during a root-to-non-root transition using a non-privileged UID-`0` init container (`CHOWN`, `FOWNER`, `DAC_OVERRIDE`). Rejects non-root-to-non-root UID/GID changes unless `VerifyOnly` is declared.
-- `mode: VerifyOnly`: Verifies externally prepared PVCs as the target UID/GID without adding a repair init container or automatic `fsGroup`. Declare both numeric `source` and `target` `{uid, gid}` when existing PVCs change identity:
+- `mode: VerifyOnly`: Verifies externally prepared PVCs (`check-volume-permissions`) as the target UID/GID without adding a repair init container or automatic `fsGroup`. Declare both numeric `source` and `target` `{uid, gid}` when existing PVCs change identity:
 
 ```yaml
 spec:

@@ -242,6 +242,10 @@ admin set frontend config("disable_tablet_scheduler" = "true");
 
 ### 从 Root 镜像升级到非 Root 镜像 {#upgrade-root-to-non-root}
 
+:::note 版本要求
+使用自动 PVC 权限迁移（`volumePermissionMigration`）、`systemInitMode` 与非 root Workload Group CPU 隔离升级到非 root Doris 镜像，需要 **26.0.1 之后发布的 Doris Operator**（26.0.1 的 CRD 不包含这些字段）。官方发布的 Doris 4.1.5 和 4.2.0 运行时镜像仍以 root 运行；官方非 root 镜像（默认 UID/GID `10001`）来自 Doris `master`（`apache/doris#70821`，计划于后续 Doris 4.2.x 版本提供），或基于 Doris 运行时 Dockerfile 自行构建。
+:::
+
 将存量集群从 root Doris 镜像升级到非 root Doris 镜像时，请遵循以下步骤：
 
 1. **先升级 Doris Operator 与 CRD**（参见[升级 Doris Operator 与 RBAC 权限](install-doris-operator.md#upgrade-operator-rbac)），再修改各组件镜像。
@@ -252,14 +256,15 @@ admin set frontend config("disable_tablet_scheduler" = "true");
 | 切换场景 | 所需 CR 变更 | Operator 行为 |
 | --- | --- | --- |
 | 新建非 root 集群 | 正常创建 CR | 解析镜像 UID/GID，设置 `fsGroup` 并以该用户校验 PVC 可写挂载，不注入 root 修复容器。 |
-| root 镜像 → 非 root 镜像 | 更新 `image`（及可选 `volumePermissionMigration`） | 默认 `mode: Auto` 下，在启动目标用户前自动修复符合条件的专用 PVC。若 `enableWorkloadGroup: true`，会将特权主容器替换为非特权主容器 + `doris-cgroup-helper` sidecar。 |
+| root 镜像 → 非 root 镜像 | 更新 `image`（及可选 `volumePermissionMigration`） | 默认 `mode: Auto` 下，先 dry-run 新 Pod 模板，再在启动目标用户前自动修复符合条件的专用 PVC。若 `enableWorkloadGroup: true`，会将特权主容器替换为非特权主容器 + `doris-cgroup-helper` sidecar。 |
 | 非 root → 非 root（相同 UID/GID） | 更新 `image` | 复用已有权限并做访问校验，不重复全量修复。 |
 | 非 root → 非 root（不同 UID/GID） | 配置 `volumePermissionMigration.mode: VerifyOnly` 及 `source`、`target` `{uid, gid}` | 拒绝自动改写权限；以目标 UID/GID 校验外部准备好的 PVC。 |
 
 #### 监控 PVC 权限迁移与安全回滚
 
-- **进度跟踪**：Doris Operator 在业务命名空间中通过名为 `doris-volume-migration-<hash>` 的 ConfigMap（`progress.json`）记录每个 PVC 的名称、PVC UID、ordinal、迁移方向、阶段及已验证 Pod revision。权限初始化成功且目标 revision Pod 变为 Ready 后，对应 PVC 状态进入 `Verified`。修复挂起期间，PVC finalizer 会防止同名 PVC 被误复用。
-- **外部存储准备（`VerifyOnly`）**：无论是 root 还是特权容器，都无法绕过 NFS `root_squash`、服务端 ACL、只读导出或禁止一切 UID `0` 容器的准入策略。这类环境需由存储管理员在存储服务端按目标数字 UID/GID 预先调整目录权限，并配置 `volumePermissionMigration.mode: VerifyOnly` 与 `source`、`target`。
+- **滚动前准入 dry-run**：首次触发迁移滚动前，Doris Operator 会先向 API Server dry-run 新 revision 的 Pod（包含 Workload Group Helper）。如果准入拒绝（例如在 `restricted` 命名空间中被拦截的 root 修复初始化容器），StatefulSet 会保持原模板不变、不记录迁移状态也不挂载 PVC 保护，同时在 `Reconciled` 状态条件与 Warning 事件（`VolumePermissionMigrationBlocked`）中给出准入报错。
+- **进度跟踪**：Doris Operator 在业务命名空间中通过名为 `doris-volume-migration-<hash>` 的 ConfigMap（`progress.json`）记录每个 PVC 的迁移进度，并在集群的 `VolumePermissionMigration` 状态条件（`InProgress` 或 `PodWaiting`）中上报进度。权限初始化成功且目标 revision Pod 变为 Ready 后，对应 PVC 状态进入 `Verified`。修复挂起期间，PVC finalizer 会防止同名 PVC 被误复用。
+- **外部存储准备（`VerifyOnly`）**：无论是 root 还是特权容器，都无法绕过 NFS `root_squash`、服务端 ACL、只读导出或禁止一切 UID `0` 容器的准入策略。这类环境需由存储管理员在存储服务端按目标数字 UID/GID 预先调整目录权限，并配置 `volumePermissionMigration.mode: VerifyOnly` 与 `source`、`target`。在运行中的集群上，旧 Pod 在被替换前仍会持续写入新文件；若 `check-volume-permissions` 在新写入的文件上校验失败，请重新调整该卷权限并删除等待中的 Pod 以立即重试。
 - **安全回滚**：
   - 若所有受影响 ordinal 上的旧 Pod 均尚未被替换，直接恢复原镜像和 CR 配置即可取消迁移。
   - 一旦有任意旧 Pod 已被替换（或状态不明确），请先停止正在进行的修复，按旧 UID/GID 准备 PVC 权限，再声明反向 `VerifyOnly` 迁移（`source` 为新 UID/GID，`target` 为旧 UID/GID）。回滚期间请保留原 PVC 与 Operator 进度 ConfigMap，以保留迁移后的新写入数据。
