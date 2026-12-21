@@ -8,39 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "23eb00cc48a3252f511d33dc8924110e76aae0e79bbfe71e14a55d6d7e89f8c4",
-    "sourceTechnicalHash": "aa3a42835337e930c205754cc8df6dda3721778c219da37dd6eb9cd55070eb96",
-    "targetHash": "b6de2761a394be0511a3a6767b3c713e48023dcc3a5c6d0c5ca84f5dfdf50616",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "a733b7c79f83d8d79f03bde2d6029545eecce9acf569ab387f0dbacf3cc86c4f",
+    "sourceTechnicalHash": "5420010b75220f074c2a548f0052bafa309579e821dc135cb1536f4bb481e03a",
+    "targetHash": "a89a3826888f3f8d097b40c49592dc568bafbc09b7ac29c52124f280e5c8294b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T07:00:58.913Z",
+    "translatedAt": "2026-12-20T14:29:02.979Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
-      "modelCalls": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "23eb00cc48a3252f511d33dc8924110e76aae0e79bbfe71e14a55d6d7e89f8c4",
-      "targetHash": "b6de2761a394be0511a3a6767b3c713e48023dcc3a5c6d0c5ca84f5dfdf50616",
+      "sourceHash": "a733b7c79f83d8d79f03bde2d6029545eecce9acf569ab387f0dbacf3cc86c4f",
+      "targetHash": "a89a3826888f3f8d097b40c49592dc568bafbc09b7ac29c52124f280e5c8294b",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 39: expected [\"link\",\"./try-parse-to-variant.md\",null]; received [\"inlineCode\",null,null,\"NULL\"]\nprotected node 40: expected [\"inlineCode\",null,null,\"NULL\"]; received [\"link\",\"./try-parse-to-variant.md\",null]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
+        "blob": "5d5fa92322c2969e542f4aec618fa3ad9feb9df8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/variant-functions/parse-to-variant.md",
+        "blob": "eba230276f0618699bbf9c1bff5dd2ea5ff2565a"
+      }
     }
   }
 }

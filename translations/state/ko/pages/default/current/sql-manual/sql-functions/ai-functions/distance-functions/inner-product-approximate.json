@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "ea4f96217d104cdf9d724ff8e6650dc6e73bfdcbc01842cb4866855a126c803b",
-    "sourceTechnicalHash": "b87cd22d5a4d02d1a22e4a40a25dc5176b0a870bcc5c553bc206b164325dc1a2",
-    "targetHash": "5d0d2f9e6b5cf4c2430b2db4c149bbf73f2b0c3d2ebfbbac825fad8d1c562451",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "fca1474c6ef0323bfaa854c660130eb629b35e6a1ccce6bbef2569b4420e5d4c",
+    "sourceTechnicalHash": "849b9ab86eed35db03e72fa8377cec3c0f562c20766fbb10797f5972b6e63918",
+    "targetHash": "f1ba3f8f925a780b3decbf37e4bbd47c5b0f5de9c7762d14b5f669551adc2310",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T04:35:19.556Z",
+    "translatedAt": "2026-12-20T14:24:14.069Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ea4f96217d104cdf9d724ff8e6650dc6e73bfdcbc01842cb4866855a126c803b",
-      "targetHash": "5d0d2f9e6b5cf4c2430b2db4c149bbf73f2b0c3d2ebfbbac825fad8d1c562451",
+      "sourceHash": "fca1474c6ef0323bfaa854c660130eb629b35e6a1ccce6bbef2569b4420e5d4c",
+      "targetHash": "f1ba3f8f925a780b3decbf37e4bbd47c5b0f5de9c7762d14b5f669551adc2310",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
+        "blob": "96c8b3a09b40fdbabb918b707d767df2315717fb"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
+        "blob": "545522e304f271457b0ea9a6488e915e2ce45e98"
+      }
     }
   }
 }
