@@ -15,7 +15,7 @@ This document presents Apache Doris Core release notes in reverse chronological 
 
 <br />
 
-🎉 Version 4.1.5 is released. Check out the 🔗[Release Notes](./v4.1/release-4.1.5.md) here. Apache Doris 4.1.5 adds static partition overwrite for Hive tables, IK tokenizers in custom inverted-index analyzers, dedicated embedding properties for AI resources, and compute-group binding for Routine Load jobs and asynchronous materialized views. It also improves query execution, ingestion, Lakehouse compatibility, File Cache behavior, and stability.
+🎉 [Apache Doris 4.1.6](./v4.1/release-4.1.6.md) adds one-time and event-driven S3 ingestion, Paimon BLOB reads, Japanese text analysis, and partition-level inverted index maintenance. It also improves BM25 scoring consistency and CDC recovery.
 
 <br />
 
@@ -33,6 +33,8 @@ This document presents Apache Doris Core release notes in reverse chronological 
 
 
 <br />
+
+- [2026-12-21, Apache Doris 4.1.6 is released](./v4.1/release-4.1.6.md)
 
 - [2026-12-14, Apache Doris 4.2.0 is released](./v4.2/release-4.2.0.md)
 
