@@ -248,6 +248,16 @@ Since version 4.1.4, the Iceberg identity partition metadata is delivered with e
 
 See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) for the complete Doris 4.2 mapping table, precision rules, and unsupported types.
 
+### Nanosecond timestamps and Variant in Iceberg V3
+
+Since 4.2.0, Iceberg `timestamp_ns` without a time zone maps to [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) in both directions. Doris preserves all nine fractional digits, including in nested fields. Use Iceberg format version 3 and keep `enable_file_scanner_v2=true`. Doris does not support `timestamptz_ns` with a time zone. Regular `timestamp` values retain microsecond precision.
+
+Doris reads Variant columns in Iceberg Parquet files using the Variant V2 execution format. You can use these values directly in [grouping, deduplication, and equality joins](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#supported-operations-and-cast-rules). The following restrictions apply in 4.2.0.
+
+- Writes to tables containing Variant require `format-version=3`, Parquet data files, and `write.parquet.shred-variants=false`. Doris writes only unshredded Variant values.
+- You can write to both top-level and nested Variant fields in existing tables. When creating a table or adding a Variant column through Doris, you can declare Variant only at the top level. The only supported default is `NULL`.
+- A source `VARIANT` column must use the V2 execution format. If the source is a Doris internal table, check the FE setting `enable_variant_v2` before writing.
+
 ### Column Name Case
 
 Doris preserves the original case of column names in an Iceberg table and matches columns case-insensitively when reading. Column names containing uppercase letters or mixed case (for example `UserId` or `ORDER_ID`) can be queried normally.
@@ -1926,7 +1936,28 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE
 
-The INSERT OVERWRITE operation completely replaces the existing data in the table with new data.
+:::caution Full-table overwrite by default since 4.2.0
+
+Before 4.2.0, `INSERT OVERWRITE` on a partitioned table without a `PARTITION` clause replaced only the partitions in the input. Since 4.2.0, the [iceberg_partition_overwrite_mode](../../sql-manual/basic-element/session-variables.md#iceberg_partition_overwrite_mode) session variable defaults to `static`, which replaces the entire table. Before upgrading, review scheduled jobs that write only some partitions, especially jobs that can return an empty result.
+
+:::
+
+| Statement | Data replaced | Effect of empty input |
+| --- | --- | --- |
+| Partitioned table, no `PARTITION` clause, `static` | Entire table, including data written under older partition specs | Clears the table |
+| Partitioned table, no `PARTITION` clause, `dynamic` | Only partitions present in the input | Leaves existing partitions unchanged |
+| Explicit static partition values | Data matching the partition condition, regardless of the session variable | Deletes matching data |
+| Unpartitioned table | Entire table | Clears the table |
+
+Suppose `daily_sales` is partitioned by `dt`. To replace only the dates in the staging table `sales_delta`, set the mode in the same session as the write.
+
+```sql
+SET iceberg_partition_overwrite_mode = 'dynamic';
+INSERT OVERWRITE TABLE daily_sales SELECT * FROM sales_delta;
+SET iceberg_partition_overwrite_mode = 'static';
+```
+
+The column order and types must match in both tables. If the staging table contains data for one day, all other dates are preserved. The following examples also omit `PARTITION`.
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES (val1, val2, val3, val4);

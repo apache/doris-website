@@ -357,6 +357,24 @@ Enable this on every BE only after all FEs and BEs have been upgraded to 4.2.1 o
 
 ### Query
 
+#### `enable_task_executor_in_internal_table`
+
+* Type: bool
+* Description: Controls whether scans of internal tables use the task executor. Since version 4.2.0, scans use a thread pool by default. Restart the BE after changing this setting.
+* Default value: false (true in 4.1.5)
+
+#### `enable_task_executor_in_external_table`
+
+* Type: bool
+* Description: Controls whether scans of external tables use the task executor. Since version 4.2.0, scans use a thread pool by default. Restart the BE after changing this setting.
+* Default value: false (true in 4.1.5)
+
+#### `lookup_connection_cache_block_pool_size`
+
+* Type: int32
+* Description: Added in 4.2.0. Number of reusable result blocks retained per point lookup connection cache entry. Valid values range from `1` to `32`. For wide tables or many concurrent connections, start with the default to limit memory use. Supports dynamic configuration.
+* Default value: 1
+
 #### `ignore_not_found_file_in_external_table`
 
 * Type: bool
@@ -426,6 +444,24 @@ Enable this on every BE only after all FEs and BEs have been upgraded to 4.2.1 o
 * Default value: 1024
 
 ### compaction
+
+#### `enable_compaction_task_tracker`
+
+* Type: bool
+* Description: Supported since versions 4.0.6 and 4.1.1. Controls whether the BE tracks compaction tasks. See [be_compaction_tasks](../system-tables/information_schema/be_compaction_tasks.md). Supports dynamic configuration.
+* Default value: true
+
+#### `compaction_task_tracker_max_records`
+
+* Type: int32
+* Description: Supported since versions 4.0.6 and 4.1.1. Number of completed compaction tasks each BE retains. A nonpositive value stops the BE from recording new history. This limit does not apply to active tasks. Supports dynamic configuration.
+* Default value: 10000
+
+#### `compaction_promotion_version_count`
+
+* Type: int64
+* Description: Applies only to Unique Key tables with Merge-on-Write enabled. Sets the version span at which cumulative compaction output is promoted to the base level. Since 4.2.0, the version span alone no longer triggers promotion by default. Supports dynamic configuration.
+* Default value: 9223372036854775807 (1000 before 4.2.0)
 
 #### `disable_auto_compaction`
 
@@ -1065,6 +1101,60 @@ This is the source-code default; the effective value depends on the deployment c
 
 ### Storage
 
+#### `s3_client_http_scheme`
+
+* Type: string
+* Description: Since 4.2.0, the BE uses HTTPS by default for S3 endpoints without a scheme. Valid values are `http` and `https`. An explicit endpoint scheme takes precedence. Restart the BE after changing this setting.
+* Default value: `https` (`http` before 4.2.0)
+
+#### `enable_kuromoji_analyzer`
+
+* Type: bool
+* Description: Supported since version 4.2.0. Enables the [Kuromoji Japanese analyzer](../../table-design/index/inverted-index/overview.md#kuromoji). Enable this setting on every BE that writes data, builds indexes, or runs queries using Kuromoji. Each BE must be able to load the dictionary from `${inverted_index_dict_path}/kuromoji`. Supports dynamic configuration.
+* Default value: false
+
+#### `enable_gram_index_regexp`
+
+* Type: bool
+* Description: Supported since version 4.2.0. Controls whether Doris tries to use a [Gram index (Experimental)](../../table-design/index/inverted-index/gram-index.md) to filter candidate rows for constant `LIKE` and `REGEXP` patterns. When disabled, Doris still evaluates the original expression. Supports dynamic configuration.
+* Default value: true
+
+#### `gram_index_max_candidate_ratio_bp`
+
+* Type: int32
+* Description: Supported since version 4.2.0. When a segment lacks a filtering budget based on term distribution, Doris skips Gram filtering if the fraction of candidate rows exceeds this threshold. Specify a nonnegative number of basis points. The default of 15 means 0.15%. Set to 0 to disable this check. Supports dynamic configuration.
+* Default value: 15
+
+#### `gram_index_candidate_ratio_min_rows`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Minimum number of rows in a segment for the Gram candidate ratio check to apply. Specify a nonnegative integer. Set to 0 to apply the check regardless of segment size. Supports dynamic configuration.
+* Default value: 65536
+
+#### `enable_gram_index_adaptive_density`
+
+* Type: bool
+* Description: Supported since version 4.2.0. Estimates the density for a sparse Gram index from a sample of each segment during index construction. If disabled or if the sample is too small, Doris uses the tokenizer's `density` setting. This option has no effect in dense mode. Supports dynamic configuration.
+* Default value: true
+
+#### `gram_index_min_literal_bytes`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Target minimum literal length in bytes when estimating Gram density. Specify a positive integer. Doris uses the larger of this value and the tokenizer's `max_gram`. Supports dynamic configuration.
+* Default value: 12
+
+#### `gram_index_density_coverage_permille`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Target fraction of windows covered when estimating Gram density, in parts per thousand. Valid values range from 1 to 1000. The default of 950 means 95% coverage. Supports dynamic configuration.
+* Default value: 950
+
+#### `gram_index_density_sample_bytes`
+
+* Type: int64
+* Description: Supported since version 4.2.0. Number of bytes to sample per segment when estimating sparse Gram index density. Specify a nonnegative integer. The sample size includes per-row overhead. Supports dynamic configuration.
+* Default value: 4194304
+
 #### `inverted_index_skip_norms_for_variant`
 
 * Type: bool
@@ -1442,6 +1532,42 @@ Indicates how many tablets failed to load in the data directory. At the same tim
 
 ### Compute and Storage Disaggregated Mode
 
+#### `file_cache_background_lru_dump_tail_record_num`
+
+* Type: int64
+* Description: Since version 4.2.0, the BE no longer dumps the tail of the File Cache LRU queue by default. Set a positive value to specify how many records to save from the tail. Supports dynamic configuration.
+* Default value: 0 (5000000 before 4.2.0)
+
+#### `enable_cloud_make_rs_visible_on_be`
+
+* Type: bool
+* Description: Controls whether the BE processes tasks that make committed rowsets visible. Enabled by default since version 4.2.0. Check the FE setting `enable_notify_be_after_load_txn_commit` as well. Supports dynamic configuration.
+* Default value: true (false before 4.2.0)
+
+#### `cloud_mow_sync_rowsets_when_load_txn_begin`
+
+* Type: bool
+* Description: Controls whether the BE synchronizes rowsets when a load transaction starts for a Merge-on-Write table. Disabled by default since version 4.2.0. Supports dynamic configuration.
+* Default value: false (true before 4.2.0)
+
+#### `enable_cloud_single_rowset_compaction`
+
+* Type: bool
+* Description: Added in version 4.2.0. Allows the `size_based` policy to [compact a single rowset in groups](../trouble-shooting/compaction.md#compacting-a-single-rowset-in-groups-in-compute-storage-decoupled-mode) when its segments overlap. Supports dynamic configuration.
+* Default value: false
+
+#### `cloud_single_rowset_compaction_min_segments`
+
+* Type: int32
+* Description: Added in version 4.2.0. Minimum number of overlapping segments in a rowset for grouped compaction. For a rowset that has already been grouped, the BE counts groups instead of segments. Supports dynamic configuration.
+* Default value: 512
+
+#### `cloud_single_rowset_compaction_segment_group_size`
+
+* Type: int32
+* Description: Added in version 4.2.0. Maximum number of segments per group when compacting a single rowset. If the rowset already has groups, this limit counts existing groups. Grouping requires a value greater than 1. Supports dynamic configuration.
+* Default value: 64
+
 #### `deploy_mode`
 
 * Default: ""
@@ -1523,7 +1649,7 @@ Default: [{"path":"${DORIS_HOME}/file_cache"}]
 #### `async_file_cache_write_max_pending_bytes`
 
 * Type: int64
-* Description: Added in version 4.1.4. The maximum total size, in bytes, of data pending an asynchronous file cache write. Write-back requests beyond this limit are dropped, which does not affect query correctness but means the data is not cached. `-1` means no limit.
+* Description: Added in version 4.1.4. The maximum total size, in bytes, of data pending an asynchronous file cache write. Write-back requests beyond this limit are dropped, which does not affect query correctness but means the data is not cached. In 4.1.5 and 4.2.0, `-1` selects the larger of 1 GiB and 1% of the BE memory limit. An explicit limit must be positive. The limit covers both queued and running tasks and is divided equally among the cache instances that initialized successfully.
 * Default value: -1
 
 #### `enable_file_cache_write_from_s3_file_writer`

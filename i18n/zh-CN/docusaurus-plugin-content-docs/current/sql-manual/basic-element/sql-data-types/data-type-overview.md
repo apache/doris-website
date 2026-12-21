@@ -39,7 +39,7 @@
 
 ## 日期类型
 
-日期类型包括 DATE、TIME、DATETIME、TIMESTAMP_NS 和 TIMESTAMPTZ。DATE 只存储精确到天的日期；DATETIME 存储不带时区、最高微秒精度的日期时间；TIMESTAMP_NS 存储不带时区、固定纳秒精度的日期时间，年份范围为 1677 到 2262；TIME 只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**；TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
+日期类型包括 DATE、TIME、DATETIME、TIMESTAMP_NS 和 TIMESTAMPTZ。DATE 只存储精确到天的日期；DATETIME 存储不带时区、最高微秒精度的日期时间；自 4.2.0 起，TIMESTAMP_NS 存储不带时区、固定纳秒精度的日期时间，年份范围为 1677 到 2262；TIME 只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**；TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
 
 对日期类型进行计算，或将其转换为数字，请使用类似 [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp) 等函数，直接将其 CAST 为数字类型的结果不受保证。在未来的版本中，此类 CAST 行为将会被禁止。
 
@@ -94,4 +94,4 @@ IP 类型以二进制形式存储 IP 地址，比用字符串存储更省空间�
 
 ## UUID
 
-[UUID](./uuid.md) 128 位标识符类型，固定占用 16 字节。接受标准或紧凑十六进制文本，输出小写标准文本，支持比较、排序、分组和关联。。
+自 4.2.0 起，[UUID](./uuid.md) 用 16 字节存储 128 位标识符。接受标准或紧凑十六进制文本，输出小写标准文本，支持比较、排序、分组和关联。使用 `UUID_V4()` 或 `UUID_V7()` 生成原生 UUID 值，`UUID()` 仍返回字符串。

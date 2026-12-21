@@ -456,7 +456,6 @@ FE 接收一个 MySQL 逻辑包的最大字节数，超过时返回错误 1153 �
 | --- | --- | --- |
 | `eager_aggregation_on_join` | 4.1.4 | 聚合下推策略调整，改用 `eager_aggregation_on_broadcast_join` 与 `eager_agg_broadcast_row_count` 控制。脚本中如仍设置该变量，需要删除 |
 | `plan_nereids_dump` | 4.1.4 | 改为内部状态，仅在回放 Minidump 时由系统内部开启，不再支持通过 `SET` 设置 |
-
 | `enable_common_expr_pushdown`、`enable_common_expr_pushdown_for_inverted_index` | 4.2.0 | `SET` 被忽略，读取 `@@变量名` 得到空字符串。请从连接初始化和调优脚本中删除 |
 | `default_variant_max_subcolumns_count`、`default_variant_enable_typed_paths_to_sparse`、`default_variant_max_sparse_column_statistics_size`、`default_variant_sparse_hash_shard_count` | 4.2.0 | 这些旧变量已移除。按列指定 [VARIANT 属性](./sql-data-types/semi-structured/VARIANT.md#配置) |
 | `default_variant_enable_doc_mode`、`default_variant_doc_materialization_min_rows`、`default_variant_doc_hash_shard_count`、`default_variant_enable_nested_group` | 4.2.0 | 删除旧的会话设置。请勿将内部调试变量用作生产环境的替代项 |

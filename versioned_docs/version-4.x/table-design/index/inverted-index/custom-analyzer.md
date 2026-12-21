@@ -110,6 +110,8 @@ Parameter descriptions:
 - `tokenize_on_chars`: a character list or category. Categories support `whitespace`, `letter`, `digit`, `punctuation`, `symbol`, `cjk`
 - `extra_chars`: additional ASCII characters to split on (such as `[]().`)
 
+Since 4.2.0, setting `mode` explicitly on an `ngram` tokenizer enables the tokenization rules for [Gram indexes (Experimental)](./gram-index.md). The analyzer must have no character filters or token filters, and the index must use the `SNII` format. The following `max_ngram_diff` limits apply only to regular `ngram` tokenizers without `mode`.
+
 #### Ngram Range Limits (Since 4.1.5)
 
 Since 4.1.5, the `ngram` tokenizer supports `max_ngram_diff` to relax the previous limit of `1` on the difference between maximum and minimum gram lengths. Creation validates the following conditions:
@@ -319,7 +321,7 @@ SHOW BUILD INDEX WHERE TableName = 'articles';
 
 In Doris 4.1.5 compute-storage decoupled mode, adding the tokenized index in the previous example builds historical data through schema change. Wait for `SHOW ALTER TABLE COLUMN` to report `FINISHED`; an additional `BUILD INDEX` for that index is unnecessary and is rejected as not needed.
 
-Separate historical backfill is supported for non-tokenized inverted indexes and NGram BloomFilter indexes added with `enable_add_index_for_new_data=true`. In this case, the cloud syntax is `BUILD INDEX ON table_name`, without an index name. See the [deployment-specific build example](./overview.md#cloud-index-build). This Doris 4.1.5 behavior does not describe the SNII build path in newer kernels.
+Separate historical backfill is supported for non-tokenized inverted indexes and NGram BloomFilter indexes added with `enable_add_index_for_new_data=true`. In this case, the cloud syntax is `BUILD INDEX ON table_name`, without an index name. See the [deployment-specific build example](./overview.md#cloud-index-build). Since 4.2.0, compute-storage decoupled mode also supports building tokenized SNII inverted indexes for existing data. See [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md).
 
 ### Key Notes
 

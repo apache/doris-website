@@ -22,14 +22,14 @@ The following table describes how Doris 4.2 (`branch-4.2`) maps Iceberg external
 | fixed(N) | VARBINARY(N) | Since 4.1.5, the fixed binary width is preserved. |
 | string                                 | string               |                                         |
 | binary | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. |
-| uuid | UUID | Native `UUID` in 4.2; Doris 4.1.5 maps this to `VARBINARY(16)`. |
+| uuid | UUID | Since 4.2.0, maps to native [UUID](../../../sql-manual/basic-element/sql-data-types/uuid.md). In 4.1.5, maps to `VARBINARY(16)`. |
 | struct                                 | struct (supported from version 2.1.3) |                                         |
 | map                                    | map (supported from version 2.1.3)    |                                         |
 | list                                   | array                |                                         |
-| timestamp_ns (without timezone) | TIMESTAMP_NS | Preserves nanosecond precision without session time-zone conversion. |
+| timestamp_ns (without timezone) | TIMESTAMP_NS | Supported since 4.2.0. Preserves nanosecond precision without session time-zone conversion. |
 | timestamptz_ns (with timezone) | UNSUPPORTED | Timezone-aware nanosecond timestamps are unsupported. |
 | time | UNSUPPORTED | Does not map to Doris `TIME`. |
-| variant | VARIANT | Iceberg V3 Variant; participating BEs must support Variant reads. |
+| variant | VARIANT | Iceberg V3 Parquet columns use the Variant V2 execution format. See [read and write restrictions](../iceberg-catalog.mdx#nanosecond-timestamps-and-variant-in-iceberg-v3). |
 | other                                  | UNSUPPORTED          |                                         |
 
 ## Usage Notes

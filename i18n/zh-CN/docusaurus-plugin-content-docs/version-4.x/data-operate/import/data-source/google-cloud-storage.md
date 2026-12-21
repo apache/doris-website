@@ -107,7 +107,7 @@ PROPERTIES
 
 | 参数 | 说明 |
 |------|------|
-| `provider` | 对象存储服务商，GCS 固定为 `GCP` |
+| `provider` | 对象存储服务商，本例显式指定为 `GCP` |
 | `s3.endpoint` | GCS S3 兼容访问端点 |
 | `s3.region` | GCS 桶所在区域 |
 | `s3.access_key` | GCS 访问密钥 ID |
@@ -198,7 +198,7 @@ SELECT * FROM S3
 |------|------|
 | `uri` | 对象存储中文件的 S3 URI |
 | `format` | 文件格式，例如 `csv`、`parquet`、`orc` |
-| `provider` | 对象存储服务商，GCS 固定为 `GCP` |
+| `provider` | 对象存储服务商，本例显式指定为 `GCP` |
 | `s3.endpoint` | GCS S3 兼容访问端点 |
 | `s3.region` | GCS 桶所在区域 |
 | `s3.access_key` | GCS 访问密钥 ID |

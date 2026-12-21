@@ -243,6 +243,7 @@ Conditions specify when the policy is triggered. Multiple conditions are separat
 | `be_scan_bytes` | The number of bytes scanned by a SQL within a single BE process. Cumulative value under concurrent execution (unit: bytes) |
 | `query_time` | The execution time of a SQL on a single BE process (unit: milliseconds) |
 | `query_be_memory_bytes` | The memory used by a SQL within a single BE process. Cumulative value under concurrent execution (unit: bytes) |
+| `be_scan_bytes_from_remote_storage` | Supported since 4.1.3. Cumulative bytes the query scans from remote storage on a single BE. Use a nonnegative integer threshold to limit large remote scans. |
 
 #### Actions
 
@@ -328,7 +329,7 @@ CONDITIONS(username='test_user', query_time > 3000)
 ACTIONS(cancel_query);
 ```
 
-Similarly, `username` can be combined with `be_scan_rows`, `be_scan_bytes`, or `query_be_memory_bytes` to limit the scan volume or BE memory usage of a specific user.
+Combine `username` with `be_scan_rows`, `be_scan_bytes`, `be_scan_bytes_from_remote_storage`, or `query_be_memory_bytes` to limit scans or BE memory usage for a specific user. See the [Workload Policy examples](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY.md#examples).
 
 ### Notes
 - **Asynchronous execution latency**: Policies are checked by an asynchronous thread every 500 ms, so policy enforcement has some lag. Queries that run for a very short time may complete before the check is triggered and bypass the policy.

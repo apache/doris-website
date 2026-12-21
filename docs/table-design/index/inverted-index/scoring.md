@@ -160,7 +160,7 @@ The variables in the formula are defined as follows:
 | `tf`        | Number of occurrences of the query term in the current row |
 | `IDF`       | Inverse document frequency, which measures how rare the term is |
 | `\|d\|`     | Length of the current row (number of tokens after tokenization) |
-| `avgdl`     | Average length of all rows in the table              |
+| `avgdl`     | Average length of the rows counted in the current tablet scan              |
 | `k1`, `b`   | Algorithm tuning parameters                          |
 
 ### Parameters
@@ -180,8 +180,8 @@ avgdl = total_terms / total_rows
 
 Where:
 
-- `N`: total number of rows in the table
-- `n`: number of rows that contain the query term
+- `N`: total number of rows counted in the current tablet scan
+- `n`: number of those rows that contain the query term
 
 When a query contains multiple terms, **the final score is the sum of the scores of each term**.
 
@@ -200,6 +200,12 @@ VARIANT subpaths inherit the index's `norms` property, costing `rows × paths` b
 On versions without [the precedence change](https://github.com/apache/doris/pull/71163), setting the BE config to `true` overrides even an explicit `"norms" = "true"`. In versions containing that change, explicit index properties take precedence and the BE config applies only when `norms` is absent. Do not assume that an older 4.x release includes this change.
 
 Disabling norms does not affect `MATCH_*` filtering, but `score()` returns an error if it reads any segment without norms. These settings affect newly written segments. Changing the configuration or index metadata does not restore missing norms in existing segments; rebuild or rewrite the affected indexes before scoring the whole collection. Upgrade all BEs to a version supporting the desired precedence before changing these settings.
+
+### Scope of Statistics for Parallel Scans
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, parallel scans of the same tablet share the document count, average document length, and document frequency of each term across the entire read range. Splitting the scan into more tasks no longer changes these statistics. Statistics are still local to each tablet. Scores across tablets are not normalized over the entire table.
+
+Since 4.2.0, only visible rows contribute to statistics for Merge-on-Write tables. If rankings change after an upgrade, recheck your `score()` thresholds on the same data snapshot. A matching regular expression or wildcard pattern contributes a constant score of `1` per row, regardless of how many expanded terms match.
 
 ## Interpreting the Results
 

@@ -85,6 +85,19 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 
 For more general operations (pause, resume, delete, view tasks, etc.), see [Continuous Load Overview](./continuous-load-overview.md).
 
+### Change the tables to sync
+
+Since 4.2.0, you can change `include_tables` after the job commits an incremental offset and you pause it. Create `payments` in the `public` schema used above. If you manage your own publication, add `payments` to it first. Follow the [steps for changing CDC tables](./continuous-load-overview.md#change-include-tables) to verify the offset, pause the job, and wait for running tasks to finish. Then submit the complete list of tables to sync.
+
+```sql
+ALTER JOB test_postgres_job
+FROM POSTGRES ("include_tables" = "test_tbls,payments")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'test_postgres_job';
+```
+
+After the job resumes, it syncs only the listed tables. Retained tables continue from the committed incremental offset. Doris takes a snapshot of each newly added table first.
+
 ## Parameter Reference
 
 <!-- Knowledge type: Configuration parameters -->
@@ -96,7 +109,7 @@ PostgreSQL source parameters configure the JDBC connection, sync scope, and full
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
 | `jdbc_url` | Yes | - | PostgreSQL JDBC connection string. |
-| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
+| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `org.postgresql.Driver`. |
 | `user` | Yes | - | Username of the sync account on the source database. |
 | `password` | Yes | - | Password for the same sync account. |
@@ -108,7 +121,7 @@ PostgreSQL source parameters configure the JDBC connection, sync scope, and full
 | `table.<table_name>.exclude_columns` | No | - | Specifies source columns not to sync, separated by commas. The columns must exist and cannot include primary key columns. |
 | `offset` | No | `latest` | Startup offset. `initial`: full and incremental sync; `latest`: sync only changes after the job starts. You can also specify an exact JSON offset, such as `{"lsn":"12345678"}`. `snapshot` is also supported for full sync only. PostgreSQL does not support `earliest`. |
 | `snapshot_split_size` | No | `40960` | Split size in rows. During full sync, a table is divided into multiple splits. Must be a positive integer. |
-| `snapshot_parallelism` | No | `1` | Parallelism of the full-sync phase, that is, the maximum number of splits scheduled by a Task at one time. Must be a positive integer. |
+| `snapshot_parallelism` | No | Automatic (`1` in 4.1.5) | Maximum number of splits an Auto Table Creation Sync task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris chooses the default automatically. The development version divides the CPU core count of the executing BE by four, while 4.1.6 and 4.2.0 divide it by two. Both round down to a minimum of one. The FE parameter [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) caps both explicit and automatic values at 16 by default. |
 | `slot_name` | No | `doris_cdc_<job_id>` | Logical replication slot name. The name can contain only lowercase letters, digits, and underscores, cannot start with a digit, and is limited to 63 characters. A custom slot must be created in advance and is not deleted by Doris. |
 | `publication_name` | No | `doris_pub_<job_id>` | Publication name. The naming rules are the same as for `slot_name`. A custom publication must be created in advance, include all synced tables, and is not deleted by Doris. |
 | `ssl_mode` | No | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |
@@ -194,7 +207,7 @@ No. The automatic table creation phase skips target tables that already exist. Y
 
 **Q5: How can I sync only incremental data and skip the full-sync phase?**
 
-Set `offset` to `latest`. The job will only consume the latest incremental changes and will no longer perform full initialization.
+Set `offset` to `latest` when creating the job to sync only incremental changes for the initial tables. Since 4.2.0, Doris still takes a full snapshot of any table you add later with `ALTER JOB`.
 
 ## Related Docs
 

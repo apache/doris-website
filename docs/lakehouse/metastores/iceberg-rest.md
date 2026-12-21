@@ -14,14 +14,15 @@ This document describes the supported parameters when connecting to and accessin
 | --- | --- | --- | --- | --- | 
 | iceberg.rest.uri | uri | Specifies the Rest service address | - | Yes |
 | warehouse | warehouse | Specifies the iceberg warehouse | - | Yes |
-| iceberg.rest.security.type | | Specifies the Rest service authentication method, supports `oauth2`, defaults to `none` (no authentication) | `none` | No |
+| iceberg.rest.security.type | | REST authentication method. Choose `none` (no authentication), `oauth2`, or `google` (supported since 4.2.0). | `none` | No |
 | iceberg.rest.oauth2.token | | Bearer token when using `oauth2` authentication | - | No |
 | iceberg.rest.oauth2.scope | | Specifies the resource scope and permission level that users can access after authorization when using `oauth2` authentication | - | No |
 | iceberg.rest.oauth2.credential | | `oauth2` credentials used to access `server-uri` to obtain token | - | No |
 | iceberg.rest.oauth2.server-uri | | URI address for obtaining `oauth2` token, used in conjunction with `iceberg.rest.oauth2.credential` | - | No |
 | iceberg.rest.vended-credentials-enabled | | Whether to enable `vended-credentials` functionality. When enabled, it will obtain storage system access credentials such as `access-key` and `secret-key` from the rest server, eliminating the need for manual specification. Requires rest server support for this capability. | `false` | No |
 | iceberg.rest.drop-with-purge-enabled | | Boolean. Whether dropping a table also requests deletion of its data and metadata files. Set to `false` to unregister the table while retaining its files. Supported from 4.1.6 in the 4.1 series and from 4.2.0. | `true` | No |
-| iceberg.rest.nested-namespace-enabled | | (Supported since version 3.1.2+) Whether to enable support for Nested Namespace. Default is `false`. If `true`, Nested Namespace will be flattened and displayed as Database names, such as `parent_ns.child_ns`. Some Rest Catalog services do not support Nested Namespace, such as AWS Glue, so this parameter should be set to `false` | No |
+| iceberg.rest.nested-namespace-enabled | | Since 3.1.2, set to `true` to display nested namespaces as flattened database names such as `parent_ns.child_ns`. Keep `false` for REST services without nested namespace support, such as AWS Glue. | `false` | No |
+| `iceberg.rest.google.user-project` | | Since 4.2.0, specifies the billing project ID for the Google REST service in the `x-goog-user-project` request header. | Unset | No |
 
 > Note:
 >
@@ -30,6 +31,8 @@ This document describes the supported parameters when connecting to and accessin
 > 2. For versions prior to 3.1.0, please use the legacy names.
 >
 > 3. For AWS Glue Rest Catalog, please refer to the [AWS Glue documentation](./aws-glue.md)
+
+Set `"iceberg.rest.security.type" = "google"` to authenticate to the Google REST service. If your data files are in GCS, configure [storage credentials](../storages/gcs.md#gcp-iam) separately. The `iceberg.rest.google.user-project` property specifies the billing project only and grants no access to objects.
 
 ## Retaining Files When Dropping Tables
 

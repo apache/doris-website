@@ -2,15 +2,13 @@
 {
     "title": "IS_UUID",
     "language": "zh-CN",
-    "description": "如果参数是一个有效的uuid，返回1。如果是一个无效的uuid，返回0。参数为NULL，则返回NULL。"
+    "description": "检查字符串是否为有效的 UUID 文本，说明与原生 UUID 类型输入格式的区别。"
 }
 ---
 
 ## 描述
 
-如果参数是一个有效的uuid，返回1。如果是一个无效的uuid，返回0。参数为NULL，则返回NULL。
-
-一个uuid被称为有效，即其长度正确且仅包含允许的字符（任意大小写的十六进制数字，以及可选的连字符和花括号）。可概括为以下三种格式之一：
+`IS_UUID` 检查字符串是否符合以下三种 UUID 文本格式之一，十六进制数字不区分大小写。输入为 `NULL` 时返回 `NULL`。
 
 ```text
 aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
@@ -18,25 +16,23 @@ aaaaaaaabbbbccccddddeeeeeeeeeeee
 {aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}
 ```
 
-本函数的文本校验规则与原生 [UUID 类型](../../../basic-element/sql-data-types/uuid.md) 不同：本函数接受带花括号的标准 UUID，原生 UUID 解析器不接受。校验可写入原生 UUID 列的文本时，请使用 [TO_UUID_OR_NULL](../uuid-functions/to-uuid-or-null.md) 或 `TRY_CAST(<str> AS UUID)`。
+自 4.2.0 起，原生 [UUID 类型](../../../basic-element/sql-data-types/uuid.md) 的输入不接受花括号。要检查文本能否写入 UUID 列，请用 [TO_UUID_OR_NULL](../uuid-functions/to-uuid-or-null.md) 并检查结果是否为 `NULL`。
 
 ## 语法
 
 ```sql
 IS_UUID ( <str> )
 ```
+
 ## 参数
 
-| 参数    | 说明           |
+| 参数 | 描述 |
 |-------|--------------|
-| `<str>` | 一个字符串 |
+| `<str>` | 待校验的字符串，接受上面列出的三种文本格式。 |
 
 ## 返回值
 
-`<str>` 为有效的uuid，返回1，否则返回0。
-
-特殊情况：
-- 如果参数为 NULL，返回 NULL
+返回 `BOOLEAN`。格式有效时为 `TRUE`（显示为 `1`），格式无效时为 `FALSE`（显示为 `0`），输入为 `NULL` 时返回 `NULL`。
 
 ## 示例
 
@@ -53,15 +49,15 @@ select is_uuid("88a06b4a-732c-48bd-9984-fecb81285cc1");
 ```
 
 ```sql
-select is_uuid("{88a06b4a-732c-48bd-9984-fecb81285cc1}");
+SELECT IS_UUID('{88a06b4a-732c-48bd-9984-fecb81285cc1}') AS valid;
 ```
 
 ```text
-+-------------------------------------------------+
-| is_uuid("88a06b4a-732c-48bd-9984-fecb81285cc1") |
-+-------------------------------------------------+
-|                                               1 |
-+-------------------------------------------------+
++-------+
+| valid |
++-------+
+|     1 |
++-------+
 ```
 
 ```sql

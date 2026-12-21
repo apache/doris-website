@@ -94,7 +94,7 @@ CDC Stream TVF supports the following MySQL data source parameters.
 | --- | --- | --- | --- |
 | `type` | Yes | - | Data source type. Set to `mysql`. |
 | `jdbc_url` | Yes | - | MySQL JDBC connection string. |
-| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
+| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `com.mysql.cj.jdbc.Driver`. |
 | `user` | Yes | - | Username of the sync account on the source database. Omit the `@host` suffix. |
 | `password` | Yes | - | Password for the same sync account. |

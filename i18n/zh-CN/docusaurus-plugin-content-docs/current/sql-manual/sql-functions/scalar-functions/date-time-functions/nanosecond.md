@@ -8,7 +8,7 @@
 
 ## 描述
 
-提取 `DATE`、`DATETIME` 或 `TIMESTAMP_NS` 值中的纳秒部分。输入为 `DATE` 时始终返回 0；输入为 `DATETIME(p)` 时，在小数秒末尾补零到 9 位后返回；输入为 `TIMESTAMP_NS` 时返回完整的 9 位小数秒。
+自 4.2.0 版本起支持。提取 `DATE`、`DATETIME` 或 `TIMESTAMP_NS` 值中的纳秒部分。输入为 `DATE` 时始终返回 0；输入为 `DATETIME(p)` 时，在小数秒末尾补零到 9 位后返回；输入为 `TIMESTAMP_NS` 时返回完整的 9 位小数秒。
 
 ## 语法
 

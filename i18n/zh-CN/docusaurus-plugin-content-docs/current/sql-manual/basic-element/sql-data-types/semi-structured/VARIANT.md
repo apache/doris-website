@@ -24,7 +24,7 @@ VARIANT 类型用于存储半结构化 JSON 数据，可以包含对象、数组
 本页描述 Doris 5.0.0 及之后版本中的 VARIANT。与 Doris 4.x 相比，最容易影响已有 SQL 的差异有：
 
 - `INSERT` 会把字符串作为 VARIANT 字符串写入，不再按 JSON 解析，从 `s3()`、`hdfs()` 等表函数执行 `INSERT INTO ... SELECT` 也是如此。用 `INSERT` 写入 JSON 文本时请使用 `PARSE_TO_VARIANT`；Stream Load 等导入作业仍会解析 JSON。
-- 整个 VARIANT 值支持 `GROUP BY`、`DISTINCT` 和集合运算；两个 VARIANT 值之间可以用 `=`、`!=`、`<=>` 比较，也可以作为 Join 键、`ORDER BY` 键和窗口键。
+- 整个 VARIANT 值支持 `GROUP BY`、`DISTINCT` 和集合运算；两个 VARIANT 值之间可以用 `=`、`!=`、`<=>` 比较，也可以作为 Join 键、`ORDER BY` 键和窗口键。4.2.0 已在 Variant V2 执行路径上支持这些操作，开发版无需额外启用 V2。
 - `VARIANT_TYPE` 返回单个类型名称（如 `object`），不再返回从路径到类型的映射。
 - VARIANT 数组可以用整数下标访问，下标从 1 开始。
 
@@ -181,6 +181,10 @@ FROM dotted_keys;
 - Schema Template 路径、索引的 `field_pattern`，以及开启 `describe_extend_variant_column` 后 `DESC` 显示的路径，都使用 key 的存储形式：`%` 写作 `%25`，key 中的点号写作 `%2E`。例如，路径 `'a%2Eb'` 匹配 key `a.b`，路径 `'a.b'` 匹配 `a` 下的 `b`。
 - 4.2.0 之前的版本无法读取这类表。请在所有 FE 和 BE 节点都升级后再创建，创建后不要降级到更早的版本。
 - 在 4.2.x 中，只有 FE 配置 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys` 都为 `true` 时才能设置该属性。`enable_variant_escape_dots_in_keys` 为 `true` 期间，`CREATE TABLE` 和 CTAS 会为含 VARIANT 列的表启用该属性，除非语句中显式设置为 `false`。
+
+当前开发版在普通建表时默认保留旧路径编码。需要区分键名时，显式设置 `variant_escape_dots_in_keys=true`，无需设置 4.2.x 的两项 FE 开关。存算分离部署还应先确认 Meta Service 支持该编码。已有表需要迁移时，请新建表并从保留原始键名的数据源重新导入。
+
+方括号使用原始键名，`SEARCH` 的字段路径与 `field_pattern` 使用存储编码。例如，`v['a%2Eb']` 读取字面键 `a%2Eb`，对应的存储路径是 `a%252Eb`。
 
 ## 类型推断与类型冲突 {#type-inference-and-type-conflicts}
 

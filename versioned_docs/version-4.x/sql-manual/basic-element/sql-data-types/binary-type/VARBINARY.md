@@ -18,7 +18,9 @@ Version and limitations: Supported since 4.0; currently not supported as a colum
 
 ### External Types and Restrictions Since 4.1.5
 
-Since 4.1.5, Catalogs always preserve external binary types as `VARBINARY`; `enable.mapping.varbinary=false` no longer restores the `STRING` mapping. Iceberg `fixed(N)` maps to `VARBINARY(N)` and UUID to `VARBINARY(16)`, including through Block serialization and data exchange. The file TVF option `enable_mapping_varbinary` is separate and still defaults to `false`; enable it explicitly when needed.
+Since 4.1.5, Catalogs always preserve external binary types as `VARBINARY`. Setting `enable.mapping.varbinary=false` cannot restore the `STRING` mapping. Iceberg `fixed(N)` maps to `VARBINARY(N)`. Iceberg `uuid` maps to `VARBINARY(16)` in 4.1.5 and to native [UUID](../uuid.md) starting in 4.2.0.
+
+Since 4.2.0, file TVFs also preserve raw binary fields in Parquet and ORC as `VARBINARY`. Doris accepts `enable_mapping_varbinary` for compatibility and ignores its value. Setting it to `false` cannot restore the old `STRING` mapping. Before upgrading, check expressions that expect strings and the types of the target columns.
 
 Hive Text binary fields use Hive-compatible Base64 encoding and decoding. Conversions involving hexadecimal representations require a `0x` prefix and an even number of valid hexadecimal digits; invalid input returns `Invalid VARBINARY hex representation`.
 

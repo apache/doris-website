@@ -23,7 +23,7 @@ Doris 可通过文件表函数（TVF）、文件导入、Hive Catalog 和 Iceber
 
 | 使用入口 | Avro 支持范围 |
 | --- | --- |
-| S3、HDFS 和 Local TVF | 通过 `"format" = "avro"` 读取可随机访问的 OCF 文件。 |
+| S3 和 HDFS TVF | 通过 `"format" = "avro"` 读取可随机访问的 OCF 文件。 |
 | 文件导入 | Broker Load、上传完整文件的普通 Stream Load、从 TVF 执行 `INSERT INTO ... SELECT`，以及部署环境已提供的 COPY INTO。参阅 [Avro 导入](../../data-operate/import/file-format/avro.md)。 |
 | Hive Catalog | 根据表元数据识别 Avro，支持普通表和分区表，但须满足下文的 Schema 和时间戳限制。 |
 | Iceberg Catalog | 读取 Avro 数据文件、Equality Delete 和 Position Delete 文件，包括同一快照中混合多种文件格式的场景。 |
@@ -148,7 +148,7 @@ FROM HDFS(
 ORDER BY id;
 ```
 
-该查询返回与 S3 示例相同的两行结果。[Local TVF](../../sql-manual/sql-functions/table-valued-functions/local.md) 也可通过 `"format" = "avro"` 读取 BE 节点上的文件。
+该查询返回与 S3 示例相同的两行结果。[LOCAL TVF](../../sql-manual/sql-functions/table-valued-functions/local.md) 已禁用。请先将 BE 上的 Avro 文件上传到 S3 或 HDFS。
 
 ### 读取湖表
 

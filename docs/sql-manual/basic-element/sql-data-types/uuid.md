@@ -9,7 +9,7 @@
 
 ## Description
 
-`UUID` stores a 128-bit universally unique identifier in 16 bytes. Use it for identifiers that need compact storage, equality filtering, joins, or sorting. Text output always uses lowercase canonical form: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
+Supported since version 4.2.0. `UUID` stores a 128-bit universally unique identifier in 16 bytes. Use it for identifiers that need compact storage, equality filtering, joins, or sorting. Text output always uses lowercase canonical form: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
 
 ## Syntax and input format
 
@@ -93,11 +93,11 @@ WHERE event_id = CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID);
 
 Use `CAST(text AS UUID)` to parse text and `CAST(uuid AS STRING)` for canonical output. With `enable_strict_cast = true`, invalid text raises an error; with it disabled, invalid text returns `NULL`. `TRY_CAST(text AS UUID)` returns `NULL` for invalid text in either mode. UUID and integer, floating-point, date/time, or IP types cannot be directly cast to each other. See [UUID conversion](conversion/uuid-conversion.md) for implicit conversion, VARIANT, and migration rules.
 
-The existing `IS_UUID()` accepts some text, such as canonical UUIDs enclosed in braces, that the native parser rejects. Use `TO_UUID_OR_NULL()` or `TRY_CAST` to validate text for a UUID column.
+The existing [IS_UUID()](../../sql-functions/scalar-functions/string-functions/is-uuid.md) accepts some text, such as canonical UUIDs enclosed in braces, that the native parser rejects. Use `TO_UUID_OR_NULL()` or `TRY_CAST` to validate text for a UUID column.
 
 ## Table design and restrictions
 
-- UUID columns can be keys in Duplicate, Unique, and Aggregate tables and hash distribution columns.
+- UUID columns can be keys in Duplicate, Unique, and Aggregate tables and hash distribution columns. Merge-on-Write Unique Key tables can also use UUID as a cluster key.
 - UUID columns cannot be RANGE or LIST partition columns, including in multi-column partitions or `AUTO PARTITION BY LIST`. Dynamic partitioning on UUID columns is also unsupported.
 - UUID values support comparison, `IN`, sorting, grouping, joins, `MIN`, `MAX`, and `COUNT(DISTINCT ...)`. UUID is not a numeric type: arithmetic and numeric aggregates such as `SUM` and `AVG` are not supported.
 - Aggregate-table UUID value columns support `MIN`, `MAX`, `REPLACE`, and `REPLACE_IF_NOT_NULL`.
@@ -141,6 +141,20 @@ The added external UUID mappings describe the dev version containing [apache/dor
 If a cached external schema still exposes the old type, run `REFRESH TABLE catalog.db.table` and verify `DESC` before querying. ADBC rejects UUID annotation changes in the current batch rather than treating same-width ordinary binary as UUID. A physical NULL in a referenced nonnullable table column raises a validation error; the all-zero UUID remains a valid value distinct from NULL.
 
 UUID comparisons are evaluated in Doris when the connector cannot preserve their meaning remotely, including non-identity scalar UUID casts, incompatible MariaDB comparisons and MongoDB UUID predicates. A remaining local filter prevents source LIMIT pushdown, so these queries may transfer more rows. A successful read mapping does not imply support for writes; check each connector's write restrictions.
+
+## Migrating string identifiers
+
+Upgrading Doris leaves existing string columns unchanged. Before loading a new UUID column, find non-null strings that the native parser cannot convert. The query below returns only `invalid`. Checking `IS NOT NULL` separately prevents missing values from being counted as malformed identifiers.
+
+```sql
+WITH input AS (
+    SELECT 'invalid' AS raw_id
+    UNION ALL SELECT '550e8400e29b41d4a716446655440000'
+    UNION ALL SELECT NULL
+)
+SELECT raw_id FROM input
+WHERE raw_id IS NOT NULL AND TO_UUID_OR_NULL(raw_id) IS NULL;
+```
 
 ## Best practices
 

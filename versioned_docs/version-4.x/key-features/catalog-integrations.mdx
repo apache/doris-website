@@ -118,7 +118,7 @@ Use Apache Doris catalog integrations whenever the lakehouse metadata already li
 
 - Operational metadata stores like Confluent Schema Registry. They describe wire formats, not tables.
 - Treating Apache Doris as the system of record for a lake's metadata. Writes go back to the bound catalog, but Apache Doris is not the catalog itself; for pure Apache Doris-managed tables, use the `internal` catalog.
-- Reading raw files when there is no catalog at all. Use [Table Value Functions](../lakehouse/file-analysis) (`s3()`, `hdfs()`, `local()`) instead of standing up an empty catalog.
+- Reading raw files when there is no catalog at all. Use [Table Value Functions](../lakehouse/file-analysis) (`s3()` or `hdfs()`) instead of standing up an empty catalog.
 
 ## Further reading {#further-reading}
 

@@ -2,13 +2,13 @@
 {
     "title": "SHOW INDEX",
     "language": "en",
-    "description": "This statement is used to display information about indexes in a table. Currently, only inverted indexes and ann indexes are supported."
+    "description": "View index information for a table, including inverted and ANN indexes on internal tables."
 }
 ---
 
 ## Description
 
-This statement is used to display information about indexes in a table. Currently, only inverted indexes and ann indexes are supported.
+Displays index information for a table, including inverted and ANN indexes on internal tables. Since 4.2.0, use [INDEX_DISK_USAGE](../../../sql-functions/table-valued-functions/index-disk-usage.md) to check the actual size of index files. For large tables, restrict the query to specific partitions first.
 
 ## Syntax
 

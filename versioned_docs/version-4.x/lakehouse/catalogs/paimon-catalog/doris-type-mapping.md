@@ -22,12 +22,12 @@ The following table describes how Doris 4.2 (`branch-4.2`) maps Paimon external-
 | char(N) | CHAR(N) / STRING | `CHAR(N)` for `N <= 255`; otherwise `STRING`. |
 | binary(N), varbinary(N) | VARBINARY(N) | Preserves the declared byte length. |
 | date                               | date          |                                                                         |
-| timestamp_without_time_zone(P) | DATETIME(P) / TIMESTAMP_NS | `DATETIME(P)` for `P <= 6`; in 4.2, `P > 6` maps to `TIMESTAMP_NS`, preserving sub-microsecond precision. |
+| timestamp_without_time_zone(P) | DATETIME(P) / TIMESTAMP_NS | `P <= 6` maps to `DATETIME(P)`. Since 4.2.0, `P > 6` maps to [TIMESTAMP_NS](../../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md), preserving sub-microsecond precision. |
 | timestamp\_with\_local\_time\_zone | TIMESTAMPTZ(N) | Since 4.1.5, this type always maps to `TIMESTAMPTZ(N)`. Precision is capped at 6, so higher precision is lost. |
 | array                              | array         |                                                                         |
 | map                                | map           |                                                                         |
 | row                                | struct        |                                                                         |
-| variant | VARIANT | Reading requires the FE configuration `enable_variant_v2=true`. |
+| variant | VARIANT | In 4.2.0, reads and writes require `enable_variant_v2=true` on the FE. The default is `false`. |
 | time_without_time_zone | UNSUPPORTED | |
 | other                              | UNSUPPORTED   |                                                                         |
 

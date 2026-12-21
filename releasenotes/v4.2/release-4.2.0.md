@@ -64,7 +64,7 @@ Full-text search now collects and shares BM25 statistics at the tablet level. Wi
 
 This improvement gives document search, knowledge base retrieval, and log relevance ranking a consistent scoring basis when scan concurrency changes or execution moves to nodes with different CPU core counts, reducing ranking fluctuations caused by parallel scan partitioning. Statistics are collected once per tablet and reused by its scan tasks. Their scope remains a single tablet; global statistical normalization across tablets is not included.
 
-Documentation: [BM25 Relevance Scoring Guide](https://doris.apache.org/docs/4.x/key-features/bm25/).
+Documentation: [BM25 Relevance Scoring Guide](https://doris.apache.org/docs/4.x/table-design/index/inverted-index/scoring/).
 
 ### Multimodal Embeddings and AI Function Batching
 
@@ -76,6 +76,7 @@ Documentation: [EMBED](https://doris.apache.org/docs/4.x/sql-manual/sql-function
 
 - **ANN indexes on primary key tables:** Unique Key Merge-on-Write tables now support ANN indexes, allowing continuously updated vector data to be maintained with the primary key model. Merge-on-Read tables are not supported.
 - **Custom Chinese analyzers:** `ik_smart` and `ik_max_word` can now be used in [custom inverted index analyzers](https://doris.apache.org/docs/4.x/table-design/index/inverted-index/custom-analyzer/) to meet different Chinese tokenization granularity requirements.
+- **Japanese tokenization with Kuromoji.** Choose `search`, `normal`, or `extended` mode to match parts of compound words or find inflected verbs by their base form. Kuromoji is off by default. Enable `enable_kuromoji_analyzer` on each BE and check that the dictionary files are present. See [Kuromoji for Japanese text](https://doris.apache.org/docs/4.x/table-design/index/inverted-index/overview/#kuromoji).
 
 ## Agent Observability
 
@@ -126,6 +127,14 @@ Another representative benchmark used cold queries without writing data back to 
 | Total query time | 43.172 seconds | 2.195 seconds | Approximately 19.7× |
 
 For this representative query, inverted index remote read requests fell to approximately 1/99.6 of the previous level, remote bytes read to approximately 1/3.65, and total query time to approximately 1/19.7. Searcher Open is cumulative time, not the wall-clock duration of a single query, and cannot be added directly to total query time.
+
+### Gram Indexes (Experimental)
+
+On string columns with the `SNII` storage format, [Gram indexes](https://doris.apache.org/docs/4.x/table-design/index/inverted-index/gram-index/) can accelerate substring searches with `LIKE` and `REGEXP`. Doris uses fixed fragments of the pattern to select candidates, then evaluates the original expression to check each match. This feature is experimental. Compare query latency, index size, and write cost using a representative sample of your logs.
+
+### Preserve Dots in VARIANT Keys
+
+Set `variant_escape_dots_in_keys=true` when creating an OLAP table to distinguish dots in JSON keys from nested path separators. For `{"a.b":1,"a":{"b":2}}`, `v['a.b']` returns `1` and `v['a']['b']` returns `2`. Leave the feature off during a rolling upgrade. After upgrading all FEs, BEs, and the Meta Service in compute-storage decoupled deployments, enable `enable_variant_v2` first and then `enable_variant_escape_dots_in_keys`. See [Keep dotted keys distinct](https://doris.apache.org/docs/4.x/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT/#keep-dotted-keys-distinct).
 
 ### Native UUID Type
 
@@ -197,6 +206,10 @@ The new `rewrite_manifests` procedure reorganizes Iceberg manifest metadata. Bot
 
 Documentation: [Iceberg Catalog](https://doris.apache.org/docs/4.x/lakehouse/catalogs/iceberg-catalog/).
 
+### GCP IAM for Google Cloud Storage
+
+Access Google Cloud Storage with Application Default Credentials (ADC), a Compute Engine instance identity, or service account impersonation without entering HMAC keys in SQL. Select `ANONYMOUS` explicitly for public objects. Storage vaults do not support anonymous access. See [GCP IAM configuration and examples](https://doris.apache.org/docs/4.x/lakehouse/storages/gcs/#gcp-iam).
+
 ### Paimon Writes and Row-Level Data Maintenance
 
 Paimon also gains Variant read and write support, extending the flow of semi-structured values between Doris and open lake formats.
@@ -247,7 +260,7 @@ Optional asynchronous File Cache writes allow cache persistence to run in backgr
 
 Caching policies are also more granular, with options to cache indexes only, stop populating the cache after remote scan volume exceeds a threshold, and skip cache writes during Top N late-materialization reads. These capabilities help protect hot cached data in clusters running both interactive queries and broad scans.
 
-Documentation: [File Cache Management](https://doris.apache.org/docs/4.x/compute-storage-decoupled/file-cache/).
+Documentation: [File Cache Management](https://doris.apache.org/docs/4.x/compute-storage-decoupled/file-cache/file-cache/).
 
 ### Memory Optimizations for Large-Scale Metadata
 
@@ -283,6 +296,8 @@ MySQL and PostgreSQL CDC gain schema change handling, starting-position configur
 
 Synchronization jobs also gain per-job visibility into latency, progress, and errors, making it easier to identify source-side backlogs, track snapshot progress, and diagnose failures.
 
+MySQL, PostgreSQL, and OceanBase CDC jobs that create tables automatically now support [changing the set of synchronized tables](https://doris.apache.org/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-overview/#change-include-tables). After the job commits an incremental offset, pause it, submit the complete `include_tables` list with `ALTER JOB`, and resume the job. New tables start with a snapshot. Retained tables continue from the committed offset. Removing a table leaves its existing target data intact.
+
 Documentation: [OceanBase CDC](https://doris.apache.org/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database/), [MySQL CDC](https://doris.apache.org/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-mysql-database/), [PostgreSQL CDC](https://doris.apache.org/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database/).
 
 ### S3 Streaming Ingestion
@@ -311,7 +326,13 @@ In a production point-query workload with approximately 80 columns and 8,000 cli
 
 Compaction gains task-tracking system tables and HTTP APIs, along with [SQL commands for table-level FULL compaction and tablet-level compaction](https://doris.apache.org/docs/4.x/sql-manual/sql-statements/table-and-view/data-and-status-management/COMPACT-TABLE/). Operators can initiate, inspect, and troubleshoot compaction tasks more directly.
 
-The new `information_schema.plugins` exposes engine plugin metadata. Audit logs add `queue_time_ms`, while query execution progress, per-task Routine Load metrics, and version labels are enhanced to help distinguish resource usage for queuing, execution, and background tasks.
+The [INDEX_DISK_USAGE](https://doris.apache.org/docs/4.x/sql-manual/sql-functions/table-valued-functions/index-disk-usage/) table-valued function reports the disk space used by inverted and ANN indexes by tablet, rowset, or segment. **Use it with care on large tables.** It reads index file metadata, so start with a small number of partitions using `partitions`. Enable `position_detail` only when you need to examine SNII position data.
+
+The new [`information_schema.extensions`](https://doris.apache.org/docs/4.x/admin-manual/system-tables/information_schema/extensions/) table lists engine extensions loaded on the current FE and their versions. Audit logs add `queue_time_ms`, while query execution progress, per-task Routine Load metrics, and version labels are enhanced to help distinguish resource usage for queuing, execution, and background tasks.
+
+### Keeping Query Auditing Enabled
+
+To [keep MySQL query auditing enabled](https://doris.apache.org/docs/4.x/admin-manual/audit-plugin/#keeping-query-auditing-enabled), set `query_audit_always_on = true` in `fe.conf` on every FE and restart each FE. The setting defaults to `false`. When enabled, query auditing cannot be turned off at runtime.
 
 ### Client Compatibility
 

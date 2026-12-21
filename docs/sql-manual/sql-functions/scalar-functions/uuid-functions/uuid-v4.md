@@ -8,7 +8,7 @@
 
 ## Description
 
-Generates a version 4 UUID of the native UUID type. Version 4 uses random values.
+Supported since version 4.2.0. Generates a version 4 UUID of the native UUID type. Version 4 uses random values.
 
 ## Alias
 

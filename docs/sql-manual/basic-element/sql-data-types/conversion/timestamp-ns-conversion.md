@@ -8,7 +8,7 @@
 
 ## Description
 
-`TIMESTAMP_NS` has fixed nanosecond precision and the exact range `[1677-09-21 00:12:43.145224192, 2262-04-11 23:47:16.854775807]`. It does not accept a precision parameter.
+Supported since version 4.2.0. `TIMESTAMP_NS` has fixed nanosecond precision and the exact range `[1677-09-21 00:12:43.145224192, 2262-04-11 23:47:16.854775807]`. It does not accept a precision parameter.
 
 String and numeric values generally use the same field mapping as [`DATETIME`](./datetime-conversion.md). In both strict and non-strict cast modes, `TIMESTAMP_NS` supports exactly the same string formats as `DATETIME` in the corresponding mode. The only difference in string format capability is that `TIMESTAMP_NS` supports up to nine fractional-second digits of precision, whereas `DATETIME` supports up to six.
 

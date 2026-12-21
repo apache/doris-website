@@ -8,7 +8,7 @@
 
 ## Description
 
-Generates a version 7 UUID of the native UUID type. Version 7 includes a Unix timestamp in milliseconds and is useful for identifiers that roughly sort by generation time.
+Supported since version 4.2.0. Generates a version 7 UUID of the native UUID type. Version 7 includes a Unix timestamp in milliseconds and is useful for identifiers that roughly sort by generation time.
 
 ## Alias
 

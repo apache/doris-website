@@ -8,7 +8,7 @@
 
 ## Description
 
-This statement is used to display information about indexes in a table. For internal tables, only inverted indexes and ann indexes are supported.
+Displays index information for a table, including inverted and ANN indexes on internal tables. Since 4.2.0, use [INDEX_DISK_USAGE](../../../sql-functions/table-valued-functions/index-disk-usage.md) to check the actual size of index files. For large tables, restrict the query to specific partitions first.
 
 For a table in a Lance Filesystem Catalog, this statement displays the logical scalar and vector indexes recorded in the Lance dataset, and only the `Table`, `Key_name`, `Seq_in_index`, `Column_name`, `Index_type`, and `Properties` columns carry values. Lance REST Catalogs are not supported. See [Inspect Lance Indexes](../../../../lakehouse/catalogs/lance-catalog.mdx#inspect-lance-indexes) for details.
 

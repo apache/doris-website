@@ -9,13 +9,14 @@
 ## 描述
 
 NTILE() 是一个窗口函数，用于将有序数据集平均分配到指定数量的桶中。桶的编号从 1 开始顺序编号，直到指定的桶数。当数据无法平均分配时，优先将多出的记录分配给编号较小的桶，使得各个桶中的行数最多相差 1。
+
 ## 语法
 
 ```sql
 NTILE(<constant_value>) OVER (
     [PARTITION BY <partition_expr> [, ...]]
-    ORDER BY <order_expr> [ASC | DESC] [, ...]
-    [ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW]
+    [ORDER BY <order_expr> [ASC | DESC] [NULLS FIRST | NULLS LAST] [, ...]
+        [ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW]]
 )
 ```
 
@@ -25,7 +26,7 @@ NTILE(<constant_value>) OVER (
 | --- | --- |
 | `<constant_value>` | 桶数，必须为能折叠成正整数的常量表达式。自 4.2.0 起不接受 `LARGEINT`，即使值未超出 `BIGINT` 范围也会报错 |
 | `<partition_expr>` | 可选，窗口分区表达式。省略时所有行属于同一分区 |
-| `<order_expr>` | 窗口内的排序表达式。需要稳定分桶时，请使用能唯一确定行顺序的排序键 |
+| `<order_expr>` | 可选，窗口内的排序表达式。需要稳定分桶时，请使用能唯一确定行顺序的排序键 |
 
 ## 返回值
 
@@ -33,7 +34,7 @@ NTILE(<constant_value>) OVER (
 
 ## 使用说明
 
-窗口内的 `ORDER BY` 决定分桶结果，查询最外层的 `ORDER BY` 决定结果显示顺序。窗口范围只支持 `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`，省略时自动使用该范围。
+窗口内的 `ORDER BY` 决定分桶结果，查询最外层的 `ORDER BY` 决定结果显示顺序。显式指定窗口范围时必须使用窗口内的 `ORDER BY`。窗口范围只支持 `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`，省略时自动使用该范围。
 
 <a id="举例"></a>
 

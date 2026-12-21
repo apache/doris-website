@@ -25,7 +25,7 @@ In generative AI applications, especially in retrieval-augmented generation (RAG
 
 :::caution Creating V1 inverted indexes is prohibited since 4.1.5
 
-Use V2 or V3 for new indexes. Existing V1 tables remain readable, but you cannot add inverted indexes or upgrade the index storage format in place with `ALTER TABLE`; rebuild the table instead. The FE cannot start after upgrading if its effective `inverted_index_storage_format` configuration remains `V1`. Update `fe.conf` and `fe_custom.conf` beforehand. See [Upgrading to 4.1.5](../../../admin-manual/cluster-management/upgrade.md).
+Use V2 or V3 for new indexes. Starting in 4.2.0, you can also choose SNII. Existing V1 tables remain readable, but you cannot add inverted indexes or upgrade the index storage format in place with `ALTER TABLE`; rebuild the table instead. The FE cannot start after upgrading if its effective `inverted_index_storage_format` configuration remains `V1`. Update `fe.conf` and `fe_custom.conf` beforehand. See [Upgrading to 4.1.5](../../../admin-manual/cluster-management/upgrade.md).
 
 :::
 
@@ -206,6 +206,73 @@ ORDER BY text_relevance DESC
 LIMIT 10;
 ```
 
+## Kuromoji for Japanese text {#kuromoji}
+
+Since 4.2.0, the built-in `kuromoji` analyzer supports Japanese morphological analysis. Use it to match part of a compound word or find an inflected verb by its base form.
+
+Set [enable_kuromoji_analyzer](../../../admin-manual/config/be-config.md#enable_kuromoji_analyzer) to `true` on every BE that loads data, builds indexes, or serves queries. It is disabled by default. You can enable it dynamically through the BE configuration API or add the following setting to `be.conf` and restart the BE.
+
+```ini
+enable_kuromoji_analyzer = true
+```
+
+Check that `${inverted_index_dict_path}/kuromoji` on each BE contains `system.bin`, `matrix.bin`, `chardef.bin`, and `unkdict.bin`. The default directory is `${DORIS_HOME}/dict/kuromoji`. If you see `kuromoji dictionary could not be loaded`, check the path, files, and read permissions for the BE process.
+
+| `parser_mode` | Tokenization |
+| --- | --- |
+| `search` (default) | Splits long compounds into shorter terms to improve recall. |
+| `normal` | Chooses the lowest-cost segmentation using the dictionary and connection costs. It tends to preserve compounds. |
+| `extended` | Applies search mode and also splits unknown words into individual characters. |
+
+Select an existing database and use an account with privileges to create tables, load data, and run queries. The single replica is for demonstration only.
+
+```sql
+CREATE TABLE japanese_docs (
+    id INT,
+    content TEXT,
+    INDEX idx_content (content) USING INVERTED
+        PROPERTIES ("parser" = "kuromoji", "parser_mode" = "search")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO japanese_docs VALUES (1, 'カメラをつかいます'), (2, 'りんごをたべます');
+SELECT id FROM japanese_docs WHERE content MATCH 'カメラ';
+```
+
+The query returns `id = 1` because the first document contains the term `カメラ` (camera). Compare modes on your own sample text with [TOKENIZE](../../../sql-manual/sql-functions/scalar-functions/string-functions/tokenize.md) before creating an index.
+
+## Store inverted indexes in SNII format
+
+Since 4.2.0, you can select `SNII` for new tables. SNII reads the dictionary and postings on demand. It is useful when the index resides in object storage and a query accesses only a few terms or VARIANT subcolumns. The FE still defaults to `V3`. Upgrading does not rewrite existing indexes. Choosing a storage format alone does not create an index on a column.
+
+Run this example in an existing database with privileges to create tables, load data, and run queries. The single replica is for demonstration only.
+
+```sql
+CREATE TABLE request_logs (
+    id BIGINT,
+    message STRING,
+    INDEX idx_message (message) USING INVERTED
+        PROPERTIES ("parser" = "english", "support_phrase" = "true")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES (
+    "replication_num" = "1",
+    "inverted_index_storage_format" = "SNII"
+);
+
+INSERT INTO request_logs VALUES (1, 'request timeout'), (2, 'request completed');
+SELECT id FROM request_logs WHERE message MATCH_PHRASE 'request timeout';
+```
+
+The result contains only `id = 1`. Run `SHOW CREATE TABLE request_logs` to verify the format and index definition. To measure the effect on your workload, compare query latency and remote read volume with both cold and warm caches on the same data.
+
+- To search for substrings in logs with `LIKE` or `REGEXP`, evaluate [Gram indexes (Experimental)](./gram-index.md).
+- For a large one-off scan, use `SET inverted_index_snii_read_no_write_file_cache = true;` to serve existing cache hits without filling the cache on misses. This affects only SNII index reads. See [Session variables](../../../sql-manual/basic-element/session-variables.md#inverted_index_snii_read_no_write_file_cache).
+- In compute-storage decoupled deployments, set `partition.inverted_index_storage_format` to select the format for new partitions. First enable the [FE setting for partition formats](../../../admin-manual/config/fe-config.md#enable_partition_inverted_index_storage_format_rollout), which defaults to off. Existing partitions retain their format.
+
 ## Managing inverted indexes
 
 ### Create an index
@@ -251,7 +318,7 @@ BUILD INDEX ON cloud_index_example;
 SHOW BUILD INDEX WHERE TableName = 'cloud_index_example';
 ```
 
-The build is asynchronous. Wait for `SHOW BUILD INDEX` to report `FINISHED` before expecting historical rows to use the index. The cloud syntax omits the index name: `BUILD INDEX idx_tag ON cloud_index_example` is rejected. These Doris 4.1.5 instructions describe its existing index formats, not the separate SNII build path in newer kernels.
+The build is asynchronous. Wait for `SHOW BUILD INDEX` to report `FINISHED` before expecting historical rows to use the index. The cloud syntax omits the index name: `BUILD INDEX idx_tag ON cloud_index_example` is rejected. Since 4.2.0, you can also use `BUILD INDEX ON table_name` to backfill tokenized SNII indexes on non-VARIANT columns. Tables with a VARIANT values index do not support this operation. See [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md).
 
 ### Drop an index
 
@@ -266,11 +333,13 @@ SHOW CREATE TABLE docs;
 SHOW INDEX FROM docs;
 ```
 
+Since 4.2.0, [INDEX_DISK_USAGE](../../../sql-manual/sql-functions/table-valued-functions/index-disk-usage.md) reports disk usage for inverted and ANN indexes. Start with a small number of partitions on large tables because the function reads index file metadata.
+
 ## Frequently asked questions {#inverted-index-faq}
 
 ### Does Doris 4.1.5 support Japanese tokenization and typo tolerance?
 
-Doris 4.1.5 does not support the built-in Kuromoji tokenizer. Evaluate the `icu` or `unicode` parser with representative Japanese text and inspect its output with `TOKENIZE()`; their segmentation is different from Kuromoji morphological analysis. Check the documentation for the exact deployed release before selecting a newer parser.
+Doris 4.1.5 does not support the built-in Kuromoji tokenizer. Evaluate the `icu` or `unicode` parser with representative Japanese text and inspect its output with `TOKENIZE()`; their segmentation is different from Kuromoji morphological analysis. For version 4.2.0, see [Kuromoji for Japanese text](#kuromoji) for setup and verification.
 
 Prefix, regular-expression, and phrase-slop matching are supported by the [search operators](./search-operators.md). They do not provide edit-distance spelling correction: a misspelled term is not automatically expanded to nearby dictionary terms.
 

@@ -302,6 +302,16 @@ Doris 5.0.0 起，实验性 Avro 功能支持读取数据文件、Equality Delet
 
 请参阅 [Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)，了解读取时的类型映射、精度和不支持的类型。
 
+### Iceberg V3 的纳秒时间戳和 Variant
+
+自 4.2.0 起，不带时区的 `timestamp_ns` 与 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 双向映射，嵌套字段也保留 9 位小数秒。使用格式版本 3。在 4.2.0 中，请保持 `enable_file_scanner_v2=true`。当前开发版始终使用 File Scanner V2。带时区的 `timestamptz_ns` 暂不支持。普通 `timestamp` 仍为微秒精度。
+
+读取 Iceberg Parquet 的 Variant 列时，Doris 使用 Variant V2 执行格式，可以直接[分组、去重和等值关联](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#comparison-grouping-and-ordering)。读写限制如下。
+
+- 向含 Variant 的表写入时，要求 `format-version=3`、文件格式为 Parquet，且 `write.parquet.shred-variants` 为 `false`。写入只支持未拆分的编码。
+- 已有表的顶层和嵌套 Variant 字段均可写入。通过 Doris 建表或新增 Variant 列时只支持顶层列，默认值只能是 `NULL`。
+- 源列为 VARIANT 时须使用 V2 执行格式。在 4.2.0 中，若源列来自 Doris 内表，请先检查 FE 的 `enable_variant_v2`。当前开发版始终使用 V2 执行格式。
+
 ### 创建二进制列 {#iceberg-binary-columns}
 
 自 Doris 5.0.0 版本起，在 Iceberg Catalog 中执行 `CREATE TABLE` 或 `CREATE TABLE AS SELECT`（CTAS）时，可以使用 `VARBINARY` 和 `VARBINARY(n)`。Iceberg 的 `STRING` 要求数据符合 UTF-8 编码。如果原始字节中可能包含无效的 UTF-8 序列，请使用这两种二进制类型。
@@ -450,7 +460,7 @@ Doris 保留嵌套空间值的类型参数和原始 WKB。例如，值为 `NULL`
 - `DISTINCT`、需要比较行的集合运算（如 `UNION DISTINCT`、`INTERSECT`、`EXCEPT`）以及比较或去重空间值的聚合会拒绝空间输入。聚合规则见下表。`UNION ALL` 可以返回空间值。
 - 文本和 JSON 不能 CAST 为包含空间值的类型。普通 Variant 列可以与空间列共存。Variant 对象和数组不能装入原生空间值。
 - Doris 内部表暂不支持存储原生空间列。空间列暂不支持空间索引、范围裁剪和空间谓词下推。`ANALYZE TABLE` 收集普通列的统计信息时会跳过空间列。暂不支持 GeoArrow。
-- 用 `S3` 或 `LOCAL` 文件表值函数直接读取 Parquet 时，带空间注解的列以 `VARBINARY` 返回原始 WKB。外表中声明为 BINARY（Doris 中为 `VARBINARY`）的列也可以读取这些 Parquet 列中的合法 WKB，包括嵌套列。无空间注解的 `BYTE_ARRAY` 沿用普通二进制映射。
+- 用 `S3` 文件表值函数直接读取 Parquet 时，带空间注解的列以 `VARBINARY` 返回原始 WKB。外表中声明为 BINARY（Doris 中为 `VARBINARY`）的列也可以读取这些 Parquet 列中的合法 WKB，包括嵌套列。无空间注解的 `BYTE_ARRAY` 沿用普通二进制映射。
 
 | 聚合用法 | 规则 |
 | --- | --- |
@@ -2765,7 +2775,28 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE
 
-INSERT OVERWRITE 会使用新的数据完全覆盖原有表中的数据。
+:::caution 4.2.0 起默认覆盖整张表
+
+对分区表执行 `INSERT OVERWRITE` 且省略 `PARTITION` 时，4.2.0 之前只替换本次写入的分区。自 4.2.0 起，[会话变量](../../sql-manual/basic-element/session-variables.md#iceberg_partition_overwrite_mode) `iceberg_partition_overwrite_mode` 默认为 `static`，会替换整张表。升级前请检查只写部分分区的定时任务，尤其是可能返回空结果的任务。
+
+:::
+
+| 写法 | 替换范围 | 输入为空时 |
+| --- | --- | --- |
+| 分区表，无 `PARTITION`，`static` | 全表，包括旧分区规范下的数据 | 清空整张表 |
+| 分区表，无 `PARTITION`，`dynamic` | 本次写入涉及的分区 | 原分区不变 |
+| 显式指定静态分区值 | 按给定分区条件覆盖，不受该变量影响 | 删除条件匹配的数据 |
+| 非分区表 | 全表 | 清空整张表 |
+
+例如，分区表 `daily_sales` 按 `dt` 分区，只想替换暂存表 `sales_delta` 中出现的日期时，在执行写入的同一会话中设置：
+
+```sql
+SET iceberg_partition_overwrite_mode = 'dynamic';
+INSERT OVERWRITE TABLE daily_sales SELECT * FROM sales_delta;
+SET iceberg_partition_overwrite_mode = 'static';
+```
+
+两张表的列顺序和类型须匹配。如果暂存表只有一天的数据，其他日期的数据会保留。以下为省略 `PARTITION` 的常见写法。
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES(val1, val2, val3, val4)

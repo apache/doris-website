@@ -575,6 +575,16 @@ A Routine Load job has 5 states. The transitions between states are as follows:
 | `STOPPED` | The job has been stopped and **cannot be restarted**. | `STOP ROUTINE LOAD`. | Terminal state. |
 | `CANCELLED` | The job has been canceled. | Database or table dropped, or other exceptions. | Terminal state. |
 
+### Encrypt Data During Import
+
+Since 4.1.3, you can reference an existing ENCRYPTKEY in the `COLUMNS` clause of a Routine Load job. Make sure the job owner can use the key. In this example, the temporary column `tmp_data` receives the third source field. The target column `encrypted_data` stores the ciphertext as Base64 text.
+
+```sql
+COLUMNS(id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key)))
+```
+
+You can use the same expression in a [Stream Load column mapping](./stream-load-manual.md#reference-an-encryption-key-in-a-column-mapping).
+
 ## Import Examples
 
 <!-- Knowledge type: Procedures + Examples -->

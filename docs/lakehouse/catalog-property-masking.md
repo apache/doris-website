@@ -11,7 +11,7 @@
 Doris masks sensitive external Catalog properties in supported display and audit paths. Masking replaces a whole value or a sensitive URL parameter with `*XXX`; some internal properties are omitted entirely. Connectors continue using the original values.
 
 :::info Version scope
-This policy and `datasource_sensitive_property_pattern` are planned for Doris 4.2.0 and for 5.0 and later releases. In the 4.x documentation, this feature applies starting with 4.2.0. Do not assume the complete policy is available in 4.0, 4.1 or 3.x; older releases may mask individual fields without implementing all of these rules.
+Doris supports this policy and `datasource_sensitive_property_pattern` starting in 4.2.0. Doris 4.0, 4.1, and 3.x may mask individual fields without implementing all of these rules.
 :::
 
 ## Quick Start

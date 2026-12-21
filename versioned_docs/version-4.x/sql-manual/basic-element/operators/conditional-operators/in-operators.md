@@ -19,6 +19,8 @@ The IN operator tests whether a value is a member of a list of values or a subqu
 
 ## Type Constraints
 
+Since 4.2.0, you cannot use `IN` or `NOT IN` to compare a `STRUCT` or `ARRAY` with a list of values of the same type. When upgrading, rewrite multi-field matches as comparisons on individual fields and preserve the original query's `NULL` handling.
+
 `IN` and `NOT IN` support scalar primitive values only. Complex types such as `ARRAY`, `MAP`, and `STRUCT`, as well as object types, cannot be used as the left-hand expression or as values in the `IN` list.
 
 For example, the following statements are invalid:

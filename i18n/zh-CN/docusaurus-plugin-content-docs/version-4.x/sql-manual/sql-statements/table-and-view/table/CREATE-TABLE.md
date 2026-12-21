@@ -249,9 +249,9 @@ CREATE TABLE <table_name> LIKE <source_table>
 >
 > - NULL：全部类型均可用，用 NULL 作为默认值。
 > - 数值字面量：只能是数值类型时使用。
-> - 字符串字面量：只能是字符串类型时使用。
+> - 字符串字面量：用于字符串列。自 4.2.0 起，UUID 列也支持有效的 UUID 文本默认值。
 > - CURRENT_DATE：只能是 date 类型时使用。用当前日期作为默认值。
-> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]：只能是 datetime 类型时使用。用当前时间作为默认值。<defaultValuePrecision> 可以指定时间精度。
+> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]：使用当前时间作为 `DATETIME` 或 `TIMESTAMPTZ` 列的默认值。`<defaultValuePrecision>` 指定小数秒精度。自 4.2.0 起，`TIMESTAMP_NS` 列也可使用此默认值，精度最高为 9 位。
 > - PI：只能是 double 类型时使用。用圆周率作为默认值。
 > - E：只能是 double 类型时使用。用数学常数作为默认值。
 > - BITMAP_EMPTY：只能当列是 bitmap 类型时使用。填充空的 bitmap。

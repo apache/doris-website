@@ -9,7 +9,7 @@
 
 ## 描述
 
-`UUID` 使用 16 字节存储 128 位通用唯一标识符，适用于需要紧凑存储、等值过滤、关联或排序的标识符。文本输出始终采用小写标准格式：`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`。
+自 4.2.0 版本起支持。`UUID` 使用 16 字节存储 128 位通用唯一标识符，适用于需要紧凑存储、等值过滤、关联或排序的标识符。文本输出始终采用小写标准格式：`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`。
 
 ## 语法和输入格式
 
@@ -93,11 +93,11 @@ WHERE event_id = CAST('550e8400-e29b-41d4-a716-446655440000' AS UUID);
 
 使用 `CAST(text AS UUID)` 解析文本，使用 `CAST(uuid AS STRING)` 获取标准文本。`enable_strict_cast = true` 时，无效文本报错；关闭时，无效文本返回 `NULL`。`TRY_CAST(text AS UUID)` 在两种模式下均对无效文本返回 `NULL`。UUID 与整数、浮点数、日期时间或 IP 类型之间不支持直接 CAST。隐式转换、VARIANT 和迁移规则详见 [UUID 类型转换](conversion/uuid-conversion.md)。
 
-现有 `IS_UUID()` 接受一些原生解析器拒绝的文本，例如带花括号的标准 UUID。校验 UUID 列的输入时，请使用 `TO_UUID_OR_NULL()` 或 `TRY_CAST`。
+现有 [IS_UUID()](../../sql-functions/scalar-functions/string-functions/is-uuid.md) 接受一些原生解析器拒绝的文本，例如带花括号的标准 UUID。校验 UUID 列的输入时，请使用 `TO_UUID_OR_NULL()` 或 `TRY_CAST`。
 
 ## 表设计和限制
 
-- UUID 列可作为 Duplicate、Unique 和 Aggregate 表的 Key 列以及 Hash 分桶列。
+- UUID 列可作为 Duplicate、Unique 和 Aggregate 表的 Key 列以及 Hash 分桶列。Unique Key Merge-on-Write 表也可将 UUID 用作 Cluster Key。
 - UUID 列不能作为 RANGE 或 LIST 分区列，包括多列分区和 `AUTO PARTITION BY LIST`，也不支持基于 UUID 列进行动态分区。
 - UUID 值支持比较、`IN`、排序、分组、关联、`MIN`、`MAX` 和 `COUNT(DISTINCT ...)`。UUID 不是数值类型，不支持算术运算以及 `SUM`、`AVG` 等数值聚合。
 - Aggregate 表的 UUID Value 列支持 `MIN`、`MAX`、`REPLACE` 和 `REPLACE_IF_NOT_NULL`。
@@ -141,6 +141,20 @@ CSV 输入使用 UUID 文本字段；JSON 输入使用 JSON 字符串或 `null`�
 如果外表 Schema 缓存仍显示旧类型，请执行 `REFRESH TABLE catalog.db.table`，并用 `DESC` 确认后再查询。ADBC 会拒绝当前批次中发生变化的 UUID 注解，避免将同宽度的普通二进制误读为 UUID。被查询引用的非空表列如果包含物理 NULL，会触发校验错误；全零 UUID 仍是与 NULL 不同的合法值。
 
 连接器无法在远端保持 UUID 比较语义时，会在 Doris 内执行，包括非恒等标量 UUID CAST、不兼容的 MariaDB 比较和 MongoDB UUID 谓词。存在本地过滤条件时不会下推源端 LIMIT，因此这些查询可能传输更多行。支持读取映射不代表支持写入，具体写入限制请参阅各连接器文档。
+
+## 升级与迁移
+
+升级不会自动改变已有字符串列的类型。迁移前先找出不符合原生格式的值，再写入新表。例如，以下查询只返回 `invalid`。对输入中的 SQL `NULL` 单独判断，避免把缺失值当作格式错误。
+
+```sql
+WITH input AS (
+    SELECT 'invalid' AS raw_id
+    UNION ALL SELECT '550e8400e29b41d4a716446655440000'
+    UNION ALL SELECT NULL
+)
+SELECT raw_id FROM input
+WHERE raw_id IS NOT NULL AND TO_UUID_OR_NULL(raw_id) IS NULL;
+```
 
 ## 最佳实践
 

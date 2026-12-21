@@ -103,7 +103,7 @@ Data source parameters are configured through the `cdc_stream(...)` TVF. They de
 | --- | --- | --- | --- |
 | `type` | Yes | - | Data source type. Set to `postgres`. |
 | `jdbc_url` | Yes | - | PostgreSQL JDBC connection string. |
-| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
+| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `org.postgresql.Driver`. |
 | `user` | Yes | - | Username of the sync account on the source database. |
 | `password` | Yes | - | Password for the same sync account. |

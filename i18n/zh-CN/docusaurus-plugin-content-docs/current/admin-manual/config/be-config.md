@@ -362,6 +362,24 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 
 ### 查询
 
+#### `enable_task_executor_in_internal_table`
+
+* 类型：bool
+* 描述：控制内表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `enable_task_executor_in_external_table`
+
+* 类型：bool
+* 描述：控制外表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `lookup_connection_cache_block_pool_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。每个点查连接缓存条目保留的可复用结果块数。范围为 `1` 到 `32`。宽表、高连接数场景建议先使用默认值，避免预留过多内存。可动态修改。
+* 默认值：1
+
 #### `ignore_not_found_file_in_external_table`
 
 * 类型：bool
@@ -432,6 +450,24 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 * 默认值：1024
 
 ### compaction
+
+#### `enable_compaction_task_tracker`
+
+* 类型：bool
+* 描述：4.0.6 / 4.1.1 起支持。控制 BE 是否跟踪 Compaction 任务，可动态修改。详见 [be_compaction_tasks](../system-tables/information_schema/be_compaction_tasks.md)。
+* 默认值：true
+
+#### `compaction_task_tracker_max_records`
+
+* 类型：int32
+* 描述：4.0.6 / 4.1.1 起支持。每个 BE 保留的已结束 Compaction 任务数，可动态修改。非正值停止保留新的历史记录，不限制活跃任务数。
+* 默认值：10000
+
+#### `compaction_promotion_version_count`
+
+* 类型：int64
+* 描述：只适用于 Unique Key Merge-on-Write 表。控制是否按版本跨度将 Cumulative Compaction 的输出提升到 Base 层。4.2.0 起默认不按版本跨度触发。可动态修改。
+* 默认值：9223372036854775807（4.2.0 之前为 1000）
 
 #### `disable_auto_compaction`
 
@@ -1055,11 +1091,59 @@ BaseCompaction:546859:
 
 ### 存储
 
+#### `s3_client_http_scheme`
+
+* 类型：string
+* 描述：自 4.2.0 起，未显式指定协议的 S3 Endpoint 默认使用 HTTPS。可设为 `http` 或 `https`，已指定协议的地址不受影响。修改后需重启 BE。
+* 默认值：`https`（4.2.0 之前为 `http`）
+
 #### `enable_kuromoji_analyzer`
 
 * 类型：bool
-* 描述：是否启用 kuromoji（日文）倒排索引分词器。当为 `false` 时,创建或查询带有 `"parser" = "kuromoji"` 的索引会报错,并提示需要开启此配置。自 Doris 5.0.0 版本起支持。
+* 描述：自 4.2.0 起支持，可动态修改。启用 [Kuromoji 日文分词](../../table-design/index/inverted-index/overview.md#kuromoji)。参与写入、建索引和查询的 BE 都要开启，并能从 `${inverted_index_dict_path}/kuromoji` 加载词典。
 * 默认值：false
+
+#### `enable_gram_index_regexp`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。控制是否尝试用 [Gram 索引（Experimental）](../../table-design/index/inverted-index/gram-index.md) 过滤 `LIKE` 和 `REGEXP` 常量模式的候选行。关闭后仍按原始表达式匹配。
+* 默认值：true
+
+#### `gram_index_max_candidate_ratio_bp`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。当 Segment 没有可用的词项分布预算时，用候选行占比判断是否放弃 Gram 过滤。单位为基点，15 表示 0.15%。非负整数，0 关闭此比例检查。
+* 默认值：15
+
+#### `gram_index_candidate_ratio_min_rows`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。仅对行数达到此下限的 Segment 应用 Gram 候选行比例检查。非负整数，0 表示不限制最少行数。
+* 默认值：65536
+
+#### `enable_gram_index_adaptive_density`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。构建稀疏 Gram 索引时，按 Segment 的样本估算切分密度。关闭或样本不足时使用分词器配置的 `density`。不影响 dense 模式。
+* 默认值：true
+
+#### `gram_index_min_literal_bytes`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时希望覆盖的最短固定文本长度，单位为字节。取正整数，实际使用该值与分词器 `max_gram` 中的较大值。
+* 默认值：12
+
+#### `gram_index_density_coverage_permille`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时的目标窗口覆盖率，取值为 1 至 1000，单位为千分之一。950 表示目标覆盖率 95%。
+* 默认值：950
+
+#### `gram_index_density_sample_bytes`
+
+* 类型：int64
+* 描述：自 4.2.0 起支持，可动态修改。稀疏 Gram 索引每个 Segment 用于估算密度的采样字节预算，取非负整数。样本包含每行的管理开销。
+* 默认值：4194304
 
 #### `inverted_index_skip_norms_for_variant`
 
@@ -1424,6 +1508,42 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 ### 存算分离模式
 
+#### `file_cache_background_lru_dump_tail_record_num`
+
+* 类型：int64
+* 描述：自 4.2.0 起默认关闭 File Cache 的 LRU 队列尾部转储。正数指定要保留的尾部记录数。可动态修改。
+* 默认值：0（4.2.0 之前为 5000000）
+
+#### `enable_cloud_make_rs_visible_on_be`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认开启。控制 BE 是否处理使已提交 Rowset 可见的任务。请同时核对 FE 的 `enable_notify_be_after_load_txn_commit`。可动态修改。
+* 默认值：true（4.2.0 之前为 false）
+
+#### `cloud_mow_sync_rowsets_when_load_txn_begin`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认关闭。控制 Merge-on-Write 表在开始导入事务时是否同步 Rowset。可动态修改。
+* 默认值：false（4.2.0 之前为 true）
+
+#### `enable_cloud_single_rowset_compaction`
+
+* 类型：bool
+* 描述：4.2.0 新增。允许在 `size_based` 策略下对含重叠 Segment 的单个 Rowset 进行[分组 Compaction](../trouble-shooting/compaction.md#存算分离下单个-rowset-的分组-compaction)。可动态修改。
+* 默认值：false
+
+#### `cloud_single_rowset_compaction_min_segments`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 至少包含这么多重叠单元才考虑分组 Compaction。首次按 Segment 数判断，已分组时按组数判断。可动态修改。
+* 默认值：512
+
+#### `cloud_single_rowset_compaction_segment_group_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 分组 Compaction 每组最多包含的 Segment 数，已有分组时按组计。取值大于 1 时才能执行分组。可动态修改。
+* 默认值：64
+
 #### `deploy_mode`
 
 * 默认值：""
@@ -1507,7 +1627,7 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 #### `async_file_cache_write_max_pending_bytes`
 
 * 类型：int64
-* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。取值为 `-1` 表示不限制。
+* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。在 4.1.5 和 4.2.0 中，`-1` 表示取 1 GiB 和 BE 内存上限 1% 中的较大值。显式设置时必须为正数。该上限包含排队和正在执行的任务，由成功初始化的缓存实例均分。
 * 默认值：-1
 
 #### `enable_file_cache_write_from_s3_file_writer`
@@ -1526,7 +1646,7 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 * 类型：bool
 * 描述：Peer 读总开关。开启时，本地 File Cache 未命中先尝试从其他 BE（同计算组或其他计算组）的 File Cache 读取数据块，其他 BE 也没有时再回源对象存储。同计算组和跨计算组的 Peer 读由该开关一起控制，不能单独关闭跨计算组读取。自 4.2.0 版本起支持跨计算组 Peer 读，同时移除了配置项 `cache_read_from_peer_expired_seconds`。详见 [Peer 读](../../compute-storage-decoupled/file-cache/file-cache-peer-read)。
-* 默认值：true
+* 默认值：false（需要使用时显式开启）
 
 #### `enable_peer_s3_race`
 

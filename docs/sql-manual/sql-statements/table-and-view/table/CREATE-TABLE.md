@@ -408,6 +408,7 @@ The following references apply to OLAP tables. Set property values as quoted str
 | `binlog.max_history_nums` | Long | `9223372036854775807` | CCR binlog history-count threshold for garbage collection. |
 | `is_being_synced` | Boolean | `false` | Marks a CCR destination table as being synchronized. When `true`, Doris skips its dynamic partition scheduling and ignores colocate/storage-policy settings. Leave this to the CCR workflow. |
 | `partition.inverted_index_storage_format` | String | Unset | Since 4.2.0: format for newly created partitions in compute-storage decoupled mode: `V2`, `V3`, or `SNII`. Requires FE configuration `enable_partition_inverted_index_storage_format_rollout = true`; ignored when the switch is off. Does not convert existing partitions. |
+| `variant_escape_dots_in_keys` | Boolean | `false` | Supported since 4.2.0. Preserves literal dots in JSON keys across all VARIANT columns of an OLAP table. Set only at table creation. In 4.2.x, both FE settings `enable_variant_v2` and `enable_variant_escape_dots_in_keys` must be enabled. The current development version requires neither setting and defaults to `false` for a regular `CREATE TABLE`. If omitted in CTAS, the new table inherits `true` if any OLAP source table has it enabled. See [examples and restrictions](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct). |
 | `sequence_mapping.<sequence_col>` | String | Unset | Dev: comma-separated Value columns controlled by the named Sequence column. Requires a Unique Key Merge-on-Read table and `light_schema_change = true`. See [Multi-stream Update](../../../../data-operate/update/multi-stream-update-for-unique-model.md). |
 | `function_column.enable_row_ttl` | Boolean | `false` | Experimental, since 5.0.0: enables row-level TTL at table creation. Aggregate Key tables and Sequence-column combinations are unsupported. See [Row-level TTL](../../../../data-operate/delete/row-ttl.md). |
 | `function_column.ttl_col` | String | Unset | Source Value column for row-level TTL. Must be set together with `function_column.ttl`, and row-level TTL must be enabled. See the source-column constraints in [Row-level TTL](../../../../data-operate/delete/row-ttl.md). |
@@ -426,6 +427,9 @@ The [user](../../../../admin-manual/auth/authentication-and-authorization.md) ex
 | SELECT_PRIV | Table, View | Required when executing CTAS to have SELECT_PRIV on the queried table, view, or materialized view |
 
 ## Usage Notes
+
+- Since 4.2.0, you can use [UUID](../../../basic-element/sql-data-types/uuid.md) and [TIMESTAMP_NS](../../../basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) as column types. UUID columns cannot be used as RANGE or LIST partition columns.
+- Since 4.2.0, Doris validates default values for `CHAR(n)` and `VARCHAR(n)` by their length in UTF-8 bytes. Allow enough bytes for multibyte characters. For example, `VARCHAR(3)` can hold one three-byte Chinese character but cannot hold two.
 
 - The database (Database) must not contain tables (Table) or views (View) with the same name.
 - Table names, column names, and rollup names must not use [Reserved Keywords](../../../basic-element/reserved-keywords.md).

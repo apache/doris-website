@@ -59,7 +59,7 @@ EMBED([<resource_name>], <input>)
 
 ## 参数
 
-| 参数 | 说明 |
+| 参数 | 描述 |
 | ---- | ---- |
 | `<resource_name>` | 可选。用于生成嵌入向量的 AI Resource 名称。省略时，Doris 使用会话变量 `default_ai_resource` 指定的资源。 |
 | `<input>` | 需要生成嵌入向量的内容。文本嵌入传入字符串，多模态嵌入传入 JSON 对象，融合多模态嵌入传入 `ARRAY<JSON>`。 |
@@ -86,7 +86,7 @@ EMBED([<resource_name>], <input>)
 SET file_presigned_url_ttl_seconds = 7200;
 ```
 
-文本输入的 `EMBED` 优先使用资源中完整的 `ai.embed.*` 连接配置组，未配置时使用通用 `ai.*`。JSON 多模态输入依次选择 `ai.embed.mm.*`、`ai.embed.*`、通用 `ai.*`。每组包含 `endpoint`、`provider_type`、`model_name` 和 `api_key`（`LOCAL` 可以省略）。选择以完整配置组为单位，选中的 provider 和模型需要支持输入类型。仅包含 embedding 配置的资源可以用于对应的 `EMBED` 调用。参见 [Embedding 专用配置](../../../../ai/ai-function-overview.md#embedding-专用配置)。
+自 4.1.5 起，文本输入的 `EMBED` 优先使用资源中完整的 `ai.embed.*` 连接配置组，未配置时使用通用 `ai.*`。JSON 多模态输入依次选择 `ai.embed.mm.*`、`ai.embed.*`、通用 `ai.*`。每组包含 `endpoint`、`provider_type`、`model_name` 和 `api_key`（`LOCAL` 可以省略）。选择以完整配置组为单位，选中的 provider 和模型需要支持输入类型。仅包含 embedding 配置的资源可以用于对应的 `EMBED` 调用。参见 [Embedding 专用配置](../../../../ai/ai-function-overview.md#embedding-专用配置)。
 
 ## 返回值
 
@@ -95,6 +95,12 @@ SET file_presigned_url_ttl_seconds = 7200;
 当输入值为 NULL 时返回 NULL。
 
 向量的维度和值由 AI Provider 和模型决定。
+
+## 控制批量请求大小
+
+自 4.1.2 起，会话变量 [embed_max_batch_size](../../../basic-element/session-variables.md#embed_max_batch_size) 限制单次向量化请求携带的输入条数，默认 `5`，必须是正整数。在 4.2.0 和开发版中，该上限适用于文本和支持批处理的多模态调用。它不控制并发请求数，也不改变返回向量的维度。
+
+如果模型服务每次只接受一条输入，请在同一会话中执行 `SET embed_max_batch_size = 1;` 后再运行下方示例。执行 `SHOW VARIABLES LIKE 'embed_max_batch_size';` 可核对当前值。
 
 ## 多模态示例
 

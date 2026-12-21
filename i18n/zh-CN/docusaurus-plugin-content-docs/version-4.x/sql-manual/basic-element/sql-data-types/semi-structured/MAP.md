@@ -11,16 +11,16 @@
 
 ## 类型描述
 
-- `MAP<key_type, value_type>`类型用于表示键值对集合的复合类型,每个键（key）唯一地对应一个值（value）。
-- `key_type` 表示键的类型，支持 `BOOLEAN`、整数、浮点数、`DECIMAL`、`DATE`、`DATETIME`、`TIMESTAMPTZ`、字符串、`IPV4` 和 `IPV6` 等基本类型。键可为 NULL，不能指定 `NOT NULL`。
-- `value_type` 表征值的类型，支持 `BOOLEAN, TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL, DATE, DATETIME,TIMESTAMPTZ, CHAR, VARCHAR, STRING，IPV4, IPV6, ARRAY, MAP, STRUCT`，值是 Nullable 的，不支持指定 NOT NULL。
+- `MAP<key_type, value_type>` 表示一组键值对。
+- `key_type` 表示键的类型，支持 `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`FLOAT`、`DOUBLE`、`DECIMAL`、`DATE`、`DATETIME`、`TIMESTAMP_NS`、`TIMESTAMPTZ`、`CHAR`、`VARCHAR`、`STRING`、`IPV4`、`IPV6` 和 `UUID` 等基本类型。键可为 `NULL`，不能指定 `NOT NULL`。
+- `value_type` 表示值的类型，除上述基本类型外，还支持 `ARRAY`、`MAP` 和 `STRUCT`。值可为 `NULL`，不能指定 `NOT NULL`。
 
 ### 语法
 `MAP<K, V>`
   
 ## 类型约束
 
-4.1.6 / 4.2.0 起，MAP 的键必须为基本类型，不能使用 `ARRAY`、`MAP` 或 `STRUCT`。如需保留多个字段，可将它们放入值一侧的 STRUCT，并选择单一标识符作为键。
+自 4.2.0 起，MAP 的键必须为基本类型，不能使用 `ARRAY`、`MAP` 或 `STRUCT`。如需保留多个字段，可将它们放入值一侧的 `STRUCT`，并选择单一标识符作为键。
 
 自 4.2.0 起，键和值还可使用 [UUID](../uuid.md) 和 [TIMESTAMP_NS](../date-time/TIMESTAMP-NS.md)。
 

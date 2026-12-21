@@ -128,7 +128,7 @@ The tryLock timeout configuration of catalog lock.  Normally it does not need to
 
 #### `datasource_sensitive_property_pattern`
 
-Planned for Doris 4.2.0 and for 5.0 and later releases. Not supported in 4.0, 4.1 or 3.x.
+Supported since Doris 4.2.0. Versions 4.0, 4.1, and 3.x do not support the full set of masking rules.
 
 - Type: string
 - IsMutable: true
@@ -396,6 +396,22 @@ Is it possible to dynamically configure: true
 Is it a configuration item unique to the Master FE node: false
 
 ### Service
+
+#### `mysql_caching_sha2_password_clients`
+
+Default: `auto`
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Controls how Doris authenticates [MySQL clients](../../connection-integration/mysql-proto.mdx) that advertise `caching_sha2_password`. The storage format of existing passwords stays the same.
+
+| Value | Behavior |
+| --- | --- |
+| `auto` | Performs full authentication if the client advertises this plugin and reports a major version of 9 or later in `_client_version`. Otherwise, switches to `mysql_native_password`. |
+| `all` | Performs full authentication for every client that advertises this plugin. |
+| `none` | Preserves the previous behavior by switching to `mysql_native_password`. |
 
 #### `arrow_flight_deferred_query_idle_timeout_second`
 
@@ -976,7 +992,7 @@ Note that we should always keep the value of this variable between `BeExecVersio
 
 #### `max_be_exec_version`
 
-The latest data version currently supported, cannot be modified, and should be consistent with the `BeExecVersionManager::max_be_exec_version` in the BE of the matching version.
+The value is `14` in 4.2.0 (`13` in 4.1.5). Using `TIMESTAMP_NS` requires `be_exec_version` of at least `14`. This read-only setting is the latest supported data version and must match `BeExecVersionManager::max_be_exec_version` on the corresponding BE.
 
 #### `min_be_exec_version`
 
@@ -1026,6 +1042,16 @@ This variable is a session variable, and the session level takes effect.
 * Description: **Only for the table of the AGG model**, when the variable is true, when the user query contains aggregate functions such as count(distinct c1), if the type of the c1 column itself is bitmap, count distinct will be rewritten It is bitmap_union_count(c1). When the type of the c1 column itself is hll, count distinct will be rewritten as hll_union_agg(c1) If the variable is false, no overwriting occurs..
 
 ### Load And Export
+
+#### `streaming_cdc_max_snapshot_parallelism`
+
+Default: 16
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Supported since versions 4.1.6 and 4.2.0. Limits the number of splits that can be scheduled in parallel for each snapshot task in CDC jobs that create destination tables automatically. Values below 1 are treated as 1. The limit applies even when `snapshot_parallelism` is set explicitly. See [Continuous Load](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md).
 
 #### `streaming_cdc_fetch_splits_batch_size`
 
@@ -1738,6 +1764,16 @@ Whether to enable stream load profile
 
 ### Log
 
+#### `query_audit_always_on`
+
+Default: false
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.2.0. To enforce MySQL query auditing, set this option to `true` in `fe.conf` on every FE and restart each FE. You cannot disable auditing at runtime while this setting is in effect. See [Keeping query auditing enabled](../audit-plugin.md#keeping-query-auditing-enabled).
+
 #### `log_roll_size_mb`
 
 Default：1024  （1G）
@@ -1868,6 +1904,28 @@ Used to specify the directory of the nereids trace log
 
 ### Storage
 
+#### `enable_variant_v2`
+
+Default: false
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Controls the V2 execution and storage formats for VARIANT. Since 4.2.0, enable this option to use [relational operations on VARIANT](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#supported-operations-and-cast-rules) in Doris internal tables or to read and write Paimon Variant columns. Queries on Iceberg Variant columns use the V2 execution format independently of this setting.
+
+#### `enable_variant_escape_dots_in_keys`
+
+Default: false
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.2.0. Allows you to create and write to tables that [escape dots in VARIANT keys](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct). Upgrade all FEs, BEs, and, in compute-storage decoupled mode, Meta Services before enabling this option. Enable `enable_variant_v2` first. Otherwise, creating a table with a VARIANT column fails unless you explicitly disable escaping for that table.
+
+Once enabled, new tables with VARIANT columns default to `variant_escape_dots_in_keys = true`. You can set the table property to `false` at creation time. Existing tables are unaffected. After creating a table with the new encoding, you cannot downgrade the cluster or add older nodes.
+
 #### `inverted_index_storage_format`
 
 Default: `V3`
@@ -1876,7 +1934,7 @@ Is it possible to dynamically configure: true
 
 Is it a configuration item unique to the Master FE node: true
 
-Default storage format for new inverted indexes. Since version 4.1.5, creating V1 inverted indexes and dynamically setting this configuration to `V1` are prohibited. If the effective value in `fe.conf` or `fe_custom.conf` is `V1`, FE refuses to start; change it to `V2` or `V3` before upgrading. Existing V1 tables remain readable but cannot have more inverted indexes added. Recreate the table in V2 or V3 format if you need new indexes.
+Default storage format for new inverted indexes. Since version 4.2.0, Doris also supports [SNII](../../table-design/index/inverted-index/overview.md#store-inverted-indexes-in-snii-format). To enable it for an individual table, set the table property of the same name. Since version 4.1.5, creating V1 inverted indexes and dynamically setting this configuration to `V1` are prohibited. If the effective value in `fe.conf` or `fe_custom.conf` is `V1`, FE refuses to start; change it to `V2` or `V3` before upgrading. Existing V1 tables remain readable but cannot have more inverted indexes added. Recreate the table in V2 or V3 format if you need new indexes.
 
 #### `min_replication_num_per_tablet`
 
@@ -2454,6 +2512,26 @@ The maximum bucket number produced by the auto bucketing strategy. A computed re
 
 ### External Table
 
+#### `s3_client_http_scheme`
+
+Default: `https`
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Added in version 4.2.0. Sets the scheme for S3 endpoints that omit it. Valid values are `http` and `https`. An explicit scheme takes precedence. Check the corresponding BE and Meta Service settings as well. See [S3 storage](../../lakehouse/storages/s3.md).
+
+#### `jdbc_mysql_restricted_url_parameters`
+
+Default: `allowLoadLocalInfile,allowUrlInLocalInfile,allowLoadLocalInfileInPath`
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Restricts parameters in the effective connection URL when you create or alter a [MySQL JDBC Catalog](../../lakehouse/catalogs/jdbc-mysql-catalog.md). The first two parameters in the default list accept only values that disable them. The third accepts only an empty value. Doris rejects any additional parameters you add to the list.
+
 #### `external_meta_cache_max_weight`
 
 Default: `0`
@@ -2967,6 +3045,26 @@ Used to control the interval at which ProfileManager performs profile garbage co
 
 ### Compute and Storage Disaggregated Mode
 
+#### `enable_notify_be_after_load_txn_commit`
+
+Default: true (false before 4.2.0)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Enabled by default since version 4.2.0. After a load transaction commits, the FE notifies BEs to make temporary rowsets visible if tablet commit information is available. An incomplete lazy commit does not trigger the notification. Use this option together with the BE setting `enable_cloud_make_rs_visible_on_be`.
+
+#### `enable_partition_inverted_index_storage_format_rollout`
+
+Default: false
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Added in version 4.2.0. When enabled, the `partition.inverted_index_storage_format` table property sets the inverted index format (`V2`, `V3`, or `SNII`) for new partitions. When disabled, Doris ignores the property. Existing partitions retain their format. **Once enabled dynamically, this option cannot be disabled dynamically.** Check that all nodes support the target format before enabling it.
+
 #### `cloud_edit_log_roll_interval_second`
 
 Default: 3600 (seconds)
@@ -3083,7 +3181,7 @@ Such stale records are already ignored at query time (the replica is hashed to a
 
 #### `enable_cloud_colocate_consistent_hash`
 
-Default: true
+Default: false (true before 4.1.6 and 4.2.0)
 
 Is it possible to dynamically configure: false
 

@@ -2,18 +2,35 @@
 {
     "title": "LOCAL | Table Valued Functions",
     "language": "en",
-    "description": "Local table-valued-function(tvf), allows users to read and access local file contents on be node, just like accessing relational table.",
+    "description": "Doris disables the LOCAL table-valued function starting in 4.1.6 and 4.2.0. Learn how to migrate file reads and exports.",
     "sidebar_label": "LOCAL"
 }
 ---
 
 # LOCAL
 
-## Description
+:::caution LOCAL disabled since 4.1.6 and 4.2.0
 
-Local table-valued-function(tvf), allows users to read and access local file contents on be node, just like accessing relational table. Currently supports `csv/csv_with_names/csv_with_names_and_types/json/parquet/orc` file format.
+When you read from `LOCAL()`, inspect its schema, or write to it, the FE returns `LOCAL TVF is disabled.` Specifying `backend_id`, enabling shared storage, or switching accounts cannot restore access.
 
-## syntax
+:::
+
+| Previous use | Migration |
+| --- | --- |
+| Load a local file from a BE into a table | Transfer the file to the client and use [Stream Load](../../../data-operate/import/import-way/stream-load-manual.md) to load the target table. |
+| Read local files with `SELECT ... FROM LOCAL(...)` or `FILE(...)` | Upload the files to object storage or HDFS. Use [S3](./s3.md) or [HDFS](./hdfs.md) with the remote path and access credentials. |
+| Match local files with wildcards in `PARQUET_META` | Upload the files and use a [Parquet URI](./parquet-meta.md) with a storage scheme. |
+| Export with `INSERT INTO LOCAL(...)` | [Export to S3 or HDFS](../../../lakehouse/file-analysis.md) and download the results as needed. |
+
+## Usage in 4.1.5 and earlier
+
+The following syntax, privileges, and examples apply only to older releases.
+
+### Description
+
+In 4.1.5 and earlier, you could use the `LOCAL` table-valued function to query files on a BE. Supported formats included `csv`, `csv_with_names`, `csv_with_names_and_types`, `json`, `parquet`, and `orc`.
+
+### syntax
 
 ```sql
 LOCAL(
@@ -24,14 +41,14 @@ LOCAL(
   );
 ```
 
-## Required Parameters
+### Required Parameters
 | Parameter         | Description                                                                                                                                                                                          | Remarks                                           |
 |-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------|
 | `file_path`       | The path of the file to be read, which is relative to the `user_files_secure_path` directory. The `user_files_secure_path` parameter is a [BE configuration item](../../../admin-manual/config/be-config.md). <br /> The path cannot include `..`, and glob syntax can be used for pattern matching, such as `logs/*.log`. |                                                   |
 | `backend_id`      | The ID of the BE node where the file is located. It can be obtained via the `show backends` command.                                                                                                  | Before version 2.1.1, Doris only supports specifying a BE node to read local data files on that node. |
 | `format`          | The file format, which is required. Supported formats are `csv/csv_with_names/csv_with_names_and_types/json/parquet/orc`.                                                                             |                                                   |
 
-## Optional Parameters
+### Optional Parameters
 | Parameter              | Description                                                                                                                                                                       | Remarks                                                                |
 |------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|
 | `shared_storage`        | Defaults to false. If true, the specified file is located on shared storage (e.g., NAS). The shared storage must support POSIX file interfaces and be mounted on all BE nodes. <br /> When `shared_storage` is true, `backend_id` can be omitted. Doris may utilize all BE nodes to access the data. If `backend_id` is set, the data will be accessed only on the specified BE node. | Supported starting from version 2.1.2                                      |
@@ -48,16 +65,16 @@ LOCAL(
 | `skip_lines`            | For CSV format imports, optional, defaults to `0`, which means skipping the first few lines of the CSV file. When the format is `csv_with_names` or `csv_with_names_and_types`, this parameter is ignored. | For CSV format                                                           |
 | `path_partition_keys`   | Optional, specifies the partition column names carried in the file path, e.g., `/path/to/city=beijing/date="2023-07-09"`, then fill in `path_partition_keys="city,date"`. This will automatically read the corresponding column names and values from the path for import. |                                                                       |
 | `enable_mapping_varbinary` | Defaults to false. When reading PARQUET/ORC, it maps the BYTE_ARRAY type to STRING. When enabled, it maps to VARBINARY type. | Supported since 4.0.3 |
-| `enable_mapping_timestamp_tz` | Since 4.1.5, accepted only for compatibility; the value is ignored. Parquet Timestamp with `isAdjustedToUTC=true` and ORC `TIMESTAMP_INSTANT` always map to `TIMESTAMPTZ`, even when this option is `false`. The independent `enable_mapping_varbinary` option remains configurable and defaults to `false`. | Supported since 4.0.3 |
+| `enable_mapping_timestamp_tz` | In 4.1.5, Doris accepted this option for compatibility and ignored its value. Parquet timestamps with `isAdjustedToUTC=true` and ORC `TIMESTAMP_INSTANT` mapped to `TIMESTAMPTZ` even when this option was `false`. | Supported since 4.0.3 |
 | `hive.parquet.time-zone` | Optional string, empty by default. Supported since 4.1.5. Specifies the Parquet INT96 writer time zone: an IANA time zone or offset from -12:00 to +14:00; short aliases such as CST and PRC are rejected. See [Parquet](../../../lakehouse/file-formats/parquet.md#timestamp-and-date-compatibility). | Since 4.1.5 |
 
-## Access Control Requirements
+### Access Control Requirements
 | Privilege  | Object | Notes |
 | :--------- |:-------|:------|
 | ADMIN_PRIV | global |       |
 
 
-## Usage Notes
+### Usage Notes
 
 - For more detailed usage of local tvf, please refer to [S3](./s3.md) tvf, The only difference between them is the way of accessing the storage system.
 
@@ -68,7 +85,7 @@ LOCAL(
   When setting `"shared_storage" = "true"`, Doris will think that the specified file can be accessed from any BE node. When a set of files is specified using wildcards, Doris will distribute requests to access files to multiple BE nodes, so that multiple nodes can be used to perform distributed file scanning and improve query performance.
 
 
-## Examples
+### Examples
 
 Analyze the log file on specified BE:
 ```sql

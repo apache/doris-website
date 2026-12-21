@@ -2,44 +2,39 @@
 {
     "title": "IS_UUID",
     "language": "en",
-    "description": "If the parameter is a valid UUID, return 1. If it is an invalid UUID, return 0. If the parameter is NULL, return NULL."
+    "description": "Check whether a string has a valid UUID text format and see how validation differs from the native UUID type."
 }
 ---
 
 ## Description
 
-If the parameter is a valid UUID, return 1. If it is an invalid UUID, return 0. If the parameter is NULL, return NULL.
+`IS_UUID` checks whether a string matches one of the following three formats. Hexadecimal digits are case-insensitive. A `NULL` input returns `NULL`.
 
-A UUID is considered valid if its length is correct and it contains only permitted characters (hexadecimal digits in any case, along with optional hyphens and curly brackets). It can be summarised as one of the following three formats:
 ```text
 aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
 aaaaaaaabbbbccccddddeeeeeeeeeeee
 {aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}
 ```
 
-This function uses different text validation rules from the native [UUID type](../../../basic-element/sql-data-types/uuid.md): it accepts canonical UUIDs enclosed in braces, while the native parser rejects them. To validate text for a native UUID column, use [TO_UUID_OR_NULL](../uuid-functions/to-uuid-or-null.md) or `TRY_CAST(<str> AS UUID)`.
+The native [UUID type](../../../basic-element/sql-data-types/uuid.md), available since 4.2.0, rejects braces. To check whether a non-null string can be written to a UUID column, use [TO_UUID_OR_NULL](../uuid-functions/to-uuid-or-null.md) and check for `NULL`.
 
 ## Syntax
 
 ```sql
-IS_UUID ( <str> )
+IS_UUID(<str>)
 ```
 
 ## Parameters
-| Parameter  | Description |
-|------------|-----------------|
-| `<str>` | a string |
 
+| Parameter | Description |
+| --- | --- |
+| `<str>` | The string to validate against the formats above. |
 
 ## Return Value
 
-`<str>` is a valid UUID, returns 1; otherwise returns 0.
-
-Special cases:
-- If the parameter is NULL, returns NULL.
+Returns `BOOLEAN`. Valid text returns `TRUE` (displayed as `1`), invalid text returns `FALSE` (displayed as `0`), and `NULL` input returns `NULL`.
 
 ## Examples
-
 
 ```sql
 select is_uuid("88a06b4a-732c-48bd-9984-fecb81285cc1");
@@ -54,15 +49,15 @@ select is_uuid("88a06b4a-732c-48bd-9984-fecb81285cc1");
 ```
 
 ```sql
-select is_uuid("{88a06b4a-732c-48bd-9984-fecb81285cc1}");
+SELECT IS_UUID('{88a06b4a-732c-48bd-9984-fecb81285cc1}') AS valid;
 ```
 
 ```text
-+-------------------------------------------------+
-| is_uuid("88a06b4a-732c-48bd-9984-fecb81285cc1") |
-+-------------------------------------------------+
-|                                               1 |
-+-------------------------------------------------+
++-------+
+| valid |
++-------+
+|     1 |
++-------+
 ```
 
 ```sql

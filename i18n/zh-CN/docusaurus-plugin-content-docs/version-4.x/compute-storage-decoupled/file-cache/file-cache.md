@@ -238,7 +238,7 @@ SELECT * FROM large_table;
 
 ### 按远端扫描回填字节数停止写入
 
-> 该功能仅在 Doris 4.1.x 中支持，Doris 4.0.x 不支持。
+> Doris 4.1 系列自 4.1.4 起支持此功能，4.2.0 也支持。4.0 系列不支持。
 
 `file_cache_query_limit_bytes` 用于限制单个 SELECT 查询在**每个 BE** 上因远端扫描缓存未命中而获准回填 File Cache 的累计字节数。该机制仅在存算分离模式且 BE 的 `enable_file_cache=true` 时生效，不依赖 `enable_file_cache_query_limit` 或 `file_cache_query_limit_max_percent`。
 

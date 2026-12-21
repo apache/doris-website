@@ -475,6 +475,10 @@
     "message": "时间日期函数",
     "description": "The label for category Date Functions in sidebar docs"
   },
+  "sidebar.docs.category.UUID Functions": {
+    "message": "UUID 函数",
+    "description": "The label for category UUID Functions in sidebar docs"
+  },
   "sidebar.docs.category.Numeric Functions": {
     "message": "数值函数",
     "description": "The label for category Numeric Functions in sidebar docs"

@@ -2,13 +2,13 @@
 {
     "title": "FILE",
     "language": "en",
-    "description": "The File table-valued-function (tvf) is a wrapper around table functions like S3, HDFS, and LOCAL,"
+    "description": "Use the FILE table-valued function to access files on storage systems such as S3 and HDFS."
 }
 ---
 
 ## Description
 
-The File table-valued-function (tvf) is a wrapper around table functions like [S3](./s3.md), [HDFS](./hdfs.md), and [LOCAL](local.md), providing a unified interface to access file contents on different storage systems.
+The FILE table-valued function (TVF) wraps functions such as [S3](./s3.md) and [HDFS](./hdfs.md) to provide a single interface for accessing files on different storage systems.
 
 This function is supported since version 3.1.0.
 
@@ -83,14 +83,7 @@ select * from file(
 
 ### Accessing Local Storage
 
-```sql
-select * from file(
-    "fs.local.support" = "true",
-    "file_path" = "student.csv",
-    "backend_id" = "10003",
-    "format" = "csv"
-);
-```
+Starting with 4.1.6 and 4.2.0, selecting local storage with `"fs.local.support" = "true"` also returns the error `LOCAL TVF is disabled.` Move the files to S3 or HDFS and update the connection properties as shown above. See the [LOCAL migration guide](./local.md).
 
 ### Using desc function to View Table Structure
 
@@ -104,5 +97,4 @@ desc function file(
     "s3.region" = "region",
     "format" = "csv"
 );
-``` 
-
+```

@@ -62,7 +62,7 @@ PROPERTIES("replication_num" = "1");
 ### 查询语法
 
 ```sql
--- 访问嵌套字段（返回类型为 VARIANT，需要显式或隐式 CAST 才能聚合/比较）
+-- 访问嵌套字段，返回类型为 VARIANT。可用的运算取决于执行格式。
 SELECT v['properties']['title'] FROM ${table_name};
 
 -- 聚合前显式 CAST 为确定类型

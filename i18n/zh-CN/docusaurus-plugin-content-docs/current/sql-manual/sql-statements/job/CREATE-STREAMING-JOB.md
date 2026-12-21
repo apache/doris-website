@@ -70,20 +70,20 @@ TO DATABASE <target_db> (
 | 参数 | 适用数据源 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `jdbc_url` | MySQL、PostgreSQL | - | 必填。JDBC 连接串。 |
-| `driver_url` | MySQL、PostgreSQL | - | 必填。JDBC 驱动 jar 包路径。 |
+| `driver_url` | MySQL、PostgreSQL、OceanBase | - | 必填。JDBC 驱动 jar 包路径。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | `driver_class` | MySQL、PostgreSQL | - | 必填。JDBC 驱动类名。 |
 | `user` | MySQL、PostgreSQL | - | 必填。源端同步账号的用户名。MySQL 用户名不包含 `@主机` 部分。 |
 | `password` | MySQL、PostgreSQL | - | 必填。该同步账号的密码。 |
 | `database` | MySQL、PostgreSQL | - | 必填。上游数据库名；PostgreSQL 中应与 JDBC URL 的数据库名一致。 |
 | `schema` | PostgreSQL | - | 必填。PostgreSQL Schema 名称。 |
-| `include_tables` | MySQL、PostgreSQL | - | 需要同步的表名，多个表用逗号分隔；不设置时同步数据库或 Schema 中的所有表。 |
+| `include_tables` | MySQL、PostgreSQL、OceanBase | - | 源表名称，多个表用逗号分隔。创建时省略表示同步全部符合条件的表。4.2.0 起，自动建表同步作业可在提交增量位点并暂停后[修改同步表名单](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) |
 | `exclude_tables` | MySQL、PostgreSQL | - | 不同步的表名，多个表用逗号分隔。仅当未设置 `include_tables` 时生效。 |
 | `table.<table_name>.target_table` | MySQL、PostgreSQL | 源表名 | 为指定源表设置 Doris 目标表名。 |
 | `table.<table_name>.exclude_columns` | MySQL、PostgreSQL | - | 排除指定源表中的非主键列，多个列用逗号分隔。 |
 | `offset` | MySQL、PostgreSQL | `latest` | 启动位点。支持 `initial`、`snapshot`、`latest` 和 JSON 精确位点；MySQL 还支持 `earliest`。 |
 | `schema_change_behavior` | MySQL、PostgreSQL、OceanBase | `evolve` | 仅自动建表同步支持。字符串，取值不区分大小写。`evolve` 自动应用支持的列变更，检测到不支持的列或主键变更时暂停；`ignore` 关闭结构同步，需自行维护兼容的目标表。可暂停后通过 `ALTER JOB` 修改。 |
 | `snapshot_split_size` | MySQL、PostgreSQL | `40960`（4.1.4 之前为 `8096`） | 全量切片的大小（行数），必须为正整数。 |
-| `snapshot_parallelism` | MySQL、PostgreSQL | `1` | 全量阶段单次 Task 最多调度的 split 数量，必须为正整数。 |
+| `snapshot_parallelism` | MySQL、PostgreSQL、OceanBase | 自动（4.1.5 为 `1`） | 全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，默认按执行 BE 的 CPU 核数自动计算，受 FE 配置的上限约束（默认 16）。详见[快照并行度](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#配置-cdc-驱动和快照并行度)。 |
 | `ssl_mode` | MySQL、PostgreSQL | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |
 | `ssl_rootcert` | MySQL、PostgreSQL | - | CA 证书文件，格式为 `FILE:<file_name>`；`ssl_mode=verify-ca` 时必填。 |
 | `server_id` | MySQL | 自动生成 | MySQL CDC reader 的 server ID，支持单值（如 `5400`）或闭区间（如 `5400-5408`）；区间宽度必须大于等于 `snapshot_parallelism`。 |

@@ -323,6 +323,7 @@
                   "items": [
                     "table-design/index/inverted-index/custom-analyzer",
                     "table-design/index/inverted-index/custom-normalizer",
+                    "table-design/index/inverted-index/gram-index",
                     "table-design/index/inverted-index/search-operators",
                     "table-design/index/inverted-index/variant-values-index",
                     "table-design/index/inverted-index/search-function",
@@ -1222,6 +1223,7 @@
                     "admin-manual/system-tables/information_schema/backend_active_tasks",
                     "admin-manual/system-tables/information_schema/backend_configuration",
                     "admin-manual/system-tables/information_schema/backend_tablets",
+                    "admin-manual/system-tables/information_schema/be_compaction_tasks",
                     "admin-manual/system-tables/information_schema/catalog_meta_cache_statistics",
                     "admin-manual/system-tables/information_schema/character_sets",
                     "admin-manual/system-tables/information_schema/collations",
@@ -1230,6 +1232,7 @@
                     "admin-manual/system-tables/information_schema/columns",
                     "admin-manual/system-tables/information_schema/engines",
                     "admin-manual/system-tables/information_schema/events",
+                    "admin-manual/system-tables/information_schema/extensions",
                     "admin-manual/system-tables/information_schema/file_cache_info",
                     "admin-manual/system-tables/information_schema/file_cache_statistics",
                     "admin-manual/system-tables/information_schema/files",
@@ -1480,6 +1483,7 @@
                         "sql-manual/basic-element/sql-data-types/date-time/DATE",
                         "sql-manual/basic-element/sql-data-types/date-time/TIME",
                         "sql-manual/basic-element/sql-data-types/date-time/DATETIME",
+                        "sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS",
                         "sql-manual/basic-element/sql-data-types/date-time/TIMESTAMPTZ",
                         "admin-manual/cluster-management/time-zone"
                       ]
@@ -1545,6 +1549,7 @@
                         "sql-manual/basic-element/sql-data-types/ip/IPV6"
                       ]
                     },
+                    "sql-manual/basic-element/sql-data-types/uuid",
                     {
                       "type": "category",
                       "label": "Conversion",
@@ -1556,6 +1561,7 @@
                         "sql-manual/basic-element/sql-data-types/conversion/boolean-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/date-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/datetime-conversion",
+                        "sql-manual/basic-element/sql-data-types/conversion/timestamp-ns-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/timestamptz-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/decimal-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/float-double-conversion",
@@ -1564,7 +1570,8 @@
                         "sql-manual/basic-element/sql-data-types/conversion/json-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/map-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/struct-conversion",
-                        "sql-manual/basic-element/sql-data-types/conversion/time-conversion"
+                        "sql-manual/basic-element/sql-data-types/conversion/time-conversion",
+                        "sql-manual/basic-element/sql-data-types/conversion/uuid-conversion"
                       ]
                     }
                   ]
@@ -1659,6 +1666,20 @@
                   "type": "category",
                   "label": "Scalar Functions",
                   "items": [
+                    {
+                      "type": "category",
+                      "label": "UUID Functions",
+                      "items": [
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-v4",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-v7",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-version",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/to-uuid-or-null",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/to-uuid-or-zero",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/to-uuid-or-default",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-v7-to-datetime",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/datetime-to-uuid-v7"
+                      ]
+                    },
                     {
                       "type": "category",
                       "label": "Numeric Functions",
@@ -1893,6 +1914,10 @@
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/months-between",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/months-diff",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/months-sub",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanosecond",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanoseconds-add",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanoseconds-diff",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanoseconds-sub",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/now",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/next-day",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/period-add",
@@ -2519,6 +2544,7 @@
                     "sql-manual/sql-functions/table-valued-functions/http",
                     "sql-manual/sql-functions/table-valued-functions/hudi-meta",
                     "sql-manual/sql-functions/table-valued-functions/iceberg-meta",
+                    "sql-manual/sql-functions/table-valued-functions/index-disk-usage",
                     "sql-manual/sql-functions/table-valued-functions/jobs",
                     "sql-manual/sql-functions/table-valued-functions/lance-index-entries",
                     "sql-manual/sql-functions/table-valued-functions/local",

@@ -36,6 +36,14 @@ Before establishing a connection, confirm the following information:
 
 > If you need to customize the port, modify the `query_port` configuration item in `fe.conf` on the FE node accordingly and restart FE.
 
+## MySQL 9 Clients and Large Requests
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, the FE performs full authentication by default for clients that advertise `caching_sha2_password` and report a major version of 9 or later in `_client_version`. For example, qualifying `mysql` and `mysqldump` 9.x clients can connect without loading the legacy client authentication plugin. The FE still switches other clients to `mysql_native_password` by default. If a driver negotiates an unexpected authentication method, check [mysql_caching_sha2_password_clients](../admin-manual/config/fe-config.md#mysql_caching_sha2_password_clients) on each FE.
+
+Starting with these versions, the FE checks each complete logical packet from the client against [max_allowed_packet](../sql-manual/basic-element/session-variables.md#max_allowed_packet). The default limit is 16 MiB. If a packet exceeds the limit, the FE returns `1153 (08S01) Got a packet bigger than 'max_allowed_packet' bytes` and closes the connection. Reconnect and send fewer rows per batch, or use [Stream Load](../data-operate/import/import-way/stream-load-manual.md).
+
+Since 4.2.0, when a prepared statement sends a long parameter in chunks with `COM_STMT_SEND_LONG_DATA`, the FE checks the cumulative size of all chunks for that parameter. Splitting a parameter into more chunks does not increase the limit. If the total exceeds the limit, the FE reports the error when you execute the statement.
+
 ## Connection Examples
 
 The following provides minimal connection examples for different MySQL clients / language drivers. Switch between them using the tabs below:

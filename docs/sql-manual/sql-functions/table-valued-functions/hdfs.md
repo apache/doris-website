@@ -68,8 +68,8 @@ Use the following keys for `<optional_property_key>` and their corresponding val
 | `skip_lines` | Integer for CSV; defaults to `0`. Skips initial lines; ignored for `csv_with_names` and `csv_with_names_and_types`. | |
 | `path_partition_keys` | Comma-separated partition column names encoded in the path. For `/path/to/city=beijing/date=2023-07-09`, use `city,date` to extract those values. | |
 | `resource` | Existing HDFS Resource used to access HDFS. See [CREATE RESOURCE](../../sql-statements/cluster-management/compute-management/CREATE-RESOURCE). | Since 2.1.4 |
-| `enable_mapping_varbinary` | In the dev version, accepted only for compatibility and ignored: external binary data always maps to `VARBINARY`. Doris 4.1.5 keeps this TVF option configurable with a default of `false`. | Since 4.0.3 |
-| `enable_mapping_timestamp_tz` | Since 4.1.5, accepted only for compatibility; the value is ignored. Parquet Timestamp with `isAdjustedToUTC=true` and ORC `TIMESTAMP_INSTANT` always map to `TIMESTAMPTZ`, even when this option is `false`. | Since 4.0.3 |
+| `enable_mapping_varbinary` | Since 4.2.0, Doris accepts this option for compatibility and ignores its value. Raw Parquet binary fields without a text annotation and ORC `BINARY` fields always map to `VARBINARY`. Before 4.2.0, this option defaulted to `false` and had to be set to `true` to enable the mapping. | Since 4.0.3 |
+| `enable_mapping_timestamp_tz` | Since 4.1.5, Doris accepts this option for compatibility and ignores its value. Parquet timestamps with `isAdjustedToUTC=true` and ORC `TIMESTAMP_INSTANT` always map to `TIMESTAMPTZ`, even when this option is `false`. | Since 4.0.3 |
 | `hive.parquet.time-zone` | Optional string, empty by default. Specifies the Parquet INT96 writer time zone: an IANA time zone or UTC offset from `-12:00` to `+14:00`; short aliases such as `CST` and `PRC` are rejected. See [Parquet](../../../lakehouse/file-formats/parquet.md#timestamp-and-date-compatibility). | Since 4.1.5 |
 
 ### Access Control Requirements

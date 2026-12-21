@@ -23,7 +23,7 @@ PARQUET_META(
 
 - `uri`
 
-  文件路径。
+  带存储协议的文件路径，例如 `s3://bucket/path/test.parquet`。省略协议会报错 `Property 'uri' must contain a scheme for parquet_meta`。
 
 - `mode`
 
@@ -147,7 +147,7 @@ Doris 支持使用 Parquet 文件中的布隆过滤器进行数据过滤和裁�
 
 ## 示例
 
-自 4.1.6 / 4.2.0 起，未指定协议的本地路径会触发 `LOCAL TVF is disabled.`。请先将文件上传到远端存储，再指定完整 URI 和连接参数。
+自 4.1.6 / 4.2.0 起，使用 `file_path` 展开本地路径中的通配符时，Doris 会返回 `LOCAL TVF is disabled.`。请先将文件上传到远端存储，再指定完整的 `uri` 和连接参数。
 
 - S3 文件（带 scheme + 存储参数）
 

@@ -141,6 +141,10 @@ Enable slot-based dynamic memory allocation so that large queries spill first:
 ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 ```
 
+### Memory threshold after aggregation starts spilling
+
+Versions 4.1.6 and 4.2.0 lowered the default [spill_aggregation_sink_mem_limit_bytes](../../sql-manual/basic-element/session-variables.md#spill_aggregation_sink_mem_limit_bytes) from 64 GiB to 64 MiB. This threshold applies only after aggregation has started spilling. If the number of writes changes after an upgrade, check whether the session still uses the old setting. Doris caps values above 4 GiB at 4 GiB.
+
 ## Monitor spilling status
 
 <!-- Knowledge type: monitoring and operations -->

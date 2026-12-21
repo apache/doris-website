@@ -42,8 +42,8 @@
 | max_updates                            | bigint         | 永远为 0，仅用于兼容 MySQL |
 | max_connections                        | bigint         | 永远为 0，仅用于兼容 MySQL |
 | max_user_connections                   | bigint         | 允许的最大连接数量         |
-| plugin | char(64) | 4.2.0 中显示账号绑定的认证集成名称，未绑定时为空 |
-| authentication_string | varchar(65533) | 4.2.0 中，密码账号显示 `***`，绑定认证集成的账号显示绑定的身份标识 |
+| plugin | char(64) | 4.2.0 起，密码账号的此列为空 |
+| authentication_string | varchar(65533) | 4.2.0 起，密码账号固定显示 `***` |
 | password_policy.expiration_seconds     | varchar(32)    | 密码过期时间               |
 | password_policy.password_creation_time | varchar(32)    | 密码创建时间               |
 | password_policy.history_num            | varchar(32)    | 历史密码数量               |

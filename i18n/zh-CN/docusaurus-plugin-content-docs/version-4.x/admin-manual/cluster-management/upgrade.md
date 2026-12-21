@@ -512,11 +512,11 @@ ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应
 
 | 变更 | 影响范围 | 处理方法 |
 | --- | --- | --- |
-| `LOCAL()` 读写停用，返回 `LOCAL TVF is disabled.` | 直接访问 BE 本地文件、通过 `FILE()` 或 `PARQUET_META()` 间接访问，以及本地 Lance 数据集 | 本地导入改用 Stream Load，文件分析和导出迁到远端存储。见 [LOCAL 迁移说明](../../sql-manual/sql-functions/table-valued-functions/local.md) |
+| `LOCAL()` 读写停用，返回 `LOCAL TVF is disabled.` | 直接访问 BE 本地文件、通过 `FILE()` 访问本地文件、通过 `PARQUET_META()` 展开本地 `file_path` 通配符，以及本地 Lance 数据集 | 本地导入改用 Stream Load，文件分析和导出迁到远端存储。见 [LOCAL 迁移说明](../../sql-manual/sql-functions/table-valued-functions/local.md) |
 | `USE_CBO_RULE` 和 `NO_USE_CBO_RULE` 不再解析 | 依赖 Hint 干预代价改写的查询 | 删除旧 Hint，使用 `EXPLAIN` 比较计划。见[历史用法与迁移](../../query-acceleration/tuning/tuning-plan/controlling-hints-with-cbo-rule.md) |
 | 两个 `enable_common_expr_pushdown` 相关变量和八个 `default_variant_*` 变量移除 | 连接初始化、调优和建表脚本 | 清理已移除的设置。`enable_pushdown_string_minmax` 仍作为别名保留。见[会话变量](../../sql-manual/basic-element/session-variables.md#已移除的变量) |
 | 带反引号的表名和紧邻的 `$` 后缀不能分开引用 | 使用元数据表或以 `$` 开头的别名的 SQL | 将后缀一起放在反引号内，如 `` SELECT * FROM `orders$files` ``。若本意是别名，使用 `AS` 或空格分隔 |
-| `IN` 值列表不再接受 STRUCT，MAP 键不能为复杂类型 | 将多个字段组合成一个值进行匹配或建表的 SQL | 按标量字段重写匹配条件。将复合字段移到 MAP 的值一侧，见 [IN](../../sql-manual/basic-element/operators/conditional-operators/in-operators.md) 和 [MAP](../../sql-manual/basic-element/sql-data-types/semi-structured/MAP.md) |
+| `IN` 值列表不再接受 ARRAY 和 STRUCT，MAP 键不能为复杂类型 | 将多个字段组合成一个值进行匹配或建表的 SQL | 按标量字段重写匹配条件。将复合字段移到 MAP 的值一侧，见 [IN](../../sql-manual/basic-element/operators/conditional-operators/in-operators.md) 和 [MAP](../../sql-manual/basic-element/sql-data-types/semi-structured/MAP.md) |
 
 #### 默认值和行为变更
 
@@ -530,7 +530,7 @@ ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应
 | `ARRAY_SORT` 比较函数和 `NTILE` 桶数加强校验，时区偏移解析规则统一 | 用减法作比较函数、时间文本含特殊偏移的查询 | [比较函数](../../sql-manual/sql-functions/scalar-functions/array-functions/array-sort.md) 只返回整数 -1、0 或 1。[NTILE](../../sql-manual/sql-functions/window-functions/ntile.md) 不接受 LARGEINT 桶数。按[使用场景](./time-zone.md#时区取值格式)检查数字偏移 |
 | MySQL 入站逻辑包受 `max_allowed_packet` 限制，默认 16 MiB | 大批量 INSERT、长参数和预处理语句 | 错误 1153 后重新连接，减少批次大小。检查 [MySQL 客户端](../../connection-integration/mysql-proto.mdx)握手和长参数设置 |
 | 账号和字典可见性收紧，数据源属性在展示时脱敏 | 读取 [mysql.user](../system-tables/mysql/user.md)、跨 FE 连接、字典及 Catalog 的管理脚本 | 按需授权。刷新[字典](../../query-acceleration/dictionary.md)需要目标 LOAD 和源列 SELECT 权限。勿从 [SHOW CREATE CATALOG](../../sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG.md) 复制脱敏值重建连接 |
-| 自动建表 CDC 快照并行度改为按 BE 核数计算，不支持的 Schema Change 会暂停作业 | MySQL、PostgreSQL 和 OceanBase 持续导入 | 核对源端连接预算。需要串行时设置 `snapshot_parallelism=1`。遇到 `SCHEMA_CHANGE_UNSUPPORTED` 时按[持续导入](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md)处理后再恢复 |
+| 自动建表 CDC 默认快照并行度按执行 BE 核数的一半向下取整，最少为 1，默认上限为 16。遇到不支持的 Schema Change 时作业暂停 | MySQL、PostgreSQL 和 OceanBase 持续导入 | 核对源端连接预算。需要串行时设置 `snapshot_parallelism=1`。遇到 `SCHEMA_CHANGE_UNSUPPORTED` 时按[持续导入](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md)处理后再恢复 |
 | 默认扫描并发度、批量获取扫描范围的阈值及聚合落盘阈值变化 | 外表扫描、内存敏感查询和已显式调优的会话 | 复核[会话变量](../../sql-manual/basic-element/session-variables.md#420-版本变更概览)，对比升级前后的 Profile。BM25 并行扫描改为按 Tablet 共享统计信息，请同时核对[得分阈值](../../table-design/index/inverted-index/scoring.md) |
 
 #### 部署和配置文件变更

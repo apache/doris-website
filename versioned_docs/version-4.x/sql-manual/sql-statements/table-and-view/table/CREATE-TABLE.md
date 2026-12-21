@@ -247,9 +247,9 @@ CREATE TABLE <new_table_name> LIKE <existing_table_name>
 >
 > - NULL: Available for all types, using NULL as the default value.
 > - Numeric literals: Can only be used for numeric types.
-> - String literals: Can only be used for string types.
+> - String literals can be used for string columns. Since 4.2.0, UUID columns also accept valid UUID text defaults.
 > - CURRENT_DATE: Can only be used for date types. Uses the current date as the default value.
-> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]: Can only be used for datetime types. Uses the current timestamp as the default value. `<defaultValuePrecision>` can specify the time precision.
+> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ] uses the current timestamp as the default for `DATETIME` and `TIMESTAMPTZ` columns. `<defaultValuePrecision>` specifies the fractional-second precision. Since 4.2.0, `TIMESTAMP_NS` columns also support this default with up to 9 digits of precision.
 > - PI: Can only be used for double types. Uses pi as the default value.
 > - E: Can only be used for double types. Uses the mathematical constant e as the default value.
 > - BITMAP_EMPTY: Can only be used when the column is of bitmap type. Fills an empty bitmap.
@@ -404,6 +404,7 @@ The following references apply to OLAP tables. Set property values as quoted str
 | `binlog.max_history_nums` | Long | `9223372036854775807` | CCR binlog history-count threshold for garbage collection. |
 | `is_being_synced` | Boolean | `false` | Marks a CCR destination table as being synchronized. When `true`, Doris skips its dynamic partition scheduling and ignores colocate/storage-policy settings. Leave this to the CCR workflow. |
 | `partition.inverted_index_storage_format` | String | Unset | Since 4.2.0: format for newly created partitions in compute-storage decoupled mode: `V2`, `V3`, or `SNII`. Requires FE configuration `enable_partition_inverted_index_storage_format_rollout = true`; ignored when the switch is off. Does not convert existing partitions. |
+| `variant_escape_dots_in_keys` | Boolean | Follows the FE setting, initially `false` | Supported since 4.2.0. Preserves literal dots in JSON keys across all VARIANT columns of an OLAP table. Enabling it requires both FE settings `enable_variant_v2` and `enable_variant_escape_dots_in_keys`. Set only at table creation. See [examples and restrictions](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct). |
 
 For feature-specific properties, also see [Dynamic Partitioning](../../../../table-design/data-partitioning/dynamic-partitioning.md). Index `PROPERTIES`, VARIANT column `PROPERTIES`, and asynchronous materialized view properties are separate from these table properties. For automatic statistics collection, set `auto_analyze_policy` with `ALTER TABLE` as described in [Statistics](../../../../query-acceleration/optimization-technology-principle/statistics.md).
 
@@ -417,6 +418,9 @@ The [user](../../../../admin-manual/auth/authentication-and-authorization.md) ex
 | SELECT_PRIV | Table, View | Required when executing CTAS to have SELECT_PRIV on the queried table, view, or materialized view |
 
 ## Usage Notes
+
+- Since 4.2.0, you can use [UUID](../../../basic-element/sql-data-types/uuid.md) and [TIMESTAMP_NS](../../../basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) as column types. UUID columns accept `DEFAULT UUID_V4()` or `DEFAULT UUID_V7()` and cannot be used as RANGE or LIST partition columns.
+- Since 4.2.0, Doris validates default values for `CHAR(n)` and `VARCHAR(n)` by their length in UTF-8 bytes. Allow enough bytes for multibyte characters. For example, `VARCHAR(3)` can hold one three-byte Chinese character but cannot hold two.
 
 - The database (Database) must not contain tables (Table) or views (View) with the same name.
 - Table names, column names, and rollup names must not use [Reserved Keywords](../../../basic-element/reserved-keywords.md).
