@@ -2,28 +2,28 @@
 {
     "title": "Aliyun OSS",
     "language": "ja",
-    "description": "このドキュメントでは、Alibaba Cloud OSS にアクセスするために必要なパラメータについて説明します。これらのパラメータは、次のシナリオに適用されます。"
+    "description": "このドキュメントでは、以下の用途で Alibaba Cloud OSS にアクセスするために必要なパラメーターを説明します。"
 }
 ---
 
-このドキュメントでは、Alibaba Cloud OSS にアクセスするために必要なパラメータについて説明します。これらのパラメータは、次のシナリオに適用されます。
+このドキュメントでは、以下の用途で Alibaba Cloud OSS にアクセスするために必要なパラメーターを説明します。
 
-- Catalog のプロパティ
-- Table Valued Function のプロパティ
+- カタログのプロパティ
+- テーブル値関数のプロパティ
 - Broker Load のプロパティ
-- Export のプロパティ
+- エクスポートのプロパティ
 - Outfile のプロパティ
 
-## OSS アクセスを設定するタイミング {#when-to-configure-oss-access}
+## OSS へのアクセスを設定する場面 {#when-to-configure-oss-access}
 
-これらのプロパティは、OSS 内のファイルにアクセスするためのものです。ファイルを読み書きする操作に設定してください。
+これらのプロパティは、OSS 上のファイルにアクセスするための設定です。対象のファイルを読み取る操作や書き込む操作で指定してください。
 
-| シナリオ | アクセス設定の場所 | 例 |
+| 用途 | 設定箇所 | 例 |
 | --- | --- | --- |
-| CSV、Parquet、ORC ファイルを直接クエリする | `S3(...)` テーブル値関数内 | 以下のクエリ例 |
-| OSS ファイルを既存の Doris テーブルにインポートする | `INSERT INTO ... SELECT` で使用する `S3(...)` 内、または Broker Load の `WITH S3` 句内 | [OSS データのインポート](../../data-operate/import/data-source/aliyun-oss.md) |
-| データが OSS に保存されている Hive テーブルをクエリする | `CREATE CATALOG` 実行時の Catalog プロパティ内 | [Hive Catalog](../catalogs/hive-catalog) |
-| クエリ結果を OSS にエクスポートする | エクスポートコマンドのプロパティ内 | [SELECT INTO OUTFILE](../../data-operate/export/outfile.md) |
+| CSV、Parquet、ORC のいずれかのファイルを直接クエリする | テーブル値関数 `S3(...)` 内 | 下記のクエリ例 |
+| OSS のファイルを既存の Doris テーブルにインポートする | `S3(...)`（`INSERT INTO ... SELECT` で使用する場合）、または Broker Load の `WITH S3` 句 | [OSS data import](../../data-operate/import/data-source/aliyun-oss.md) |
+| データが OSS に保存されている Hive テーブルをクエリする | `CREATE CATALOG` の実行時に指定するカタログプロパティ | [Hive Catalog](../catalogs/hive-catalog) |
+| クエリ結果を OSS にエクスポートする | エクスポートコマンドのプロパティ | [SELECT INTO OUTFILE](../../data-operate/export/outfile.md) |
 
 たとえば、ヘッダー行のない UTF-8 ファイル `users.csv` を OSS バケットにアップロードします。
 
@@ -32,7 +32,7 @@
 2,Bob
 ```
 
-Doris の FE ノードと BE ノードが OSS エンドポイントにアクセスでき、指定した認証情報でオブジェクトを読み取れることを確認してください。以下のバケット名、オブジェクトのパス、認証情報を置き換えてください。このクエリはファイルを直接読み取るため、Doris テーブルを作成する必要はありません。S3 互換の `s3.*` プロパティ名を使用します。
+Doris の FE ノードと BE ノードから OSS エンドポイントにアクセスでき、指定した認証情報にオブジェクトの読み取り権限があることを確認してください。以下の例のバケット、オブジェクトパス、認証情報をご利用の環境に合わせて置き換えます。このクエリはファイルを直接読み取るため、Doris テーブルの作成は不要です。プロパティ名には S3 互換の `s3.*` を使用します。
 
 ```sql
 SELECT id, name
@@ -49,7 +49,7 @@ FROM S3(
 ORDER BY id;
 ```
 
-上記のファイルに対する想定結果は次のとおりです。
+上記のファイルに対するクエリの結果は、次のようになります。
 
 ```text
 +------+-------+
@@ -60,26 +60,26 @@ ORDER BY id;
 +------+-------+
 ```
 
-データを Doris に保存するには、対象のテーブルを作成し、上記の OSS データインポートガイドに従って `INSERT INTO ... SELECT` を使用してください。その他の操作では、対応する Catalog、データロード、またはエクスポートのステートメントに接続プロパティを設定してください。
+データを Doris に永続化するには、書き込み先のテーブルを作成し、上記の OSS データインポートガイドに従って `INSERT INTO ... SELECT` を使用します。その他の操作では、対応するカタログ、データロード、またはエクスポートのステートメントで接続プロパティを指定します。
 
 ## OSS {#oss}
 
-Doris は S3 Client を使用し、S3 互換プロトコルを通じて Alibaba Cloud OSS にアクセスします。
+Doris は S3 クライアントを使用し、S3 互換プロトコルで Alibaba Cloud OSS にアクセスします。
 
-### パラメータ一覧 {#parameter-overview}
+### パラメーターの概要 {#parameter-overview}
 
-| プロパティ名 | 旧名称 | 説明 | デフォルト値 |
+| プロパティ名 | 旧名 | 説明 | デフォルト値 |
 | --- | --- | --- | --- |
-| oss.endpoint | s3.endpoint | OSS エンドポイント。Alibaba Cloud OSS へのアクセス先を指定します。OSS と OSS HDFS ではエンドポイントが異なることに注意してください。 | なし |
-| oss.access_key | s3.access_key | 認証に使用する OSS Access Key | なし |
-| oss.secret_key | s3.secret_key | Access Key と組み合わせて使用する OSS Secret Key | なし |
-| oss.region | s3.region | Alibaba Cloud OSS のリージョンを指定する OSS region | なし |
-| oss.use_path_style | s3.use_path_style | パス形式のアクセスを使用するかどうか。MinIO などの AWS 以外の S3 サービスとの互換性を確保するには、true に設定することを推奨します。 | FALSE |
-| oss.connection.maximum | s3.connection.maximum | OSS サービスとの間に確立する接続の最大数 | 50 |
-| oss.connection.request.timeout | s3.connection.request.timeout | OSS サービスへの接続時のリクエストタイムアウト（ミリ秒） | 3000 |
-| oss.connection.timeout | s3.connection.timeout | OSS サービスとの接続を確立する際のタイムアウト（ミリ秒） | 1000 |
+| oss.endpoint | s3.endpoint | Alibaba Cloud OSS にアクセスするためのエンドポイントを指定します。OSS と OSS HDFS ではエンドポイントが異なります。 | なし |
+| oss.access_key | s3.access_key | 認証に使用する OSS アクセスキーです。 | なし |
+| oss.secret_key | s3.secret_key | アクセスキーと組み合わせて使用する OSS シークレットキーです。 | なし |
+| oss.region | s3.region | Alibaba Cloud OSS のリージョンを指定します。 | なし |
+| oss.use_path_style | use_path_style | パススタイルでアクセスするかどうかを指定します。MinIO などの AWS 以外の S3 サービスとの互換性を確保するには、true に設定することを推奨します。 | FALSE |
+| oss.connection.maximum | s3.connection.maximum | OSS サービスとの最大接続数を指定します。 | 50 |
+| oss.connection.request.timeout | s3.connection.request.timeout | OSS サービスへのリクエストのタイムアウトをミリ秒単位で指定します。 | 3000 |
+| oss.connection.timeout | s3.connection.timeout | OSS サービスとの接続を確立するときのタイムアウトをミリ秒単位で指定します。 | 1000 |
 
-> バージョン 3.1 より前では、旧名称を使用してください。
+> 3.1 より前のバージョンでは旧名を使用してください。
 
 ## 設定例 {#example-configuration}
 
@@ -90,7 +90,7 @@ Doris は S3 Client を使用し、S3 互換プロトコルを通じて Alibaba 
 "oss.region" = "cn-beijing"
 ```
 
-バージョン 3.1 より前の場合：
+3.1 より前のバージョンでの設定例です。
 
 ```
 "s3.access_key" = "your-access-key",
@@ -99,56 +99,56 @@ Doris は S3 Client を使用し、S3 互換プロトコルを通じて Alibaba 
 "s3.region" = "cn-beijing"
 ```
 
-### 使用上の推奨事項 {#usage-recommendations}
+### 推奨設定 {#usage-recommendations}
 
-* Alibaba Cloud OSS との対応を明確にし、設定の一貫性を保つため、設定パラメータには `oss.` プレフィックスを使用することを推奨します。
-* バージョン 3.1 より前では、旧名称のプレフィックス `s3.` を使用してください。
-* `oss.region` を設定するとアクセスの正確性とパフォーマンスが向上するため、設定を推奨します。
-* 接続が滞らないよう、同時実行の要件に応じて接続プールのパラメータを調整できます。
+* Alibaba Cloud OSS の設定であることを明確にし、表記を統一するため、設定パラメーターには `oss.` プレフィックスの使用を推奨します。
+* 3.1 より前のバージョンでは、従来のプレフィックス `s3.` を使用してください。
+* `oss.region` を設定すると、アクセスの正確性とパフォーマンスの向上が見込めるため、設定を推奨します。
+* 同時実行の要件に応じて接続プールのパラメーターを調整すると、接続のブロックを回避できます。
 
 ## OSS-HDFS {#oss-hdfs}
 
-OSS-HDFS サービス（JindoFS サービス）は、Alibaba Cloud のクラウドネイティブなデータレイクストレージ機能です。統一されたメタデータ管理機能を基盤とし、HDFS ファイルシステムのインターフェースと互換性があり、ビッグデータや AI 分野のデータレイクコンピューティングに対応します。
+OSS-HDFS サービス（JindoFS サービス）は、Alibaba Cloud のネイティブなデータレイクストレージ機能です。統合メタデータ管理を基盤とし、HDFS ファイルシステムのインターフェースとの互換性を備え、ビッグデータや AI 分野のデータレイク処理に対応します。
 
-OSS-HDFS に保存されたデータへのアクセスは、OSS サービスに直接アクセスする場合と少し異なります。詳細はこのドキュメントを参照してください。
+OSS-HDFS に保存されたデータにアクセスする方法は、OSS サービスに直接アクセスする方法とは少し異なります。詳細は、このドキュメントを参照してください。
 
-### パラメータ一覧 {#parameter-overview-1}
+### パラメーターの概要 {#parameter-overview-1}
 
-| プロパティ名 | 旧名称 | 説明 | デフォルト値 | 必須 |
+| プロパティ名 | 旧名 | 説明 | デフォルト値 | 必須 |
 | --- | --- | --- | --- | --- |
-| oss.hdfs.endpoint | oss.endpoint | Alibaba Cloud OSS-HDFS サービスのエンドポイント。例：`cn-hangzhou.oss-dls.aliyuncs.com`。 | なし | はい |
-| oss.hdfs.access_key | oss.access_key | 認証に使用する OSS Access Key | なし | はい |
-| oss.hdfs.secret_key | oss.secret_key | Access Key と組み合わせて使用する OSS Secret Key | なし | はい |
-| oss.hdfs.region | oss.region | OSS バケットがあるリージョンの ID。例：`cn-beijing`。 | なし | はい |
-| oss.hdfs.fs.defaultFS | | バージョン 3.1 でサポート。OSS のファイルシステムへのアクセスパスを指定します。例：`oss://my-bucket/`。 | なし | いいえ |
-| oss.hdfs.hadoop.config.resources | | バージョン 3.1 でサポート。OSS ファイルシステムの設定を含むパスを指定します。相対パスが必要です。デフォルトのディレクトリは、（FE/BE の）デプロイディレクトリ配下の `/plugins/hadoop_conf/` です（fe.conf/be.conf の hadoop_config_dir を変更すると変更できます）。すべての FE ノードと BE ノードで同じ相対パスを設定する必要があります。例：`hadoop/conf/core-site.xml,hadoop/conf/hdfs-site.xml`。 | なし | いいえ |
-| fs.oss-hdfs.support | oss.hdfs.enabled | バージョン 3.1 でサポート。OSS-HDFS 機能を有効にすることを明示的に宣言します。true に設定する必要があります。 | なし | いいえ |
+| oss.hdfs.endpoint | oss.endpoint | Alibaba Cloud OSS-HDFS サービスのエンドポイントです。たとえば `cn-hangzhou.oss-dls.aliyuncs.com` を指定します。 | なし | はい |
+| oss.hdfs.access_key | oss.access_key | 認証に使用する OSS アクセスキーです。 | なし | はい |
+| oss.hdfs.secret_key | oss.secret_key | アクセスキーと組み合わせて使用する OSS シークレットキーです。 | なし | はい |
+| oss.hdfs.region | oss.region | OSS バケットが配置されているリージョンの ID です。たとえば `cn-beijing` を指定します。 | なし | はい |
+| oss.hdfs.fs.defaultFS | | バージョン 3.1 でサポートされています。OSS ファイルシステムへのアクセスパスを指定します。たとえば `oss://my-bucket/` を指定します。 | なし | いいえ |
+| oss.hdfs.hadoop.config.resources | | バージョン 3.1 でサポートされています。OSS ファイルシステムの設定を含むパスを相対パスで指定します。デフォルトは FE/BE のデプロイディレクトリ配下の `/plugins/hadoop_conf/` です。変更するには、hadoop_config_dir を fe.conf/be.conf で書き換えます。すべての FE ノードと BE ノードで同じ相対パスを設定する必要があります。設定例は `hadoop/conf/core-site.xml,hadoop/conf/hdfs-site.xml` です。 | なし | いいえ |
+| fs.oss-hdfs.support | oss.hdfs.enabled | バージョン 3.1 でサポートされています。OSS-HDFS 機能の有効化を明示するために使用します。有効にするには true に設定する必要があります。 | なし | いいえ |
 
-> バージョン 3.1 より前では、旧名称を使用してください。
+> 3.1 より前のバージョンでは旧名を使用してください。
 
 ### エンドポイントの設定 {#endpoint-configuration}
 
-`oss.hdfs.endpoint`：OSS-HDFS サービスのエンドポイントを指定します。
+`oss.hdfs.endpoint` で OSS-HDFS サービスのエンドポイントを指定します。
 
-エンドポイントは Alibaba Cloud OSS にアクセスするための入口アドレスで、形式は `<region>.oss-dls.aliyuncs.com` です。例：`cn-hangzhou.oss-dls.aliyuncs.com`。
+エンドポイントは、Alibaba Cloud OSS へのアクセスに使用するアドレスです。形式は `<region>.oss-dls.aliyuncs.com` で、たとえば `cn-hangzhou.oss-dls.aliyuncs.com` です。
 
-エンドポイントが Alibaba Cloud OSS のエンドポイント形式に適合するよう、厳密な形式検証を行います。
+エンドポイントが Alibaba Cloud OSS のエンドポイント形式に準拠していることを確認するため、形式を厳密に検証します。
 
-後方互換性のため、エンドポイントの設定には https:// または http:// プレフィックスを含めることができます。システムは形式検証時にプロトコル部分を自動的に解析し、無視します。
+後方互換性を保つため、エンドポイントの設定値には https:// または http:// のプレフィックスを付けることができます。形式の検証時に、システムはプロトコル部分を自動的に解析して無視します。
 
-旧名称を使用する場合、システムは `endpoint` に `oss-dls` が含まれているかどうかで OSS-HDFS サービスかどうかを判定します。
+旧名を使用する場合、システムは `endpoint` に `oss-dls` が含まれているかどうかに基づいて、OSS-HDFS サービスを識別します。
 
-バージョン 4.1.5 以降、`oss.hdfs.hadoop.config.resources` の XML パスには、親ディレクトリを表す `..` パス要素を含めることはできません。区切り文字がスラッシュとバックスラッシュのいずれの場合も検査されます。通常のファイルパスを使用してください。
+4.1.5 以降、`oss.hdfs.hadoop.config.resources` に指定する XML パスには、親ディレクトリを表す `..` をパスの構成要素として含めることはできません。区切り文字はスラッシュとバックスラッシュの両方が検査対象です。通常のファイルパスを使用してください。
 
 ### 設定ファイル {#configuration-files}
 
-> バージョン 3.1 でサポート
+> バージョン 3.1 でサポートされています。
 
-OSS-HDFS では、`oss.hdfs.hadoop.config.resources` パラメータを使用して、HDFS 関連の設定ファイルがあるディレクトリを指定できます。
+OSS-HDFS では、`oss.hdfs.hadoop.config.resources` パラメーターで HDFS 関連の設定ファイルのディレクトリを指定できます。
 
-設定ファイルのディレクトリには、`hdfs-site.xml` と `core-site.xml` を含める必要があります。デフォルトのディレクトリは、（FE/BE の）デプロイディレクトリ配下の `/plugins/hadoop_conf/` です。すべての FE ノードと BE ノードで同じ相対パスを設定する必要があります。
+設定ファイルのディレクトリには、`hdfs-site.xml` と `core-site.xml` の両方が含まれている必要があります。デフォルトのディレクトリは、FE/BE のデプロイディレクトリ配下の `/plugins/hadoop_conf/` です。すべての FE ノードと BE ノードで同じ相対パスを設定する必要があります。
 
-設定ファイルにこのドキュメントで前述したパラメータが含まれる場合は、ユーザーが明示的に設定したパラメータが優先されます。設定ファイルは複数指定でき、`hadoop/conf/core-site.xml,hadoop/conf/hdfs-site.xml` のようにカンマで区切ります。
+設定ファイルに上記のパラメーターが含まれている場合は、ユーザーが明示的に設定した値が優先されます。複数の設定ファイルを指定する場合は、`hadoop/conf/core-site.xml,hadoop/conf/hdfs-site.xml` のようにカンマで区切ります。
 
 ### 設定例 {#example-configuration-1}
 
@@ -160,7 +160,7 @@ OSS-HDFS では、`oss.hdfs.hadoop.config.resources` パラメータを使用し
 "oss.hdfs.region" = "cn-hangzhou"
 ```
 
-バージョン 3.1 より前の場合：
+3.1 より前のバージョンでの設定例です。
 
 ```
 "oss.hdfs.enabled" = "true",

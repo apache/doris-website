@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/file-formats/parquet.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/file-formats/parquet.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "a87392751451893c002c2f57d021622c61905ee7305559d38b1d6aaff87a7f2b",
-    "sourceTechnicalHash": "38c5aa1fc8e41b3081866fe16fa4b89a22bc764e846ec59bedc8f074e8c882e6",
-    "targetHash": "3541cee78a3f1a34013f6c17088d061aaa0dc13a5d321f70b0f50e97a88eeb19",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "59619533c0e9ab52f9b5f51e1675a5dc512cd4a15359e5438d7c5ae70dc3e8ae",
+    "sourceTechnicalHash": "adf169563e26c67ffd5d393626f320a27af88c5ef1a1ebc2723926316f6f576d",
+    "targetHash": "cb424a7a7ca87254552fbb3c7e3a5de816e6975b0d668a497fcde5e039570e5c",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T18:09:29.102Z",
+    "translatedAt": "2026-12-20T18:55:00.376Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "a87392751451893c002c2f57d021622c61905ee7305559d38b1d6aaff87a7f2b",
-      "targetHash": "3541cee78a3f1a34013f6c17088d061aaa0dc13a5d321f70b0f50e97a88eeb19",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"10:11:00\"]; received [\"inlineCode\",null,null,\"DATETIMEV2\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"DATETIMEV2\"]; received [\"inlineCode\",null,null,\"10:11:00\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"hive.parquet.time-zone\"]; received [\"link\",\"../catalogs/hive-catalog.mdx#timestamp-compatibility\",null]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "59619533c0e9ab52f9b5f51e1675a5dc512cd4a15359e5438d7c5ae70dc3e8ae",
+      "targetHash": "cb424a7a7ca87254552fbb3c7e3a5de816e6975b0d668a497fcde5e039570e5c",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"10:11:00\"]; received [\"inlineCode\",null,null,\"DATETIMEV2\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"DATETIMEV2\"]; received [\"inlineCode\",null,null,\"10:11:00\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"hive.parquet.time-zone\"]; received [\"link\",\"../catalogs/hive-catalog.mdx#timestamp-compatibility\",null]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"10:11:00\"]; received [\"inlineCode\",null,null,\"DATETIMEV2\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"DATETIMEV2\"]; received [\"inlineCode\",null,null,\"10:11:00\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"hive.parquet.time-zone\"]; received [\"link\",\"../catalogs/hive-catalog.mdx#timestamp-compatibility\",null]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"10:11:00\"]; received [\"inlineCode\",null,null,\"DATETIMEV2\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"DATETIMEV2\"]; received [\"inlineCode\",null,null,\"10:11:00\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"hive.parquet.time-zone\"]; received [\"link\",\"../catalogs/hive-catalog.mdx#timestamp-compatibility\",null]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/lakehouse/file-formats/parquet.md",
-        "blob": "24be88ccceda270531b2b696ce9d9c2047ab0356"
+        "blob": "57884444360a5e7f6d66d7b9f60858ba74cee806"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/parquet.md",
-        "blob": "105f7b5b4de7f2bbd08dfd26a0ca69205686b482"
+        "blob": "654ee485549ba035759a5586b0763dafa8d3b931"
       }
     }
   }
