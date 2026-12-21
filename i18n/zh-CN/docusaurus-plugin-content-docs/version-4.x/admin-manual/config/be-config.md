@@ -1095,6 +1095,54 @@ BaseCompaction:546859:
 * 类型：string
 * 描述：自 4.2.0 起，未显式指定协议的 S3 Endpoint 默认使用 HTTPS。可设为 `http` 或 `https`，已指定协议的地址不受影响。修改后需重启 BE。
 * 默认值：`https`（4.2.0 之前为 `http`）
+#### `enable_kuromoji_analyzer`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。启用 [Kuromoji 日文分词](../../table-design/index/inverted-index/overview.md#kuromoji)。参与写入、建索引和查询的 BE 都要开启，并能从 `${inverted_index_dict_path}/kuromoji` 加载词典。
+* 默认值：false
+
+#### `enable_gram_index_regexp`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。控制是否尝试用 [Gram 索引（Experimental）](../../table-design/index/inverted-index/gram-index.md) 过滤 `LIKE` 和 `REGEXP` 常量模式的候选行。关闭后仍按原始表达式匹配。
+* 默认值：true
+
+#### `gram_index_max_candidate_ratio_bp`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。当 Segment 没有可用的词项分布预算时，用候选行占比判断是否放弃 Gram 过滤。单位为基点，15 表示 0.15%。非负整数，0 关闭此比例检查。
+* 默认值：15
+
+#### `gram_index_candidate_ratio_min_rows`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。仅对行数达到此下限的 Segment 应用 Gram 候选行比例检查。非负整数，0 表示不限制最少行数。
+* 默认值：65536
+
+#### `enable_gram_index_adaptive_density`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。构建稀疏 Gram 索引时，按 Segment 的样本估算切分密度。关闭或样本不足时使用分词器配置的 `density`。不影响 dense 模式。
+* 默认值：true
+
+#### `gram_index_min_literal_bytes`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时希望覆盖的最短固定文本长度，单位为字节。取正整数，实际使用该值与分词器 `max_gram` 中的较大值。
+* 默认值：12
+
+#### `gram_index_density_coverage_permille`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时的目标窗口覆盖率，取值为 1 至 1000，单位为千分之一。950 表示目标覆盖率 95%。
+* 默认值：950
+
+#### `gram_index_density_sample_bytes`
+
+* 类型：int64
+* 描述：自 4.2.0 起支持，可动态修改。稀疏 Gram 索引每个 Segment 用于估算密度的采样字节预算，取非负整数。样本包含每行的管理开销。
+* 默认值：4194304
+
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool

@@ -71,6 +71,8 @@ PROPERTIES (
 
 更多云厂商示例及参数说明，请参阅 [CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT)。
 
+自 4.2.0 起，GCS 还支持 [GCP IAM](../lakehouse/storages/gcs.md#gcp-iam)。创建 Vault 时指定 `provider=GCP`，选择 `DEFAULT` 或 `COMPUTE_ENGINE` 后省略上例的访问密钥。Storage Vault 不支持匿名访问。详见[创建示例](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT.md)。
+
 ## 查看 Storage Vault
 
 <!-- 知识类型: 操作步骤 -->

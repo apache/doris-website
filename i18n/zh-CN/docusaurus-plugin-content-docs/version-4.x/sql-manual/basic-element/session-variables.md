@@ -31,7 +31,7 @@ SET GLOBAL enable_file_scanner_v2 = false;
 
 | 类别 | 变量 |
 | --- | --- |
-| 新增 | `iceberg_partition_overwrite_mode`、`inverted_index_snii_read_no_write_file_cache` |
+| 新增 | `iceberg_partition_overwrite_mode`、`inverted_index_snii_read_no_write_file_cache`、`index_disk_usage_max_tablets`、`index_disk_usage_position_detail_max_tablets` |
 | 默认值变更 | `enable_expr_zonemap_filter`、`min_scanners_concurrency`、`num_partitions_in_batch_mode`、`num_files_in_batch_mode`、`spill_aggregation_sink_mem_limit_bytes` |
 | 语义变更 | `max_allowed_packet` 开始限制入站逻辑包，`enable_pushdown_string_minmax` 保留为 `force_pushdown_zonemap_minmax` 的别名 |
 | 移除 | `enable_common_expr_pushdown`、`enable_common_expr_pushdown_for_inverted_index` 及原有的八个 `default_variant_*` 变量，见[已移除的变量](#已移除的变量) |
@@ -322,6 +322,28 @@ Scanner 最小并发度。升级后若小查询的并发资源占用升高，可
 
 聚合开始落盘后，Sink 可回收内存达到该值时主动落盘。该值不控制首次落盘时机。有效范围为 1 MiB 至 4 GiB，超出范围按最近边界处理。详见[磁盘落盘](../../admin-manual/workload-management/spill-disk.md)。
 
+## 索引空间统计
+
+### `index_disk_usage_max_tablets`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `20000` |
+| 版本 | 4.2.0 新增 |
+
+单次调用 [INDEX_DISK_USAGE](../sql-functions/table-valued-functions/index-disk-usage.md) 允许扫描的 Tablet 数上限，包含所选分区的基表和可见 Rollup。大表应通过 `partitions` 分批查询。
+
+### `index_disk_usage_position_detail_max_tablets`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `10000` |
+| 版本 | 4.2.0 新增 |
+
+`INDEX_DISK_USAGE` 开启 `position_detail` 后的额外上限。两个上限同时生效，超过任一个都会报错。若只需索引总大小，保留 `position_detail="false"` 可避免额外的词典读取。
+
 ## 缓存
 
 ### `inverted_index_snii_read_no_write_file_cache`
@@ -372,6 +394,16 @@ Scanner 最小并发度。升级后若小查询的并发资源占用升高，可
 
 多模态 `EMBED()` 场景中，为 S3 兼容存储对象生成的预签名 URL 的有效期。媒体文件较大、Provider 拉取耗时较长时可以适当调大。详见 [EMBED](../sql-functions/ai-functions/distance-functions/embed.md)。
 
+### `embed_max_batch_size`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `5` |
+| 版本 | 4.1.2 新增 |
+
+[EMBED](../sql-functions/ai-functions/distance-functions/embed.md#控制批量请求大小) 单次请求最多携带的输入条数，必须大于 0。模型上下文长度等限制可能使实际批次更小。
+
 ## Profile 与结果输出
 
 ### `profile_level`
@@ -405,18 +437,6 @@ Scanner 最小并发度。升级后若小查询的并发资源占用升高，可
 | 版本 | 4.1.5 新增 |
 
 Hyperscan 无法编译模式时，是否允许回退到 RE2。为 `true` 时尝试 RE2；为 `false` 时返回 Hyperscan 编译错误。回退不会让 RE2 支持其本身不支持的语法。该变量与启用 Boost.Regex 高级语法的 `enable_extended_regex` 分别控制不同路径。详见 [REGEXP](../sql-functions/scalar-functions/string-functions/regexp.md)。
-
-## AI 函数
-
-### `embed_max_batch_size`
-
-| 项 | 值 |
-| --- | --- |
-| 类型 | Int |
-| 默认值 | `5` |
-| 版本 | 4.1.2 新增 |
-
-[EMBED](../sql-functions/ai-functions/distance-functions/embed.md#控制批量请求大小) 单次请求最多携带的输入条数，必须大于 0。模型上下文长度等限制可能使实际批次更小。
 
 ## MySQL 协议
 

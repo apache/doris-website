@@ -111,6 +111,8 @@ PROPERTIES (
 - `tokenize_on_chars`：字符列表或类别，类别支持 `whitespace`、`letter`、`digit`、`punctuation`、`symbol`、`cjk`
 - `extra_chars`：额外分割的 ASCII 字符（如 `[]().`）
 
+自 4.2.0 起，显式设置 `ngram` 的 `mode` 会启用 [Gram 索引（Experimental）](./gram-index.md) 的分词规则。此时只能使用不含过滤器的分析器，索引格式必须为 `SNII`。下列 `max_ngram_diff` 限制适用于未设置 `mode` 的普通 `ngram` 分词器。
+
 #### ngram 范围限制（4.1.5 起）
 
 自 4.1.5 版本起，`ngram` 分词器支持 `max_ngram_diff`，可显式放宽原先最大长度与最小长度之差不超过 `1` 的限制。创建分词器时会检查以下条件：

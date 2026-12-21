@@ -207,6 +207,44 @@ ORDER BY text_relevance DESC
 LIMIT 10;
 ```
 
+## Kuromoji 日文分词 {#kuromoji}
+
+自 4.2.0 起，可以用内置分词器 `kuromoji` 对日文做形态分析。它适用于按复合词的一部分检索，或用动词原形查找变形后的文本。
+
+先在所有参与写入、建索引和查询的 BE 上启用 [enable_kuromoji_analyzer](../../../admin-manual/config/be-config.md#enable_kuromoji_analyzer)，默认关闭。可用 BE 配置接口动态开启，或在 `be.conf` 中添加以下配置并重启 BE。
+
+```ini
+enable_kuromoji_analyzer = true
+```
+
+确认每台 BE 的 `${inverted_index_dict_path}/kuromoji` 目录包含 `system.bin`、`matrix.bin`、`chardef.bin` 和 `unkdict.bin`。默认目录为 `${DORIS_HOME}/dict/kuromoji`。若提示 `kuromoji dictionary could not be loaded`，请检查目录、文件和 BE 进程的读取权限。
+
+| `parser_mode` | 分词方式 |
+| --- | --- |
+| `search`（默认） | 拆分长复合词，便于按组成部分检索 |
+| `normal` | 按词典与连接代价选择分词路径，保留较完整的复合词 |
+| `extended` | 在 `search` 的基础上将词典未收录的词逐字符切分 |
+
+使用有建表、导入和查询权限的账号，在已选中的数据库中执行以下示例。单副本配置仅用于演示。
+
+```sql
+CREATE TABLE japanese_docs (
+    id INT,
+    content TEXT,
+    INDEX idx_content (content) USING INVERTED
+        PROPERTIES ("parser" = "kuromoji", "parser_mode" = "search")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO japanese_docs VALUES (1, '東京都に住んでいます'), (2, '私は寿司が好きです');
+SELECT id FROM japanese_docs WHERE content MATCH '東京';
+SELECT id FROM japanese_docs WHERE content MATCH '住む';
+```
+
+两次查询都只返回 `id = 1`。前者匹配复合词「東京都」中的「東京」，后者通过原形「住む」匹配「住んでいます」。建索引前可先用 [TOKENIZE](../../../sql-manual/sql-functions/scalar-functions/string-functions/tokenize.md) 对样本文本比较分词模式。
+
 ## 使用 SNII 存储倒排索引
 
 自 4.2.0 起，可为新表选择 `SNII`。该格式按需读取词典和倒排列表，适合索引放在对象存储、查询只读取少数词项或 VARIANT 子列的场景。FE 的默认存储格式仍为 `V3`。升级不会改写已有索引文件，指定存储格式也不会自动为列创建索引。
@@ -233,6 +271,7 @@ SELECT id FROM request_logs WHERE message MATCH_PHRASE 'request timeout';
 
 结果只包含 `id = 1`。执行 `SHOW CREATE TABLE request_logs` 可核对格式和索引定义。若要在自己的负载上评估收益，建议用相同数据比较冷缓存和热缓存下的延迟及远端读取量。
 
+- 需要用 `LIKE` 或 `REGEXP` 搜索日志子串时，可以评估 [Gram 索引（Experimental）](./gram-index.md)。
 - 只想在一次大范围检索中避免回填缓存时，可执行 `SET inverted_index_snii_read_no_write_file_cache = true;`。已有缓存仍可命中，未命中的 SNII 索引读取直接访问远端。该设置不影响数据文件或其他索引格式，详见[会话变量](../../../sql-manual/basic-element/session-variables.md#inverted_index_snii_read_no_write_file_cache)。
 - 存算分离集群需要分批切换格式时，可用表属性 `partition.inverted_index_storage_format` 指定新分区的格式。必须先开启 [FE 分区格式开关](../../../admin-manual/config/fe-config.md#enable_partition_inverted_index_storage_format_rollout)，默认关闭。存量分区保持原格式。
 
@@ -296,11 +335,13 @@ SHOW CREATE TABLE docs;
 SHOW INDEX FROM docs;
 ```
 
+自 4.2.0 起，可以用 [INDEX_DISK_USAGE](../../../sql-manual/sql-functions/table-valued-functions/index-disk-usage.md) 统计倒排索引和 ANN 索引的磁盘占用。大表请先限定少量分区，该函数会读取实际的索引文件元数据。
+
 ## 常见问题 {#inverted-index-faq}
 
 ### Doris 4.1.5 是否支持日文分词和拼写容错？
 
-Doris 4.1.5 不支持内置 Kuromoji 分词器。可以用具有代表性的日文文本评估 `icu` 或 `unicode` 分词器，并通过 `TOKENIZE()` 检查输出；它们的分词方式与 Kuromoji 形态素分析不同。选择较新的分词器前，应核对实际部署版本的文档。
+Doris 4.1.5 不支持内置 Kuromoji 分词器。可以用具有代表性的日文文本评估 `icu` 或 `unicode` 分词器，并通过 `TOKENIZE()` 检查输出；它们的分词方式与 Kuromoji 形态素分析不同。4.2.0 可按 [Kuromoji 日文分词](#kuromoji) 启用并验证该分词器。
 
 [搜索算子](./search-operators.md)支持前缀、正则及短语 slop 匹配，但这些能力不提供基于编辑距离的拼写纠错，不会自动将拼错的词扩展为词典中相近的词。
 

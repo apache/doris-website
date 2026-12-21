@@ -543,6 +543,8 @@ ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应
 | 远程 CDC 驱动下载和显式 Group Commit 导入增加权限检查 | 使用 HTTP/HTTPS 驱动地址或批量导入的账号 | 普通账号改用预装驱动，确认 [Stream Load](../../data-operate/import/import-way/stream-load-manual.md) 账号有目标表的 LOAD 权限 |
 | 存算分离下 Colocate 一致性哈希默认关闭，导入提交后默认通知 BE | 自定义分桶放置和 Merge-on-Write 写入路径 | 核对 [FE 配置](../config/fe-config.md#enable_cloud_colocate_consistent_hash) 和 [BE 配置](../config/be-config.md#enable_cloud_make_rs_visible_on_be)。`cloud_mow_sync_rowsets_when_load_txn_begin` 默认关闭 |
 | File Cache 默认不再转储 LRU 尾部，MOW 表不再仅按版本跨度提升 Rowset | 依赖重启后缓存顺序或旧 Compaction 策略的集群 | 复核 `file_cache_background_lru_dump_tail_record_num` 和 `compaction_promotion_version_count`，观察缓存命中率及 [Compaction](../trouble-shooting/compaction.md) 负载 |
+| 新的 VARIANT 键名编码需要所有节点支持 | 使用 [variant_escape_dots_in_keys](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct) 的内表 | 滚动升级期间保持开关关闭。全部 FE、BE 和存算分离的 Meta Service 升级完成后，先启用 `enable_variant_v2` 再启用 `enable_variant_escape_dots_in_keys`。创建新编码表后不能降级 |
+| GCS 在未指定密钥或其他认证方式时默认使用 ADC | 未显式提供凭据的 GCS 访问 | 确认访问节点可获取应用默认凭据。读取公开对象时显式指定 `gs.credential_provider_type=ANONYMOUS`。Storage Vault 不支持匿名访问，见 [GCP IAM](../../lakehouse/storages/gcs.md#gcp-iam) |
 
 ## 常见问题
 

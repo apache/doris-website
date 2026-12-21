@@ -86,7 +86,7 @@ TO DATABASE target_test_db (
 
 上述示例的关键点：
 
-- `database` 指定上游 MySQL 数据库；`include_tables` 用于限定要同步的表，多个表用逗号分隔，留空表示同步整库。
+- `database` 指定上游 MySQL 数据库；`include_tables` 用于限定要同步的表，多个表用逗号分隔。创建时省略该属性表示同步整库。
 - `offset = "initial"` 表示先做全量初始化再切换到增量；如果只需要增量，可改为 `latest`。
 - `TO DATABASE target_test_db` 指定下游 Doris 数据库；通过 `table.create.properties.*` 控制自动建表的表属性（如副本数）。
 
@@ -124,7 +124,7 @@ CanceledTaskCount: 0
 
 ### 第三步：修改导入作业
 
-如需更新数据源连接信息（例如账号密码轮换），可通过 `ALTER JOB` 修改：
+如需更新数据源连接信息（例如账号密码轮换），请先暂停作业，确认状态为 `PAUSED` 后再通过 `ALTER JOB` 修改：
 
 ```sql
 ALTER JOB <job_name>
@@ -136,6 +136,19 @@ TO DATABASE target_test_db
 ```
 
 更多通用操作（暂停、恢复、删除、查看 Task 等）请参考[持续导入概览](./continuous-load-overview.md)。
+
+### 调整同步表范围
+
+自 4.2.0 起，在作业已提交增量位点并已暂停后，可修改 `include_tables`。要在上例中增加 `payment_info`，请保留 `user_info,order_info` 并一并提交新的完整名单。请先按[动态调整 CDC 同步表](./continuous-load-overview.md#change-include-tables)确认位点、暂停并等待正在执行的任务结束，再执行：
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+恢复后只同步名单中的表。保留表沿用原增量位点，新加入的表先补快照。
 
 ## 数据源参数
 

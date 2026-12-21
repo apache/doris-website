@@ -76,7 +76,7 @@ TO DATABASE <target_db> (
 | password       | -       | 该同步账号的密码。                                            |
 | database       | -       | 数据库名                                                      |
 | schema         | -       | Schema 名称（PostgreSQL）                                     |
-| include_tables | -       | 需要同步的表名，多个表用逗号分隔，不填默认所有的表            |
+| include_tables | - | 源表名称，多个表用逗号分隔。创建时省略表示同步全部符合条件的表。4.2.0 起，自动建表同步作业可在提交增量位点并暂停后[修改同步表名单](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) |
 | offset         | latest  | `latest`: 仅增量同步（默认）；`initial`: 全量 + 增量同步                    |
 | `schema_change_behavior` | `evolve` | 仅自动建表同步支持。字符串，取值不区分大小写。`evolve` 自动应用支持的列变更，检测到不支持的列或主键变更时暂停；`ignore` 关闭结构同步，需自行维护兼容的目标表。可暂停后通过 `ALTER JOB` 修改。 |
 | snapshot_split_size | 40960（4.1.4 之前为 8096） | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步 |

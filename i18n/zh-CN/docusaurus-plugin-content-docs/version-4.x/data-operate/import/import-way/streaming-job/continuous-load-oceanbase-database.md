@@ -116,6 +116,19 @@ SELECT * FROM target_db.users ORDER BY id;
 
 更多暂停、恢复、删除和 Task 查询操作请参见[持续导入概览](./continuous-load-overview.md#通用操作)。
 
+### 调整同步表范围
+
+自 4.2.0 起，在作业已提交增量位点并已暂停后，可修改 `include_tables`。若要停止同步上例的 `orders` 并保留 `users`，只在新名单中列出 `users`。目标端 `orders` 的历史数据仍然保留。请先按[动态调整 CDC 同步表](./continuous-load-overview.md#change-include-tables)确认位点、暂停并等待正在执行的任务结束，再执行：
+
+```sql
+ALTER JOB oceanbase_db_sync
+FROM OCEANBASE ("include_tables" = "users")
+TO DATABASE target_db;
+RESUME JOB WHERE jobname = 'oceanbase_db_sync';
+```
+
+恢复后只同步名单中的表。保留表沿用原增量位点，新加入的表先补快照。
+
 ## 数据源参数
 
 | 参数 | 是否必填 | 默认值 | 说明 |

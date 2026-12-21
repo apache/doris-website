@@ -1772,6 +1772,16 @@ load 标签清理器将每隔 `label_clean_interval_second` 运行一次以清�
 
 ### 日志
 
+#### `query_audit_always_on`
+
+默认值：false
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+自 4.2.0 起支持。在每台 FE 的 `fe.conf` 中设置为 `true` 并重启各 FE 后，强制开启 MySQL 查询审计，运行时不能关闭。详见[强制开启查询审计](../audit-plugin.md#强制开启查询审计)。
+
 #### `log_roll_size_mb`
 
 默认值：1024（1G）
@@ -1912,6 +1922,19 @@ HOUR: log 前缀是：yyyyMMddHH
 是否为 Master FE 节点独有的配置项：false
 
 控制 VARIANT 的 V2 执行和存储格式。自 4.2.0 起，Doris 内表的 [VARIANT 关系运算](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#支持的运算与-cast-规则) 和 Paimon Variant 列读写需要开启此项。Iceberg Variant 列在查询时独立使用 V2 执行格式。
+
+#### `enable_variant_escape_dots_in_keys`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+自 4.2.0 起支持。允许创建和写入启用 [VARIANT 点号转义](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct) 的表。只在所有 FE、BE 和存算分离的 Meta Service 都升级完成后开启。先开启 `enable_variant_v2`，否则新建含 VARIANT 列的表时若未显式关闭转义会报错。
+
+开启后，新建含 VARIANT 列的表默认启用 `variant_escape_dots_in_keys`，可在建表时显式设为 `false`。已有表不变。创建新编码表后不支持降级或加入旧节点。
+
 #### `inverted_index_storage_format`
 
 默认值：`V3`

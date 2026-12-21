@@ -64,7 +64,7 @@ ORDER BY _distance;
 
 当扫描并发度改变或查询转到 CPU 核数不同的节点执行时，文档搜索、知识库检索和日志相关性排序可以使用一致的评分依据，减少并行扫描切分引起的排序波动。每个 Tablet 只收集一次统计信息，供其扫描任务复用。统计范围限于单个 Tablet，暂不涉及跨 Tablet 的全局统计归一化。
 
-参阅 [BM25 相关性评分指南](https://doris.apache.org/zh-CN/docs/4.x/key-features/bm25/)。
+参阅 [BM25 相关性评分指南](https://doris.apache.org/zh-CN/docs/4.x/table-design/index/inverted-index/scoring/)。
 
 ### 多模态向量化与 AI 函数批处理
 
@@ -76,6 +76,7 @@ ORDER BY _distance;
 
 - **主键表 ANN 索引**。Unique Key Merge-on-Write 表支持 ANN 索引，可用主键模型维护持续更新的向量数据。暂不支持 Merge-on-Read 表。
 - **自定义中文分词器**。可在[自定义倒排索引分析器](https://doris.apache.org/zh-CN/docs/4.x/table-design/index/inverted-index/custom-analyzer/)中使用 `ik_smart` 和 `ik_max_word`，满足不同的中文分词粒度需求。
+- **Kuromoji 日文分词**。支持 `search`、`normal` 和 `extended` 三种模式，可按复合词中的词项或动词原形检索日文。例如，检索「住む」可以匹配「住んでいます」。该分词器默认关闭，使用前需在各 BE 开启 `enable_kuromoji_analyzer` 并确认词典完整。参阅 [Kuromoji 日文分词](https://doris.apache.org/zh-CN/docs/4.x/table-design/index/inverted-index/overview/#kuromoji)。
 
 ## 智能体可观测性
 
@@ -126,6 +127,14 @@ PROPERTIES (
 | 查询总耗时 | 43.172 秒 | 2.195 秒 | 约 19.7× |
 
 在该查询中，倒排索引远程读取请求数降至原来的约 1/99.6，远程读取量降至约 1/3.65，查询总耗时降至约 1/19.7。Searcher Open 统计的是累计耗时，不能直接与单次查询的实际总耗时相加。
+
+### Gram 索引（Experimental）
+
+使用 `SNII` 格式的字符串列可以通过 [Gram 索引](https://doris.apache.org/zh-CN/docs/4.x/table-design/index/inverted-index/gram-index/) 加速 `LIKE` 和 `REGEXP` 子串检索。查询先用模式中的固定片段筛选候选行，再用原始表达式检查匹配结果。该功能处于实验阶段，建议用实际日志样本比较索引体积、写入开销和查询延迟。
+
+### 保留 VARIANT 键名中的点号
+
+新建 OLAP 表可设置 `variant_escape_dots_in_keys=true`，区分 JSON 键名中的字面点号和嵌套层级。例如，对 `{"a.b":1,"a":{"b":2}}`，`v['a.b']` 返回 `1`，`v['a']['b']` 返回 `2`。滚动升级期间请保持该功能关闭。所有 FE、BE 及存算分离的 Meta Service 升级完成后，按[配置说明](https://doris.apache.org/zh-CN/docs/4.x/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT/#keep-dotted-keys-distinct)先启用 `enable_variant_v2`，再启用 `enable_variant_escape_dots_in_keys`。
 
 ### 原生 UUID 类型
 
@@ -197,6 +206,10 @@ Iceberg 支持修改嵌套字段的 Schema，包括结构体中的字段、数�
 
 参阅 [Iceberg Catalog](https://doris.apache.org/zh-CN/docs/4.x/lakehouse/catalogs/iceberg-catalog/)。
 
+### GCP IAM 访问 Google Cloud Storage
+
+访问 Google Cloud Storage 时，可使用应用默认凭据（ADC）、Compute Engine 实例身份或模拟服务账号，无需在 SQL 中填写 HMAC 密钥。读取公开对象时可显式选择 `ANONYMOUS`，Storage Vault 不支持匿名访问。参阅 [GCP IAM 配置与示例](https://doris.apache.org/zh-CN/docs/4.x/lakehouse/storages/gcs/#gcp-iam)。
+
 ### Paimon 写入与行级数据维护
 
 Paimon 新增 Variant 读写支持，便于在 Doris 和开放湖格式之间传递半结构化值。
@@ -247,7 +260,7 @@ WHEN NOT MATCHED THEN INSERT (id, value) VALUES (s.id, s.value);
 
 缓存策略支持更细粒度的控制，可选择仅缓存索引、远程扫描量超过阈值后停止填充缓存，以及在 Top N 延迟物化读取时跳过缓存写入。在同时运行交互式查询和大范围扫描的集群中，这些策略有助于保护缓存中的热点数据。
 
-参阅 [File Cache 管理](https://doris.apache.org/zh-CN/docs/4.x/compute-storage-decoupled/file-cache/)。
+参阅 [File Cache 管理](https://doris.apache.org/zh-CN/docs/4.x/compute-storage-decoupled/file-cache/file-cache/)。
 
 ### 大规模元数据内存优化
 
@@ -283,6 +296,8 @@ MySQL 和 PostgreSQL CDC 增强了 Schema 变更处理、起始位置配置和 S
 
 同步作业还支持按作业查看延迟、进度和错误，便于发现源端积压、跟踪快照进度和诊断故障。
 
+MySQL、PostgreSQL 和 OceanBase 自动建表同步支持[动态调整同步表](https://doris.apache.org/zh-CN/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-overview/#change-include-tables)。作业提交增量位点后，暂停作业，通过 `ALTER JOB` 提交完整的 `include_tables` 名单，再恢复作业。新增表先补快照，保留表沿用已提交的位点，移除表不会删除目标端已有数据。
+
 参阅 [OceanBase CDC](https://doris.apache.org/zh-CN/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database/)、[MySQL CDC](https://doris.apache.org/zh-CN/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-mysql-database/)、[PostgreSQL CDC](https://doris.apache.org/zh-CN/docs/4.x/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database/)。
 
 ### S3 流式导入
@@ -311,7 +326,13 @@ Stream Load 新增 ZSTD 压缩支持。Stream Load 和 Routine Load 均可使用
 
 Compaction 新增任务跟踪系统表和 HTTP API，以及[用于表级 FULL Compaction 和 Tablet 级 Compaction 的 SQL 命令](https://doris.apache.org/zh-CN/docs/4.x/sql-manual/sql-statements/table-and-view/data-and-status-management/COMPACT-TABLE/)，方便运维人员发起、查看和排查 Compaction 任务。
 
-新增的 `information_schema.plugins` 提供引擎插件元数据。审计日志新增 `queue_time_ms`，同时增强了查询执行进度、Routine Load 单任务指标和版本标签，便于区分排队、执行和后台任务的资源消耗。
+[INDEX_DISK_USAGE](https://doris.apache.org/zh-CN/docs/4.x/sql-manual/sql-functions/table-valued-functions/index-disk-usage/) 表值函数可按 Tablet、Rowset 或 Segment 查看倒排索引和 ANN 索引的磁盘占用。**大表请谨慎使用**。该函数会读取索引文件元数据，建议先用 `partitions` 限定少量分区，仅在需要分析 SNII 位置数据时开启 `position_detail`。
+
+新增的 [`information_schema.extensions`](https://doris.apache.org/zh-CN/docs/4.x/admin-manual/system-tables/information_schema/extensions/) 展示当前 FE 加载的引擎扩展及其版本。审计日志新增 `queue_time_ms`，同时增强了查询执行进度、Routine Load 单任务指标和版本标签，便于区分排队、执行和后台任务的资源消耗。
+
+### 强制开启查询审计
+
+在每台 FE 的 `fe.conf` 中设置 `query_audit_always_on = true` 并重启各 FE，可[强制开启 MySQL 查询审计](https://doris.apache.org/zh-CN/docs/4.x/admin-manual/audit-plugin/#强制开启查询审计)。该配置默认关闭，开启后无法在运行时关闭查询审计。
 
 ### 客户端兼容性
 

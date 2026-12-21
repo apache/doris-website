@@ -404,6 +404,7 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | `binlog.max_history_nums` | 长整数 | `9223372036854775807` | CCR Binlog 垃圾回收的历史记录数量阈值。 |
 | `is_being_synced` | 布尔值 | `false` | 标记 CCR 目标表正在同步。设为 `true` 时跳过该表的动态分区调度，并忽略 Colocate 和存储策略设置，由 CCR 流程管理此属性。 |
 | `partition.inverted_index_storage_format` | 字符串 | 不设置 | 自 4.2.0 起支持：存算分离模式下新建分区的索引格式，可选 `V2`、`V3` 或 `SNII`。须开启 FE 配置 `enable_partition_inverted_index_storage_format_rollout = true`，否则忽略。不转换已有分区。 |
+| `variant_escape_dots_in_keys` | 布尔值 | 随 FE 开关，默认 `false` | 4.2.0 起支持。为 OLAP 表的所有 VARIANT 列保留 JSON 键名中的字面点号。需要 FE 同时开启 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys`。只可在建表时设置，详见[示例及限制](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct)。 |
 
 特定功能的属性另见[动态分区](../../../../table-design/data-partitioning/dynamic-partitioning.md)。索引 `PROPERTIES`、VARIANT 列的 `PROPERTIES` 及异步物化视图属性与上述表属性分开配置。如需设置自动统计信息收集策略，请按照[统计信息](../../../../query-acceleration/optimization-technology-principle/statistics.md)中的说明，通过 `ALTER TABLE` 设置 `auto_analyze_policy`。
 

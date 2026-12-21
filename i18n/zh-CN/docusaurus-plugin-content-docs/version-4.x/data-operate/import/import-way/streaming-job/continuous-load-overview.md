@@ -194,6 +194,68 @@ PAUSE JOB WHERE jobname = <job_name>;
 RESUME JOB WHERE jobName = <job_name>;
 ```
 
+### 动态调整 CDC 同步表 {#change-include-tables}
+
+自 4.2.0 起，MySQL、PostgreSQL 和 OceanBase 自动建表同步作业可以在暂停后用 [ALTER JOB](../../../../sql-manual/sql-statements/job/ALTER-JOB.md) 修改 `include_tables`，无需删除重建作业。该操作调整同步的源表范围。要处理列的新增或删除，请参阅各数据源的 Schema Change 说明。SQL 映射同步（CDC Stream TVF）不能用此方法换表。
+
+:::caution 提交完整表名列表
+
+`include_tables` 是逗号分隔的非空字符串。每次都要列出**变更后所有要同步的表**，包括需要保留的表。表名之间直接用逗号连接，不要在逗号后加空格。即使原作业同步整库，提交显式列表后也只会同步列表内的表。不能用空字符串恢复整库同步。
+
+:::
+
+#### 操作步骤
+
+以下示例沿用 [MySQL 自动建表同步](./continuous-load-mysql-database.md#快速上手) 中的 `multi_table_sync`。它原本同步 `user_info` 和 `order_info`，现在要增加 `payment_info`。请先在同一源库准备好有主键的 `payment_info`，确保源端账号能读取该表及其变更。操作账号需有目标数据库的 `LOAD` 权限，自动创建新目标表时还要有建表权限。
+
+1. **确认已提交增量位点。** 对初次全量同步的作业，等待快照完成并进入增量阶段。可以在源表写入一条测试记录，确认变更已同步且 `CurrentOffset` 已推进。对于 MySQL，可以核对 Binlog 文件和位置。只看到目标表出现数据还不能证明位点已经提交。
+
+   ```sql
+   SELECT Name, Status, CurrentOffset, ErrorMsg
+   FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   ```
+
+2. **暂停作业并等待在途任务结束。** 第一条查询应返回 `PAUSED`，第二条应返回 `0`。
+
+   ```sql
+   PAUSE JOB WHERE jobname = 'multi_table_sync';
+   SELECT Status FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   SELECT COUNT(*) FROM tasks("type" = "insert")
+   WHERE JobName = 'multi_table_sync' AND Status = 'RUNNING';
+   ```
+
+3. **提交新名单并恢复作业。** 数据源类型和目标数据库须与原作业相同。
+
+   ```sql
+   ALTER JOB multi_table_sync
+   FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+   TO DATABASE target_test_db;
+
+   RESUME JOB WHERE jobname = 'multi_table_sync';
+   ```
+
+4. **验证同步结果。** 重新查询步骤 1 中的作业状态与位点。新表先补全量快照，已有表不会重新做快照。增量同步恢复后，在新表和一张保留表分别写入测试数据，核对目标库中的对应记录。即使原作业以 `offset="latest"` 创建，新增表也会补历史数据。
+
+#### 移除与重新加入
+
+例如，要停止同步 `order_info`，请在增量同步恢复后再次按步骤 2 暂停，确认状态后执行：
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+`order_info` 的目标表和已有数据保留，之后的变更不再同步。重新加入时会向已有目标表补快照，不会先清空该表。若停止同步期间源表发生了删除，请核对目标表中可能残留的记录。
+
+#### 限制与故障处理
+
+- 提示 `Cannot alter include_tables before an incremental offset is committed` 时，先恢复原作业，等增量位点提交后再暂停修改。请确保源端日志保留时间能覆盖暂停和补快照的时长。
+- 不能在同一次修改中同时变更表名单和重置 `offset`。`exclude_tables`、源数据库、Schema 和逐表映射仍不可修改。
+- 恢复增量同步前，可以继续增加表，但不能移除本轮刚加入的表。重复提交相同表集合不会重置补快照进度。
+- PostgreSQL 默认由 Doris 管理的 Publication 会补入缺失的源表。自建 Publication 必须预先覆盖新名单，Doris 只校验覆盖范围。移除同步表不会自动从 Publication 删除该表。
+
 ### 删除导入作业
 
 彻底删除指定作业，删除后不再调度：

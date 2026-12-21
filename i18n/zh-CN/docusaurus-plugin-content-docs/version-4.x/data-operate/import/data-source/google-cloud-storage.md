@@ -39,9 +39,11 @@ Doris 提供两种从 Google Cloud Storage 导入文件的方式，可根据数�
 在执行导入前，请准备以下信息：
 
 - Google Cloud Storage 桶名称（`your_bucket_name`）。
-- 访问凭证：Access Key 与 Secret Key。
-- GCS Endpoint 与 Region（例如 `storage.us-west2.rep.googleapis.com` 与 `US-WEST2`）。
+- 访问凭证：下文示例使用配对的 HMAC Access Key 与 Secret Key。自 4.2.0 起也可使用 [GCP IAM](../../../lakehouse/storages/gcs.md#gcp-iam)，通过 ADC、Compute Engine 实例身份或服务账号模拟访问 GCS。
+- 以下 HMAC 示例使用的 GCS Endpoint 与 Region（例如 `storage.us-west2.rep.googleapis.com` 与 `US-WEST2`）。
 - 已部署并可访问的 Apache Doris 集群。
+
+若使用 GCP IAM，在下列示例中保留 `"provider" = "GCP"`，改用 `gs://` 路径，删除 `s3.access_key`、`s3.secret_key`，并指定 `"gs.credential_provider_type" = "DEFAULT"` 或 `"COMPUTE_ENGINE"`。详见[表值函数与导入示例](../../../lakehouse/storages/gcs.md#快速开始)。
 
 ## 方式一：使用 S3 Load 导入（异步）
 
@@ -237,7 +239,7 @@ mysql> select * from test_s3load;
 
 **Q1：`provider` 参数应该填什么？**
 
-从 Google Cloud Storage 导入时，`provider` 必须设置为 `GCP`，以便 Doris 使用 GCS 的 S3 兼容协议进行访问。
+建议在 GCS 导入配置中显式设置 `"provider" = "GCP"`。使用原生 GCP 认证参数时，不能将 `provider` 设为 `S3`。
 
 **Q2：S3 Load 与 S3 TVF 应如何选择？**
 

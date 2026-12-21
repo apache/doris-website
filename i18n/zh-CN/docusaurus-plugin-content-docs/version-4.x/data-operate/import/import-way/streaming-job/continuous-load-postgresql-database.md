@@ -85,6 +85,19 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 
 更多通用操作（暂停、恢复、删除、查看 Task 等）请参考[持续导入概览](./continuous-load-overview.md)。
 
+### 调整同步表范围
+
+自 4.2.0 起，在作业已提交增量位点并已暂停后，可修改 `include_tables`。在上例的 `public` Schema 中新增 `payments` 后，若使用自建 Publication，请先将它加入 Publication。请先按[动态调整 CDC 同步表](./continuous-load-overview.md#change-include-tables)确认位点、暂停并等待正在执行的任务结束，再执行：
+
+```sql
+ALTER JOB test_postgres_job
+FROM POSTGRES ("include_tables" = "test_tbls,payments")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'test_postgres_job';
+```
+
+恢复后只同步名单中的表。保留表沿用原增量位点，新加入的表先补快照。
+
 ## 参数参考
 
 <!-- 知识类型: 配置参数 -->
@@ -172,7 +185,7 @@ TO DATABASE <target_db> (
 
 **Q5：如何只同步增量数据，跳过全量阶段？**
 
-将 `offset` 设置为 `latest`，作业将只消费最新的增量变更，不再执行全量初始化。
+创建时将 `offset` 设置为 `latest`，初始表只消费增量变更。4.2.0 起，后续通过 `ALTER JOB` 新加入的表仍会补全量快照。
 
 ## 相关文档
 

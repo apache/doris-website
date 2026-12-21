@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS ${table_name} (
 PROPERTIES("replication_num" = "1");
 ```
 
-VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。该限制适用于 `CREATE TABLE` 和 `ALTER TABLE`，不限制 VARIANT 值中的 JSON 字段名。
+VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。该限制适用于 `CREATE TABLE` 和 `ALTER TABLE`，不限制 VARIANT 值中的 JSON 字段名。若 JSON 键名本身含有点号，参见[保留 JSON 键名中的点号](#keep-dotted-keys-distinct)。
 
 `ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 同样要求 VARIANT 顶层列名不含点号。例如，以下语句会被拒绝：
 
@@ -75,6 +75,59 @@ SELECT *
 FROM ${table_name}
 WHERE ARRAY_CONTAINS(CAST(v['tags'] AS ARRAY<TEXT>), 'Doris');
 ```
+
+### 保留 JSON 键名中的点号 {#keep-dotted-keys-distinct}
+
+自 4.2.0 起，OLAP 表可在建表时设置表属性 `variant_escape_dots_in_keys=true`，区分键名中的字面点号与嵌套路径。该属性对表中所有 VARIANT 列生效。例如，日志中可能同时出现顶层键 `a.b` 和对象 `a` 下的键 `b`。旧存储方式会把点号视为路径分隔符，两个值可能发生路径冲突。
+
+:::caution 升级顺序
+
+先升级全部 FE、BE，存算分离集群还需升级 Meta Service。滚动升级期间保持 `enable_variant_escape_dots_in_keys=false`。创建采用新编码的表后，不支持降级或加入不支持该编码的旧节点。
+
+:::
+
+#### 建表与读取
+
+先在各 FE 开启 `enable_variant_v2`，再开启 [enable_variant_escape_dots_in_keys](../../../../admin-manual/config/fe-config.md#enable_variant_escape_dots_in_keys)。两者默认均为 `false`。后一个开关还会改变**新建含 VARIANT 列的表**的默认设置。要继续使用旧格式，请在建表时显式指定 `"variant_escape_dots_in_keys" = "false"`。已有表的存储方式不变。
+
+在已有数据库中使用具备建表、导入和查询权限的账号执行下例。用 `PARSE_TO_VARIANT` 把 JSON 文本解析为对象，避免将它作为普通字符串写入。
+
+```sql
+CREATE TABLE dotted_keys (id INT, v VARIANT)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES
+    (1, PARSE_TO_VARIANT('{"a.b":1,"a":{"b":2},"a%2Eb":3}'));
+
+SELECT v['a.b'] AS dotted, v['a']['b'] AS nested_value, v['a%2Eb'] AS literal_percent
+FROM dotted_keys;
+```
+
+```text
++--------+--------------+-----------------+
+| dotted | nested_value | literal_percent |
++--------+--------------+-----------------+
+| 1      | 2            | 3               |
++--------+--------------+-----------------+
+```
+
+#### 查询键名和存储路径
+
+用方括号取值时直接写原始键名。Schema Template 中的路径、倒排索引的 `field_pattern` 和 `SEARCH` 中的字段路径使用存储编码。每一级键名中的 `%` 编为 `%25`，字面点号编为 `%2E`。层级之间仍用点号分隔。设置 `describe_extend_variant_column=true` 后，`DESC` 显示的也是存储路径。
+
+| 原始 JSON 内容 | SQL 取值 | 存储路径 |
+| --- | --- | --- |
+| `{"a.b":1}` | `v['a.b']` | `a%2Eb` |
+| `{"a":{"b":2}}` | `v['a']['b']` | `a.b` |
+| `{"a%2Eb":3}` | `v['a%2Eb']` | `a%252Eb` |
+
+#### 限制与迁移
+
+- `variant_escape_dots_in_keys` 是建表属性，不能放在 VARIANT 列属性中，也不能通过 `ALTER TABLE ... SET` 修改。已有表需要改用新编码时，请新建表并从保留了原始键名的数据源重新导入。已拆成嵌套路径的数据无法仅靠切换开关还原。
+- CTAS 未显式指定时会继承已启用转义的 OLAP 源表设置。异步物化视图要求含 VARIANT 列的各 OLAP 基表设置一致，显式指定的值也必须与它们一致。
+- 启用转义后不能同时使用 `variant_enable_nested_group=true`。读取这类表的 VARIANT 列仍需 V2 执行，关闭 `enable_variant_v2` 会导致读取这些列和写入失败。
 
 ## 基本类型
 
