@@ -2,63 +2,59 @@
 {
     "title": "BladePipe",
     "language": "en",
-    "description": "BladePipe is a real-time end-to-end data replication tool, moving data between 30+ databases, message queues, search engines, caching,"
+    "description": "BladePipe is a fully self-developed, visual, and automated data migration and synchronization tool. It supports data interchange between 60+ popular relational databases, real-time data warehouses, message middleware, cache databases, and search engines. It offers real-time efficiency, precise interconnection, stability and scalability, one-stop operation, hybrid deployment, and complex data transformation."
 }
 ---
 
-BladePipe is a **real-time end-to-end data replication** tool, moving data between **30+** databases, message queues, search engines, caching, real-time data warehouses, data lakes and more, with **ultra-low latency less than 3 seconds**. It features efficiency, stability and scalability, compatibility with diverse database engines, one-stop management, enhanced security, and complex data transformation.
+BladePipe is a fully self-developed, visual, and automated data migration and synchronization tool. It supports data interchange between 60+ popular relational databases, real-time data warehouses, message middleware, cache databases, and search engines. It offers real-time efficiency, precise interconnection, stability and scalability, one-stop operation, hybrid deployment, and complex data transformation.
 
 ## Functions
-BladePipe presents a visual management interface, allowing you to easily create DataJobs to realize **schema migration, data migration, synchronization, verification and correction**, etc. In addition, more refined and customized configurations are supported by setting parameters. Now BladePipe supports data movement from the following source DataSources to Doris:
 
-| Source DataSource            | Schema Migration | Data Migration | Data Sync | Verification & Correction |
-|------------------------------|------------------|----------------|-----------|---------------------------|
-| MySQL/MariaDB/AuroraMySQL    | Yes              | Yes            | Yes       | Yes                       |
-| Oracle                       | Yes              | Yes            | Yes       | Yes                       |
-| PostgreSQL/AuroraPostgreSQL | Yes              | Yes            | Yes       | Yes                       |
-| SQL Server                   | Yes              | Yes            | Yes       | Yes                       |
-| Kafka                        | No               | No             | Yes       | No                        |
-| AutoMQ                       | No               | No             | Yes       | No                        |
-| TiDB                         | Yes              | Yes            | Yes       | Yes                       |
-| Hana                         | Yes              | Yes            | Yes       | Yes                       |
-| PolarDB-X                    | Yes              | Yes            | Yes       | Yes                       |
+BladePipe provides a visual interface for configuring data migration and synchronization tasks. Its core features include schema migration, full migration, incremental synchronization, and data verification and correction, with task parameters for more detailed configuration. BladePipe currently supports integrating the following data sources into Doris:
+
+| Data source category | Source data sources |
+| --- | --- |
+| Relational databases | MySQL, MariaDB, Oracle, PostgreSQL, SQL Server, SAP HANA, Dameng, KingbaseES, Vastbase G100, openGauss |
+| Cloud relational databases | Aurora for MySQL, Aurora for PostgreSQL, PolarDB for MySQL, PolarDB for PostgreSQL, GaussDB, TDSQL MySQL, TDSQL-C MySQL, TDSQL PostgreSQL |
+| Distributed relational databases | TiDB, OceanBase (MySQL mode), PolarDB-X, Google Cloud Spanner |
+| Analytical databases / data warehouses | ClickHouse, Greenplum, Doris, SelectDB |
+| Message middleware | Kafka, AutoMQ |
 
 :::info
-For more functions and parameter settings, please refer to [BladePipe Connections](https://doc.bladepipe.com/dataMigrationAndSync/connection/mysql2?target=Doris).
+For supported data source versions, data types, table models, and parameter restrictions, refer to [BladePipe Supported DataSources](https://www.bladepipe.com/docs/dataMigrationAndSync/datasource_version/) and [BladePipe Connection Documentation](https://www.bladepipe.com/docs/dataMigrationAndSync/connection/mysql2/doris/). Availability depends on the installed BladePipe version and license.
 :::
 
 ## Installation
-Follow the instructions in [Install Worker (Docker)](https://www.bladepipe.com/docs/productOP/byoc/installation/install_worker_docker) or [Install Worker (Binary)](https://www.bladepipe.com/docs/productOP/byoc/installation/install_worker_binary) to download and install a BladePipe Worker.
+Refer to [Install All-In-One (Docker)](https://www.bladepipe.com/docs/productOP/onPremise/installation/install_all_in_one_docker/) and visit the [BladePipe official website](https://www.bladepipe.com/) to download and install the on-premise edition.
 
 ## Example
-Taking a MySQL instance as an example, the following part describes how to move data from MySQL to Doris. 
+The following uses MySQL as an example to demonstrate how to migrate and synchronize data from MySQL to Doris.
 
 ### Add DataSources
-1. Log in to the [BladePipe Cloud](https://cloud.bladepipe.com/). Click **DataSource** > **Add DataSource**.
-2. Select MySQL and Doris as the Type respectively, and fill in the setup form accordingly. 
-   ![Add DataSources-1](/images/bp-doris-1.png)
+1. Log in to the BladePipe console and click **DataSource** > **Add DataSource**.
+2. Select MySQL and Doris data sources separately, and fill in the corresponding information.
+   ![Add data source -1](/images/bp-doris-1.png)
 
-3. Click **Test Connection**. After successful connection, click **Add DataSource** to add the DataSource. 
-   ![Add DataSources-2](/images/bp-doris-2.png)
-
+3. Click **Test Connection**. After the connection succeeds, click **Add DataSource** to complete the data source addition.
+   ![Add data source -2](/images/bp-doris-2.png)
 
 ### Create a DataJob
-1. Click DataJob > [Create DataJob](https://doc.bladepipe.com/operation/job_manage/create_job/create_full_incre_task).
-2. Select the source and target DataSources, and click **Test Connection** to ensure the connection to the source and target DataSources are both successful.
-  ![Create a DataJob-1](/images/bp-doris-3.png)
+1. Click **DataJob** > **Create DataJob**.
+2. Select the source and target data sources, and click **Test Connection** for each.
+   ![Create task -1](/images/bp-doris-3.png)
 
-1. Select **Incremental** for DataJob Type, together with the **Full Data** option.
-  ![Create a DataJob-2](/images/bp-doris-4.png)
+3. Select **Incremental** for the DataJob type and enable **Full Data**.
+   ![Create task -2](/images/bp-doris-4.png)
 
-1. Select the tables to be replicated.
-  ![Create a DataJob-3](/images/bp-doris-5.png)
+4. Select the tables to synchronize.
+   ![Create task -3](/images/bp-doris-5.png)
 
-1. Select the columns to be replicated.
-  ![Create a DataJob-4](/images/bp-doris-6.png)
+5. Select the columns to synchronize.
+   ![Create task -4](/images/bp-doris-6.png)
 
-1. Confirm the DataJob creation.
-2. The DataJob runs automatically. BladePipe will automatically run the following DataTasks:   
-  - **Schema Migration**: The schemas of the source tables will be migrated to the target instance.   
-  - **Full Data**: All existing data of the source tables will be fully migrated to the target instance.   
-  - **Incremental**: Ongoing data changes will be continuously synchronized to the target instance. 
-  ![Create a DataJob-5](/images/bp-doris-8.png)
+6. Confirm DataJob creation.
+7. The DataJob runs automatically. BladePipe runs the following DataTasks:
+  - Schema migration: The source-side table schema is migrated to the target. If a table with the same name already exists on the target, it is ignored.
+  - Full data migration: Existing data is fully migrated to the target, with support for resumable transfer.
+  - Incremental data synchronization: Incremental data is continuously synchronized to the target database in real time (with second-level latency).
+  ![Create task -5](/images/bp-doris-8.png)
