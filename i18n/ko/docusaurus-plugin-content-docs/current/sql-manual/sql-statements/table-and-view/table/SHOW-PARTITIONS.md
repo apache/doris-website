@@ -2,22 +2,25 @@
 {
     "title": "SHOW PARTITIONS",
     "language": "ko",
-    "description": "이 문은 파티션 정보를 표시하는 데 사용됩니다. Internal catalog와 Hive Catalog를 모두 지원합니다."
+    "description": "이 문은 파티션 정보를 표시합니다. 내부 테이블과 Hive Catalog 및 Paimon Catalog의 파티션 테이블을 지원합니다."
 }
 ---
 
 ## 설명 {#descriptions}
 
-이 문은 파티션 정보를 표시하는 데 사용됩니다. Internal catalog와 Hive Catalog를 모두 지원합니다.
+이 문은 파티션 정보를 표시합니다. 내부 테이블(Internal Catalog)과 Hive Catalog 및 Paimon Catalog(3.1.0부터)의 파티션 테이블을 지원합니다.
 
-`Hive Catalog`의 경우:
+Hive Catalog 및 Paimon Catalog의 테이블에는 다음 동작이 적용됩니다.
 
-다단계 파티션을 포함한 모든 파티션을 반환할 수 있습니다.
+- 다단계 파티션을 포함해 테이블의 모든 파티션을 반환합니다.
+- Hive 테이블은 `Partition` 열만 반환합니다. Paimon 테이블이 반환하는 열은 `Partition`, `PartitionKey`, `RecordCount`, `FileSizeInBytes`, `FileCount`로 총 다섯 개입니다. 자세한 내용은 [반환 값](#return-value)을 참조하세요.
+- 5.0.0부터 Hive Catalog에서도 Hive Metastore의 Paimon 테이블에 액세스할 수 있습니다. 이러한 테이블을 이 문으로 조회하면 동일한 다섯 개의 열이 반환됩니다. Hive Catalog 문서의 [Paimon 테이블에 액세스하기](../../../../lakehouse/catalogs/hive-catalog.mdx#paimon-tables)를 참조하세요.
+
 ## 구문 {#syntax}
 
 ```sql
 SHOW [ TEMPORARY ] PARTITIONS
-    FROM [ <db_name>. ] <table_name>
+    FROM [ <catalog_name>. ][ <db_name>. ] <table_name>
     [ <where_clause> ]
     [ ORDER BY <order_by_key> ]
     [ LIMIT <limit_rows> ];
@@ -29,55 +32,73 @@ SHOW [ TEMPORARY ] PARTITIONS
 파티션 정보를 조회할 테이블의 이름을 지정해야 합니다.
 
 
-## 선택적 매개변수 {#optional-parameters}
+## 선택 매개변수 {#optional-parameters}
 **1. `TEMPORARY`**
 
-임시 파티션 정보를 쿼리할지 여부입니다.
+임시 파티션 정보를 조회할지 지정합니다. 내부 테이블에만 적용됩니다.
 
-**2. `<db_name>`**
+**2. `<catalog_name>`**
+
+테이블이 속한 Catalog의 이름입니다. 생략하면 현재 Catalog를 사용합니다.
+
+**3. `<db_name>`**
 
 파티션 정보를 조회할 데이터베이스의 이름을 지정해야 합니다.
 
-**3. `<where_clause>`**
+**4. `<where_clause>`**
 
 필터 조건입니다. PartitionId, PartitionName, State, Buckets, ReplicationNum, LastConsistencyCheckTime 등의 열을 기준으로 필터링할 수 있습니다.
 
 다음 사항에 유의하세요.
-1. 현재 WHERE 절은 문자열 타입인 PartitionName과 State에 대해 `=`, `!=`, `like` 연산자만 지원합니다. 다른 열에는 `=`, `!=`, `>`, `<`, `>=`, `<=` 등의 연산자만 지원합니다.
-2. WHERE 절에서 위 연산자를 사용할 때는 열 이름을 왼쪽에 배치해야 합니다.
-3. WHERE 절에는 `AND`를 사용할 수 있습니다.
+1. 현재 WHERE 절에서 문자열 타입인 PartitionName과 State에는 `=`, `!=`, `like` 연산자만 사용할 수 있습니다. 다른 열에는 `=`, `!=`, `>`, `<`, `>=`, `<=` 등의 연산자만 사용할 수 있습니다.
+2. WHERE 절에서 위 연산자를 사용할 때는 연산자 왼쪽에 열 이름을 지정해야 합니다.
+3. WHERE 절에 `AND`를 사용할 수 있습니다.
+4. Hive Catalog 및 Paimon Catalog의 테이블은 `PartitionName`(파티션 이름)으로만 필터링할 수 있습니다. 예를 들어 `WHERE PartitionName = 'region=east'` 또는 `WHERE PartitionName LIKE 'region=%'`를 사용할 수 있습니다. 다른 열에 지정한 필터 조건은 적용되지 않습니다.
 
-**4. `<order_by_key>`**
+**5. `<order_by_key>`**
 
-정렬 조건입니다. PartitionId, PartitionName, State, Buckets, ReplicationNum, LastConsistencyCheckTime 등의 열을 기준으로 정렬할 수 있습니다.
+정렬 조건입니다. PartitionId, PartitionName, State, Buckets, ReplicationNum, LastConsistencyCheckTime 등의 열을 기준으로 정렬할 수 있습니다. Hive Catalog 및 Paimon Catalog의 테이블은 항상 파티션 이름을 기준으로 정렬되며, `ORDER BY`는 오름차순 또는 내림차순만 지정합니다. 예를 들어 `ORDER BY PartitionName DESC`를 사용할 수 있습니다.
 
-**5. `<limit_rows>`**
+**6. `<limit_rows>`**
 
 반환할 최대 행 수입니다.
 
 ## 반환 값 {#return-value}
-| 열                       | 데이터 타입 | 설명                                                                                                                                                          |
-|--------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| PartitionId              | bigint   | 파티션 ID                                                                                                                                                     |
-| PartitionName            | varchar  | 파티션 이름                                                                                                                                                   |
-| VisibleVersion           | int      | 이 파티션에 속한 태블릿의 최대 VisibleVersion.                                                                                                                  |
-| VisibleVersionTime       | datetime | 이 파티션의 가장 최근 VisibleVersion 시간.                                                                                                                     |
-| State                    | varchar  | 이 파티션의 상태                                                                                                                                              |
-| PartitionKey             | datetime | 이 파티션의 파티션 키                                                                                                                                         |
-| Range                    | datetime | 이 파티션의 범위                                                                                                                                              |
-| DistributionKey          | varchar  | 이 파티션의 분산 키                                                                                                                                           |
-| Buckets                  | int      | 이 파티션의 버킷 수                                                                                                                                           |
-| ReplicationNum           | int      | 이 파티션의 복제본 수                                                                                                                                         |
-| StorageMedium            | varchar  | 이 파티션의 스토리지 매체                                                                                                                                      |
-| CooldownTime             | datetime | 이 파티션의 쿨다운 시간. 핫/콜드 분리를 사용하지 않는 경우 이 필드의 값은 [9999-12-31 23:59:59]이며, 항상 핫 데이터임을 의미합니다.                              |
-| RemoteStoragePolicy      | varchar  | 이 파티션의 원격 스토리지 정책.                                                                                                                                |
-| LastConsistencyCheckTime | datetime | 이 파티션의 마지막 파티션 일관성 검사 시간.                                                                                                                     |
-| DataSize                 | int      | 이 파티션의 데이터 크기.                                                                                                                                      |
-| IsInMemory               | boolean  | 인메모리 파티션인지 여부. 기본값은 false입니다.                                                                                                                 |
-| ReplicaAllocation        | varchar  | 이 파티션의 복제본 배치 전략.                                                                                                                                  |
-| IsMutable                | boolean  | 파티션의 변경 가능 여부. 기본값은 true입니다.                                                                                                                   |
-| SyncWithBaseTables       | boolean  | 파티션이 기본 테이블의 데이터와 동기화되어 있는지 여부.                                                                                                          |
-| UnsyncTables             | varchar  | 해당 파티션이 동기화되지 않은 테이블의 파티션인지 여부.                                                                                                          |
+
+내부 테이블은 다음 열을 반환합니다.
+
+| 열 이름 | 데이터 타입 | 설명 |
+|---|---|---|
+| PartitionId | bigint | 파티션 ID |
+| PartitionName | varchar | 파티션 이름 |
+| VisibleVersion | int | 이 파티션에 속한 태블릿의 VisibleVersion 중 최댓값 |
+| VisibleVersionTime | datetime | 이 파티션의 최신 VisibleVersion에 해당하는 시각 |
+| State | varchar | 이 파티션의 상태 |
+| PartitionKey | datetime | 이 파티션의 파티션 키 |
+| Range | datetime | 이 파티션의 범위 |
+| DistributionKey | varchar | 이 파티션의 분산 키 |
+| Buckets | int | 이 파티션의 버킷 수 |
+| ReplicationNum | int | 이 파티션의 복제본 수 |
+| StorageMedium | varchar | 이 파티션의 저장 매체 |
+| CooldownTime | datetime | 이 파티션이 콜드 데이터로 전환되는 시각입니다. 핫 데이터와 콜드 데이터를 분리하지 않으면 이 필드의 값은 [9999-12-31 23:59:59]이며, 해당 데이터는 항상 핫 데이터로 유지됩니다. |
+| RemoteStoragePolicy | varchar | 이 파티션의 원격 스토리지 정책 |
+| LastConsistencyCheckTime | datetime | 이 파티션의 일관성을 마지막으로 검사한 시각 |
+| DataSize | int | 이 파티션의 데이터 크기 |
+| IsInMemory | boolean | 인메모리 파티션인지 여부입니다. 기본값은 false입니다. |
+| ReplicaAllocation | varchar | 이 파티션의 복제본 배치 전략 |
+| IsMutable | boolean | 파티션을 변경할 수 있는지 여부입니다. 기본값은 true입니다. |
+| SyncWithBaseTables | boolean | 이 파티션이 기본 테이블의 데이터와 동기화되어 있는지 여부 |
+| UnsyncTables | varchar | 이 파티션이 동기화되지 않은 테이블에 속하는지 여부 |
+
+Hive Catalog 및 Paimon Catalog의 테이블은 다음 열을 반환합니다.
+
+| 열 이름 | 데이터 타입 | 설명 |
+|---|---|---|
+| Partition | varchar | 파티션 이름입니다. 예를 들어 `pt1=2024-10-10/pt2=beijing`과 같이 표시됩니다. |
+| PartitionKey | varchar | Paimon 테이블에서만 반환됩니다. 테이블의 파티션 열 이름을 쉼표로 구분한 값이며, 모든 행에서 동일합니다. |
+| RecordCount | varchar | Paimon 테이블에서만 반환됩니다. 파티션의 레코드 수입니다. |
+| FileSizeInBytes | varchar | Paimon 테이블에서만 반환됩니다. 파티션에 있는 데이터 파일의 전체 크기이며, 단위는 바이트입니다. |
+| FileCount | varchar | Paimon 테이블에서만 반환됩니다. 파티션에 있는 데이터 파일 수입니다. |
 
 
 ## 접근 제어 요구 사항 {#access-control-requirements}
@@ -87,7 +108,7 @@ SHOW [ TEMPORARY ] PARTITIONS
 
 ## 예제 {#examples}
 
-1. 지정한 데이터베이스의 지정한 테이블에서 임시 파티션을 제외한 모든 파티션 정보를 표시합니다.
+1. 지정한 데이터베이스의 지정된 테이블에서 모든 비임시 파티션의 정보를 표시합니다.
 
 ```sql
 SHOW PARTITIONS FROM t_agg;
@@ -99,7 +120,7 @@ SHOW PARTITIONS FROM t_agg;
 | 170307      | t_agg         | 4              | 2024-11-05 16:13:40 | NORMAL |              |       | k1              | 1       | 1              | HDD           | 9999-12-31 23:59:59 |                     | NULL                     | 806.000 B | false      | tag.location.default: 1 | true      | true               | NULL         |
 +-------------+---------------+----------------+---------------------+--------+--------------+-------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+-----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
-2. 지정한 데이터베이스의 지정한 테이블에서 모든 임시 파티션 정보를 표시합니다.
+2. 지정한 데이터베이스의 지정된 테이블에서 모든 임시 파티션의 정보를 표시합니다.
 
 ```sql
 SHOW TEMPORARY PARTITIONS FROM t_temp;
@@ -112,7 +133,7 @@ SHOW TEMPORARY PARTITIONS FROM t_temp;
 +-------------+---------------+----------------+---------------------+--------+--------------+----------------------------------------------------------------------------------------------------------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
 
-3. 지정한 데이터베이스의 지정한 테이블에서 임시 파티션이 아닌 특정 파티션의 정보를 표시하고 결과를 필터링합니다.
+3. 지정한 데이터베이스의 지정된 테이블에서 특정 비임시 파티션의 정보를 표시하고 결과를 필터링합니다.
 
 ```sql
 SHOW PARTITIONS FROM t_agg WHERE PartitionName = "p2024";
@@ -125,7 +146,7 @@ SHOW PARTITIONS FROM t_agg WHERE PartitionName = "p2024";
 +-------------+---------------+----------------+---------------------+--------+-----------------+----------------------------------------------------------------------------------------------------------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+-----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
 
-4. 지정한 데이터베이스의 지정한 테이블에서 임시 파티션을 제외한 가장 최근 파티션의 정보를 표시합니다.
+4. 지정한 데이터베이스의 지정된 테이블에서 최신 비임시 파티션의 정보를 표시합니다.
 
 ```sql
 SHOW PARTITIONS FROM t_agg ORDER BY PartitionId DESC LIMIT 1;
@@ -137,3 +158,36 @@ SHOW PARTITIONS FROM t_agg ORDER BY PartitionId DESC LIMIT 1;
 | 169866      | p2025         | 1              | 2024-11-05 14:13:56 | NORMAL | idp_create_time | [types: [DATETIMEV2]; keys: [2025-01-01 00:00:00]; ..types: [DATETIMEV2]; keys: [2026-01-01 00:00:00]; ) | idp_es_id       | 3       | 1              | HDD           | 9999-12-31 23:59:59 |                     | NULL                     | 0.000    | false      | tag.location.default: 1 | true      | true               | NULL         |
 +-------------+---------------+----------------+---------------------+--------+-----------------+----------------------------------------------------------------------------------------------------------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
+
+5. Hive Catalog에 있는 Hive 테이블의 모든 파티션을 표시합니다.
+
+```sql
+SHOW PARTITIONS FROM hive_ctl.hive_db.hive_table;
+```
+```text
++-----------------------------+
+| Partition                   |
++-----------------------------+
+| pt1=2024-10-10/pt2=beijing  |
+| pt1=2024-10-10/pt2=shanghai |
+| pt1=2024-10-11/pt2=beijing  |
+| pt1=2024-10-11/pt2=shanghai |
+| pt1=2024-10-12/pt2=nanjing  |
++-----------------------------+
+```
+
+6. Paimon 테이블의 모든 파티션을 표시합니다. Paimon Catalog에 있는 테이블을 조회할 수 있으며, 5.0.0부터는 Hive Catalog를 통해 테이블에 액세스할 수도 있습니다.
+
+```sql
+SHOW PARTITIONS FROM paimon_ctl.paimon_db.events;
+```
+```text
++-------------+--------------+-------------+-----------------+-----------+
+| Partition   | PartitionKey | RecordCount | FileSizeInBytes | FileCount |
++-------------+--------------+-------------+-----------------+-----------+
+| region=east | region       | 2           | 1806            | 2         |
+| region=west | region       | 1           | 903             | 1         |
++-------------+--------------+-------------+-----------------+-----------+
+```
+
+`FileSizeInBytes`와 `FileCount`의 값은 데이터 쓰기 방식, 파일 형식, 압축 방식에 따라 달라집니다. 여기에 표시된 값은 예시입니다.

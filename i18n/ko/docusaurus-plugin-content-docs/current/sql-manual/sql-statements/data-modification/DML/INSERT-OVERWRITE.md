@@ -51,11 +51,11 @@ INSERT OVERWRITE table table_name
 
 ### 자동 파티션 테이블의 경우 {#for-auto-partition-table}
 
-INSERT OVERWRITE의 대상이 자동 파티션 테이블인 경우, [세션 변수](../../session/variable/SET-VARIABLE.md)  `enable_auto_create_when_overwrite`가 다음과 같이 동작을 제어합니다:
+INSERT OVERWRITE의 대상 테이블이 자동 파티션 테이블인 경우, [세션 변수](../../session/variable/SET-VARIABLE.md) `enable_auto_create_when_overwrite`가 다음과 같이 동작을 제어합니다.
 
-1. PARTITION을 지정하지 않은 경우(전체 테이블 덮어쓰기), `enable_auto_create_when_overwrite`가 `true`이면 테이블을 덮어쓰고, 해당하는 파티션이 없는 데이터에 대해서는 테이블의 자동 파티션 규칙에 따라 파티션을 생성하여 데이터를 수용합니다. `enable_auto_create_when_overwrite`가 `false`이면 해당하는 파티션을 찾을 수 없는 데이터가 오류 행으로 누적되어 작업이 실패합니다.
-2. 덮어쓸 PARTITION을 지정한 경우, AUTO PARTITION 테이블은 이 과정에서 일반 파티션 테이블과 동일하게 동작합니다. 기존 파티션의 조건을 충족하지 않는 데이터는 새 파티션을 생성하는 대신 필터링됩니다.
-3. PARTITION을 `partition(*)`로 지정한 경우(파티션 자동 감지 및 덮어쓰기), `enable_auto_create_when_overwrite`가 `true`이면 테이블에 해당하는 파티션이 있는 데이터에 대해 그 파티션을 덮어쓰고 다른 기존 파티션은 그대로 유지합니다. 동시에 해당하는 파티션이 없는 데이터에 대해서는 테이블의 자동 파티션 규칙에 따라 파티션을 생성하여 데이터를 수용합니다. `enable_auto_create_when_overwrite`가 `false`이면 해당하는 파티션을 찾을 수 없는 데이터가 오류 행으로 누적되어 작업이 실패합니다.
+1. PARTITION을 지정하지 않은 경우(테이블 전체 덮어쓰기), `enable_auto_create_when_overwrite`가 `true`이면 테이블을 덮어씁니다. 해당 파티션이 없는 데이터는 테이블의 자동 파티션 규칙에 따라 파티션을 생성한 뒤 그 파티션에 저장합니다. `enable_auto_create_when_overwrite`가 `false`이면 해당 파티션을 찾을 수 없는 데이터가 오류 행으로 누적되다가 작업이 실패합니다.
+2. 덮어쓸 PARTITION을 지정하면 이 작업에서 AUTO PARTITION 테이블은 일반 파티션 테이블과 동일하게 동작합니다. 기존 파티션의 조건을 충족하지 않는 데이터는 필터링되며, 해당 데이터를 위한 새 파티션은 생성되지 않습니다.
+3. PARTITION을 `partition(*)`로 지정한 경우(파티션 자동 감지 및 덮어쓰기), `enable_auto_create_when_overwrite`가 `true`이면 데이터가 속한 기존 파티션을 덮어쓰고 나머지 기존 파티션은 그대로 유지합니다. 동시에 해당 파티션이 없는 데이터는 테이블의 자동 파티션 규칙에 따라 파티션을 생성한 뒤 그 파티션에 저장합니다. `enable_auto_create_when_overwrite`가 `false`이면 해당 파티션을 찾을 수 없는 데이터가 오류 행으로 누적되다가 작업이 실패합니다.
 
 `enable_auto_create_when_overwrite`가 없는 버전에서는 이 변수의 값이 `false`인 것처럼 동작합니다.
 

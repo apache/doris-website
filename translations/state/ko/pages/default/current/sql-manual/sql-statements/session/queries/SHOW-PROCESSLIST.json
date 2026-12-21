@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-statements/session/queries/SHOW-PROCESSLIST.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/session/queries/SHOW-PROCESSLIST.md",
-    "sourceCommit": "f1464d3fb0dd6007d36104a970c3bc7db282d822",
-    "sourceHash": "ca876803fa3e9ecb520daaecbdc8e43eee97c31bc15604038a7ae5a9223a1483",
-    "sourceTechnicalHash": "b82e1174f0b966a48ed4a84788664f06932e626757f943f21757ed643a2f672a",
-    "targetHash": "4c6af0692e0244e499d102fbf5794d6389e80da069e4459cd2c4e61194654852",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "27f824f84e948ee0e6effd0967dae91bd7f9efa1fd1c68569c2de3a0d62ca1f2",
+    "sourceTechnicalHash": "60f5e39ac3792c41beede5f99373d8bc46daab3ed7d67926fb6bad8c20d5c549",
+    "targetHash": "45a835247e324642cfbfc07ea7edaa6c8c0a7e78f9237e0a70021c849c2e2c60",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T07:40:31.662Z",
+    "translatedAt": "2026-12-20T21:25:58.811Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ca876803fa3e9ecb520daaecbdc8e43eee97c31bc15604038a7ae5a9223a1483",
-      "targetHash": "4c6af0692e0244e499d102fbf5794d6389e80da069e4459cd2c4e61194654852",
+      "sourceHash": "27f824f84e948ee0e6effd0967dae91bd7f9efa1fd1c68569c2de3a0d62ca1f2",
+      "targetHash": "45a835247e324642cfbfc07ea7edaa6c8c0a7e78f9237e0a70021c849c2e2c60",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/session/queries/SHOW-PROCESSLIST.md",
+        "blob": "86fecff349971124ae3d28cb5a80d38a8a0100fc"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/session/queries/SHOW-PROCESSLIST.md",
+        "blob": "6a46ce0c28cb8d242e588734a9cae68376dbcd0e"
+      }
     }
   }
 }
