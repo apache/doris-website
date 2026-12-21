@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/mysql-proto.mdx",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "6893b14d3a84d4adf41b658df18009eb2092c05ec855ef8cb20ca986133416dd",
-    "sourceTechnicalHash": "223a56d25fd19955f4bb97e72f172d493f84375da2dd2d77efda82a8ba9d1614",
-    "targetHash": "29a01e31ebf7f1f23f378698d8ee0c6e15dd3bf0aadf8ac8b3e8c28a9f115e4e",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "77766e55a837c79a14c093b6b9850383e8783bcdfa36b6f256cdc6741e4c31e5",
+    "sourceTechnicalHash": "278db4fee7eafedd5a7b7953b0a3bdf28c45339c3fba86f05a98f16a08663c39",
+    "targetHash": "793705be48c237ca235f388eb0cc309486e364d56eb29b75e1057a4c77a9bd79",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T05:22:36.724Z",
+    "translatedAt": "2026-12-21T21:11:36.666Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "6893b14d3a84d4adf41b658df18009eb2092c05ec855ef8cb20ca986133416dd",
-      "targetHash": "29a01e31ebf7f1f23f378698d8ee0c6e15dd3bf0aadf8ac8b3e8c28a9f115e4e",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 20: expected [\"inlineCode\",null,null,\"mysql\"]; received [\"inlineCode\",null,null,\"bin/\"]\nprotected node 21: expected [\"inlineCode\",null,null,\"bin/\"]; received [\"inlineCode\",null,null,\"mysql\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "77766e55a837c79a14c093b6b9850383e8783bcdfa36b6f256cdc6741e4c31e5",
+      "targetHash": "793705be48c237ca235f388eb0cc309486e364d56eb29b75e1057a4c77a9bd79",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"query_port\"]; received [\"inlineCode\",null,null,\"fe.conf\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"fe.conf\"]; received [\"inlineCode\",null,null,\"query_port\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"query_port\"]; received [\"inlineCode\",null,null,\"fe.conf\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 15: expected [\"inlineCode\",null,null,\"query_port\"]; received [\"inlineCode\",null,null,\"fe.conf\"]\nprotected node 16: expected [\"inlineCode\",null,null,\"fe.conf\"]; received [\"inlineCode\",null,null,\"query_port\"]\nprotected node 20: expected [\"inlineCode\",null,null,\"mysql\"]; received [\"inlineCode\",null,null,\"bin/\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 20: expected [\"inlineCode\",null,null,\"mysql\"]; received [\"inlineCode\",null,null,\"bin/\"]\nprotected node 21: expected [\"inlineCode\",null,null,\"bin/\"]; received [\"inlineCode\",null,null,\"mysql\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/connection-integration/mysql-proto.mdx",
-        "blob": "67d86eaea8d9c82b6a39deab4606dcc91627f0c4"
+        "blob": "260f3d47d0aa267414a135f37b38e7d11decd3c5"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
-        "blob": "ffd299e7a0519d205ce5491173f4743aeaaeb83a"
+        "blob": "86e1c6762122c332f6267efe6e0f6428e1ac3cda"
       }
     }
   }

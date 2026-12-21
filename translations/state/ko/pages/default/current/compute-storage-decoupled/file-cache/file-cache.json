@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/compute-storage-decoupled/file-cache/file-cache.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/compute-storage-decoupled/file-cache/file-cache.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "da08596b2177e29d8e41b32bda274a7363d9d53dd79c55182d5498f157f18a39",
-    "sourceTechnicalHash": "00c6a89baa1b87bbe82de45a9925bc4f5994e2d0f007458b8e3b5da4138da87e",
-    "targetHash": "60f9ed3041db6baef35d514ff4cbfe1eed60a3af9a484a2beb4c966d5ad1c64a",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "308ac2d3a788a7325e672eb4fb16ac767799a696de75abb45a764a447ec69f6e",
+    "sourceTechnicalHash": "855ba0688b5a5ce6ab39679f0b980018b9530ed639feb4b989a4f8be8a330579",
+    "targetHash": "8a792771933e4869d0e349396fcadfc17153fa839873250e122e224926999c8a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:45:52.559Z",
+    "translatedAt": "2026-12-21T20:59:56.848Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "da08596b2177e29d8e41b32bda274a7363d9d53dd79c55182d5498f157f18a39",
-      "targetHash": "60f9ed3041db6baef35d514ff4cbfe1eed60a3af9a484a2beb4c966d5ad1c64a",
+      "sourceHash": "308ac2d3a788a7325e672eb4fb16ac767799a696de75abb45a764a447ec69f6e",
+      "targetHash": "8a792771933e4869d0e349396fcadfc17153fa839873250e122e224926999c8a",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/file-cache/file-cache.md",
+        "blob": "4a546394e5742d01518e7f89f1b7d589f7b55349"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/file-cache/file-cache.md",
+        "blob": "d9d5fb885e88e226f275bf3ae43bf452acf354a8"
+      }
     }
   }
 }

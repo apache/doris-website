@@ -8,13 +8,13 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/insert-into-manual.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/insert-into-manual.md",
-    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
-    "sourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "b89218e2f6a9fb3d9b71328293ecbb4dc12993125644a040b7fab264b32b54a4",
     "sourceTechnicalHash": "e95ec6416467deab94dd650ac69d5aed0d40a759dee922e598fe089856f4eeae",
-    "targetHash": "1258d3649eecc930624f5ec9fd9a7723eafeb52d4051a6a928a44996ab90596f",
+    "targetHash": "6584932b3f67d12ddae655b920790af8c4d2c30f7bbaf0b44f933de40d30e646",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-12T00:58:55.024Z",
+    "translatedAt": "2026-12-21T21:22:46.634Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
@@ -22,8 +22,8 @@
       "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
-      "targetHash": "1258d3649eecc930624f5ec9fd9a7723eafeb52d4051a6a928a44996ab90596f",
+      "sourceHash": "b89218e2f6a9fb3d9b71328293ecbb4dc12993125644a040b7fab264b32b54a4",
+      "targetHash": "6584932b3f67d12ddae655b920790af8c4d2c30f7bbaf0b44f933de40d30e646",
       "warnings": [],
       "history": [
         {
@@ -35,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/insert-into-manual.md",
-        "blob": "432333532b75611c7386513fe8e9e84a90ce4964"
+        "blob": "e9c31a2472d4b8fc7e21aadf1c5dbb99561f5045"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/insert-into-manual.md",
-        "blob": "21731f8d9afdff58aba44615abd3c7f1268d13c4"
+        "blob": "5e43d6c0cc135e628ec2be58c264676bcea20172"
       }
     }
   }

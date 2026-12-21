@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/compute-storage-decoupled/rw/read-write-separation.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/compute-storage-decoupled/rw/read-write-separation.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "6c1aa1c02d5c678b0766994591e116cf59fedc6197c8acb9b126d8fde770254f",
-    "sourceTechnicalHash": "8f9703fe0f9f5d339972a587b320353f55403a2d1eb7ad0764ed93a7229d47a8",
-    "targetHash": "6721385ad116bd8dd1d60abda24f1134d597cddece9f8feda67d42bdcd99893f",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "01c04f89da817134eeec632cdb03b7fac62ab464a24961290d625efef95d2a9f",
+    "sourceTechnicalHash": "5a7bbe547ebb57027990c3ca63872c868d71b912dfc593e9b6ae6390d26e115f",
+    "targetHash": "69f5de8042a151681823c9f458a702cf99af9de4cab3ea58226ada5a9ecdc767",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:45:14.473Z",
+    "translatedAt": "2026-12-21T21:05:47.579Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6c1aa1c02d5c678b0766994591e116cf59fedc6197c8acb9b126d8fde770254f",
-      "targetHash": "6721385ad116bd8dd1d60abda24f1134d597cddece9f8feda67d42bdcd99893f",
+      "sourceHash": "01c04f89da817134eeec632cdb03b7fac62ab464a24961290d625efef95d2a9f",
+      "targetHash": "69f5de8042a151681823c9f458a702cf99af9de4cab3ea58226ada5a9ecdc767",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/rw/read-write-separation.md",
+        "blob": "59bf3a663fea1507fd0718034097c05dae776673"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/rw/read-write-separation.md",
+        "blob": "7b274e62a464af3c9b8666fac87def44376565eb"
+      }
     }
   }
 }
