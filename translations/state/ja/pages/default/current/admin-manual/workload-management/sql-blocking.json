@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/sql-blocking.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/workload-management/sql-blocking.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "ff072dec64191262fbc2cf6f059ba7dfd74344ee2216184e4d9525a8e717b652",
-    "sourceTechnicalHash": "1550f3ab157d6da757cf1895904215b954dab5a6c5055932c07e2a9e40a76682",
-    "targetHash": "788d9bd1a389cec080d5d6e34e23c2132240975bfb0dba5cfefc426332f7e519",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
+    "sourceTechnicalHash": "7c8fb5cbfcd91ba9411665eab956a45c855d8e742e1ba0ac49a71e9512febf76",
+    "targetHash": "7ac89cb78de416262f793fd85c31f0e5c16590569cf66b6e038d66c1626c1ce0",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:46:10.872Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-21T18:57:35.612Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
+      "targetHash": "7ac89cb78de416262f793fd85c31f0e5c16590569cf66b6e038d66c1626c1ce0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/sql-blocking.md",
+        "blob": "3aa8eca0b4331f07a52459be17e603b6d4310158"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/sql-blocking.md",
+        "blob": "2c18e74ec9c9cc84f78c260cf24d2bc9e01ff429"
+      }
+    }
   }
 }

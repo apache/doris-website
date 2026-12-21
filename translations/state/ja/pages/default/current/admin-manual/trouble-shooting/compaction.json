@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/trouble-shooting/compaction.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/trouble-shooting/compaction.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "826ef04eba975382da32eedb057f880d0897b40dcff4bc33afa857b507d9cb04",
-    "sourceTechnicalHash": "e45add6e503594b1f8004ccba2359d6bc269ef564a7b2aaba48d5ca48c1ec3a8",
-    "targetHash": "71b763e23553af6f4b71fa2e36eb2cdf4f4f44345650341f994dfe8a2dd25357",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "9cd2477c42945427fce65eba8ead0066ab81321bf4d00e5c10817a2bef39bffa",
+    "sourceTechnicalHash": "c95782bf30a5cfb0f1ce4759cad2f96d65c584b2c1a479cfad7f78cfcce0c763",
+    "targetHash": "b1c27b91cab0cb9e30d31211a7dda5d289732d8b6a23fe4d558ef09ae61f9928",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-04T16:50:32.315Z",
+    "translatedAt": "2026-12-21T18:51:55.596Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "826ef04eba975382da32eedb057f880d0897b40dcff4bc33afa857b507d9cb04",
-      "targetHash": "71b763e23553af6f4b71fa2e36eb2cdf4f4f44345650341f994dfe8a2dd25357",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "9cd2477c42945427fce65eba8ead0066ab81321bf4d00e5c10817a2bef39bffa",
+      "targetHash": "b1c27b91cab0cb9e30d31211a7dda5d289732d8b6a23fe4d558ef09ae61f9928",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"10\",\"10\",\"11\",\"15\",\"2\",\"2\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"4\",\"5\",\"8\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/admin-manual/trouble-shooting/compaction.md",
-        "blob": "5dfc0e312d02d64c51c7a479f7ea399525c844d6"
+        "blob": "3fd910129da13dc116a8cd714d10a925b24c0da4"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/trouble-shooting/compaction.md",
-        "blob": "b435655c7139b4c1d7d8f4b3dee3aa9a1cdbb69d"
+        "blob": "b7b635ac7eb5ecb08a84626a79c15c42e929ddb5"
       }
     }
   }

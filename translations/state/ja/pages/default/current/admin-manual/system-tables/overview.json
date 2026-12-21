@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/system-tables/overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "98173d751fb746af9a9a50f900eec54041c8321b88f847d9cf03ab84653f791a",
-    "sourceTechnicalHash": "b1ec176ccdb7c59b6e79bcd6fb100e6d5b505391ea53f086d5a9f2b2aea9bfe3",
-    "targetHash": "0f38cac8dbe6e5f51eaf719b02809d032a683ebb184e78187cd6c786c2105c8a",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+    "sourceTechnicalHash": "4e9e646bb3b4b1e117a253f83f8381a02ceb0a094d4aa00099504c9d5e977840",
+    "targetHash": "71adc710c5c3c18c72f6d2c488760181741284d752618bf361a05cfc79d23196",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T17:24:17.283Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-21T18:46:52.270Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+      "targetHash": "71adc710c5c3c18c72f6d2c488760181741284d752618bf361a05cfc79d23196",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/overview.md",
+        "blob": "4a67789127e7c7e4c90baeea862d0d0c1b5e0d60"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
+        "blob": "d7b7a869cd71a2557bcf387ae83c11b8f2e9985f"
+      }
+    }
   }
 }

@@ -2,63 +2,63 @@
 {
     "title": "アップロードアクション",
     "language": "ja",
-    "description": "Upload Action は現在、主に FE のフロントエンドページで使用され、ユーザーが小さなテストファイルをロードするための機能です。"
+    "description": "アップロードアクションは現在、主に FE のフロントエンドページで、ユーザーがサイズの小さいテストファイルをデータロードする際に使われます。"
 }
 ---
 
-# アップロードアクション
+# アップロードアクション {#upload-action}
 
-:::caution 動作変更（4.1.4）
+:::caution 動作の変更 (4.1.4)
 
-セキュリティ上の理由により、バージョン **4.1.4** 以降、Upload Action のすべての HTTP エンドポイント（`/api/<namespace>/<db>/<tbl>/upload`、`/api/<namespace>/<db>/<tbl>/upload/load`、`/api/<namespace>/<db>/<tbl>/upload/delete`）は削除されました。これらを呼び出すと 404 が返されます。FE の設定項目 `http_load_submitter_max_worker_threads` も削除されました。
+セキュリティ上の理由から、アップロードアクションのすべての HTTP エンドポイント（`/api/<namespace>/<db>/<tbl>/upload`、`/api/<namespace>/<db>/<tbl>/upload/load`、`/api/<namespace>/<db>/<tbl>/upload/delete`）はバージョン **4.1.4** 以降で削除され、呼び出すと 404 が返ります。FE の設定項目 `http_load_submitter_max_worker_threads` も削除されました。
 
-小さなファイルをロードするには、代わりに [Stream Load](../../../data-operate/import/import-way/stream-load-manual) または [INSERT INTO ... SELECT ... FROM S3/HDFS/LOCAL TVF](../../../sql-manual/sql-functions/table-valued-functions/s3) を使用してください。
+サイズの小さいファイルのデータロードには、代わりに [Stream Load](../../../data-operate/import/import-way/stream-load-manual) または [INSERT INTO ... SELECT ... FROM S3/HDFS TVF](../../../sql-manual/sql-functions/table-valued-functions/s3) を使用してください。
 
-このドキュメントには、バージョン 4.1.4 より前のエンドポイントのリファレンスを残しています。
+このドキュメントには、4.1.4 より前のバージョン向けにエンドポイントのリファレンスを残しています。
 
 :::
 
-Upload Action は現在、主に FE のフロントエンドページで使用され、ユーザーが小さなテストファイルをロードするための機能です。
+アップロードアクションは現在、主に FE のフロントエンドページで、ユーザーがサイズの小さいテストファイルをデータロードする際に使われます。
 
-## ロードするファイルのアップロード
+## データロード用ファイルのアップロード {#upload-load-file}
 
-後でロードするファイルを FE ノードにアップロードします。現在、アップロードできるファイルのサイズは最大 100MB です。
+後でデータロードに使用するファイルを FE ノードにアップロードします。現在アップロードできるファイルのサイズは最大 100MB です。
 
-### リクエスト
+### リクエスト {#request}
 
 ```
 POST /api/<namespace>/<db>/<tbl>/upload
 ```
-    
-### パスパラメータ
+
+### パスパラメーター {#path-parameters}
 
 * `<namespace>`
 
-    名前空間。現在は `default_cluster` のみをサポートします。
-        
+    名前空間を指定します。現在は `default_cluster` のみサポートしています。
+
 * `<db>`
 
     データベースを指定します。
-    
+
 * `<tbl>`
 
     テーブルを指定します。
 
-### クエリパラメータ
+### クエリパラメーター {#query-parameters}
 
 * `column_separator`
 
-    省略可能です。ファイルの列区切り文字を指定します。デフォルトは `\t` です。
-    
+    オプション。ファイルの列区切り文字を指定します。デフォルトは `\t` です。
+
 * `preview`
 
-    省略可能です。`true` に設定すると、返される結果には `column_separator` に従って分割されたデータ行が最大 10 行表示されます。
+    オプション。`true` に設定すると、レスポンスには、`column_separator` に従って列に分割されたデータが最大 10 行表示されます。
 
-### リクエストボディ
+### リクエストボディ {#request-body}
 
-アップロードするファイルの内容を指定します。Content-type は `multipart/form-data` です。
+アップロードするファイルの内容です。Content-type は `multipart/form-data` です。
 
-### レスポンス
+### レスポンス {#response}
 
 ```
 {
@@ -76,47 +76,47 @@ POST /api/<namespace>/<db>/<tbl>/upload
 }
 ```
 
-## アップロードしたファイルのロード
+## アップロードしたファイルのデータロード {#load-the-uploaded-file}
 
-### リクエスト
+### リクエスト {#request-1}
 
 ```
 PUT /api/<namespace>/<db>/<tbl>/upload
 ```
-    
-### パスパラメータ
+
+### パスパラメーター {#path-parameters-1}
 
 * `<namespace>`
 
-    名前空間。現在は `default_cluster` のみをサポートします。
-    
+    名前空間を指定します。現在は `default_cluster` のみサポートしています。
+
 * `<db>`
 
     データベースを指定します。
-    
+
 * `<tbl>`
 
     テーブルを指定します。
 
-### クエリパラメータ
+### クエリパラメーター {#query-parameters-1}
 
 * `file_id`
 
-    アップロード API から返されたロード対象ファイルの ID を指定します。
+    データロードに使用するファイルの ID を指定します。この ID は、ファイルをアップロードする API から返されます。
 
 * `file_uuid`
 
-    アップロード API から返されたファイルの UUID を指定します。
-    
-### ヘッダー
+    ファイルの UUID を指定します。この UUID は、ファイルをアップロードする API から返されます。
+
+### ヘッダー {#header}
 
 ヘッダーで指定できるオプションは、Stream Load リクエストのヘッダーと同じです。
 
-### リクエストボディ
+### リクエストボディ {#request-body-1}
 
 なし
 
-### レスポンス
+### レスポンス {#response-1}
 
 ```
 {
@@ -143,7 +143,7 @@ PUT /api/<namespace>/<db>/<tbl>/upload
 }
 ```
 
-### 例
+### 例 {#example}
 
 ```
 PUT /api/default_cluster/db1/tbl1/upload?file_id=1&file_uuid=b87824a4-f6fd-42c9-b9f1-c6d68c5964c2
