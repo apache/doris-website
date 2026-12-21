@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/arrow-flight-sql.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/connection-integration/arrow-flight-sql.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "cc25a771477eee57946c21768c915cf8fb3bb4e1e5a59d98822cbb77850e0e6a",
-    "sourceTechnicalHash": "c1655967cf638456dc62e24c58d31cd837b8ef367cad8b4aae5e2386f6be0edc",
-    "targetHash": "8f144b8685abc7958bb557f0539d5bac16f00fc81910038a138316cb2e9e0e99",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "f58cfa42727718474210b913c9f2df2bc1894e8f8bd72c424d7832df045cfc38",
+    "sourceTechnicalHash": "d44a786e69f28f6f2fa1f37e98ea90b82c51b76b8246bf54b6c51ec9954e872f",
+    "targetHash": "5ce50f57064b1540e94a9010dbfd4a826a38e8767101d553148b93567ffc504b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:04:04.421Z",
+    "translatedAt": "2026-12-21T23:29:13.664Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "cc25a771477eee57946c21768c915cf8fb3bb4e1e5a59d98822cbb77850e0e6a",
-      "targetHash": "8f144b8685abc7958bb557f0539d5bac16f00fc81910038a138316cb2e9e0e99",
+      "sourceHash": "f58cfa42727718474210b913c9f2df2bc1894e8f8bd72c424d7832df045cfc38",
+      "targetHash": "5ce50f57064b1540e94a9010dbfd4a826a38e8767101d553148b93567ffc504b",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/arrow-flight-sql.md",
+        "blob": "827b2ae6f861da8b5c346aaa861d3dab1566d3a4"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/arrow-flight-sql.md",
+        "blob": "44062eb47466b2341245f6a3afeafccef11e2c08"
+      }
     }
   }
 }

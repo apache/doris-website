@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/complex-types/variant.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/complex-types/variant.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "f58d7e4b406c1196e3d45a3872936362204fe03d668051b30c535d5dbdf026d7",
-    "sourceTechnicalHash": "64a1e2b0c20e77b8b462d3ca12d6a1176bf1465b3abcd557d86e133356fd99dd",
-    "targetHash": "859b0523f85dc2c3e21e435217c3fe0cef92fefce979175a7e99608ec9d60fc6",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "c2a0854590ea3c23ec8f283782908b4eb60eca07518391a14e89c42cf7ac5657",
+    "sourceTechnicalHash": "20462812af0643cfdf51f1056603be78f65f00959c6ea0eaef48fdbd933503d4",
+    "targetHash": "d6ea81c331813d154f8330ed590d79da34c8722d70fa1f4c3d132747f5794201",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:11:13.370Z",
+    "translatedAt": "2026-12-21T23:32:43.859Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f58d7e4b406c1196e3d45a3872936362204fe03d668051b30c535d5dbdf026d7",
-      "targetHash": "859b0523f85dc2c3e21e435217c3fe0cef92fefce979175a7e99608ec9d60fc6",
+      "sourceHash": "c2a0854590ea3c23ec8f283782908b4eb60eca07518391a14e89c42cf7ac5657",
+      "targetHash": "d6ea81c331813d154f8330ed590d79da34c8722d70fa1f4c3d132747f5794201",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/complex-types/variant.md",
+        "blob": "7422af989e767fad3e4c41790a5eeab73ba58b7a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/complex-types/variant.md",
+        "blob": "2bfecfae71391a0932e9af42746ed3b7c7b686d2"
+      }
     }
   }
 }
