@@ -8,47 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
-    "sourceCommit": "a00ecb74bfde68f1858ff1b06a45b7025289e048",
-    "sourceHash": "cb6c1222afac4f6d026ec020a3054c64c297a903574da7af5434171b325fdb51",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "366a70288d10c02b34cb8b54d749c3d56730fd2f2ef0765f0c7f787e1fc39b73",
     "sourceTechnicalHash": "408f21865827e3c77b88e77938cafd65940e3dd6144d8ce82967d25472e763ae",
-    "targetHash": "1eb5081eceea34098424984975436550b4ea92b58927d457761ac95924a6feb2",
+    "targetHash": "904068f6ba6beb1fff70d11854852fbe34411746db81cdd494010e4799c36b5b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-20T05:11:38.717Z",
+    "translatedAt": "2026-12-19T19:24:19.262Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "glossary-version-changed",
-      "attempts": 3,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "cb6c1222afac4f6d026ec020a3054c64c297a903574da7af5434171b325fdb51",
-      "targetHash": "1eb5081eceea34098424984975436550b4ea92b58927d457761ac95924a6feb2",
+      "sourceHash": "366a70288d10c02b34cb8b54d749c3d56730fd2f2ef0765f0c7f787e1fc39b73",
+      "targetHash": "904068f6ba6beb1fff70d11854852fbe34411746db81cdd494010e4799c36b5b",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1.0\",\"1.0\",\"1.0\",\"1.2\",\"1.2\",\"10\",\"11.2\",\"1433\",\"19\",\"2\",\"2012\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"6\"]; received [\"1.0\",\"1.0\",\"1.0\",\"1.2\",\"1.2\",\"10\",\"11.2\",\"1433\",\"16\",\"19\",\"2\",\"2012\",\"4\",\"4\",\"4.1.5\",\"4.1.5\",\"6\"]\nprotected node 6: expected [\"code\",\"sql\",null,\"'jdbc_url' = 'jdbc:sqlserver://<host>:<port>;databaseName=<databaseName>;encrypt=false'\"]; received [\"inlineCode\",null,null,\"encrypt\"]\nprotected node 7: expected [\"link\",\"https://learn.microsoft.com/zh-cn/sql/connect/jdbc/using-ssl-encryption?view=sql-server-ver16\",null]; received [\"code\",\"sql\",null,\"'jdbc_url' = 'jdbc:sqlserver://<host>:<port>;databaseName=<databaseName>;encrypt=false'\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 12: expected [\"inlineCode\",null,null,\"<databaseName>\"]; received [\"inlineCode\",null,null,\"jdbc_url\"]\nprotected node 13: expected [\"inlineCode\",null,null,\"jdbc_url\"]; received [\"inlineCode\",null,null,\"<databaseName>\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
+        "blob": "f7bebe94c702919c67dfe634a52dc2ca4c320149"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
+        "blob": "a43ec0464a6a6e12be7115cb0bd55baa7c20f844"
+      }
     }
   }
 }
