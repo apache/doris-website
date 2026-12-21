@@ -108,3 +108,25 @@ release.
 30. **Keep the user's publication decisions across review rounds.** Preserve explicitly requested
     support-version markers, even when backported code exists earlier. When a topic is withdrawn,
     remove its new session-variable entries and cross-references, and update the audit and PR scope.
+
+## F. Lessons from the 4.2.0 round
+
+31. **Check both sides of a release-line fork.** The 4.2.0 side had 732 commits and
+    4.1.5-release had 161 of its own. A cherry-pick can appear under a different SHA.
+    Compare endpoint trees and the relevant implementation on each tag before assigning
+    first support. Record candidate tags separately when a final tag is unavailable.
+32. **Follow the registered name through the reader.** The plugin metadata change and
+    release notes named information_schema.plugins. SchemaTable, MetadataGenerator and
+    the BE scanner expose information_schema.extensions with five fields.
+33. **Trace disabled entry points through wrappers.** LOCAL also serves FILE with local
+    storage and PARQUET_META when expanding a local file_path wildcard. A scheme-less
+    uri fails earlier in URI parsing. Check the input-dependent call paths and migration examples.
+34. **Verify empty-input writes in the commit path.** Iceberg handles explicit partitions,
+    full replacement and dynamic replacement separately. Test the reasoning for each
+    mode with partitioned and unpartitioned tables before describing data loss risk.
+35. **Check annotation order before deciding that a variable was removed.** A leading
+    minValue in @VarAttr caused compare-refs.py to report missing spill variables on master.
+    Read the field, its validation method and the BE consumer before documenting a removal.
+36. **Compare the code that computes automatic settings.** The CDC snapshot cap is 16 on
+    both branches, but StreamingMultiTblTask divides BE cores by two on 4.2.0 and by four on
+    master. An unchanged FE limit can hide a different runtime default.
