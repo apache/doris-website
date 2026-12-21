@@ -321,7 +321,13 @@ mysql> select ST_AsText(ST_GeomFromWKB(ST_AsBinary(ST_Point(24.7,3.1415926535897
 ## Geo类型常见的使用用途和方式
 ### 按 H3 网格聚合位置数据
 
-4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，可以将附近的点归入同一 H3 网格单元，按单元编号统计订单数或设备数。H3 函数的坐标顺序为**纬度、经度**，与 `ST_POINT(经度, 纬度)` 的参数顺序相反。
+:::caution 实验性功能（Experimental）
+
+H3 函数仅在 Doris 4.2.0 之后的版本中支持。
+
+:::
+
+可以将附近的点归入同一 H3 网格单元，按单元编号统计订单数或设备数。H3 函数的坐标顺序为**纬度、经度**，与 `ST_POINT(经度, 纬度)` 的参数顺序相反。
 
 - [H3_LAT_LNG_TO_CELL](../../../sql-functions/scalar-functions/spatial-functions/h3-lat-lng-to-cell.md) 将坐标和分辨率转换为 `BIGINT` 单元编号。
 - [H3_CELL_TO_LAT_LNG](../../../sql-functions/scalar-functions/spatial-functions/h3-cell-to-lat-lng.md) 返回单元中心坐标。

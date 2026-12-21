@@ -65,7 +65,9 @@
 
 ## FILE 类型 {#file-type}
 
-4.1 系列自 4.1.6 起，读取 [Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 时使用 `FILE` 表示内联内容或文件描述符。4.2.0 不支持此类型。`FILE` 不能在内表或外表的建表语句中显式声明，也不能通过 `CAST` 或 `TRY_CAST` 构造。它与读取外部文件的 [FILE 表值函数](../../sql-functions/table-valued-functions/file.md) 用途不同。
+自 Doris 4.2.1 起支持 `FILE` 类型，用于表示内联内容或文件描述符。`FILE` 不能在内表或外表的建表语句中显式声明，也不能通过 `CAST` 或 `TRY_CAST` 构造。它与读取外部文件的 [FILE 表值函数](../../sql-functions/table-valued-functions/file.md) 用途不同。
+
+自 Doris 5.0.0 起，[Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 映射为 `FILE` 类型。
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |

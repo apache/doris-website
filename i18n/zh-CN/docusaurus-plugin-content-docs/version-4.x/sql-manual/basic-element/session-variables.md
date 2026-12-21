@@ -42,11 +42,11 @@ SET GLOBAL enable_file_scanner_v2 = false;
 
 | 类别 | 变量 |
 | --- | --- |
-| 新增 | `enable_dynamic_partition_drop_protection`、`authentication_policy`、`first_split_wait_timeout_ms`、`split_producer_parallelism`、`paimon_blob_max_size` |
+| 新增 | `enable_dynamic_partition_drop_protection`、`authentication_policy`、`first_split_wait_timeout_ms`、`split_producer_parallelism` |
 | 默认值变更 | `spill_aggregation_sink_mem_limit_bytes` 从 64 GiB 调整为 64 MiB |
 | 行为变更 | `max_allowed_packet` 开始限制入站逻辑包。FE 将超出范围的[落盘参数](#spill-settings)调整到最近的边界值。 |
 
-4.1.6 与 4.2.0 的功能范围不同。4.2.0 没有 `first_split_wait_timeout_ms`、`split_producer_parallelism` 和 `paimon_blob_max_size`。
+4.2.0 不支持 4.1.6 新增的 `first_split_wait_timeout_ms` 和 `split_producer_parallelism`。
 
 ## 4.1.5 版本变更概览
 
@@ -106,7 +106,7 @@ SET GLOBAL enable_file_scanner_v2 = false;
 | --- | --- |
 | 类型 | BIGINT，单位为字节，范围为 `1` 到 `2147483647` |
 | 默认值 | `10485760`（10 MiB） |
-| 版本 | 4.1.6 新增，4.2.0 不支持 |
+| 版本 | 自 5.0.0 起支持 |
 
 限制读取单个 [Paimon BLOB](../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 时允许返回的内联内容大小。超过上限时查询失败。只读取描述符时不受该上限限制。两种模式均需开启 `enable_file_scanner_v2`。
 

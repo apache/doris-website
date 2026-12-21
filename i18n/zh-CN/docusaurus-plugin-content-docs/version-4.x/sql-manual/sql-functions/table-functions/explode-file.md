@@ -2,13 +2,13 @@
 {
     "title": "EXPLODE_FILE / EXPLODE_FILE_OUTER",
     "language": "zh-CN",
-    "description": "用 EXPLODE_FILE 和 EXPLODE_FILE_OUTER 展开 FILE 字段，并处理输入为 NULL 的行。"
+    "description": "自 Doris 4.2.1 起，使用 EXPLODE_FILE 和 EXPLODE_FILE_OUTER 展开 FILE 字段，并处理输入为 NULL 的行。"
 }
 ---
 
 ## 描述
 
-配合 [LATERAL VIEW](../../../query-data/lateral-view.md) 将 `FILE` 值展开为六列。若要保留输入为 NULL 的行，请使用 `EXPLODE_FILE_OUTER`。4.1 系列自 4.1.6 起支持，4.2.0 不支持。
+自 Doris 4.2.1 起，`EXPLODE_FILE` 和 `EXPLODE_FILE_OUTER` 可配合 [LATERAL VIEW](../../../query-data/lateral-view.md) 将 `FILE` 值展开为六列。若要保留输入为 NULL 的行，请使用 `EXPLODE_FILE_OUTER`。
 
 ## 语法
 
@@ -21,7 +21,7 @@ EXPLODE_FILE_OUTER(<file>)
 
 | 参数 | 说明 |
 | --- | --- |
-| `<file>` | [FILE](../../basic-element/sql-data-types/data-type-overview.md#file-type) 类型的表达式，例如从 Paimon 表读取的 BLOB 列。 |
+| `<file>` | [FILE](../../basic-element/sql-data-types/data-type-overview.md#file-type) 类型的表达式。 |
 
 ## 返回值
 
@@ -29,7 +29,9 @@ EXPLODE_FILE_OUTER(<file>)
 
 ## 示例
 
-示例使用 Spark 和 Doris 均可访问的 Paimon Catalog。先在 Spark SQL 中切换到有建表和写入权限的 Paimon 数据库，创建示例表。Spark 通过 `blob-field` 把 `image` 声明为 Paimon BLOB。
+以下示例使用 [Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob)，需要 Doris 5.0.0 或更高版本。请确保 Spark 和 Doris 能访问同一个 Paimon Catalog。
+
+先在 Spark SQL 中切换到有建表和写入权限的 Paimon 数据库，创建示例表。Spark 通过 `blob-field` 把 `image` 声明为 Paimon BLOB。
 
 ```sql
 CREATE TABLE blob_demo (id INT, image BINARY)

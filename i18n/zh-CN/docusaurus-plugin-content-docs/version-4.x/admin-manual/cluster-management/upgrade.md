@@ -541,7 +541,7 @@ ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应
 
 :::caution 与 4.2.0 的差异
 
-4.2.0 的最高 BE 执行版本为 14，`skip_localhost_auth_check` 默认值仍为 `true`。4.2.0 不支持 4.1.6 的 [Paimon BLOB 读取](../../lakehouse/catalogs/paimon-catalog.mdx#read-blob)和[按分区删除倒排索引文件](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)。规划版本切换时，请逐项核对所用功能和配置。
+4.2.0 的最高 BE 执行版本为 14，`skip_localhost_auth_check` 默认值仍为 `true`。4.1.6 支持[按分区删除倒排索引文件](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)，4.2.0 不支持此操作。规划版本切换时，请逐项核对所用功能和配置。
 
 :::
 

@@ -28,7 +28,7 @@ ELEMENT_AT(<container>, <key_or_index>)
 - ARRAY 和 MAP 返回对应元素或值，越界或键不存在时返回 NULL。MAP 可以包含 NULL 键，此时传入 NULL 键可取到对应的值。
 - STRUCT 返回字段的原始类型。位置从 1 开始，字段名不区分大小写。位置越界或字段名不存在时会报错。
 - VARIANT 返回选中的 VARIANT 子值，路径不存在时返回 NULL。
-- 4.1 系列自 4.1.6 起支持 [FILE](../../../basic-element/sql-data-types/data-type-overview.md#file-type)，4.2.0 不支持。`uri`、`content_type` 和 `checksum` 返回 VARCHAR，`offset` 和 `size` 返回 BIGINT。字段值缺失时返回 NULL。指定不存在的字段或 `inline` 会报错，读取内联内容请用 [FL_GET_BINARY](../binary-functions/fl-get-binary.md)。
+- 自 Doris 4.2.1 起，`ELEMENT_AT` 支持读取 [FILE](../../../basic-element/sql-data-types/data-type-overview.md#file-type) 类型的元数据。`uri`、`content_type` 和 `checksum` 返回 VARCHAR，`offset` 和 `size` 返回 BIGINT。字段值缺失时返回 NULL。指定不存在的字段或 `inline` 会报错，读取内联内容请用 [FL_GET_BINARY](../binary-functions/fl-get-binary.md)。
 
 ## 使用说明
 
@@ -88,7 +88,7 @@ SELECT ELEMENT_AT(NULL, 1), ELEMENT_AT(NULL, 'k');
 NULL  NULL
 ```
 
-读取 [Paimon BLOB 示例](../../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 中 `blob_demo` 表的描述符，获取每行内容的字节数。
+以下示例需要 Doris 5.0.0 或更高版本。读取 [Paimon BLOB 示例](../../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 中 `blob_demo` 表的描述符，获取每行内容的字节数。
 
 ```sql
 SELECT id, ELEMENT_AT(image, 'size') AS bytes

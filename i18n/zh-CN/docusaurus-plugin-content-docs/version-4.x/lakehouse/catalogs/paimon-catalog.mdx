@@ -350,7 +350,9 @@ SQL 标识符引用外无需额外转义。读取时列按不区分大小写的�
 
 ### 读取 BLOB 列 {#read-blob}
 
-Doris 4.1 系列自 4.1.6 起将 Paimon 的 `BLOB` 列映射为 [FILE](../../sql-manual/basic-element/sql-data-types/data-type-overview.md#file-type)。4.2.0 不支持此映射。读取 BLOB 列时，原生读取器和 JNI 读取器都要求 `enable_file_scanner_v2=true`（默认值）。
+自 Doris 5.0.0 起，Doris 可以读取 Paimon 的 `BLOB` 列，并将其映射为 [FILE](../../sql-manual/basic-element/sql-data-types/data-type-overview.md#file-type) 类型。Doris 4.2.1 已支持 `FILE` 类型，但 4.x 版本不支持读取 Paimon BLOB。
+
+读取 BLOB 列时，原生读取器和 JNI 读取器都要求 `enable_file_scanner_v2=true`（默认值）。
 
 需要文件内容时，使用内联模式。只需统计大小或定位文件时，建议使用描述符模式，避免读取大块二进制内容。
 
