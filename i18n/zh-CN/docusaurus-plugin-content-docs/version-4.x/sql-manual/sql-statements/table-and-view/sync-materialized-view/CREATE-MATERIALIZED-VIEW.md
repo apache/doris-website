@@ -8,12 +8,12 @@
 
 ## 描述
 
-创建同步物化视图语句
+`CREATE MATERIALIZED VIEW` 基于一张表创建同步物化视图。基表导入数据时，Doris 同步更新视图。
 
 ## 语法
 
 ```sql
-CREATE MATERIALIZED VIEW <materialized_view_name> AS <query>            
+CREATE MATERIALIZED VIEW [IF NOT EXISTS] <materialized_view_name> AS <query>;
 ```
 
 其中
@@ -21,18 +21,18 @@ CREATE MATERIALIZED VIEW <materialized_view_name> AS <query>
 ```sql
 query
     :
-    SELECT <select_expr> select_expr[, select_expr ...]
+    SELECT <select_expr> [, <select_expr> ...]
     FROM <base_table>
-    WHERE condition
-    GROUP BY <column_name>[, <column_name> ...]
-    ORDER BY <column_name>[, <column_name> ...]
+    [WHERE <condition>]
+    [GROUP BY <column_name> [, <column_name> ...]]
+    [ORDER BY <column_name> [, <column_name> ...]]
 ```
 
 ## 必选参数
 
 **1. `<materialized_view_name>`**
 
-> 指定表的标识符（即名称）；同步物化视图基于表创建，所以名称需要在相同表中必须唯一。
+> 指定同步物化视图名称。名称在同一基表上必须唯一。
 >
 > 标识符必须以字母字符（如果开启 unicode 名字支持，则可以是任意语言文字的字符）开头，并且不能包含空格或特殊字符，除非整个标识符字符串用反引号括起来（例如`My Object`）。
 >
@@ -42,7 +42,7 @@ query
 
 **2. `<query>`**
 
-> 用于构建物化视图的查询语句，查询语句的结果既物化视图的数据。目前支持的 query 格式为：
+> 用于构建物化视图的查询语句，查询结果即物化视图的数据。
 >
 > 语法和查询语句语法一致。
 >
@@ -58,6 +58,10 @@ query
 >   - 排序列的声明顺序必须和 select_expr 中列声明顺序一致。
 >   - 如果不声明 order by，则根据规则自动补充排序列。如果物化视图是聚合类型，则所有的分组列自动补充为排序列。如果物化视图是非聚合类型，则前 36 个字节自动补充为排序列。
 >   - 如果自动补充的排序个数小于 3 个，则前三个作为排序列。如果 query 中包含分组列的话，则排序列必须和分组列一致。
+
+## 可选参数
+
+自 4.1.6 / 4.2.0 起，指定 `IF NOT EXISTS` 时，如果同一基表上已经有同名同步物化视图，Doris 会跳过创建。即使新的查询定义不同，已有视图也会保持不变。该选项不会跳过权限检查或查询分析。此前版本即使指定该选项，也可能因重名而报错。
 
 ## 权限控制
 
@@ -131,7 +135,7 @@ desc lineitem;
 ```
 
 ```sql
-CREATE MATERIALIZED VIEW sync_agg_mv AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS sync_agg_mv AS
 SELECT 
   l_shipdate as shipdate,
   l_partkey as partkey,
@@ -142,4 +146,10 @@ FROM
 GROUP BY
   l_shipdate,
   l_partkey;
+```
+
+首次创建完成后，重复执行上述语句不会重建视图。可用以下语句核对当前定义。
+
+```sql
+SHOW CREATE MATERIALIZED VIEW sync_agg_mv ON lineitem;
 ```

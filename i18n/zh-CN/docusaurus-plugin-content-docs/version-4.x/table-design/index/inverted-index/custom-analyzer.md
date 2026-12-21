@@ -212,8 +212,8 @@ table_properties;
 
 注意事项：
 
-1. 自定义分词在索引 `PROPERTIES` 中通过 `analyzer` 设置
-2. 与 `analyzer` 同时使用的 properties 仅有 `support_phrase`
+1. 在索引 `PROPERTIES` 中，`analyzer`、`parser` 和 `normalizer` 只能指定其中一个。
+2. 可以用 `support_phrase` 控制是否保存词项位置。自 4.1.5 起，还可用 `norms` 控制是否保存 BM25 打分所需的记录长度。需要对分词结果[打分](./scoring.md)时请保留 norms。
 
 ---
 

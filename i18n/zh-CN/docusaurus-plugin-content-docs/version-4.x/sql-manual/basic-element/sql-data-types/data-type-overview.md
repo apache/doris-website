@@ -63,6 +63,21 @@
 
 1. [VARBINARY](./binary-type/VARBINARY)：变长二进制字节序列，M 为最大长度（单位：字节）。与 VARCHAR 类似，但按字节序存储与比较，不涉及字符集或排序规则，适合存储任意二进制数据（如文件片段、加密数据、压缩数据等）。自 4.0 起支持，当前不支持建表和存储，可以结合Catalog 映射其他数据库的BINARY到DORIS中使用。
 
+## FILE 类型 {#file-type}
+
+4.1 系列自 4.1.6 起，读取 [Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 时使用 `FILE` 表示内联内容或文件描述符。4.2.0 不支持此类型。`FILE` 不能在内表或外表的建表语句中显式声明，也不能通过 `CAST` 或 `TRY_CAST` 构造。它与读取外部文件的 [FILE 表值函数](../../sql-functions/table-valued-functions/file.md) 用途不同。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `uri` | VARCHAR(65533) | 文件位置 |
+| `offset` | BIGINT | 内容在文件内的起始字节偏移量 |
+| `size` | BIGINT | 内容的字节数 |
+| `content_type` | VARCHAR(1024) | 内容类型 |
+| `checksum` | VARCHAR(1024) | 校验值 |
+| `inline` | VARBINARY | 内联的原始字节 |
+
+所有字段都可为空。用 `ELEMENT_AT(image, 'size')` 等表达式读取前五个字段，用 [FL_GET_BINARY](../../sql-functions/scalar-functions/binary-functions/fl-get-binary.md) 提取内联内容。要一次展开六个字段，可使用 [EXPLODE_FILE](../../sql-functions/table-functions/explode-file.md)。
+
 ## UUID 类型
 
 自 4.2.0 起，[UUID](./uuid.md) 用 16 字节存储 128 位标识符，可用于主键、分桶和等值关联。需要生成原生 UUID 值时使用 `UUID_V4()` 或 `UUID_V7()`，原有 `UUID()` 函数仍返回字符串。

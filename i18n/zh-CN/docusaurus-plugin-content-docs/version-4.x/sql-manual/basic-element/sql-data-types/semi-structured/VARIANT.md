@@ -36,9 +36,9 @@ CREATE TABLE IF NOT EXISTS ${table_name} (
 PROPERTIES("replication_num" = "1");
 ```
 
-VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。该限制适用于 `CREATE TABLE` 和 `ALTER TABLE`，不限制 VARIANT 值中的 JSON 字段名。若 JSON 键名本身含有点号，参见[保留 JSON 键名中的点号](#keep-dotted-keys-distinct)。
+VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。此限制只针对列名，VARIANT 值中的 JSON 字段名可以包含点号。若 JSON 键名本身含有点号，参见[保留 JSON 键名中的点号](#keep-dotted-keys-distinct)。
 
-`ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 同样要求 VARIANT 顶层列名不含点号。例如，以下语句会被拒绝：
+除 `CREATE TABLE` 外，自 4.1.6 / 4.2.0 起，`ALTER TABLE` 的 `ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 也会检查 VARIANT 顶层列名。例如，以下语句会被拒绝：
 
 ```sql
 ALTER TABLE ${table_name} ADD COLUMN `v.x` VARIANT;
@@ -167,7 +167,7 @@ INSERT INTO vartab VALUES
 除基本类型外，VARIANT 还可通过 Schema Template 声明以下扩展类型：
 
 - Number（扩展）
-  - Decimal：Decimal32 / Decimal64 / Decimal128 / Decimal256
+  - Decimal：Decimal32 / Decimal64 / Decimal128。Decimal256 仅限 V1 模板，详见下文。
   - LargeInt
 - Datetime
 - Timestamptz
@@ -176,7 +176,9 @@ INSERT INTO vartab VALUES
 - Boolean
 - ARRAY&lt;T&gt;（T 为以上任意类型，仅支持一维）
 
-注意：预定义的 Schema 只能在建表时指定，当前不支持通过 ALTER 修改（后续可能支持“新增”子列定义，但不支持修改既有子列类型）。
+自 4.1.6 / 4.2.0 起，创建使用 VARIANT V2 的表时，Schema Template 中的 `DECIMAL` 精度最多为 38，数组元素也受此限制。例如，`DECIMAL(38, 2)` 可用，但 `DECIMAL(39, 2)` 和 `ARRAY<DECIMAL(76, 2)>` 会触发 `Decimal256 is not supported in VARIANT templates`。即使开启 `enable_decimal256`，该限制仍然生效。需要更高精度时，可将该字段单独存为 Decimal256 列。V1 模板不受此限制。
+
+预定义的 Schema 只能在建表时指定，当前不支持通过 `ALTER TABLE` 修改。
 
 示例：
 
@@ -371,7 +373,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-关闭 norms 不影响 `MATCH` 过滤，但 `score()` 读到缺少 norms 的段时会报错。BE 配置项 `inverted_index_skip_norms_for_variant`（默认 `false`，可动态修改）的优先级随版本不同：在不包含[优先级调整](https://github.com/apache/doris/pull/71163)的版本中，BE 配置设为 `true` 会覆盖显式 `"norms" = "true"`。包含该调整的版本优先采用显式索引属性，仅在未指定 `norms` 时使用 BE 配置。不能据此认为旧版 4.x 已包含该调整。详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
+关闭 norms 不影响 `MATCH` 过滤，但对分词索引执行 BM25 打分时，读取缺少 norms 的段会报错。4.1.5 中，BE 的 `inverted_index_skip_norms_for_variant=true` 会覆盖显式设置的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，显式索引属性优先。可以在 BE 上默认跳过 norms，再仅为需要打分的路径设置 `"norms" = "true"`。已有段不会自动补齐 norms。详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
 
 ### 索引失效问题
 

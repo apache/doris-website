@@ -498,6 +498,8 @@ curl {be_ip}:{brpc_port}/vars
 
 ### SQL Profile 缓存指标
 
+自 4.1.6 / 4.2.0 起，扫描 Doris 内表时，`BytesScannedFromCache`、`BytesScannedFromRemote` 和 `BytesWriteIntoCache` 在扫描期间按增量更新。其他缓存明细在扫描器结束时汇总。分析命中率和 I/O 次数时，请查看查询结束后的完整 Profile。
+
 SQL Profile 中缓存相关指标位于 `SegmentIterator` 节点下：
 
 | 指标名称 | 含义 |

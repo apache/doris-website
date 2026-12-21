@@ -28,6 +28,7 @@
 | map                                  | map                       |                                                                                                                                                                               |
 | row                                  | struct                    |                                                                                                                                                                               |
 | variant | VARIANT | 4.2.0 读写该列需要 FE 配置 `enable_variant_v2=true`，默认关闭。 |
+| blob | FILE（4.1.6） / UNSUPPORTED（4.2.0） | 4.1 系列自 4.1.6 起支持，见[读取 BLOB 列](../paimon-catalog.mdx#read-blob)。 |
 | time_without_time_zone | UNSUPPORTED | |
 | other                                | UNSUPPORTED               |                                                                                                                                                                               |
 

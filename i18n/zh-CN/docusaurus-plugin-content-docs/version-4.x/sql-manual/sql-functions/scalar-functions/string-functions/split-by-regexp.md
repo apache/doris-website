@@ -26,7 +26,7 @@ SPLIT_BY_REGEXP(<str>, <pattern> [, <max_limit>])
 
 ## 返回值
 
-返回 ARRAY<VARCHAR> 类型，表示按正则表达式拆分后的字符串数组。
+返回 `ARRAY<VARCHAR>` 类型，表示按正则表达式拆分后的字符串数组。
 
 分割规则：
 - 使用正则表达式模式匹配分割点
@@ -43,6 +43,16 @@ SPLIT_BY_REGEXP(<str>, <pattern> [, <max_limit>])
 - 连续的匹配会产生空字符串元素
 
 ## 示例
+
+自 4.1.6 / 4.2.0 起，重复搜索时 `^` 只匹配原字符串的开头。下例中，仅第一个 `a` 匹配。
+
+```sql
+SELECT SPLIT_BY_REGEXP('aaa', '^a');
+```
+
+```text
+["", "aa"]
+```
 
 1. 空模式按字符分割
 ```sql

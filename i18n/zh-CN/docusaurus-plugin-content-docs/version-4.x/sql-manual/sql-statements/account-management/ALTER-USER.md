@@ -2,13 +2,13 @@
 {
     "title": "ALTER USER",
     "language": "zh-CN",
-    "description": "介绍 Apache Doris ALTER USER 的语法、权限和密码策略，以及自 4.2.1 起通过 RETAIN CURRENT PASSWORD 保留旧密码和 DISCARD OLD PASSWORD 撤销次密码的轮换流程。"
+    "description": "使用 ALTER USER 绑定或更换认证集成、恢复本地密码、锁定与解锁账号，并了解 4.2.1 起支持的双密码轮换。"
 }
 ---
 
 ## 描述
 
-ALTER USER 语句用于修改一个用户的账户属性，包括密码、和密码策略等
+`ALTER USER` 用于修改用户的认证方式、密码、密码策略和账号状态。自 4.1.6 / 4.2.0 起，可为已有账号绑定或更换认证集成，也可手动锁定账号。
 
 自 4.2.1 起，Doris 内置密码认证支持通过 `RETAIN CURRENT PASSWORD` 和 `DISCARD OLD PASSWORD` 管理双密码。
 
@@ -16,25 +16,27 @@ ALTER USER 语句用于修改一个用户的账户属性，包括密码、和密
 
 ```sql
 ALTER USER [IF EXISTS] <user_identity>
-    [IDENTIFIED BY <password> [RETAIN CURRENT PASSWORD] | DISCARD OLD PASSWORD]
-[<password_policy>]
-[<comment>]
+    { IDENTIFIED BY [PASSWORD] <password> [RETAIN CURRENT PASSWORD]
+    | IDENTIFIED WITH AUTHENTICATION INTEGRATION <integration_name> [AS '<external_identity>']
+    | DISCARD OLD PASSWORD
+    | <password_policy>
+    | ACCOUNT_LOCK
+    | ACCOUNT_UNLOCK
+    | REQUIRE {NONE | SAN '<san>'}
+    | COMMENT '<comment>' }
 
 password_policy:
     1. PASSWORD_HISTORY { <n> | DEFAULT }
     2. PASSWORD_EXPIRE { DEFAULT | NEVER | INTERVAL <n> { DAY | HOUR | SECOND }}
     3. FAILED_LOGIN_ATTEMPTS <n>
     4. PASSWORD_LOCK_TIME { UNBOUNDED | <n> { DAY | HOUR | SECOND }}
-    5. ACCOUNT_UNLOCK
 ```
 
 ## 必选参数
 
-**1. `<user_identity`>**
+**1. `<user_identity>`**
 
-> 一个用户的唯一标识，语法为：'user_name'@'host'
-> `user_identity` 由两部分组成，user_name 和 host，其中 username 为用户名。host 标识用户端连接所在的主机地址。host 部分可以使用 % 进行模糊匹配。如果不指定 host，默认为 '%'，即表示该用户可以从任意 host 连接到 Doris。
-> host 部分也可指定为 domain，即使用中括号包围，则 Doris 会认为这个是一个 domain，并尝试解析其 ip 地址。
+> `'user_name'@'host'` 唯一标识一个账号。省略 `host` 时默认为 `'%'`。请指定与创建用户时相同的主机部分，域名账号使用 `'user_name'@('example.com')`。
 
 ## 可选参数
 
@@ -62,10 +64,6 @@ password_policy:
 > `PASSWORD_LOCK_TIME { UNBOUNDED | <n> { DAY | HOUR | SECOND }}`
 >
 > 设置如果账户被锁定，将设置锁定时间。如 `PASSWORD_LOCK_TIME 1 DAY` 表示账户会被锁定一天。
->
-> `ACCOUNT_UNLOCK` 
->
-> 解锁用户
 
 **3. `<comment>`**
 
@@ -78,6 +76,20 @@ password_policy:
 **5. `DISCARD OLD PASSWORD`（自 4.2.1 起支持）**
 
 > 删除保留的次密码，主密码保持不变。这是独立操作，不能与修改密码、密码策略、注释或其他账号操作组合使用。不存在次密码时，执行后没有变化。
+
+**6. `IDENTIFIED WITH AUTHENTICATION INTEGRATION`（4.1.6 / 4.2.0 起）**
+
+> 绑定或更换已有的认证集成。集成和插件的准备步骤见 [CREATE USER](./CREATE-USER.md)。`AS` 指定外部身份。再次绑定时，若插件允许省略 `AS`，省略它会清除原来的外部身份。不能绑定 `'root'@'%'` 或用户名为 `admin` 的账号。
+>
+> 绑定后原本地密码失效，Doris 会清除本地密码策略和密码历史，保留手动锁定状态。此时不能使用 `SET PASSWORD` 或设置本地密码策略。使用 `ALTER USER ... IDENTIFIED BY` 解除绑定并设置新密码。要删除认证集成，需先解除或更换所有引用它的账号绑定。
+
+**7. `ACCOUNT_LOCK` 和 `ACCOUNT_UNLOCK`**
+
+> 自 4.1.6 / 4.2.0 起，`ACCOUNT_LOCK` 可手动禁止账号登录，但不能锁定 `'root'@'%'`。手动锁定不受 `PASSWORD_LOCK_TIME` 限制。`ACCOUNT_UNLOCK` 解除锁定并重置失败登录计数。两项操作都适用于绑定认证集成的账号。
+
+**8. `REQUIRE`**
+
+> `REQUIRE SAN '<san>'` 修改客户端证书的主题备用名称（SAN）要求。`REQUIRE NONE` 取消此要求。这两种操作都不会解除认证集成绑定。
 
 ## 权限控制
 
@@ -93,13 +105,9 @@ password_policy:
 
 1. 从 2.0 版本开始，此命令不再支持修改用户角色，相关操作请使用[GRANT](./GRANT-TO.md)和[REVOKE](./REVOKE-FROM.md)。
 
-2. 在一个 ALTER USER 命令中，只能同时对以下账户属性中的一项进行修改：
-- 修改密码，可附带 RETAIN CURRENT PASSWORD
-- 删除保留的次密码
-- 修改 PASSWORD_HISTORY
-- 修改 PASSWORD_EXPIRE
-- 修改 FAILED_LOGIN_ATTEMPTS 和 PASSWORD_LOCK_TIME
-- 解锁用户
+2. 每条 `ALTER USER` 语句只能执行一种操作。例如，绑定认证集成、锁定账号和修改注释须分开执行。可在一次密码策略修改中同时设置 `FAILED_LOGIN_ATTEMPTS` 和 `PASSWORD_LOCK_TIME`。
+
+3. 从旧版本升级后，绑定域名账号若遇到 `legacy image does not record resolver origin`，说明 Doris 无法区分同名 IP 账号和历史域名解析记录。请先核对报错列出的 IP 账号和权限，清理失效的解析记录或显式重建需保留的 IP 账号，再重试绑定。
 
 ### 双密码（自 4.2.1 起支持）
 
@@ -111,7 +119,7 @@ password_policy:
 
 ## 示例
 
-准备：先创建用户 `jack`，作为下面示例的目标用户：
+以下示例相互独立，均假设已用下面的语句创建用户 `jack`。
 
 ```sql
 CREATE USER jack@'%' IDENTIFIED BY "12345";
@@ -129,11 +137,32 @@ ALTER USER jack@'%' IDENTIFIED BY "12345";
 ALTER USER jack@'%' FAILED_LOGIN_ATTEMPTS 3 PASSWORD_LOCK_TIME 1 DAY;
 ```
 	
-- 解锁一个用户
+- 手动锁定并解锁用户（4.1.6 / 4.2.0 起）
 
 ```sql
-ALTER USER jack@'%' ACCOUNT_UNLOCK
+ALTER USER jack@'%' ACCOUNT_LOCK;
+ALTER USER jack@'%' ACCOUNT_UNLOCK;
 ```
+
+- 为已有用户绑定认证集成，再切换回本地密码（4.1.6 / 4.2.0 起）
+
+假设已按 [CREATE USER](./CREATE-USER.md) 中的示例创建 `corp_ldap`，目录中存在用户 `jack`。请替换示例中的 DN 和新密码。
+
+```sql
+ALTER USER 'jack'@'%'
+    IDENTIFIED WITH AUTHENTICATION INTEGRATION corp_ldap
+    AS 'uid=jack,ou=users,dc=example,dc=com';
+SHOW CREATE USER 'jack'@'%';
+```
+
+`Create Stmt` 显示绑定的集成和 DN。此时只能通过该集成登录。要恢复本地密码认证，执行以下语句。
+
+```sql
+ALTER USER 'jack'@'%' IDENTIFIED BY 'Replace_With_New_Pwd_1!';
+SHOW CREATE USER 'jack'@'%';
+```
+
+结果中的 `IDENTIFIED BY ***` 表明已切换回本地密码。原来的密码策略不会自动恢复，如有需要请重新设置。
 
 - 修改一个用户的注释
     

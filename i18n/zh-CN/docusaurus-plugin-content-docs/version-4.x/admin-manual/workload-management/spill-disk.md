@@ -145,6 +145,8 @@ ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 
 4.1.6 / 4.2.0 将 [spill_aggregation_sink_mem_limit_bytes](../../sql-manual/basic-element/session-variables.md#spill_aggregation_sink_mem_limit_bytes) 的默认值从 64 GiB 调整为 64 MiB。该阈值仅在聚合已经开始落盘后生效。升级后如发现写盘次数变化，请检查会话是否沿用旧设置，超过 4 GiB 的值会按 4 GiB 处理。
 
+从 4.1.6 / 4.2.0 起，FE 也会校正落盘分区数、递归深度、缓冲区大小和排序归并预算的越界值。调优后请用 `SHOW VARIABLES LIKE 'spill_%';` 检查当前会话的生效值。各项的默认值和范围见[查询落盘变量](../../sql-manual/basic-element/session-variables.md#spill-settings)。
+
 ## 监控落盘状态
 
 <!-- 知识类型: 监控运维 -->

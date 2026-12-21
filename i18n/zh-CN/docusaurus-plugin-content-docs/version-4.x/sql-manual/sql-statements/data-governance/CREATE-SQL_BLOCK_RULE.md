@@ -50,7 +50,7 @@ PROPERTIES (
 > 
 > - partition_num: 一个表将扫描的最大 partition 数量
 > - tablet_num: 一个表将扫描的最大 tablet 数量
-> - cardinality: 一个表将扫描的数据行数
+> - `cardinality` 限制单个扫描节点的预估扫描行数。自 4.1.6 / 4.2.0 起，若外部文件扫描节点本身带有 `LIMIT`，取该上限与预估扫描行数中的较小值。仅在查询的最外层指定 `LIMIT` 不保证降低预估值。详见[查询熔断](../../../admin-manual/workload-management/sql-blocking.md)。
 > - require_partition_filter：查询分区内表或 Hive 表时是否必须包含有效的分区过滤条件。设置为 `true` 后，如果查询支持的分区表但没有在分区列上添加过滤条件，则会被阻止执行。默认值为 `false`。该属性在 Doris 4.0 系列中从 4.0.7 起支持，在 Doris 4.1 系列中从 4.1.4 起支持。目前仅对内表和 Hive 表生效。
 >
 > **开关类**
