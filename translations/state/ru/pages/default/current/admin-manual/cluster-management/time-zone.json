@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/cluster-management/time-zone.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/cluster-management/time-zone.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "d080164bb61bde378af1b632c0a2178f37540b9918840b230fe460fc4177e614",
-    "sourceTechnicalHash": "716ed5bfb23e00dc8b0c15739da85e4063f8182be1451f650fcd1e9c9e353824",
-    "targetHash": "54f17a5a6129171f7932ee3aa74a924bf17b1001098979a6ddb2b32a18e37853",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "487b6cd480de1bb31a8f9ab1ba9afcc5a9a76c7be508d1d21945b9f7fd9ab598",
+    "sourceTechnicalHash": "c7cfba17b4a0bc97671c6a265b5a8a665ed6e443df3d745e6da932f0155424f6",
+    "targetHash": "25859da43efadfe07c6034683e6ff927ed641030c185fa9891b367a383dd2005",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T15:10:14.627Z",
+    "translatedAt": "2026-12-21T16:20:55.020Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "d080164bb61bde378af1b632c0a2178f37540b9918840b230fe460fc4177e614",
-      "targetHash": "54f17a5a6129171f7932ee3aa74a924bf17b1001098979a6ddb2b32a18e37853",
+      "sourceHash": "487b6cd480de1bb31a8f9ab1ba9afcc5a9a76c7be508d1d21945b9f7fd9ab598",
+      "targetHash": "25859da43efadfe07c6034683e6ff927ed641030c185fa9891b367a383dd2005",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/cluster-management/time-zone.md",
+        "blob": "a78246beded4df4380078ea3ac83c055b67008bc"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/cluster-management/time-zone.md",
+        "blob": "911afbacfdbf2792c8914734b12ca5d57ac67576"
+      }
     }
   }
 }
