@@ -2,26 +2,26 @@
 {
     "title": "SeaweedFS | ストレージ",
     "language": "ja",
-    "description": "このドキュメントでは、SeaweedFS へのアクセスに必要なパラメータを説明します。これらのパラメータは、以下の用途に適用されます。",
+    "description": "このドキュメントでは、SeaweedFS へのアクセスに必要なパラメーターと、その適用場面について説明します。",
     "sidebar_label": "SeaweedFS"
 }
 ---
 
-# SeaweedFS
+# SeaweedFS {#seaweedfs}
 
-このドキュメントでは、[SeaweedFS](https://seaweedfs.com/) へのアクセスに必要なパラメータを説明します。これらのパラメータは、以下の用途に適用されます。
+このドキュメントでは、[SeaweedFS](https://seaweedfs.com/) へのアクセスに必要なパラメーターについて説明します。これらのパラメーターは、以下の用途で使用します。
 
 - カタログのプロパティ
 - テーブル値関数のプロパティ
 - Broker Load のプロパティ
-- Export のプロパティ
+- エクスポートのプロパティ
 - Outfile のプロパティ
 
-**Doris は S3 クライアントを使用し、S3 互換プロトコルで SeaweedFS にアクセスします。** このページでは、SeaweedFS S3 の通常のバケットを扱います。SeaweedFS S3 Table Buckets（REST Catalog と S3 を同じ `weed` プロセスから提供）に保存された Iceberg テーブルについては、[SeaweedFS との連携](../best-practices/doris-seaweedfs.md)を参照してください。
+**Doris は S3 クライアントを使用し、S3 互換プロトコル経由で SeaweedFS にアクセスします。** このページでは、SeaweedFS の通常の S3 バケットを扱います。SeaweedFS の S3 Table Buckets（REST Catalog と S3 を同じ `weed` プロセスで提供）に格納された Iceberg テーブルについては、[SeaweedFS との連携](../best-practices/doris-seaweedfs.md)を参照してください。
 
-## `weed mini` によるクイックスタート
+## `weed mini` によるクイックスタート {#quick-start-with-weed-mini}
 
-`weed mini` は、環境変数から認証情報を設定してバケットを事前に作成し、単一のプロセスで SeaweedFS の S3 エンドポイントを起動します。
+`weed mini` は単一のプロセスで SeaweedFS の S3 エンドポイントを起動します。環境変数に基づいて認証情報を設定し、バケットをあらかじめ作成します。
 
 ```bash
 AWS_ACCESS_KEY_ID=admin \
@@ -30,40 +30,40 @@ S3_BUCKET=my-bucket \
 weed mini -dir=/data
 ```
 
-S3 エンドポイントには `http://localhost:8333` でアクセスできます。`my-bucket` は作成済みで、`admin` / `secret` を有効な認証情報として使用できます。Docker、ポートの変更、複数のバケット、リバースプロキシの設定については、[`weed mini` のクイックスタート](https://github.com/seaweedfs/seaweedfs/wiki/Quick-Start-with-weed-mini)を参照してください。
+起動後は `http://localhost:8333` で S3 エンドポイントにアクセスできます。`my-bucket` は作成済みで、`admin` / `secret` を認証情報として使用できます。Docker、カスタムポート、複数のバケット、リバースプロキシのオプションについては、[`weed mini` によるクイックスタート](https://github.com/seaweedfs/seaweedfs/wiki/Quick-Start-with-weed-mini)を参照してください。
 
-## パラメータ一覧
+## パラメーターの概要 {#parameter-overview}
 
 SeaweedFS には S3 互換プロトコルでアクセスするため、AWS S3 と同じ `s3.*` プロパティを使用します。
 
-| プロパティ名                    | 説明                                                                                                    | デフォルト値 | 必須 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------ | ---- |
-| s3.endpoint                     | SeaweedFS S3 ゲートウェイのエンドポイント。例: `http://seaweedfs.example.com:8333`                      |              | はい |
-| s3.access_key                   | SeaweedFS S3 の IAM 設定で構成したアクセスキー                                                           |              | はい |
-| s3.secret_key                   | `s3.access_key` に対応するシークレットキー                                                               |              | はい |
-| s3.region                       | リージョン。SeaweedFS は値を検証しませんが、AWS S3 SDK には指定が必要です。例: `us-east-1`               |              | はい |
-| s3.use_path_style               | `true` に設定します。SeaweedFS は `http://<endpoint>/<bucket>/<key>` でオブジェクトを提供します。        | FALSE        | いいえ |
-| s3.connection.maximum           | SeaweedFS S3 ゲートウェイへの最大接続数                                                                  | 50           | いいえ |
-| s3.connection.request.timeout   | リクエストのタイムアウト（ミリ秒）                                                                       | 3000         | いいえ |
-| s3.connection.timeout           | 接続確立のタイムアウト（ミリ秒）                                                                         | 1000         | いいえ |
+| プロパティ名 | 説明 | デフォルト値 | 必須 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | ------- | -------- |
+| s3.endpoint                     | SeaweedFS S3 ゲートウェイのエンドポイント。例として `http://seaweedfs.example.com:8333` |         | はい |
+| s3.access_key                   | SeaweedFS S3 の IAM 設定で指定したアクセスキー |         | はい |
+| s3.secret_key                   | `s3.access_key` と対になるシークレットキー |         | はい |
+| s3.region                       | リージョン。SeaweedFS は値を検証しません。AWS S3 SDK では `us-east-1` などの値の指定が必須です。 |         | はい |
+| use_path_style                  | `true` に設定します。SeaweedFS は `http://<endpoint>/<bucket>/<key>` でオブジェクトを提供します。 | FALSE   | いいえ |
+| s3.connection.maximum           | SeaweedFS S3 ゲートウェイへの最大接続数 | 50      | いいえ |
+| s3.connection.request.timeout   | リクエストのタイムアウト（ミリ秒） | 3000    | いいえ |
+| s3.connection.timeout           | 接続確立のタイムアウト（ミリ秒） | 1000    | いいえ |
 
-### パス形式のアクセス
+### パススタイルでのアクセス {#using-path-style-access}
 
-SeaweedFS はパス形式のアドレス指定（`http://<endpoint>/<bucket>/<key>`）を使用し、バケットごとの DNS サブドメインを用意しません。そのため、すべての接続で `s3.use_path_style = true` を設定してください。
+SeaweedFS はパススタイルのアドレス指定（`http://<endpoint>/<bucket>/<key>`）を使用し、バケットごとに DNS サブドメインを割り当てません。そのため、すべての接続で `use_path_style = true` を設定してください。
 
-## 設定例
+## 設定例 {#example-configuration}
 
 ```properties
 "s3.access_key" = "your-access-key",
 "s3.secret_key" = "your-secret-key",
 "s3.endpoint" = "http://seaweedfs.example.com:8333",
 "s3.region" = "us-east-1",
-"s3.use_path_style" = "true"
+"use_path_style" = "true"
 ```
 
-## 利用時の推奨事項
+## 使用上の推奨事項 {#usage-recommendations}
 
-* `s3.use_path_style = true` を設定してください。SeaweedFS はバケットごとの DNS サブドメインを使用しません。
-* `s3.region` は AWS S3 SDK で必須ですが、SeaweedFS では無視されます。空でない値なら使用できます。
-* HTTPS を使用する場合は、リバースプロキシで TLS を終端し、S3 署名の検証が機能するように `weed` を `-s3.externalUrl=https://<proxy>` で起動してください。
-* SeaweedFS S3 Table Buckets 内の Iceberg テーブルについては、[SeaweedFS との連携](../best-practices/doris-seaweedfs.md)を参照してください。
+* `use_path_style = true` を設定してください。SeaweedFS はバケットごとの DNS サブドメインを使用しません。
+* `s3.region` は AWS S3 SDK の必須項目です。SeaweedFS はこの値を無視するため、空でない任意の値を指定できます。
+* HTTPS を使用する場合は、リバースプロキシで TLS を終端し、`weed` の起動時に `-s3.externalUrl=https://<proxy>` を指定してください。これにより、S3 の署名検証が正しく機能します。
+* SeaweedFS の S3 Table Buckets に格納された Iceberg テーブルについては、[SeaweedFS との連携](../best-practices/doris-seaweedfs.md)を参照してください。

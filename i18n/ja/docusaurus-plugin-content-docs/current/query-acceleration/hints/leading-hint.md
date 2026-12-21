@@ -1,73 +1,73 @@
 ---
-title: Leading Hint による Join 順序の制御
+title: Leading Hint による結合順序の制御
 language: ja
-description: Doris の Leading Hint を使用して複数テーブルの Join 順序を手動で指定し、複雑なクエリのチューニングに役立てる方法。
+description: Doris の Leading Hint を使って複数のテーブルの結合順序を手動で指定し、複雑なクエリのチューニング課題を解決する方法。
 keywords:
     - Doris Leading Hint
-    - Join 順序の制御
+    - 結合順序の制御
     - Ordered Hint
     - 左深木、右深木、Bushy 木
-    - Join Reorder のチューニング
+    - 結合順序の入れ替え（Join Reorder）のチューニング
     - SyntaxError UnUsed
 ---
 
 <!-- Knowledge type: Feature description / Operation steps -->
 <!-- Applicable scenario: Complex query performance tuning / Manual intervention in Join order -->
 
-## 概要
+## 一文でわかる Leading Hint {#one-sentence-definition}
 
-Leading Hint は、Doris で複数テーブルの Join 順序を手動で指定するためのクエリヒントです。`/*+ LEADING(...) */` コメントを `SELECT` キーワードの後に追加すると、指定した順序で Join プランを生成するようオプティマイザに指示でき、複雑なクエリの性能改善に役立ちます。
+Leading Hint は、Doris で複数のテーブルの結合順序を手動で指定するためのクエリヒントです。`/*+ LEADING(...) */` コメントを `SELECT` キーワードの後に追加すると、オプティマイザが指定された順序で結合プランを生成するようになり、複雑なクエリのパフォーマンスを改善できます。
 
-## 適用する場面
+## 適用場面の早見 {#quick-look-at-applicable-scenarios}
 
 <!-- Knowledge type: Scenario guide -->
 <!-- Applicable scenario: Choosing the appropriate Hint type -->
 
 次のような場合は、Leading Hint または Ordered Hint の使用を検討してください。
 
-- オプティマイザが自動的に選択した Join 順序が適切でなく、手動で調整する必要がある場合。
-- 複雑な複数テーブルの Join で、左深木、右深木、Bushy 木、またはジグザグ木の形状を明示的に指定したい場合。
-- ビューやサブクエリがエイリアスとして Join Reorder に参加し、そのサブツリー全体の位置をまとめて指定する必要がある場合。
-- SQL にテーブルが記述された順序で Join を実行するよう強制したい場合（Ordered Hint を使用）。
+- オプティマイザが自動的に選んだ結合順序が適切でなく、手動で調整する必要がある場合。
+- 複数のテーブルを結合する複雑なクエリで、結合ツリーの形状を左深木、右深木、Bushy 木、ジグザグ木のいずれかに明示的に指定したい場合。
+- ビューやサブクエリがエイリアスとして結合順序の入れ替え（Join Reorder）の対象になり、サブツリー全体をまとめて配置する必要がある場合。
+- SQL にテーブルが記述された順序に、結合順序を固定したい場合（Ordered Hint を使用）。
 
-## 使用前のチェックリスト
+## 使用前のチェックリスト {#pre-use-checklist}
 
 <!-- Knowledge type: Operation checklist -->
 
-Hint を記述する前に、以下を確認してください。
+ヒントを記述する前に、以下を確認してください。
 
-- [ ] SQL に、Join に参加するテーブルが少なくとも二つある。
-- [ ] Hint で使用するテーブル名またはエイリアスが `FROM` 句のものと一致している。
-- [ ] `EXPLAIN SHAPE PLAN` を使用して、元のプランと目標のプランを比較している。
-- [ ] 目標の Join 順序が元の SQL と意味的に等価かどうかを確認している（特に Outer Join、Semi Join、Anti Join の場合）。
+- [ ] SQL に、結合に参加するテーブルが少なくとも二つある。
+- [ ] ヒントに記述したテーブル名またはエイリアスが `FROM` 句の名前と一致している。
+- [ ] `EXPLAIN SHAPE PLAN` を使って元のプランと目標のプランを比較した。
+- [ ] 目標の結合順序が元の SQL と意味的に等価かどうかを確認した（特に外部結合、セミ結合、アンチ結合の場合）。
 
-## ページ内リンク
+## ページ内リンク {#quick-navigation}
 
-- [通常の Leading Hint](#regular-leading-hint)：基本構文、適用状態、代表的な使用例。
-- [代表的なシナリオの例](#typical-scenario-examples)：基本的な使い方と、左深木、右深木、Bushy 木、ジグザグ木、非 Inner Join、ビューの例。
-- [Ordered Hint](#ordered-hint)：SQL に記述された順序に Join 順序を固定する特殊な Hint。
-- [よくある質問（FAQ）](#frequently-asked-questions-faq)：Hint が適用されない場合や、他の Hint との優先順位など。
+- [通常の Leading Hint](#regular-leading-hint) では、基本構文、適用状態、代表的な使い方を説明します。
+- [代表的なシナリオの例](#typical-scenario-examples) では、基本的な使い方と、左深木、右深木、Bushy 木、ジグザグ木、内部結合以外の結合、ビューの例を示します。
+- [Ordered Hint](#ordered-hint) は、結合順序を SQL の記述順に固定する特殊なヒントです。
+- [よくある質問（FAQ）](#frequently-asked-questions-faq) では、ヒントが適用されない場合や、他のヒントとの優先順位などを扱います。
 
 ## 通常の Leading Hint {#regular-leading-hint}
 
 <!-- Knowledge type: Syntax description -->
 
-### 構文
+### 構文 {#syntax}
 
-Leading Hint は、オプティマイザに従わせたいテーブルの Join 順序を指定します。Doris での基本構文は次のとおりです。
+Leading Hint は、オプティマイザがテーブルを結合する順序を指定します。Doris での基本構文は次のとおりです。
 
 ```sql
 SELECT /*+ LEADING(tablespec [tablespec]...) */ ...
 ```
 
-構文の注意点：
+構文上の注意点
 
 - Leading Hint は `/*+` と `*/` で囲み、SQL 文の `SELECT` キーワードの後に配置します。
 - `tablespec` はテーブル名またはテーブルのエイリアスです。少なくとも二つのテーブルを指定する必要があります。
 - 複数のテーブルは空白または `,` で区切ります。
-- 波括弧 `{}` を使用すると、Join 木の形状を明示的に指定できます。
+- 波括弧 `{}` で結合ツリーの形状を明示的に指定できます。
 
-最小構成の例：
+最小構成の例
 
 ```sql
 mysql> explain shape plan select /*+ leading(t2 t1) */ * from t1 join t2 on c1 = c2;
@@ -89,19 +89,19 @@ mysql> explain shape plan select /*+ leading(t2 t1) */ * from t1 join t2 on c1 =
 +------------------------------------------------------------------------------+
 ```
 
-### Hint の適用状態
+### ヒントの適用状態 {#hint-effective-states}
 
-Leading Hint が適用されない場合、通常の処理でプランが生成されます。`EXPLAIN` で Hint の適用結果を確認できます。主な状態は次の三つです。
+Leading Hint が適用されない場合、通常の処理でプランが生成されます。`EXPLAIN` でヒントの適用結果を確認できます。主な状態は次の三つです。
 
-| 状態         | 説明                                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Used`        | Leading Hint が正常に適用されています。                                                                                                    |
-| `UnUsed`      | Leading Hint で指定した Join 順序が元の SQL と等価でない場合や、このバージョンでまだサポートされていない機能を使用した場合など、Hint が適用されていません（詳細は制限事項を参照）。 |
-| `SyntaxError` | Leading Hint に構文エラーがあります。たとえば、指定したテーブルが見つからない場合です。                                                 |
+| 状態 | 説明 |
+| --- | --- |
+| `Used` | Leading Hint が正常に適用されています。 |
+| `UnUsed` | Leading Hint で指定した結合順序が元の SQL と等価でない場合や、このバージョンでまだサポートされていない機能を使った場合など、ヒントが適用されていません（詳細は制限事項を参照）。 |
+| `SyntaxError` | Leading Hint に構文エラーがあります。たとえば、指定したテーブルが見つからない場合です。 |
 
-### 基本ルール
+### 基本ルール {#core-rules}
 
-1. **既定では左深木を構築する**：括弧を使用しない場合、Leading Hint は既定で左深木を構築します。
+1. **既定では左深木を構築する**。括弧を使わない場合、Leading Hint は既定で左深木を構築します。
 
     ```sql
     mysql> explain shape plan select /*+ leading(t1 t2 t3) */ * from t1 join t2 on c1 = c2 join t3 on c2=c3;
@@ -126,7 +126,7 @@ Leading Hint が適用されない場合、通常の処理でプランが生成�
     +--------------------------------------------------------------------------------+
     ```
 
-2. **波括弧で Join 木の形状を指定する**：`{}` を使用すると、Join 木の形状を明示的に制御できます。
+2. **波括弧で結合ツリーの形状を指定する**。`{}` を使うと、結合ツリーの形状を明示的に指定できます。
 
     ```sql
     mysql> explain shape plan select /*+ leading(t1 {t2 t3}) */ * from t1 join t2 on c1 = c2 join t3 on c2=c3;
@@ -151,7 +151,7 @@ Leading Hint が適用されない場合、通常の処理でプランが生成�
     +----------------------------------------------------------------------------------+
     ```
 
-3. **ビューとエイリアスをパラメータに指定できる**：ビューがエイリアスとして Join Reorder に参加する場合、対応するビューを Leading Hint のパラメータとして指定できます。
+3. **ビューやエイリアスを引数に指定できる**。ビューがエイリアスとして結合順序の入れ替えの対象になる場合、該当するビューを Leading Hint の引数に指定できます。
 
     ```sql
     mysql> explain shape plan select /*+ leading(alias t1) */ count(*) from t1 join (select c2 from t2 join t3 on t2.c2 = t3.c3) as alias on t1.c1 = alias.c2;
@@ -187,9 +187,9 @@ Leading Hint が適用されない場合、通常の処理でプランが生成�
 <!-- Knowledge type: Operation example -->
 <!-- Applicable scenario: Learning Leading Hint usage / Copying examples for verification -->
 
-### 準備：テーブル作成文
+### 準備として実行するテーブル作成文 {#preparation-table-creation-statements}
 
-以下の例はすべて、このテスト用テーブル群を使用します。
+以降の例では、すべて次のテスト用テーブルを使います。
 
 ```sql
 CREATE DATABASE testleading;
@@ -201,9 +201,9 @@ create table t3 (c3 int, c33 int) distributed by hash(c3) buckets 3 properties('
 create table t4 (c4 int, c44 int) distributed by hash(c4) buckets 3 properties('replication_num' = '1');
 ```
 
-### 基本例：二つのテーブルの Join 順序を入れ替える
+### 基本例：二つのテーブルの結合順序を入れ替える {#basic-scenario-swapping-the-join-order-of-two-tables}
 
-1. 元のプラン：
+1. 元のプラン
 
     ```sql
     mysql> explain shape plan select * from t1 join t2 on t1.c1 = c2;
@@ -220,7 +220,7 @@ create table t4 (c4 int, c44 int) distributed by hash(c4) buckets 3 properties('
     +-------------------------------------------+
     ```
 
-2. t1 と t2 の Join 順序を入れ替えるには、`leading(t2 t1)` を追加します。`EXPLAIN` を実行したとき、`Used` は Hint が正常に適用されたことを示します。
+2. t1 と t2 の結合順序を入れ替えるには、先頭に `leading(t2 t1)` を追加します。`EXPLAIN` を実行して `Used` 欄にヒントが表示されれば、正常に適用されています。
 
     ```sql
     mysql> explain shape plan select /*+ leading(t2 t1) */ * from t1 join t2 on c1 = c2;
@@ -242,7 +242,7 @@ create table t4 (c4 int, c44 int) distributed by hash(c4) buckets 3 properties('
     +------------------------------------------------------------------------------+
     ```
 
-3. Leading Hint に構文エラーがある場合、対応する情報は `SyntaxError` として `EXPLAIN` の出力に表示されます。ただし、プランは通常どおり生成され、Leading Hint だけが使用されません。
+3. Leading Hint に構文エラーがある場合、詳細は `SyntaxError` 欄に表示されます。この欄は `EXPLAIN` の出力で確認できます。Leading Hint は適用されず、プランは通常どおり生成されます。
 
     ```sql
     mysql> explain shape plan select /*+ leading(t2 t3) */ * from t1 join t2 on t1.c1 = c2;
@@ -263,20 +263,20 @@ create table t4 (c4 int, c44 int) distributed by hash(c4) buckets 3 properties('
     +--------------------------------------------------------+
     ```
 
-### 応用例：さまざまな Join 木の形状を構築する
+### 応用例：さまざまな形状の結合ツリーを構築する {#extended-scenario-constructing-different-join-tree-shapes}
 
-次の表に、代表的な四種類の Join 木の形状を指定する構文をまとめます。
+次の表は、代表的な四つの結合ツリーの形状と、それぞれの構文をまとめたものです。
 
-| 形状          | Leading の構文              | 説明                                       |
-| -------------- | --------------------------- | ------------------------------------------------- |
-| 左深木 | `leading(t1 t2 t3)`         | 既定の動作です。波括弧は不要です。     |
-| 右深木 | `leading(t1 {t2 t3})`       | 右側のサブツリーを `{}` で囲みます。                 |
-| Bushy 木     | `leading({t1 t2} {t3 t4})`  | 左右両方のサブツリーを `{}` で囲みます。  |
-| ジグザグ木   | `leading(t1 {t2 t3} t4)`    | 途中にサブツリーを組み込んでジグザグ形にします。  |
+| 形状 | Leading Hint の構文 | 説明 |
+| --- | --- | --- |
+| 左深木 | `leading(t1 t2 t3)` | 既定の動作です。波括弧は不要です。 |
+| 右深木 | `leading(t1 {t2 t3})` | 右側のサブツリーを `{}` で囲みます。 |
+| Bushy 木 | `leading({t1 t2} {t3 t4})` | 左右両方のサブツリーを `{}` で囲みます。 |
+| ジグザグ木 | `leading(t1 {t2 t3} t4)` | 途中にサブツリーを組み込み、ジグザグの形状にします。 |
 
-#### 左深木
+#### 左深木 {#left-deep-tree}
 
-前述のとおり、括弧を使用しない場合、Leading Hint は既定で左深木を生成します。
+前述のとおり、括弧を使わない場合、Leading Hint は既定で左深木を生成します。
 
 ```sql
 mysql> explain shape plan select /*+ leading(t1 t2 t3) */ * from t1 join t2 on t1.c1 = c2 join t3 on c2 = c3;
@@ -301,9 +301,9 @@ mysql> explain shape plan select /*+ leading(t1 t2 t3) */ * from t1 join t2 on t
 +--------------------------------------------------------------------------------+
 ```
 
-#### 右深木
+#### 右深木 {#right-deep-tree}
 
-プランを右深木、Bushy 木、またはジグザグ木にするには、波括弧を追加してプランの形状を制約します。Oracle のように左深木から段階的に入れ替える必要はありません。
+プランを右深木、Bushy 木、ジグザグ木のいずれかにするには、波括弧を追加して形状を指定するだけです。Oracle のように左深木から段階的に入れ替える必要はありません。
 
 ```sql
 mysql> explain shape plan select /*+ leading(t1 {t2 t3}) */ * from t1 join t2 on t1.c1 = c2 join t3 on c2 = c3;
@@ -327,7 +327,7 @@ mysql> explain shape plan select /*+ leading(t1 {t2 t3}) */ * from t1 join t2 on
 +-----------------------------------------------+
 ```
 
-#### Bushy 木
+#### Bushy 木 {#bushy-tree}
 
 ```sql
 mysql> explain shape plan select /*+ leading({t1 t2} {t3 t4}) */ * from t1 join t2 on t1.c1 = c2 join t3 on c2 = c3 join t4 on c3 = c4;
@@ -354,7 +354,7 @@ mysql> explain shape plan select /*+ leading({t1 t2} {t3 t4}) */ * from t1 join 
 +-----------------------------------------------+
 ```
 
-#### ジグザグ木
+#### ジグザグ木 {#zig-zag-tree}
 
 ```sql
 mysql> explain shape plan select /*+ leading(t1 {t2 t3} t4) */ * from t1 join t2 on t1.c1 = c2 join t3 on c2 = c3 join t4 on c3 = c4;
@@ -383,11 +383,11 @@ mysql> explain shape plan select /*+ leading(t1 {t2 t3} t4) */ * from t1 join t2
 +--------------------------------------------------------------------------------------+
 ```
 
-### 非 Inner Join のシナリオ
+### 内部結合以外の結合を含む場合 {#non-inner-join-scenarios}
 
-Outer Join や Semi/Anti Join など、Inner Join 以外の Join が含まれる場合、Leading Hint は元の SQL の意味に基づいて各 Join の種類を自動的に導出します。Leading Hint の指定が元の SQL の意味と異なる場合や、指定したプランを生成できない場合は、`UnUsed` に分類されます。通常のプラン生成には影響しません。
+外部結合やセミ結合、アンチ結合など、内部結合以外の結合を含む場合、Leading Hint は元の SQL の意味に基づいて各結合の種類を自動的に判定します。Leading Hint で指定した結合順序が元の SQL と意味的に等価でない場合や、その順序でプランを生成できない場合は、Leading Hint が `UnUsed` 欄に表示されます。プランは通常どおり生成されます。
 
-次は Join 順序を入れ替えられない例です。
+次は、結合順序を入れ替えられない例です。
 
 ```sql
 -------- test outer join which can not swap
@@ -414,7 +414,7 @@ mysql> explain shape plan select /*+ leading(t1 {t2 t3}) */ * from t1 left join 
 +--------------------------------------------------------------------------------+
 ```
 
-次に、Join 順序を入れ替えられる例と入れ替えられない例を示します。実際に試して確認できます。
+次の例を使って、結合順序を入れ替えられる場合と入れ替えられない場合を確認できます。
 
 ```sql
 -------- test outer join which can swap
@@ -445,9 +445,9 @@ explain shape plan select /*+ leading(t2 t1) */ * from t1 where c1 in (select c2
 explain shape plan select * from t1 where exists (select c2 from t2);
 ```
 
-### ビューとエイリアスのシナリオ
+### ビューやエイリアスを使う場合 {#view--alias-scenarios}
 
-エイリアスがある場合、そのエイリアスを独立したサブツリー全体として指定できます。各サブツリー内の Join 順序は、SQL に記述された順序に従って生成されます。
+エイリアスを使う場合は、そのエイリアスを独立したサブツリー全体として指定できます。各サブツリー内の結合順序は、SQL の記述順に従います。
 
 ```sql
 mysql> explain shape plan select /*+ leading(alias t1) */ count(*) from t1 join (select c2 from t2 join t3 on t2.c2 = t3.c3) as alias on t1.c1 = alias.c2;
@@ -483,15 +483,15 @@ mysql> explain shape plan select /*+ leading(alias t1) */ count(*) from t1 join 
 <!-- Knowledge type: Feature description -->
 <!-- Applicable scenario: Forcing the Join order to follow the SQL textual order -->
 
-Ordered Hint は Leading Hint の特殊なケースとみなすことができ、Join 順序を SQL に記述された順序に一致させるために使用します。
+Ordered Hint は Leading Hint の特殊な形で、結合順序を SQL の記述順に固定します。
 
-### 構文
+### 構文 {#syntax-1}
 
-Ordered Hint の構文は `/*+ ORDERED */` です。`SELECT` 文の `SELECT` キーワードの後に配置し、その後にクエリの残りの部分を記述します。
+Ordered Hint の構文は `/*+ ORDERED */` です。`SELECT` キーワードの後に配置し、その直後に `SELECT` 文の残りの部分を記述します。
 
-### 例
+### 例 {#example}
 
-Ordered Hint の使用例は次のとおりです。
+次は、Ordered Hint の使用例です。
 
 ```sql
 mysql> explain shape plan select /*+ ORDERED */ t1.c1 from t2 join t1 on t1.c1 = t2.c2 join t3 on c2 = c3;
@@ -519,11 +519,11 @@ mysql> explain shape plan select /*+ ORDERED */ t1.c1 from t2 join t1 on t1.c1 =
 +--------------------------------------------------------------------------------+
 ```
 
-### Leading Hint との優先順位
+### Leading Hint との優先順位 {#priority-relationship-with-leading-hint}
 
-Ordered Hint と Leading Hint を同時に使用した場合は、Ordered Hint が優先されます。Leading Hint が指定されていても、クエリプランは Ordered Hint のルールに従って実行され、Leading Hint は無視されます。
+Ordered Hint と Leading Hint を同時に指定すると、Ordered Hint が優先されます。Leading Hint を指定していても、Ordered Hint があれば、クエリプランは Ordered Hint のルールに従って実行され、Leading Hint は無視されます。
 
-次の例は、両方を同時に使用した場合を示します。
+次は、両方のヒントを同時に指定する例です。
 
 ```sql
 mysql> explain shape plan select /*+ ORDERED LEADING(t1 t2 t3) */ t1.c1 from t2 join t1 on t1.c1 = t2.c2 join t3 on c2 = c3;
@@ -551,49 +551,49 @@ mysql> explain shape plan select /*+ ORDERED LEADING(t1 t2 t3) */ t1.c1 from t2 
 +--------------------------------------------------------------------------------+
 ```
 
-## Leading Hint と Ordered Hint の比較
+## Leading Hint と Ordered Hint の比較 {#leading-hint-vs-ordered-hint-comparison}
 
 <!-- Knowledge type: Comparison table -->
 <!-- Applicable scenario: Choosing the appropriate Hint -->
 
-| 比較項目              | Leading Hint                                        | Ordered Hint                                                                |
-| ---------------------- | --------------------------------------------------- | --------------------------------------------------------------------------- |
-| 構文                 | `/*+ LEADING(t1 t2 ...) */`                         | `/*+ ORDERED */`                                                            |
-| Join 順序             | Hint に列挙したテーブルの順序に従います | SQL の `FROM` 句にテーブルが記述された順序に従います |
-| Join 木の形状の制御 | `{}` で明示的に指定できます        | 指定できません。左深木に固定されます                                    |
-| 柔軟性            | 高く、任意の Join 木の形状を指定できます            | 低く、SQL に記述された順序にのみ従います                                         |
-| 併用時     | `UnUsed` に分類されます                                  | 優先されます                                                              |
+| 比較項目 | Leading Hint | Ordered Hint |
+| --- | --- | --- |
+| 構文 | `/*+ LEADING(t1 t2 ...) */` | `/*+ ORDERED */` |
+| 結合順序 | ヒント内に列挙したテーブルの順序に従います。 | SQL の `FROM` 句に記述したテーブルの順序に従います。 |
+| 結合ツリーの形状の制御 | `{}` で明示的に指定できます。 | 形状は指定できず、左深木に固定されます。 |
+| 柔軟性 | 高く、任意の形状の結合ツリーを指定できます。 | 低く、SQL の記述順にのみ従います。 |
+| 同時に使った場合 | `UnUsed` 欄に表示されます。 | 優先されます。 |
 
 ## よくある質問（FAQ） {#frequently-asked-questions-faq}
 
 <!-- Knowledge type: Troubleshooting -->
 <!-- Applicable scenario: Hint not taking effect / Error troubleshooting -->
 
-### Q1：Leading Hint が `UnUsed` と表示され、`Used` にならないのはなぜですか？（`EXPLAIN` の結果）
+### Q1. Leading Hint が `UnUsed` 欄に表示され、`Used` 欄に表示されないのはなぜですか？（`EXPLAIN` の出力） {#q1-why-does-the-leading-hint-appear-in-unused-instead-of-used-in-explain}
 
-主な理由は次の二つです。
+通常、考えられる理由は次の二つです。
 
-- Leading Hint で指定した Join 順序が、元の SQL と意味的に等価でないためです（たとえば、順序を入れ替えられない Outer Join の場合）。
-- 現在のバージョンで、その機能がまだサポートされていないためです。
+- Leading Hint で指定した結合順序が元の SQL と意味的に等価でない（たとえば、外部結合で順序を入れ替えられない場合）。
+- 現在のバージョンがその機能をまだサポートしていない。
 
-この場合、Doris は通常のプラン生成処理に戻り、クエリは引き続き正常に実行できます。
+この場合、Doris は通常の処理でプランを生成するため、クエリは引き続き正常に実行できます。
 
-### Q2：`SyntaxError` でテーブルが見つからないと報告された場合はどうすればよいですか？
+### Q2. `SyntaxError` 欄にテーブルが見つからないと表示されたら、どうすればよいですか？ {#q2-what-should-i-do-if-syntaxerror-reports-that-a-table-cannot-be-found}
 
-`SyntaxError` は Hint 自体に構文エラーがあることを示します。たとえば、`leading(t2 t3)` の `t3` が SQL の `FROM` 句に存在しない場合です。Hint 内のテーブル名またはエイリアスが、SQL で実際に使用されているものと一致しているか確認してください。
+`SyntaxError` は、ヒント自体に構文エラーがあることを示します。たとえば、`leading(t2 t3)` で指定した `t3` が SQL の `FROM` 句にない場合です。ヒントのテーブル名またはエイリアスが、SQL で実際に使われている名前と一致しているか確認してください。
 
-### Q3：Ordered Hint と Leading Hint を同時に使用した場合、どちらが適用されますか？
+### Q3. Ordered Hint と Leading Hint を同時に使うと、どちらが適用されますか？ {#q3-which-one-takes-effect-when-ordered-hint-and-leading-hint-are-used-at-the-same-time}
 
-Ordered Hint の優先順位が高くなります。両方がある場合、クエリは Ordered Hint に従って実行され（Join 順序は SQL に記述された順序に従います）、Leading Hint は `UnUsed` に分類されます。
+Ordered Hint のほうが優先順位は高くなります。両方を指定すると、クエリは Ordered Hint に従って実行され（結合順序は SQL の記述順に従います）、Leading Hint は `UnUsed` 欄に表示されます。
 
-### Q4：既定で生成される Join 木の形状と、その変更方法を教えてください。
+### Q4. 既定で生成される結合ツリーの形状は何ですか？ 変更するにはどうすればよいですか？ {#q4-what-shape-of-join-tree-is-generated-by-default-how-do-i-adjust-it}
 
-波括弧を使用しない場合、既定で左深木が生成されます。右深木、Bushy 木、またはジグザグ木を生成するには、`{}` で形状を明示的に指定します。Oracle のように左深木から段階的に入れ替える必要はありません。
+波括弧を使わない場合、既定では左深木が生成されます。右深木、Bushy 木、ジグザグ木を生成するには、波括弧 `{}` で形状を明示的に指定します。Oracle のように左深木から段階的に入れ替える必要はありません。
 
-### Q5：Hint のテーブル名は完全修飾名で指定する必要がありますか？
+### Q5. ヒントのテーブル名は完全修飾名で指定する必要がありますか？ {#q5-do-the-table-names-in-a-hint-need-to-be-fully-qualified}
 
-いいえ。Hint のテーブル名またはエイリアスが、現在のクエリの `FROM` 句で使用されている名前と一致していれば十分です。データベース名の接頭辞は不要です。
+完全修飾名で指定する必要はありません。ヒントのテーブル名またはエイリアスは、現在のクエリの `FROM` 句で使われている名前と一致していれば十分です。データベース名を接頭辞として付ける必要はありません。
 
-## まとめ
+## まとめ {#summary}
 
-Leading Hint は Join 順序を手動で制御するための機能で、実運用でのチューニングに広く利用されています。適切に使用すると、Join 順序の調整に役立ち、システムの制御方法の柔軟性を高められます。Ordered Hint は Leading Hint の特殊な形式で、現在のクエリの Join 順序を SQL に記述された順序に固定します。使用時には、他の Hint との優先順位に注意してください。
+Leading Hint は、結合順序を手動で制御するための強力な機能で、本番環境のチューニングで広く使われています。適切に使えば、運用時に必要な結合順序の調整に対応でき、システムの動作をより柔軟に制御できます。Ordered Hint は Leading Hint の特殊な形で、現在のワークロードの結合順序を SQL の記述順に固定します。使用する際は、他のヒントとの優先順位に注意してください。
