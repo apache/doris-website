@@ -23,7 +23,7 @@ Native Avro reading and file import are **experimental features available from D
 
 | Entry point | Avro support |
 | --- | --- |
-| S3, HDFS, and Local TVFs | Read seekable OCF files with `"format" = "avro"`. |
+| S3 and HDFS TVFs | Read seekable OCF files with `"format" = "avro"`. |
 | File loads | Broker Load, ordinary Stream Load of a complete file, `INSERT INTO ... SELECT` from a TVF, and COPY INTO where available. See [Avro import](../../data-operate/import/file-format/avro.md). |
 | Hive Catalog | Detect Avro from table metadata; read ordinary and partitioned tables, subject to the schema and timestamp restrictions below. |
 | Iceberg Catalog | Read Avro data, equality-delete, and position-delete files, including snapshots containing multiple file formats. |
@@ -148,7 +148,7 @@ FROM HDFS(
 ORDER BY id;
 ```
 
-This returns the same two rows as the S3 example. [Local TVF](../../sql-manual/sql-functions/table-valued-functions/local.md) also accepts `"format" = "avro"` for files on a BE node.
+This returns the same two rows as the S3 example. The [LOCAL TVF](../../sql-manual/sql-functions/table-valued-functions/local.md) is disabled. Upload Avro files stored on a BE to S3 or HDFS before querying them.
 
 ### Read lake tables
 

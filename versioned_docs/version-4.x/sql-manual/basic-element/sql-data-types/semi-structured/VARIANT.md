@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS ${table_name} (
 PROPERTIES("replication_num" = "1");
 ```
 
-A top-level VARIANT column name cannot contain a dot (`.`), even when quoted with backticks: for example, `` `v.x` VARIANT `` is invalid. This restriction applies to `CREATE TABLE` and `ALTER TABLE`; it does not restrict JSON field names inside a VARIANT value.
+A top-level VARIANT column name cannot contain a dot (`.`), even when quoted with backticks: for example, `` `v.x` VARIANT `` is invalid. This restriction applies to `CREATE TABLE` and `ALTER TABLE`; it does not restrict JSON field names inside a VARIANT value. See [Keep dotted keys distinct](#keep-dotted-keys-distinct).
 
 `ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN` must also use a top-level VARIANT column name without dots. For example, the following statement is rejected:
 
@@ -62,7 +62,7 @@ PROPERTIES("replication_num" = "1");
 ### Query syntax
 
 ```sql
--- Access nested fields (returns VARIANT; explicit or implicit CAST is required for aggregation/comparison)
+-- Nested fields return VARIANT. Supported operations depend on the execution format.
 SELECT v['properties']['title'] FROM ${table_name};
 
 -- CAST to a concrete type before aggregation
@@ -75,6 +75,59 @@ SELECT *
 FROM ${table_name}
 WHERE ARRAY_CONTAINS(CAST(v['tags'] AS ARRAY<TEXT>), 'Doris');
 ```
+
+### Keep dotted keys distinct
+
+Since 4.2.0, you can set the table property `variant_escape_dots_in_keys=true` when creating an OLAP table. The property applies to every VARIANT column in the table. For example, a log can contain both a top-level key named `a.b` and a key `b` inside an object named `a`. The legacy encoding treats the dot as a path separator, which can cause the two paths to collide.
+
+:::caution Upgrade order
+
+Upgrade every FE and BE first. In compute-storage decoupled deployments, upgrade the Meta Service as well. Keep `enable_variant_escape_dots_in_keys=false` throughout the rolling upgrade. After creating a table with the new encoding, you cannot downgrade or add older nodes that lack support for it.
+
+:::
+
+#### Create and query a table
+
+Enable `enable_variant_v2` on each FE before enabling [enable_variant_escape_dots_in_keys](../../../../admin-manual/config/fe-config.md#enable_variant_escape_dots_in_keys). Both default to `false`. The second setting also **changes the default for new tables with VARIANT columns**. Set `"variant_escape_dots_in_keys" = "false"` explicitly at creation to keep the legacy encoding. Existing tables retain their original encoding.
+
+Run the following example in an existing database with privileges to create a table, load data, and query it. Use `PARSE_TO_VARIANT` to parse JSON text into an object so Doris does not store it as a plain string.
+
+```sql
+CREATE TABLE dotted_keys (id INT, v VARIANT)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES
+    (1, PARSE_TO_VARIANT('{"a.b":1,"a":{"b":2},"a%2Eb":3}'));
+
+SELECT v['a.b'] AS dotted, v['a']['b'] AS nested_value, v['a%2Eb'] AS literal_percent
+FROM dotted_keys;
+```
+
+```text
++--------+--------------+-----------------+
+| dotted | nested_value | literal_percent |
++--------+--------------+-----------------+
+| 1      | 2            | 3               |
++--------+--------------+-----------------+
+```
+
+#### Query keys and storage paths
+
+Use the original key inside square brackets. Schema Template paths, the `field_pattern` index property, and field paths in `SEARCH` use the stored encoding. Within each key, encode `%` as `%25` and a literal dot as `%2E`. Dots between levels remain separators. `DESC` displays these storage paths when `describe_extend_variant_column=true`.
+
+| JSON input | SQL expression | Storage path |
+| --- | --- | --- |
+| `{"a.b":1}` | `v['a.b']` | `a%2Eb` |
+| `{"a":{"b":2}}` | `v['a']['b']` | `a.b` |
+| `{"a%2Eb":3}` | `v['a%2Eb']` | `a%252Eb` |
+
+#### Restrictions and migration
+
+- Set `variant_escape_dots_in_keys` only at table creation. Column properties and `ALTER TABLE ... SET` cannot change it. To migrate, create a new table and reload from a source that still preserves the original keys. Changing a setting cannot recover a literal dot that was already interpreted as a separator.
+- CTAS inherits escaping from an OLAP source that uses it unless you set the property explicitly. All OLAP base tables of an asynchronous materialized view that have VARIANT columns must agree on the setting, and any explicit value on the view must match.
+- Escaping is incompatible with `variant_enable_nested_group=true`. Reading the VARIANT columns still requires V2 execution. Turning off `enable_variant_v2` breaks those reads and writes to the table.
 
 ## Primitive types
 
@@ -413,8 +466,27 @@ Sorting applies at every level — top-level keys become `a`, `b`, `c`, and the 
 
 ## Supported operations and CAST rules
 
-- VARIANT cannot be compared/operated directly with other types; comparisons between two VARIANTs are not supported either.
-- For comparison, filtering, aggregation, and ordering, CAST subpaths to concrete types (explicitly or implicitly).
+Since 4.2.0, values that use Variant V2 execution support equality joins, grouping, sorting, and deduplication directly. For internal tables and values produced by `PARSE_TO_VARIANT`, check that the FE executing the query has `enable_variant_v2=true` (default `false`). With the old execution format, cast the value to a concrete type first. [Iceberg V3](../../../../lakehouse/catalogs/iceberg-catalog.mdx) Variant columns use V2 execution directly.
+
+| Operation | Variant V2 behavior |
+| --- | --- |
+| Equality and joins | Two VARIANT values support `=`, `!=`, and null-safe `<=>`. Object field order does not affect equality. |
+| Grouping and deduplication | Supports `GROUP BY`, `DISTINCT`, `COUNT(DISTINCT ...)`, `UNION DISTINCT`, `INTERSECT`, and `EXCEPT`. |
+| Sorting and windows | Supports `ORDER BY`, Top N, and window `PARTITION BY` and `ORDER BY`. |
+| Range comparisons and arithmetic | Cast a root value before using `>` or `<` or doing arithmetic. Support for sorting does not extend to range predicates. |
+
+With `enable_variant_v2` enabled, the two objects below form one group. The query returns one row with `events = 2`.
+
+```sql
+WITH logs AS (
+    SELECT PARSE_TO_VARIANT('{"id":1,"region":"east"}') AS v
+    UNION ALL
+    SELECT PARSE_TO_VARIANT('{"region":"east","id":1}')
+)
+SELECT COUNT(*) AS events FROM logs GROUP BY v;
+```
+
+Cast subpaths as shown below when you need a specific numeric precision, date format, or array element type.
 
 ```sql
 -- Explicit CAST
@@ -427,7 +499,6 @@ SELECT * FROM tbl WHERE v['bool'];
 SELECT * FROM tbl WHERE v['str'] MATCH 'Doris';
 ```
 
-- VARIANT itself cannot be used directly in ORDER BY, GROUP BY, as a JOIN KEY, or as an aggregate argument; CAST subpaths instead.
 - Strings can be implicitly converted to VARIANT.
 
 | VARIANT         | Castable | Coercible |

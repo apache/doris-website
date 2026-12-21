@@ -47,9 +47,9 @@ The precise fixed-point type [DECIMAL](../sql-data-types/numeric/DECIMAL.md), us
 
 ## Date Types
 
-Date types include DATE, TIME, DATETIME, TIMESTAMP_NS and TIMESTAMPTZ. DATE stores a date accurate to the day. DATETIME stores a time-zone-naive date and time with up to microsecond precision. TIMESTAMP_NS stores a time-zone-naive date and time with fixed nanosecond precision and a range from 1677 to 2262. TIME stores only the time and **does not currently support table storage; it can only be used during query processing**. TIMESTAMPTZ is a time zone-aware date-time type that stores values in UTC and automatically converts them based on the session time zone during queries.
+Date types include DATE, TIME, DATETIME, TIMESTAMP_NS and TIMESTAMPTZ. DATE stores a date accurate to the day. DATETIME stores a time-zone-naive date and time with up to microsecond precision. Since version 4.2.0, TIMESTAMP_NS stores a time-zone-naive date and time with fixed nanosecond precision and a range from 1677 to 2262. TIME stores only the time and **does not currently support table storage; it can only be used during query processing**. TIMESTAMPTZ is a time zone-aware date-time type that stores values in UTC and automatically converts them based on the session time zone during queries.
 
-Do calculation for datetime types or converting them to numeric types, please use functions like [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp) . The result of directly converting them as numeric types as not guaranteed.
+To perform date and time calculations or convert temporal values to numbers, use functions such as [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp). Direct numeric casts can produce unexpected results.
 
 For more information, see [DATE](../sql-data-types/date-time/DATE), [TIME](../sql-data-types/date-time/TIME), [DATETIME](../sql-data-types/date-time/DATETIME), [TIMESTAMP_NS](../sql-data-types/date-time/TIMESTAMP-NS), and [TIMESTAMPTZ](../sql-data-types/date-time/TIMESTAMPTZ).
 
@@ -104,4 +104,4 @@ IP data types store IP addresses in a binary format, which is faster and more sp
 
 ## UUID
 
-[UUID](./uuid.md) is a 128-bit identifier type with fixed 16-byte storage. It accepts canonical or compact hexadecimal text, produces lowercase canonical text, and supports comparison, sorting, grouping, and joins.
+[UUID](./uuid.md), available since 4.2.0, is a 128-bit identifier type with fixed 16-byte storage. It accepts canonical or compact hexadecimal text, produces lowercase canonical text, and supports comparison, sorting, grouping, and joins. `UUID_V4()` and `UUID_V7()` generate native UUIDs. `UUID()` returns a string.

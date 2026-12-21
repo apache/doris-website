@@ -22,12 +22,12 @@
 | char(N) | CHAR(N) / STRING | `N <= 255` 时为 `CHAR(N)`；更长时为 `STRING`。 |
 | binary(N), varbinary(N) | VARBINARY(N) | 保留声明的字节长度。 |
 | date                                 | date                      |                                                                                                                                                                               |
-| timestamp_without_time_zone(P) | DATETIME(P) / TIMESTAMP_NS | `P <= 6` 时为 `DATETIME(P)`；4.2 中 `P > 6` 时为 `TIMESTAMP_NS`，保留亚微秒精度。 |
+| timestamp_without_time_zone(P) | DATETIME(P) / TIMESTAMP_NS | `P <= 6` 时为 `DATETIME(P)`；自 4.2.0 起，`P > 6` 时为 [TIMESTAMP_NS](../../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md)，保留亚微秒精度。 |
 | timestamp\_with\_local\_time\_zone | TIMESTAMPTZ(N) | 自 4.1.5 版本起固定映射为 `TIMESTAMPTZ(N)`。精度最高为 6，超过的部分会丢失。 |
 | array                                | array                     |                                                                                                                                                                               |
 | map                                  | map                       |                                                                                                                                                                               |
 | row                                  | struct                    |                                                                                                                                                                               |
-| variant | VARIANT | 读取需要 FE 配置 `enable_variant_v2=true`。 |
+| variant | VARIANT | 4.2.0 读写该列需要 FE 配置 `enable_variant_v2=true`，默认关闭。当前开发版始终使用 V2，无需配置该开关。 |
 | time_without_time_zone | UNSUPPORTED | |
 | other                                | UNSUPPORTED               |                                                                                                                                                                               |
 

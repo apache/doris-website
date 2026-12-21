@@ -57,6 +57,12 @@ Doris controls file cache behavior through the following parameters in the BE co
 
 The session variable with the same name must also be enabled. See the [Session Variables](../../sql-manual/basic-element/session-variables.md#enable_file_cache) reference for values and upgrade defaults.
 
+### Asynchronous Cache Writes and Eviction Order After a Restart
+
+Since 4.1.4, you can set `enable_async_file_cache_write=true` on a BE to let background threads write data to File Cache for ordinary remote reads. This option is disabled by default. Explicit warm-up and download operations still complete synchronously. Consider enabling it when queries spend significant time waiting for local disk writes. Before increasing concurrency, check disk load and the [BE limit on pending bytes](../../admin-manual/config/be-config.md#async_file_cache_write_max_pending_bytes).
+
+In 4.2.0, the default for `file_cache_background_lru_dump_tail_record_num` changed from `5000000` to `0`. By default, the BE no longer saves the tail of the LRU queue in the background to restore the eviction order after a restart. File Cache remains enabled. Set a positive value to restore the previous behavior.
+
 ### Configuring Index-Only Cache Writes
 
 When local cache space is limited and query performance depends more heavily on indexes and Segment metadata, you can enable the index-only write policy. This policy limits what ingestion, Schema Change, Compaction, and other write paths **actively write** to File Cache. It does not affect query-side cache fill after a cache miss or cache warmup.
@@ -232,7 +238,7 @@ Later cache misses remain eligible for File Cache writes. When the query's cache
 
 ### Stop Remote-Scan Cache Writes by Byte Threshold
 
-> This feature is supported only in Doris 4.1.x. It is not supported in Doris 4.0.x.
+> This feature is supported in the 4.1 series starting with 4.1.4 and in 4.2.0. It is unavailable in the 4.0 series.
 
 `file_cache_query_limit_bytes` limits the cumulative bytes admitted for read-through File Cache writes caused by remote-scan cache misses for one SELECT query on **each BE**. It takes effect only in compute-storage decoupled mode when `enable_file_cache=true` on the BE. It does not depend on `enable_file_cache_query_limit` or `file_cache_query_limit_max_percent`.
 

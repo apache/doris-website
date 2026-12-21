@@ -43,16 +43,18 @@ CREATE STORAGE VAULT [IF NOT EXISTS] <`vault_name`> [ <`properties`> ]
 | `s3.region`      | 必需   | 您的存储桶的区域。(如果您使用 GCP 或 AZURE,则可填us-east-1)。 |
 | `s3.root.path`   | 必需   | 存储数据的路径。 |
 | `s3.bucket`      | 必需   | 您的对象存储账户的存储桶。(如果您使用 Azure，则为 StorageAccount)。 |
-| `s3.access_key`  | 必需   | 您的对象存储账户的访问密钥。(如果您使用 Azure，则为 AccountName)。 |
-| `s3.secret_key`  | 必需   | 您的对象存储账户的秘密密钥。(如果您使用 Azure，则为 AccountKey)。 |
+| `s3.access_key`  | 使用密钥认证时必需 | 您的对象存储账户的访问密钥。(如果您使用 Azure，则为 AccountName)。 |
+| `s3.secret_key`  | 使用密钥认证时必需 | 您的对象存储账户的秘密密钥。(如果您使用 Azure，则为 AccountKey)。 |
 | `provider`       | 必需   | 提供对象存储服务的云供应商。支持的值有`COS`，`OSS`，`S3`，`OBS`，`BOS`，`AZURE`，`GCP` |
 | `use_path_style` | 可选   | 使用 `path-style URL`(私有化部署环境) 或者`virtual-hosted-style URL`(公有云环境建议), 默认值 `true` (path-style)                                                                                      |
 
 **注意:&#x20;**
 
-1. `s3.endpoint` 如果不提供`http://` 或 `https://` 前缀, 则默认使用http; 如提供，则会以前缀为准;
+1. 自 4.2.0 起，`s3.endpoint` 省略协议时默认使用 HTTPS。显式填写 `http://` 或 `https://` 时以指定的协议为准，详见 [S3 端点配置](../../../../lakehouse/storages/s3.md)。
 
 2. Doris也支持`AWS Assume Role`的方式创建Storage Vault(仅限于AWS S3)，配置方式请参考[AWS集成](../../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-authentication)。
+
+自 4.2.0 起，`provider=GCP` 的 S3 Vault 支持 [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam)。可选字符串 `gs.credential_provider_type` 支持 `DEFAULT` 和 `COMPUTE_ENGINE`。未配置密钥或其他凭据时默认使用 ADC。可选字符串 `gs.impersonation_service_account` 指定要模拟的服务账号，默认不模拟。Storage Vault 不支持 `ANONYMOUS`。
 
 ### HDFS vault
 
@@ -205,6 +207,25 @@ PROPERTIES (
 ```
 
 ### 9. 创建谷歌 GCP storage vault。
+
+自 4.2.0 起，可使用应用默认凭据创建 Vault。请先为执行存储操作的各节点配置凭据，并授予相应身份对目标路径的读写、列举、分段上传和删除权限。将桶名替换为实际值。
+
+```sql
+CREATE STORAGE VAULT IF NOT EXISTS gcp_iam_vault
+PROPERTIES (
+    "type" = "S3",
+    "provider" = "GCP",
+    "s3.endpoint" = "storage.googleapis.com",
+    "s3.region" = "us-east1",
+    "s3.bucket" = "your-bucket",
+    "s3.root.path" = "doris/warehouse",
+    "gs.credential_provider_type" = "DEFAULT"
+);
+
+SHOW STORAGE VAULTS;
+```
+
+返回结果应包含 `gcp_iam_vault`。如果继续使用 HMAC 密钥认证，请采用下列独立配置，勿同时设置 GCP IAM 参数。
 
 ```sql
 CREATE STORAGE VAULT IF NOT EXISTS gcp_demo_vault

@@ -8,7 +8,7 @@
 
 ## Description
 
-`TIMESTAMP_NS` stores a time-zone-naive date and time with fixed nanosecond precision. It is intended for event times, traces, and other data for which the microsecond precision of `DATETIME(6)` is insufficient.
+Supported since version 4.2.0. `TIMESTAMP_NS` stores a time-zone-naive date and time with fixed nanosecond precision. It is intended for event times, traces, and other data for which the microsecond precision of `DATETIME(6)` is insufficient.
 
 Internally, Doris stores the value as a signed 64-bit count of nanoseconds relative to the Unix epoch. Therefore, a `TIMESTAMP_NS` column occupies 8 bytes and has the following exact range:
 
@@ -21,6 +21,12 @@ The output format is `yyyy-MM-dd HH:mm:ss.SSSSSSSSS`. All nine fractional-second
 Unlike `DATETIME(p)`, `TIMESTAMP_NS` has no configurable precision. Declarations such as `TIMESTAMP_NS(9)` are invalid.
 
 `TIMESTAMP_NS` can be used as a key column, partition column, bucket column, sequence column, and value column. It is also supported in `ARRAY`, `MAP`, `STRUCT`, and typed `VARIANT` values.
+
+:::caution Rolling upgrades
+
+All participating BEs must support execution version 14 or later to use `TIMESTAMP_NS`. The FE setting `be_exec_version` must also be at least `14`. Upgrade the BEs before running queries that use this type. If a query still reports an unsupported execution version, check for a manually pinned value.
+
+:::
 
 ## Syntax
 

@@ -405,7 +405,7 @@ FE 通过内部变量 `variable_version` 记录会话变量默认值的迁移进
 | 变更内容 | 影响范围 | 处理方式 |
 | --- | --- | --- |
 | `iceberg_meta()` 表函数移除 | 使用该表函数查询 Iceberg 元数据的 SQL | 改用 Iceberg 系统表 `<table>$<system_table_name>`。详见 [ICEBERG_META](../../sql-manual/sql-functions/table-valued-functions/iceberg-meta) |
-| FE `/api/<ns>/<db>/<tbl>/upload` 系列接口移除，FE 配置 `http_load_submitter_max_worker_threads` 同时移除 | 通过该接口上传小文件导入的脚本 | 改用 Stream Load 或 S3 / HDFS / LOCAL TVF。详见 [Upload Action](../open-api/fe-http/upload-action) |
+| FE `/api/<ns>/<db>/<tbl>/upload` 系列接口移除，FE 配置 `http_load_submitter_max_worker_threads` 同时移除 | 通过该接口上传小文件导入的脚本 | 改用 Stream Load 或 S3 / HDFS TVF。详见 [Upload Action](../open-api/fe-http/upload-action) |
 | `PLAN REPLAYER PLAY '<file>'` 语句移除 | 回放 Minidump 的调试流程 | 仅保留 `PLAN REPLAYER DUMP` |
 | Workload Policy 的 `set_session_variable` 动作移除 | 使用该动作的 Workload Policy | 改用 `cancel_query` / `move_query_to_group` |
 | BE 配置 `get_stack_trace_tool` 移除，BE 线程栈 HTTP 输出字段调整 | 采集 BE 线程栈的脚本 | 按新的输出字段解析 |
@@ -456,7 +456,7 @@ FE 通过内部变量 `variable_version` 记录会话变量默认值的迁移进
 | 变更内容 | 影响范围 | 处理方式 |
 | --- | --- | --- |
 | Catalog 的二进制类型固定映射为 `VARBINARY`，带时区时间类型固定映射为 `TIMESTAMPTZ` | Hive、Iceberg、Paimon 及相关 JDBC 类型映射 | `enable.mapping.varbinary`、`enable.mapping.timestamp_tz` 仅保留为兼容标记，设为 `false` 也不能恢复旧映射。Master FE 会将旧 Catalog 的标记持久化为 `true`；核对客户端字段类型、时区和显式转换 |
-| S3 / HDFS / LOCAL TVF 固定保留时间戳的时区语义 | 通过 TVF 读取 Parquet UTC Timestamp 或 ORC `TIMESTAMP_INSTANT` | `enable_mapping_timestamp_tz` 仅作为兼容参数接收，设为 `false` 也被忽略；TVF 的 `enable_mapping_varbinary` 仍可配置且默认 `false` |
+| S3 / HDFS / LOCAL TVF 固定保留时间戳的时区语义 | 通过 TVF 读取 Parquet UTC Timestamp 或 ORC `TIMESTAMP_INSTANT` | `enable_mapping_timestamp_tz` 仅作为兼容参数接收，设为 `false` 也被忽略；TVF 的 `enable_mapping_varbinary` 在 4.1.5 仍可配置且默认 `false`，4.2.0 的变化见[升级说明](#升级到-420) |
 | BE 配置与会话变量 `enable_file_cache` 默认由 `false` 改为 `true` | 存算一体的远端文件读取；存算分离 BE 原本已强制开启 | 核对缓存路径、磁盘容量，以及已有显式 BE 配置和持久化的全局变量。详见 [File Cache](../../compute-storage-decoupled/file-cache/file-cache.md) |
 | FE `meta_service_rpc_rate_limit_enabled` 默认开启，同时新增默认开启的 dry-run | 存算分离 FE 到 Meta Service 的 RPC | 默认只评估和记录；要实际限流需将 `meta_service_rpc_rate_limit_dry_run=false`。BE 新增的两个 dry-run 开关也须关闭后才实际等待。详见 [FE 配置](../config/fe-config.md#meta_service_rpc_rate_limit_dry_run) 与 [BE 配置](../config/be-config.md#enable_ms_rpc_host_level_rate_limit_dry_run) |
 | `cloud_version_syncer_interval_second` 默认 `20` → `60` 秒，`cloud_get_version_task_batch_size` 默认 `2000` → `200`，新增同步尝试次数 `3` | 启用后台版本同步的存算分离集群 | 如需原同步频率或批量大小，显式配置；间隔需重启 FE 生效 |
@@ -503,6 +503,48 @@ python tools/legacy_date_migration/migrate_legacy_dates.py \
 ```
 
 ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应格式的 PyArrow，写入新文件且不覆盖原文件。不要对其他写入器的文件、混合来源文件或已迁移文件重复执行。迁移后使用 `enable_file_scanner_v2=true`，对照可信源验证边界日期、行数及 NULL，再切换消费者。Iceberg 等表格式不能原地替换数据文件，应通过表格式的写入器重建表或执行受支持的事务性重写，以同步重算分区、统计和快照元数据。
+
+### 升级到 4.2.0
+
+以下变更以 4.1.5 为对比基准。升级前优先检查 Iceberg 覆盖写入、依赖 BE 本地文件的任务和未指定协议的 S3 Endpoint。滚动升级期间，请等所有参与执行的节点都支持新格式后，再使用 SNII、UUID 或 TIMESTAMP_NS。若从更早的版本升级，还要逐项核对前面各节。
+
+#### 移除或停用的接口与语法
+
+| 变更 | 影响范围 | 处理方法 |
+| --- | --- | --- |
+| `LOCAL()` 读写停用，返回 `LOCAL TVF is disabled.` | 直接访问 BE 本地文件、通过 `FILE()` 访问本地文件、通过 `PARQUET_META()` 展开本地 `file_path` 通配符，以及本地 Lance 数据集 | 本地导入改用 Stream Load，文件分析和导出迁到远端存储。见 [LOCAL 迁移说明](../../sql-manual/sql-functions/table-valued-functions/local.md) |
+| `USE_CBO_RULE` 和 `NO_USE_CBO_RULE` 不再解析 | 依赖 Hint 干预代价改写的查询 | 删除旧 Hint，使用 `EXPLAIN` 比较计划。见[历史用法与迁移](../../query-acceleration/tuning/tuning-plan/controlling-hints-with-cbo-rule.md) |
+| 两个 `enable_common_expr_pushdown` 相关变量和八个 `default_variant_*` 变量移除 | 连接初始化、调优和建表脚本 | 清理已移除的设置。`enable_pushdown_string_minmax` 仍作为别名保留。见[会话变量](../../sql-manual/basic-element/session-variables.md#已移除的变量) |
+| 带反引号的表名和紧邻的 `$` 后缀不能分开引用 | 使用元数据表或以 `$` 开头的别名的 SQL | 将后缀一起放在反引号内，如 `` SELECT * FROM `orders$files` ``。若本意是别名，使用 `AS` 或空格分隔 |
+| `IN` 值列表不再接受 ARRAY 和 STRUCT，MAP 键不能为复杂类型 | 将多个字段组合成一个值进行匹配或建表的 SQL | 按标量字段重写匹配条件。将复合字段移到 MAP 的值一侧，见 [IN](../../sql-manual/basic-element/operators/conditional-operators/in-operators.md) 和 [MAP](../../sql-manual/basic-element/sql-data-types/semi-structured/MAP.md) |
+
+#### 默认值和行为变更
+
+| 变更 | 影响范围 | 处理方法 |
+| --- | --- | --- |
+| **Iceberg 分区表省略 `PARTITION` 时默认覆盖整表，空输入也会清空表** | `INSERT OVERWRITE` 只提供部分分区的任务 | 要保留原有分区覆盖行为，在写入会话中执行 `SET iceberg_partition_overwrite_mode = 'dynamic';`。见[覆盖范围与空输入](../../lakehouse/catalogs/iceberg-catalog.mdx#insert-overwrite) |
+| 文件 TVF 固定保留原始二进制，`enable_mapping_varbinary=false` 不再恢复 STRING | 通过 S3 或 HDFS 推断 Parquet、ORC 列类型的查询 | 使用 `DESC FUNCTION` 复查 Schema，调整字符串表达式与目标列。见 [VARBINARY](../../sql-manual/basic-element/sql-data-types/binary-type/VARBINARY.md) |
+| Iceberg `uuid` 改为原生 UUID，无时区纳秒时间戳保留 9 位小数秒 | 读取 [Iceberg](../../lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md) 或 [Paimon](../../lakehouse/catalogs/paimon-catalog/doris-type-mapping.md) 的查询与客户端 | 检查原先按 `VARBINARY(16)` 或微秒读取的结果集。需要文本时显式转换 UUID，降低时间精度前确认舍入影响 |
+| `PARSE_TO_VARIANT` 遇到非法 JSON 会报错，TRY 版本返回 SQL NULL | 依赖非法 JSON 被保留为字符串的任务 | 先用 [TRY_PARSE_TO_VARIANT](../../sql-manual/sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 筛查异常输入。移除 BE 上的 `variant_throw_exeception_on_invalid_json` 和 `variant_enable_duplicate_json_path_check` |
+| `CHAR` 和 `VARCHAR` 默认值及 Schema Change 结果按字节检查长度 | 多字节默认值、转换后超长的历史数据 | 变更前用 `LENGTH` 检查转换结果的字节数，增大目标列长度或先清洗数据 |
+| `ARRAY_SORT` 比较函数和 `NTILE` 桶数加强校验，时区偏移解析规则统一 | 用减法作比较函数、时间文本含特殊偏移的查询 | [比较函数](../../sql-manual/sql-functions/scalar-functions/array-functions/array-sort.md) 只返回整数 -1、0 或 1。[NTILE](../../sql-manual/sql-functions/window-functions/ntile.md) 不接受 LARGEINT 桶数。按[使用场景](./time-zone.md#时区取值格式)检查数字偏移 |
+| MySQL 入站逻辑包受 `max_allowed_packet` 限制，默认 16 MiB | 大批量 INSERT、长参数和预处理语句 | 错误 1153 后重新连接，减少批次大小。检查 [MySQL 客户端](../../connection-integration/mysql-proto.mdx)握手和长参数设置 |
+| 账号和字典可见性收紧，数据源属性在展示时脱敏 | 读取 [mysql.user](../system-tables/mysql/user.md)、跨 FE 连接、字典及 Catalog 的管理脚本 | 按需授权。刷新[字典](../../query-acceleration/dictionary.md)需要目标 LOAD 和源列 SELECT 权限。勿从 [SHOW CREATE CATALOG](../../sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG.md) 复制脱敏值重建连接 |
+| 自动建表 CDC 默认快照并行度按执行 BE 核数的一半向下取整，最少为 1，默认上限为 16。遇到不支持的 Schema Change 时作业暂停 | MySQL、PostgreSQL 和 OceanBase 持续导入 | 核对源端连接预算。需要串行时设置 `snapshot_parallelism=1`。遇到 `SCHEMA_CHANGE_UNSUPPORTED` 时按[持续导入](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md)处理后再恢复 |
+| 默认扫描并发度、批量获取扫描范围的阈值及聚合落盘阈值变化 | 外表扫描、内存敏感查询和已显式调优的会话 | 复核[会话变量](../../sql-manual/basic-element/session-variables.md#420-版本变更概览)，对比升级前后的 Profile。BM25 并行扫描改为按 Tablet 共享统计信息，请同时核对[得分阈值](../../table-design/index/inverted-index/scoring.md) |
+
+#### 部署和配置文件变更
+
+| 变更 | 影响范围 | 处理方法 |
+| --- | --- | --- |
+| 未指定协议的 S3 Endpoint 默认使用 HTTPS | FE、BE、Meta Service 以及只提供 HTTP 的自建对象存储 | 检查 `fe.conf`、`be.conf` 和 `doris_cloud.conf` 的 `s3_client_http_scheme`。优先明确填写 [Endpoint 协议](../../lakehouse/storages/s3.md)，验证证书和读写连通性 |
+| BE 执行版本上限从 13 提升到 14 | 手动固定 `be_exec_version` 的集群 | 完成 BE 升级后确认执行版本至少为 14，再使用 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) |
+| Paimon 依赖更新为 2.1.0，Hive Catalog Shade 依赖更新为 4.1.0 | 自行替换过连接器 JAR 的部署 | 采用与发行包匹配的依赖，核对自定义类路径。MySQL JDBC URL 还须检查[受限参数](../../lakehouse/catalogs/jdbc-mysql-catalog.md) |
+| 远程 CDC 驱动下载和显式 Group Commit 导入增加权限检查 | 使用 HTTP/HTTPS 驱动地址或批量导入的账号 | 普通账号改用预装驱动，确认 [Stream Load](../../data-operate/import/import-way/stream-load-manual.md) 账号有目标表的 LOAD 权限 |
+| 存算分离下 Colocate 一致性哈希默认关闭，导入提交后默认通知 BE | 自定义分桶放置和 Merge-on-Write 写入路径 | 核对 [FE 配置](../config/fe-config.md#enable_cloud_colocate_consistent_hash) 和 [BE 配置](../config/be-config.md#enable_cloud_make_rs_visible_on_be)。`cloud_mow_sync_rowsets_when_load_txn_begin` 默认关闭 |
+| File Cache 默认不再转储 LRU 尾部，MOW 表不再仅按版本跨度提升 Rowset | 依赖重启后缓存顺序或旧 Compaction 策略的集群 | 复核 `file_cache_background_lru_dump_tail_record_num` 和 `compaction_promotion_version_count`，观察缓存命中率及 [Compaction](../trouble-shooting/compaction.md) 负载 |
+| 新的 VARIANT 键名编码需要所有节点支持 | 使用 [variant_escape_dots_in_keys](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct) 的内表 | 滚动升级期间保持开关关闭。全部 FE、BE 和存算分离的 Meta Service 升级完成后，先启用 `enable_variant_v2` 再启用 `enable_variant_escape_dots_in_keys`。创建新编码表后不能降级 |
+| GCS 在未指定密钥或其他认证方式时默认使用 ADC | 未显式提供凭据的 GCS 访问 | 确认访问节点可获取应用默认凭据。读取公开对象时显式指定 `gs.credential_provider_type=ANONYMOUS`。Storage Vault 不支持匿名访问，见 [GCP IAM](../../lakehouse/storages/gcs.md#gcp-iam) |
 
 ## 常见问题
 

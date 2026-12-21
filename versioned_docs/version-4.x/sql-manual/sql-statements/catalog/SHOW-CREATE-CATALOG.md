@@ -12,7 +12,7 @@ This statement shows the creating statement of a doris catalog.
 
 ## Property Masking
 
-The shared masking policy is planned for Doris 4.2.0 and for 5.0 and later releases. Sensitive properties display as `*XXX`; some internal properties are omitted. Explicit JDBC connection strings are entirely hidden, while ordinary URIs are sanitized according to their values. See [Catalog property masking rules](../../../lakehouse/catalog-property-masking.md). The example below uses this policy; it does not describe 4.0, 4.1 or 3.x. In the example, `*XXX` is a masking marker; other `XXX` values are illustrative placeholders.
+Since Doris 4.2.0, the shared masking policy displays sensitive properties as `*XXX` and omits some internal properties. Doris masks explicit JDBC connection strings in full and removes user info, secret parameters, and signatures from ordinary URIs. See [Catalog property masking rules](../../../lakehouse/catalog-property-masking.md). The example below illustrates this policy. Earlier versions such as 4.0, 4.1, and 3.x may behave differently. In the example, `*XXX` is the actual masking marker. Other `XXX` values are placeholders.
 
 ## Syntax
 

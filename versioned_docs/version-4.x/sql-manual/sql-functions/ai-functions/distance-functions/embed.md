@@ -85,7 +85,7 @@ The lifetime of the presigned URL is controlled by the session variable `file_pr
 SET file_presigned_url_ttl_seconds = 7200;
 ```
 
-**Since 4.1.5**, for text input, `EMBED` uses the resource's complete `ai.embed.*` connection group when configured, otherwise its general `ai.*` group. For JSON multimodal input, the selection order is `ai.embed.mm.*`, `ai.embed.*`, then general `ai.*`. Each group contains `endpoint`, `provider_type`, `model_name`, and `api_key` (optional for `LOCAL`). Selection uses complete groups; the selected provider and model must support the input type. A resource containing only embedding properties is valid for the corresponding `EMBED` calls. Earlier versions use the general group. See [dedicated embedding properties](../../../../ai/ai-function-overview.md#dedicated-embedding-properties).
+Since 4.1.5, `EMBED` first looks for a complete `ai.embed.*` connection group for text input, then falls back to the general `ai.*` group. For multimodal JSON input, the selection order is `ai.embed.mm.*`, `ai.embed.*`, then `ai.*`. Each group contains `endpoint`, `provider_type`, `model_name`, and `api_key` (optional for `LOCAL`). Doris selects a complete group, and the provider and model must support the input type. A resource containing only embedding properties works for the corresponding `EMBED` calls. Earlier versions use the general group. See [dedicated embedding properties](../../../../ai/ai-function-overview.md#dedicated-embedding-properties).
 
 ## Return Value
 
@@ -94,6 +94,12 @@ The return type is `ARRAY<FLOAT>`, representing the generated vector.
 Returns NULL if the input value is NULL.
 
 The vector dimension and values depend on the AI provider and model.
+
+## Control batch size
+
+Since 4.1.2, the [embed_max_batch_size](../../../basic-element/session-variables.md#embed_max_batch_size) session variable limits the number of inputs in a single embedding request. It must be a positive integer and defaults to `5`. In 4.2.0, the limit applies to text and to multimodal calls that support batching. It does not control the number of concurrent requests or the dimension of the returned vectors.
+
+If your model service accepts only one input per request, run `SET embed_max_batch_size = 1;` in the same session before trying the examples below. Use `SHOW VARIABLES LIKE 'embed_max_batch_size';` to check the current value.
 
 ## Multimodal Examples
 

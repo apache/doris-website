@@ -72,11 +72,27 @@ Compaction 策略决定什么时候将哪些小文件合并成大文件。Doris 
 
 ### size_based compaction 策略
 
+自 4.2.0 起，Merge-on-Write 表的 `compaction_promotion_version_count` 默认为 `9223372036854775807`（原为 `1000`）。默认不再仅因版本跨度将 Cumulative Compaction 的输出提升到 Base 层。其他提升条件仍然有效。
+
 size_based compaction 策略是默认策略，对大多数场景适用。
 
 ```
 "compaction_policy" = "size_based"
 ```
+
+#### 存算分离下单个 Rowset 的分组 Compaction
+
+自 4.2.0 起，采用 `size_based` 策略时，可对单个含大量重叠 Segment 的 Rowset 分组执行 Cumulative Compaction。每组内的 Segment 互不重叠，组间仍可能重叠。该方式可降低读取时同时处理大量 Segment 的内存开销，默认关闭。
+
+仅当任务选中一个 Rowset、表有 Key 列且没有 Cluster Key、Rowset 不含删除谓词且 Segment 存在重叠时，才会考虑分组。首次处理按 Segment 数判断；已经分组的 Rowset 按组数判断。以下为 BE 配置示例。
+
+```ini
+enable_cloud_single_rowset_compaction = true
+cloud_single_rowset_compaction_min_segments = 512
+cloud_single_rowset_compaction_segment_group_size = 64
+```
+
+在这个配置下，达到 512 个重叠单元才满足数量条件，每组最多处理 64 个单元。组大小必须大于 1 才会走分组路径。参数可动态修改，详见 [BE 配置](../config/be-config.md#enable_cloud_single_rowset_compaction)。
 
 ### time_series compaction 策略
 

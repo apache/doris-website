@@ -57,10 +57,26 @@ The compaction strategy determines when and which small files are merged into la
 
 ### Size-based compaction strategy
 
+Since 4.2.0, `compaction_promotion_version_count` defaults to `9223372036854775807` (previously `1000`) for Merge-on-Write tables. By default, the version span alone no longer causes Doris to promote cumulative compaction output to the base level. Other promotion criteria still apply.
+
 The size-based compaction strategy is the default strategy and is suitable for most scenarios.
 ```
 "compaction_policy" = "size_based"
 ```
+
+#### Compacting a single rowset in groups in compute-storage decoupled mode
+
+Since 4.2.0, cumulative compaction under the `size_based` policy can process a single rowset with many overlapping segments in groups. The resulting segments do not overlap within a group but may overlap across groups. This reduces the memory required to read many segments at once. This feature is disabled by default.
+
+Doris considers grouped compaction only when the task selects a single rowset, the table has key columns and no cluster key, and the rowset has overlapping segments and no delete predicate. Doris counts segments on the first pass and groups on subsequent passes. The following example enables grouped compaction on a BE.
+
+```ini
+enable_cloud_single_rowset_compaction = true
+cloud_single_rowset_compaction_min_segments = 512
+cloud_single_rowset_compaction_segment_group_size = 64
+```
+
+With these settings, the rowset must contain at least 512 segments or existing groups. Each new group combines up to 64 segments or existing groups. The group size must be greater than 1. You can change these settings dynamically. See [BE configuration](../config/be-config.md#enable_cloud_single_rowset_compaction).
 
 ### Time series compaction strategy
 

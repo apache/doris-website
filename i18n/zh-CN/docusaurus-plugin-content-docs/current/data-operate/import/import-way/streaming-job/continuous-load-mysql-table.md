@@ -94,7 +94,7 @@ CDC Stream TVF 支持以下 MySQL 数据源参数。
 | --- | --- | --- | --- |
 | `type` | 是 | - | 数据源类型，填写 `mysql`。 |
 | `jdbc_url` | 是 | - | MySQL JDBC 连接串。 |
-| `driver_url` | 是 | - | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。 |
+| `driver_url` | 是 | - | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | `driver_class` | 是 | - | JDBC 驱动类名，例如 `com.mysql.cj.jdbc.Driver`。 |
 | `user` | 是 | - | 源端同步账号的用户名。省略 `@主机` 部分。 |
 | `password` | 是 | - | 该同步账号的密码。 |

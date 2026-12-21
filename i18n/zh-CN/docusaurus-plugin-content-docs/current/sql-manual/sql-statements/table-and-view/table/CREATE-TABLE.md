@@ -408,6 +408,7 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | `binlog.max_history_nums` | 长整数 | `9223372036854775807` | CCR Binlog 垃圾回收的历史记录数量阈值。 |
 | `is_being_synced` | 布尔值 | `false` | 标记 CCR 目标表正在同步。设为 `true` 时跳过该表的动态分区调度，并忽略 Colocate 和存储策略设置，由 CCR 流程管理此属性。 |
 | `partition.inverted_index_storage_format` | 字符串 | 不设置 | 自 4.2.0 起支持：存算分离模式下新建分区的索引格式，可选 `V2`、`V3` 或 `SNII`。须开启 FE 配置 `enable_partition_inverted_index_storage_format_rollout = true`，否则忽略。不转换已有分区。 |
+| `variant_escape_dots_in_keys` | 布尔值 | `false` | 自 4.2.0 起支持。为 OLAP 表的所有 VARIANT 列保留 JSON 键名中的字面点号。只可在建表时设置。4.2.x 需要同时开启 FE 配置 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys`。当前开发版本无需这两个开关，直接建表时默认关闭。CTAS 未显式指定时，若任一 OLAP 源表已开启该属性，则新表也会开启。详见[示例及限制](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct)。 |
 | `sequence_mapping.<sequence_col>` | 字符串 | 不设置 | Dev：由指定 Sequence 列控制的 Value 列列表，以逗号分隔。要求 Unique Key Merge-on-Read 表且 `light_schema_change = true`。详见[多流更新](../../../../data-operate/update/multi-stream-update-for-unique-model.md)。 |
 | `function_column.enable_row_ttl` | 布尔值 | `false` | 实验性功能，5.0.0 起支持：建表时开启行级 TTL。不支持 Aggregate Key 表，不能与 Sequence 列同时使用。详见[行级 TTL](../../../../data-operate/delete/row-ttl.md)。 |
 | `function_column.ttl_col` | 字符串 | 不设置 | 行级 TTL 的源 Value 列，必须与 `function_column.ttl` 一起设置且已开启行级 TTL。列类型等限制详见[行级 TTL](../../../../data-operate/delete/row-ttl.md)。 |
@@ -426,6 +427,9 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | SELECT_PRIV       | 表（Table）, 视图（View） | 当执行 CTAS 时，需要拥有被查询的表，视图或物化视图的 SELECT_PRIV 权限 |
 
 ## 注意事项
+
+- 自 4.2.0 起，可使用 [UUID](../../../basic-element/sql-data-types/uuid.md) 和 [TIMESTAMP_NS](../../../basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 作为列类型。UUID 列不能作为 RANGE 或 LIST 分区列。
+- 自 4.2.0 起，`CHAR(n)` 和 `VARCHAR(n)` 的默认值按照 UTF-8 字节数校验。多字节文本须按字节预留长度。例如，`VARCHAR(3)` 可容纳一个常用汉字，不能容纳两个。
 
 - 数据库（Database）中不能包含具有相同名称的表（Table），视图（View）。
 - 表名，列名，rollup 名，不能使用[保留关键字（Reserved Keywords）](../../../basic-element/reserved-keywords.md)

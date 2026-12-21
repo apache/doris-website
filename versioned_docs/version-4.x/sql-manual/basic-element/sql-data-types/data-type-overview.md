@@ -2,7 +2,7 @@
 {
     "title": "Overview | Sql Data Types",
     "language": "en",
-    "description": "Doris supports the following numeric data types:",
+    "description": "Overview of Apache Doris numeric, date and time, string, binary, semi-structured, aggregate, IP, and UUID types.",
     "sidebar_label": "Overview"
 }
 ---
@@ -11,7 +11,7 @@
 
 ## Numeric Types
 
-Doris supports the following numeric data types:
+Overview of Apache Doris numeric, date and time, string, binary, semi-structured, aggregate, IP, and UUID types.
 
 ### BOOLEAN
 
@@ -47,11 +47,11 @@ The precise fixed-point type [DECIMAL](../sql-data-types/numeric/DECIMAL.md), us
 
 ## Date Types
 
-Date types include DATE, TIME, DATETIME and TIMESTAMPTZ. DATE type only stores the date accurate to the day, DATETIME type stores the date and time, which can be accurate to microseconds. TIME type only stores the time, and **does not support the construction of the table storage for the time being, can only be used in the query process**. TIMESTAMPTZ is a time zone-aware date-time type that stores values in UTC and automatically converts them based on the session time zone during queries.
+Date types include DATE, TIME, DATETIME, TIMESTAMP_NS and TIMESTAMPTZ. DATE stores a date accurate to the day. DATETIME stores a time-zone-naive date and time with up to microsecond precision. Since version 4.2.0, TIMESTAMP_NS stores a time-zone-naive date and time with fixed nanosecond precision and a range from 1677 to 2262. TIME stores only the time and **does not currently support table storage; it can only be used during query processing**. TIMESTAMPTZ is a time zone-aware date-time type that stores values in UTC and automatically converts them based on the session time zone during queries.
 
-Do calculation for datetime types or converting them to numeric types, please use functions like [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp) . The result of directly converting them as numeric types as not guaranteed.
+To perform date and time calculations or convert temporal values to numbers, use functions such as [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp). Direct numeric casts can produce unexpected results.
 
-For more information refer to [DATE](../sql-data-types/date-time/DATE), [TIME](../sql-data-types/date-time/TIME), [DATETIME](../sql-data-types/date-time/DATETIME) and [TIMESTAMPTZ](../sql-data-types/date-time/TIMESTAMPTZ) documents.
+For more information, see [DATE](../sql-data-types/date-time/DATE), [TIME](../sql-data-types/date-time/TIME), [DATETIME](../sql-data-types/date-time/DATETIME), [TIMESTAMP_NS](../sql-data-types/date-time/TIMESTAMP-NS), and [TIMESTAMPTZ](../sql-data-types/date-time/TIMESTAMPTZ).
 
 
 
@@ -69,6 +69,10 @@ Doris supports both fixed-length and variable-length strings, including:
 ## Binary Types
 
 - **[VARBINARY](./binary-type/VARBINARY)**: A variable-length binary byte sequence, where M is the maximum length (in bytes). Similar to VARCHAR, but uses byte-wise storage and comparison with no character set or collation involved; suitable for storing arbitrary binary data (e.g., file fragments, encrypted data, compressed data). Supported since 4.0; currently not supported for table creation and storage in Doris, but you can use Catalogs to map BINARY columns from other databases into Doris for use.
+
+## UUID
+
+[UUID](./uuid.md), available since 4.2.0, is a 128-bit identifier type with fixed 16-byte storage. It accepts canonical or compact hexadecimal text, produces lowercase canonical text, and supports comparison, sorting, grouping, and joins. `UUID_V4()` and `UUID_V7()` generate native UUIDs. `UUID()` returns a string.
 
 ## Semi-Structured Types
 

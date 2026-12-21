@@ -8,7 +8,7 @@
 
 ## Description
 
-Subtracts a number of nanoseconds from a `TIMESTAMP_NS` value while preserving nanosecond precision.
+Supported since version 4.2.0. Subtracts a number of nanoseconds from a `TIMESTAMP_NS` value while preserving nanosecond precision.
 
 ## Syntax
 

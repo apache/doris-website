@@ -278,6 +278,16 @@ From Doris 5.0.0, experimental Avro support reads data, equality-delete, and pos
 
 See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) for read mappings, precision rules, and unsupported types.
 
+### Nanosecond timestamps and Variant in Iceberg V3
+
+Since 4.2.0, Iceberg `timestamp_ns` without a time zone maps to [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) in both directions. Doris preserves all nine fractional digits, including in nested fields. Use Iceberg format version 3. In 4.2.0, keep `enable_file_scanner_v2=true`. The development version always uses File Scanner V2. Doris does not support `timestamptz_ns` with a time zone. Regular `timestamp` values retain microsecond precision.
+
+Doris reads Variant columns in Iceberg Parquet files using the Variant V2 execution format. You can use these values directly in [grouping, deduplication, and equality joins](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#comparison-grouping-and-ordering). The following restrictions apply.
+
+- Writes to tables containing Variant require `format-version=3`, Parquet data files, and `write.parquet.shred-variants=false`. Doris writes only unshredded Variant values.
+- You can write to both top-level and nested Variant fields in existing tables. When creating a table or adding a Variant column through Doris, you can declare Variant only at the top level. The only supported default is `NULL`.
+- A source `VARIANT` column must use the V2 execution format. In 4.2.0, check the FE setting `enable_variant_v2` before writing from a Doris internal table. The development version always uses V2.
+
 ### Creating binary columns {#iceberg-binary-columns}
 
 Starting with Doris 5.0.0, `CREATE TABLE` and `CREATE TABLE AS SELECT` (CTAS) support `VARBINARY` and `VARBINARY(n)` in Iceberg catalogs. Use these types for raw bytes that may contain invalid UTF-8 sequences. Iceberg `STRING` requires valid UTF-8.
@@ -426,7 +436,7 @@ Each spherical polygon ring selects the smaller region, at most a hemisphere, wi
 - `DISTINCT`, set operations that compare rows (such as `UNION DISTINCT`, `INTERSECT`, and `EXCEPT`), and aggregate functions that compare or deduplicate spatial values reject spatial inputs. See the table below. `UNION ALL` can return spatial values.
 - Text and JSON casts into types containing spatial values are rejected. Ordinary Variant columns can coexist with spatial columns. A Variant object or array cannot hold a native spatial value.
 - Doris internal tables do not store native spatial columns. Spatial indexes, bounds pruning, and spatial predicate pushdown are unsupported. `ANALYZE TABLE` collects statistics for ordinary columns and skips spatial columns. GeoArrow is unsupported.
-- When reading Parquet directly with the `S3` or `LOCAL` table-valued function, spatially annotated columns return raw WKB as `VARBINARY`. External table columns declared as BINARY (`VARBINARY` in Doris) can also read valid WKB from these Parquet columns, including nested columns. Unannotated `BYTE_ARRAY` columns follow the ordinary binary mapping.
+- When reading Parquet directly with the `S3` table-valued function, spatially annotated columns return raw WKB as `VARBINARY`. External table columns declared as BINARY (`VARBINARY` in Doris) can also read valid WKB from these Parquet columns, including nested columns. Unannotated `BYTE_ARRAY` columns follow the ordinary binary mapping.
 
 | Aggregate usage | Rule |
 | --- | --- |
@@ -2701,7 +2711,28 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE
 
-The INSERT OVERWRITE operation completely replaces the existing data in the table with new data.
+:::caution Full-table overwrite by default since 4.2.0
+
+Before 4.2.0, `INSERT OVERWRITE` on a partitioned table without a `PARTITION` clause replaced only the partitions in the input. Since 4.2.0, the [iceberg_partition_overwrite_mode](../../sql-manual/basic-element/session-variables.md#iceberg_partition_overwrite_mode) session variable defaults to `static`, which replaces the entire table. Before upgrading, review scheduled jobs that write only some partitions, especially jobs that can return an empty result.
+
+:::
+
+| Statement | Data replaced | Effect of empty input |
+| --- | --- | --- |
+| Partitioned table, no `PARTITION` clause, `static` | Entire table, including data written under older partition specs | Clears the table |
+| Partitioned table, no `PARTITION` clause, `dynamic` | Only partitions present in the input | Leaves existing partitions unchanged |
+| Explicit static partition values | Data matching the partition condition, regardless of the session variable | Deletes matching data |
+| Unpartitioned table | Entire table | Clears the table |
+
+Suppose `daily_sales` is partitioned by `dt`. To replace only the dates in the staging table `sales_delta`, set the mode in the same session as the write.
+
+```sql
+SET iceberg_partition_overwrite_mode = 'dynamic';
+INSERT OVERWRITE TABLE daily_sales SELECT * FROM sales_delta;
+SET iceberg_partition_overwrite_mode = 'static';
+```
+
+The column order and types must match in both tables. If the staging table contains data for one day, all other dates are preserved. The following examples also omit `PARTITION`.
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES (val1, val2, val3, val4);

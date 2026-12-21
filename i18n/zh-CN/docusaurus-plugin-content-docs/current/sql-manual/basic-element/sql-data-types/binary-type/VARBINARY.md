@@ -21,7 +21,9 @@ VARBINARY(M)
 
 ## 4.1.5 起的外部类型与限制
 
-自 4.1.5 版本起，Catalog 的外部二进制类型固定保留为 `VARBINARY`，`enable.mapping.varbinary=false` 不再改回 `STRING`。Iceberg `fixed(N)` 保留为 `VARBINARY(N)`，包括查询经过 Block 序列化和数据交换的场景。dev 版本的 Iceberg UUID 直接映射到原生 `UUID`，区别于 4.1.5 的 `VARBINARY(16)`。dev 的文件 TVF 也固定启用二进制映射，`enable_mapping_varbinary` 仅作为兼容参数接收并忽略其值；4.1.5 中该 TVF 选项仍可配置，默认 `false`。
+自 4.1.5 版本起，Catalog 的外部二进制类型固定保留为 `VARBINARY`，`enable.mapping.varbinary=false` 不再改回 `STRING`。Iceberg `fixed(N)` 保留为 `VARBINARY(N)`，Iceberg `uuid` 在 4.1.5 中映射为 `VARBINARY(16)`，自 4.2.0 起映射为原生 [UUID](../uuid.md)。
+
+自 4.2.0 起，文件 TVF 也固定保留 Parquet 和 ORC 的原始二进制类型。`enable_mapping_varbinary` 仅作为兼容参数接收，设为 `false` 不能恢复旧版的 `STRING` 映射。升级前请检查依赖字符串的表达式和目标列类型。
 
 Hive Text 二进制字段使用 Hive 兼容的 Base64 编解码。涉及十六进制表示的转换要求 `0x` 前缀以及偶数个合法十六进制数字，否则返回 `Invalid VARBINARY hex representation`。
 

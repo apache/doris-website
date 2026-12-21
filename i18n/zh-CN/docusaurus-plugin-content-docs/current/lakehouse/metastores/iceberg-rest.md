@@ -14,14 +14,15 @@
 | --- | --- | --- | --- | --- | 
 | iceberg.rest.uri | uri | 指定 Rest 服务地址 | - | 是 |
 | warehouse | warehouse | 指定 iceberg warehouse | - | 是 |
-| iceberg.rest.security.type | | 指定 Rest 服务认证方式，支持 `oauth2`，默认为 `none`，即无认证 | `none` | 否 |
+| iceberg.rest.security.type | | 指定 REST 服务认证方式，支持 `none`（无认证）、`oauth2`，自 4.2.0 起还支持 `google` | `none` | 否 |
 | iceberg.rest.oauth2.token | | 当使用 `oauth2` 认证方式时，指定 bearer token | - | 否 |
 | iceberg.rest.oauth2.scope | | 当使用 `oauth2` 认证方式时，指定用户授权后能够访问的资源范围和权限级别。| - | 否 |
 | iceberg.rest.oauth2.credential | | `oauth2` 凭证，用于访问 `server-uri` 获取 token | - | 否 |
 | iceberg.rest.oauth2.server-uri | | 用于获取 `oauth2` token 的 uri 地址，配合 `iceberg.rest.oauth2.credential` 使用 | - | 否 |
 | iceberg.rest.vended-credentials-enabled | | 是否启用 `vended-credentials` 功能。启用后，会同 rest 服务端获取访问存储系统的凭证信息，如 `access-key` 和 `secret-key`，不再需要手动指定。需要 rest 服务端本身支持该能力。| `false` | 否 |
 | iceberg.rest.drop-with-purge-enabled | | 布尔类型。删除表时是否同时请求删除数据和元数据文件。设置为 `false` 时，仅从 Catalog 中移除表，保留文件。从 4.1 系列的 4.1.6 版本和 4.2.0 版本起支持。 | `true` | 否 |
-| iceberg.rest.nested-namespace-enabled | | （自 3.1.2+ 版本支持）是否启用对 Nested Namespace 的支持。默认为 `false`。如果为 `true`，则 Nested Namespace 会被打平作为 Database 名称显示，如 `parent_ns.child_ns`。某些 Rest Catalog 服务不支持 Nested Namespace，如 AWS Glue，责改参数需设置为 `false` | 否 |
+| iceberg.rest.nested-namespace-enabled | | （自 3.1.2+ 版本支持）是否启用对 Nested Namespace 的支持。默认为 `false`。如果为 `true`，则 Nested Namespace 会被打平作为 Database 名称显示，如 `parent_ns.child_ns`。某些 Rest Catalog 服务不支持 Nested Namespace，如 AWS Glue，此时该参数需设置为 `false` | `false` | 否 |
+| `iceberg.rest.google.user-project` | | 自 4.2.0 起支持。Google REST 服务的计费项目 ID，通过 `x-goog-user-project` 请求头传递 | 不设置 | 否 |
 
 > 注：
 >
@@ -30,6 +31,8 @@
 > 2. 3.1.0 之前的版本，请使用曾用名。
 >
 > 3. AWS Glue Rest Catalog 请参阅 [AWS Glue 文档](./aws-glue.md)
+
+选择 `"iceberg.rest.security.type" = "google"` 启用 Google REST 服务认证。若数据文件位于 GCS，请单独配置[存储访问身份](../storages/gcs.md#gcp-iam)。`iceberg.rest.google.user-project` 仅指定计费项目，不授予对象访问权限。
 
 ## 删除表时保留文件
 

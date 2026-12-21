@@ -17,7 +17,7 @@ Doris provides the following TVFs for accessing different storage systems:
 | [S3](../sql-manual/sql-functions/table-valued-functions/s3.md) | S3-compatible object storage | Supports AWS S3, Alibaba Cloud OSS, Tencent Cloud COS, etc. |
 | [HDFS](../sql-manual/sql-functions/table-valued-functions/hdfs.md) | HDFS | Supports Hadoop Distributed File System |
 | [HTTP](../sql-manual/sql-functions/table-valued-functions/http.md) | HTTP | Supports accessing files from HTTP addresses (since version 4.0.2) |
-| [FILE](../sql-manual/sql-functions/table-valued-functions/file.md) | S3/HDFS/HTTP/Local | Unified table function supporting multiple storage types (since version 3.1.0) |
+| [FILE](../sql-manual/sql-functions/table-valued-functions/file.md) | S3/HDFS/HTTP | Unified table function supporting multiple storage types (since version 3.1.0) |
 
 ## Supported File Formats
 
@@ -128,7 +128,7 @@ FROM s3(
 This feature is supported since Apache Doris version 4.1.0 and is currently an experimental feature.
 :::
 
-Using the `INSERT INTO` TVF syntax, you can directly export query results as files to local file systems, HDFS, or S3-compatible object storage, supporting CSV, Parquet, and ORC formats.
+Use `INSERT INTO` with a TVF to export query results as CSV, Parquet, or ORC files to HDFS or S3-compatible object storage.
 
 **Syntax:**
 
@@ -146,7 +146,6 @@ Where `tvf_name` can be:
 
 | TVF Name | Target Storage | Description |
 |----------|---------------|-------------|
-| `local` | Local file system | Export to the local disk of a BE node, requires specifying `backend_id` |
 | `hdfs` | HDFS | Export to Hadoop Distributed File System |
 | `s3` | S3-compatible object storage | Export to AWS S3, Alibaba Cloud OSS, Tencent Cloud COS, etc. |
 
@@ -210,20 +209,10 @@ INSERT INTO s3(
 SELECT c_int, c_varchar, c_string FROM my_table WHERE c_int IS NOT NULL ORDER BY c_int;
 ```
 
-**Example 4: Export CSV to Local BE Node**
-
-```sql
-INSERT INTO local(
-    "file_path" = "/tmp/export/local_csv_",
-    "backend_id" = "10001",
-    "format" = "csv"
-)
-SELECT * FROM my_table ORDER BY id;
-```
+Starting with 4.1.6 and 4.2.0, you can no longer use [LOCAL](../sql-manual/sql-functions/table-valued-functions/local.md) to read or write files on a BE. If you need the results on a client, export them to remote storage as shown above and download the files.
 
 :::note
 - `file_path` is a file name prefix. The actual generated file name format is `{prefix}{query_id}_{idx}.{ext}`, where `idx` starts from 0 and increments.
-- When using the `local` TVF, you need to specify the BE node to write files to via `backend_id`.
 - When using `delete_existing_files`, the system will delete all files in the directory where `file_path` is located before writing. Use with caution.
 - Executing `INSERT INTO TVF` requires ADMIN or LOAD privileges.
 - For S3 TVF, the `file_path` property corresponds to the `uri` property.

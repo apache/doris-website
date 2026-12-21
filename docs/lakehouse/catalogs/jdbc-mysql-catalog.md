@@ -20,6 +20,10 @@ To connect to a MySQL database, you need:
 
 * Network connection between each Doris FE and BE node and the MySQL server, with the default port being 3306.
 
+### JDBC URL restrictions
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, the FE checks local file import options in MySQL URLs when you create a Catalog or change its effective JDBC URL. By default, `allowLoadLocalInfile` and `allowUrlInLocalInfile` must be disabled, and `allowLoadLocalInfileInPath` must be empty. Before upgrading, remove these options from the connection string to avoid errors when recreating or altering a Catalog. See [jdbc_mysql_restricted_url_parameters](../../admin-manual/config/fe-config.md#jdbc_mysql_restricted_url_parameters).
+
 ## Connecting to MySQL
 
 ```sql

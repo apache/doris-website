@@ -49,6 +49,8 @@ SET external_scan_consistent_hash_spread_num = 0;
 
 ## Split 数量限制
 
+4.2.0 将 `num_partitions_in_batch_mode` 和 `num_files_in_batch_mode` 的默认值从 `1024` 调整为 `1`。这两个阈值控制何时分批获取扫描范围，不限制查询可读取的文件总数。参见[外表扫描会话变量](../../sql-manual/basic-element/session-variables.md#num_partitions_in_batch_mode)。
+
 当查询外部表（Hive、Iceberg、Paimon 等）时，Doris 会将文件拆分成多个 split 进行并行处理。在某些场景下，尤其是存在大量小文件时，可能会生成过多的 split，导致：
 
 1. 内存压力：过多的 split 会消耗 FE 大量内存
@@ -79,26 +81,16 @@ SET max_file_split_num = 0;
 
 File Scanner V2 是外表文件扫描的新执行引擎，覆盖 Parquet、ORC、CSV、JSON 格式，以及 Hive、Iceberg、Paimon、Hudi 等表格式的读取。相比旧版扫描器，它在裁剪能力、并发切分和内存使用上都做了优化。
 
-由会话变量 `enable_file_scanner_v2` 控制：
-
-- 类型：`boolean`
-- 默认值：`true`（默认开启）
-- 说明：开启后，`FileScanNode` 在支持的查询场景下使用 File Scanner V2。JDBC Catalog、Iceberg 系统表等场景仍走旧的扫描路径。
-
-如果怀疑某个查询的问题与新扫描器相关，可以临时关闭后对比：
-
-```sql
-SET enable_file_scanner_v2 = false;
-```
+在 4.2.0 中，会话变量 `enable_file_scanner_v2` 控制是否启用该扫描器，默认为 `true`。当前开发版始终使用 File Scanner V2 扫描文件，设置为 `false` 无法切换回旧扫描器。请保留默认值，以免影响向量检索。
 
 ### 数据裁剪行为
 
-File Scanner V2 会**始终执行安全的分区裁剪与表达式 ZoneMap 裁剪**，不再受下列会话变量控制。这两个变量只影响仍然遵循它们的旧扫描器：
+File Scanner V2 会**始终执行安全的分区裁剪与表达式 ZoneMap 裁剪**，不再受下列会话变量控制。
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enable_runtime_filter_partition_prune` | `true` | 是否启用 Runtime Filter 分区裁剪。File Scanner V2 始终启用安全的分区裁剪，设置为 `false` 对其无效 |
-| `enable_expr_zonemap_filter` | `true` | 是否启用表达式 ZoneMap 过滤。File Scanner V2 始终启用安全的表达式 ZoneMap 过滤 |
+| `enable_expr_zonemap_filter` | `true`（4.2.0 之前为 `false`） | 是否启用表达式 ZoneMap 过滤。File Scanner V2 始终启用安全的表达式 ZoneMap 过滤 |
 
 ## Merge IO 优化
 

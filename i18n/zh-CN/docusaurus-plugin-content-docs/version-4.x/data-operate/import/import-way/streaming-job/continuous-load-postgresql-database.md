@@ -85,6 +85,19 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 
 更多通用操作（暂停、恢复、删除、查看 Task 等）请参考[持续导入概览](./continuous-load-overview.md)。
 
+### 调整同步表范围
+
+自 4.2.0 起，在作业已提交增量位点并已暂停后，可修改 `include_tables`。在上例的 `public` Schema 中新增 `payments` 后，若使用自建 Publication，请先将它加入 Publication。请先按[动态调整 CDC 同步表](./continuous-load-overview.md#change-include-tables)确认位点、暂停并等待正在执行的任务结束，再执行：
+
+```sql
+ALTER JOB test_postgres_job
+FROM POSTGRES ("include_tables" = "test_tbls,payments")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'test_postgres_job';
+```
+
+恢复后只同步名单中的表。保留表沿用原增量位点，新加入的表先补快照。
+
 ## 参数参考
 
 <!-- 知识类型: 配置参数 -->
@@ -96,7 +109,7 @@ PostgreSQL 源端参数用于配置 JDBC 连接、同步范围以及全量切片
 | 参数                 | 默认值  | 说明                                                                                                                                              |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | jdbc_url             | -       | PostgreSQL JDBC 连接串                                                                                                                            |
-| driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) |
+| driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | driver_class         | -       | JDBC 驱动类名                                                                                                                                     |
 | user                 | -       | 源端同步账号的用户名。                                                                                                                            |
 | password             | -       | 该同步账号的密码。                                                                                                                                |
@@ -106,7 +119,7 @@ PostgreSQL 源端参数用于配置 JDBC 连接、同步范围以及全量切片
 | offset               | latest  | latest: 仅增量同步，initial: 全量 + 增量同步                                                                                                      |
 | `schema_change_behavior` | `evolve` | 可选。 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-postgresql.md)。 |
 | snapshot_split_size  | 40960    | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步                                                                                 |
-| snapshot_parallelism | 1       | 全量阶段同步的并行度，即单次 Task 最多调度的 split 数量                                                                                           |
+| `snapshot_parallelism` | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，未指定时按执行 BE 的 CPU 核数除以 2 向下取整，最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。 |
 
 ### Doris 目标库端配置参数
 
@@ -172,7 +185,7 @@ TO DATABASE <target_db> (
 
 **Q5：如何只同步增量数据，跳过全量阶段？**
 
-将 `offset` 设置为 `latest`，作业将只消费最新的增量变更，不再执行全量初始化。
+创建时将 `offset` 设置为 `latest`，初始表只消费增量变更。4.2.0 起，后续通过 `ALTER JOB` 新加入的表仍会补全量快照。
 
 ## 相关文档
 

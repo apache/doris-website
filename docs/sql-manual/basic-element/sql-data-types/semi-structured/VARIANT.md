@@ -24,7 +24,7 @@ If you still need to choose between default behavior, sparse columns, DOC mode, 
 This page describes VARIANT in Doris 5.0.0 and later. The differences from Doris 4.x that are most likely to affect existing SQL:
 
 - `INSERT` stores a string as a VARIANT string instead of parsing it as JSON. This includes `INSERT INTO ... SELECT` from table functions such as `s3()` and `hdfs()`. Use `PARSE_TO_VARIANT` to write JSON text with `INSERT`. Load jobs such as Stream Load still parse JSON.
-- Whole VARIANT values support `GROUP BY`, `DISTINCT`, and set operations. Two VARIANT values can be compared with `=`, `!=`, and `<=>`, and can be used as join keys, `ORDER BY` keys, and window keys.
+- Whole VARIANT values support `GROUP BY`, `DISTINCT`, and set operations. Two VARIANT values can be compared with `=`, `!=`, and `<=>`, and can be used as join keys, `ORDER BY` keys, and window keys. These operations are available with Variant V2 execution since 4.2.0. In the development version, they require no additional V2 setting.
 - `VARIANT_TYPE` returns one type name, such as `object`, instead of a map from paths to types.
 - VARIANT arrays can be indexed with integers, starting from 1.
 
@@ -181,6 +181,10 @@ FROM dotted_keys;
 - Schema Template paths, the `field_pattern` of an index, and the paths that `DESC` shows with `describe_extend_variant_column` use the stored form of each key, in which `%` is written as `%25` and a dot inside a key as `%2E`. For example, the path `'a%2Eb'` matches the key `a.b`, and the path `'a.b'` matches `b` inside `a`.
 - Versions before 4.2.0 cannot read such tables. Create them only after all FE and BE nodes are upgraded, and do not downgrade to an earlier version afterwards.
 - In 4.2.x, the property can only be set when the FE configurations `enable_variant_v2` and `enable_variant_escape_dots_in_keys` are both `true`. While `enable_variant_escape_dots_in_keys` is `true`, `CREATE TABLE` and CTAS enable the property for a table with VARIANT columns unless the statement sets it to `false`.
+
+In the development version, an ordinary `CREATE TABLE` uses the legacy path encoding by default. Set `variant_escape_dots_in_keys=true` explicitly to distinguish dotted keys. The two 4.2.x FE switches are no longer required. In compute-storage decoupled deployments, verify that the Meta Service supports the encoding first. To migrate an existing table, create a new one and reload from a source that preserves the original keys.
+
+Use the original key inside square brackets. Field paths in `SEARCH` and `field_pattern` use the storage encoding. For example, `v['a%2Eb']` reads the literal key `a%2Eb`, whose storage path is `a%252Eb`.
 
 ## Type inference and type conflicts
 

@@ -76,12 +76,22 @@ Time zone values can be given in several formats. The following are the standard
 | Type | Example | Description |
 | --- | --- | --- |
 | Standard named time zone | `Asia/Shanghai`, `America/Los_Angeles`, `Etc/GMT+3` | Sourced from the [local time zone data](#time-zone-data-source) |
-| Standard offset format | `+02:30`, `-10:00` | Special offsets such as `+12:03` are not supported |
+| Standard offset format | `+02:30`, `-10:00` | Since 4.2.0, valid offsets depend on the context. See the table below. |
 | Abbreviated time zone | `GMT`, `UTC` | Equivalent to the `+00:00` time zone |
 | Abbreviated time zone | `CST` | Equivalent to the `Asia/Shanghai` time zone |
 | Single letter Z | `Z` | Represents the Zulu time zone, equivalent to the `+00:00` time zone |
 
-In addition, letter parsing is case-insensitive.
+Since 4.2.0, the FE and BE apply the same checks to numeric offsets. The rules for offsets without a prefix depend on where you use them. Use the full offset format with a sign and a colon.
+
+| Context | Offset range | Examples and restrictions |
+| --- | --- | --- |
+| Session `time_zone` | `-12:00` to `+14:00` | Minutes can range from 00 to 59 as long as the offset stays within the limits. `+12:03` is valid. |
+| `DATETIME` string | `-14:00` to `+14:00` | Minutes must be 00, 30, or 45. Seconds are not allowed. `+12:03` is invalid. |
+| `TIMESTAMPTZ` string | `-18:00` to `+18:00` | Seconds are allowed. At 18 hours, minutes and seconds must both be zero. |
+
+Offsets prefixed with `UTC` or `GMT` follow the session offset limits.
+
+When setting the session `time_zone`, use the standard capitalization for region names, such as `Asia/Shanghai`. Aliases such as `CST`, `UTC`, and `GMT` are case-insensitive.
 
 :::caution Note
 Because of implementation differences, some other formats are currently supported in certain ingestion methods. **Production environments must not rely on formats that are not listed here. Their behavior may change at any time.** Watch the changelog of each release for related updates.

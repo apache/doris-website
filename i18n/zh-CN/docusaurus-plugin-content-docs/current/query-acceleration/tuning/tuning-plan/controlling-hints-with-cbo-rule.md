@@ -3,10 +3,25 @@
     "title": "使用 Hint 控制 CBO 规则进行代价改写",
     "sidebar_label": "CBO 规则控制",
     "language": "zh-CN",
-    "description": "如何在 Doris 中通过 USE_CBO_RULE Hint 显式启用 CBO 代价改写规则？本文介绍语法、可用规则及聚合下推等典型场景示例。",
+    "description": "4.2.0 起移除 USE_CBO_RULE 和 NO_USE_CBO_RULE 的解析。了解升级检查方法和历史用法。",
     "keywords": ["Doris CBO Hint", "USE_CBO_RULE", "代价改写", "聚合下推", "查询优化器", "RBO 与 CBO"]
 }
 ---
+
+:::caution 4.2.0 起不再解析这两个 Hint
+
+优化器会忽略 `USE_CBO_RULE` 和 `NO_USE_CBO_RULE`。即使 SQL 执行成功，也不能据此判断原先指定的规则生效。升级前请检查保存的 SQL 模板和应用查询。
+
+:::
+
+| 原用法 | 迁移方法 |
+| --- | --- |
+| `USE_CBO_RULE(...)` 强制启用规则 | 删除 Hint，更新统计信息并用 `EXPLAIN` 核对执行计划 |
+| `NO_USE_CBO_RULE(...)` 禁用规则 | 删除 Hint，在代表性数据上对比执行计划、耗时和内存占用 |
+
+## 4.2.0 之前的用法
+
+以下语法和示例仅适用于仍解析这些 Hint 的旧版本。
 
 <!-- 知识类型：概念 + 操作指南 -->
 <!-- 适用场景：通过 Hint 显式控制 CBO 规则以进行查询调优 -->

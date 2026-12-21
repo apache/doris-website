@@ -14,7 +14,7 @@
 
 :::caution Experimental feature
 
-S3 one-time ingestion is experimental and supported starting with Doris 4.1.6.
+S3 one-time ingestion is experimental and supported starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series.
 
 :::
 

@@ -10,10 +10,10 @@
 # Lance
 
 :::note
-Lance support is available starting from Apache Doris 4.2.
+Lance Catalog has been available since 4.1.4. The following information applies to 4.2.0. File TVFs and Catalogs support different query operations.
 :::
 
-[Lance](https://docs.lancedb.com/lance) is a columnar data format designed for analytics and AI workloads. Doris can read Lance datasets through a Lance Catalog or through the `s3()` and `local()` table-valued functions (TVFs).
+[Lance](https://docs.lancedb.com/lance) is a columnar data format designed for analytics and AI workloads. Doris can read Lance datasets through a Lance Catalog or through the `s3()` table-valued function (TVF).
 
 For Lance type mappings, see [Doris Data Type Mapping](../catalogs/lance-catalog/doris-type-mapping.md).
 
@@ -22,20 +22,21 @@ For Lance type mappings, see [Doris Data Type Mapping](../catalogs/lance-catalog
 | Feature | Support |
 |---|---|
 | Lance Catalog | Supports Filesystem Catalog and REST Catalog |
-| File TVFs | Supports `s3()` and `local()` |
+| File TVFs | Supports `s3()` |
 | Schema inference and column pruning | Supported |
 | Parallel Fragment scans | Supported by Catalog queries and S3 TVFs |
 | Predicate pushdown | Supports compatible scalar predicates |
 | Vector search | Supports Lance vector indexes and Flat Search through `vector_search()` |
 | Writing to Lance | Not supported |
-| Time Travel | Not supported |
-| Full-Text Search / Hybrid Search | Not supported |
+| Time Travel | Lance Catalog supports reads by version, time, tag, or branch. `s3()` reads only the current version. |
+| Full-Text Search | `full_text_search()` queries existing Lance FTS indexes on Catalog tables and returns `_score`. |
+| Historical snapshot search | Since 4.1.5, `vector_search()` and `full_text_search()` can both search historical snapshots. |
 
 For Catalog configuration, type mapping, predicate pushdown, and vector search details, see [Lance Catalog](../catalogs/lance-catalog.mdx).
 
 ## Query a Lance Dataset with a File TVF
 
-The `uri` or `file_path` must point directly to the **root directory of one Lance dataset**, rather than an internal file such as `data/*.lance`.
+Set `uri` to the **root directory of one Lance dataset**. Paths to individual files such as `data/*.lance` are invalid.
 
 The following example reads a Lance dataset from S3-compatible object storage:
 
@@ -53,15 +54,14 @@ FROM s3(
 WHERE user_id > 100;
 ```
 
-To read a local dataset, use `local()` and specify the dataset root with `file_path` and the target BE with `backend_id`. Doris passes `file_path` directly to the Lance Reader and does not prepend `user_files_secure_path` or expand the path as a Glob. An absolute path is recommended.
+Doris disables the [LOCAL TVF](../../sql-manual/sql-functions/table-valued-functions/local.md) starting in 4.1.6 and 4.2.0. To keep querying a dataset stored on a BE through a file TVF, upload the entire dataset to object storage.
 
 ## Limitations
 
-- Lance access is read-only. Creating, writing, updating, or deleting Lance tables is not supported.
-- Only `s3()` and `local()` support the Lance format. Other file TVFs, such as HDFS and HTTP, are not supported.
+- File TVFs are read-only. They cannot write or modify Lance data.
+- Only `s3()` supports the Lance format. HDFS, HTTP, and other file TVFs do not support it.
 - One TVF path can represent only one Lance dataset, and `path_partition_keys` is not supported.
-- Queries read the current dataset version. SQL cannot select a Version or perform Time Travel.
-- Local TVF Schema discovery and execution open the latest dataset version independently. Avoid modifying the dataset while a Local TVF query is being analyzed and executed.
+- `s3()` reads the current version of the dataset. To reproduce earlier search results, [select a historical snapshot through Lance Catalog](../catalogs/lance-catalog.mdx#search-a-historical-version-or-branch).
 
 ## References
 

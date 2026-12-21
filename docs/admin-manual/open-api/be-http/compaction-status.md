@@ -92,3 +92,29 @@ Explanation of results:
 ```
 curl http://192.168.10.24:8040/api/compaction/show?tablet_id=10015
 ```
+
+## Query completed tasks
+
+Starting with 4.0.6 in the 4.0 series and 4.1.1 in the 4.1 series, `GET /api/compaction/profile` returns completed tasks retained in memory on the target BE. This endpoint requires the global `ADMIN` privilege. For queued or running tasks, query [be_compaction_tasks](../../system-tables/information_schema/be_compaction_tasks.md).
+
+| Query parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tablet_id` | Nonnegative integer | `0` | Optional. Filters by tablet ID. Use 0 for all tablets. |
+| `top_n` | Nonnegative integer | `0` | Optional. Limits the number of records, with the most recently completed tasks first. Use 0 for all matches. |
+| `compact_type` | String | Empty | Optional. Accepts only `base`, `cumulative`, or `full`. Omit to include all types. |
+| `success` | String | Empty | Optional. Set to `true` for successful tasks or `false` for failed tasks. Omit to include both. |
+
+The following request returns the five most recent failed cumulative compaction tasks on the target BE.
+
+```bash
+curl -u "$DORIS_USER:$DORIS_PASSWORD" \
+  "http://$BE_HOST:$BE_HTTP_PORT/api/compaction/profile?compact_type=cumulative&success=false&top_n=5"
+```
+
+On success, `status` is `Success` and each item in `compaction_profiles` represents one task. If no tasks match, the response contains an empty array.
+
+```json
+{"status":"Success","compaction_profiles":[]}
+```
+
+Invalid parameters, such as a negative `top_n` or an unsupported `compact_type`, return HTTP 400.

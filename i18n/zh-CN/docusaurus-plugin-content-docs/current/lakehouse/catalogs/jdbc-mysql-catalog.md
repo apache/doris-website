@@ -20,6 +20,10 @@ Doris JDBC Catalog 支持通过标准 JDBC 接口连接 MySQL 数据库。本文
 
 * Doris 每个 FE 和 BE 节点和 MySQL 服务器之间的网络连接，默认端口为 3306。
 
+### JDBC URL 限制
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，创建 Catalog 或修改有效 JDBC URL 时，FE 会检查 MySQL URL 中的本地文件导入选项。默认配置下，`allowLoadLocalInfile` 和 `allowUrlInLocalInfile` 只能关闭，`allowLoadLocalInfileInPath` 只能为空。升级前请从连接串中移除这些选项，避免重新创建或修改 Catalog 时失败。详见 [jdbc_mysql_restricted_url_parameters](../../admin-manual/config/fe-config.md#jdbc_mysql_restricted_url_parameters)。
+
 ## 连接 MySQL
 
 ```sql

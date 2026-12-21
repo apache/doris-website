@@ -2,7 +2,7 @@
 {
     "title": "SHOW PROCESSLIST",
     "language": "zh-CN",
-    "description": "1. FULL"
+    "description": "查看当前用户可见的连接、执行中的 SQL 及连接所在的 FE。"
 }
 ---
 
@@ -24,7 +24,7 @@ SHOW [FULL] PROCESSLIST
 
 **1. `FULL`**
 
-> 表示是否查看其他用户的连接信息
+> 显示完整 SQL 文本。`FULL` 不会扩大当前用户的可见范围。
 
 ## 返回值
 
@@ -61,7 +61,7 @@ SHOW [FULL] PROCESSLIST
 
 | 权限（Privilege） | 对象（Object） | 说明（Notes）                  |
 |:--------------|:-----------|:---------------------------|
-| ADMIN_PRIV         | 数据库   | 若需要查看其他用户的连接信息则需要 ADMIN 权限 |
+| ADMIN_PRIV | 全局 | 查看其他用户的连接信息需要 ADMIN 权限。自 4.2.0 起，跨 FE 请求必须携带请求方的用户身份。远端 FE 据此过滤连接，缺少身份时拒绝请求 |
 
 ## 示例
 

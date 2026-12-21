@@ -2,13 +2,13 @@
 {
     "title": "user",
     "language": "en",
-    "description": "View all user information."
+    "description": "View accounts and privileges visible to the current user."
 }
 ---
 
 ## Overview
 
-View all user information.
+Since 4.2.0, users with the global `ADMIN_PRIV` or `GRANT_PRIV` privilege can view all accounts. Other users can view only their own account. Accounts with the same username and different hosts are distinct. Password hashes and password history are hidden from all users.
 
 ## Database
 
@@ -42,12 +42,12 @@ View all user information.
 | max_updates                            | bigint         | Always 0, for MySQL compatibility only.             |
 | max_connections                        | bigint         | Always 0, for MySQL compatibility only.             |
 | max_user_connections                   | bigint         | The maximum number of allowed connections.          |
-| plugin                                 | char(64)       | Always empty, for MySQL compatibility only.         |
-| authentication_string                  | varchar(65533) | Always empty, for MySQL compatibility only.         |
+| plugin                                 | char(64)       | Empty for password-based accounts since 4.2.0. |
+| authentication_string                  | varchar(65533) | Always displays `***` for password-based accounts since 4.2.0. |
 | password_policy.expiration_seconds     | varchar(32)    | Password expiration time.                           |
 | password_policy.password_creation_time | varchar(32)    | Password creation time.                             |
 | password_policy.history_num            | varchar(32)    | Number of historical passwords.                     |
-| password_policy.history_passwords      | varchar(65533) | Historical passwords.                               |
+| password_policy.history_passwords      | varchar(65533) | Always displays `***` since 4.2.0. |
 | password_policy.num_failed_login       | varchar(32)    | Allowed number of consecutive login failures.       |
 | password_policy.password_lock_seconds  | varchar(32)    | Password lock time after triggering lock.           |
 | password_policy.failed_login_counter   | varchar(32)    | Login failure count.                                |

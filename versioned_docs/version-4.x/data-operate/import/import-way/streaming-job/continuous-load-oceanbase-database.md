@@ -116,12 +116,25 @@ SELECT * FROM target_db.users ORDER BY id;
 
 For pause, resume, delete, and Task query operations, see [Continuous Load Overview](./continuous-load-overview.md#common-operations).
 
+### Change the tables to sync
+
+Since 4.2.0, you can change `include_tables` after the job commits an incremental offset and you pause it. To stop syncing `orders` and keep `users`, list only `users`. The target table for `orders` retains its existing data. Follow the [steps for changing CDC tables](./continuous-load-overview.md#change-include-tables) to verify the offset, pause the job, and wait for running tasks to finish. Then submit the complete list of tables to sync.
+
+```sql
+ALTER JOB oceanbase_db_sync
+FROM OCEANBASE ("include_tables" = "users")
+TO DATABASE target_db;
+RESUME JOB WHERE jobname = 'oceanbase_db_sync';
+```
+
+After the job resumes, it syncs only the listed tables. Retained tables continue from the committed incremental offset. Doris takes a snapshot of each newly added table first.
+
 ## Data Source Parameters
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
 | `jdbc_url` | Yes | - | JDBC connection string for the OBBinlog service. It must start with `jdbc:mysql://`. |
-| `driver_url` | Yes | - | Path to the MySQL Connector/J driver jar. Supports a file name, local absolute path, or HTTP URL. |
+| `driver_url` | Yes | - | Path to the MySQL Connector/J driver jar. Supports a file name, local absolute path, or HTTP URL. Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | `driver_class` | Yes | - | MySQL JDBC driver class, for example, `com.mysql.cj.jdbc.Driver`. |
 | `user` | Yes | - | OceanBase user name. Include tenant information using the user name format required by OceanBase. |
 | `password` | Yes | - | OceanBase user password. |
@@ -132,7 +145,7 @@ For pause, resume, delete, and Task query operations, see [Continuous Load Overv
 | `table.<table_name>.exclude_columns` | No | - | Excludes non-key columns from a source table, separated by commas. Each column must exist and cannot be a primary key column. |
 | `offset` | No | `latest` | Startup position. `initial`: full and incremental sync; `snapshot`: full sync only; `earliest`: start at the earliest available binlog position; `latest`: sync only changes after the job starts. An exact position such as `{"file":"binlog.000001","pos":"154"}` is also supported. |
 | `snapshot_split_size` | No | `40960` | Number of rows in each split during the full-sync phase. Must be a positive integer. |
-| `snapshot_parallelism` | No | `1` | Maximum number of splits scheduled concurrently by one Task during the full-sync phase. Must be a positive integer. |
+| `snapshot_parallelism` | No | Automatic (`1` in 4.1.5) | Maximum number of splits an Auto Table Creation Sync task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, the default is half the CPU core count of the executing BE, rounded down to a minimum of one. The FE parameter [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) caps both explicit and automatic values at 16 by default. If you set `server_id` and omit `snapshot_parallelism`, the automatic value is also limited by the number of available IDs. |
 | `skip_snapshot_backfill` | No | `true` | Whether to skip binlog backfill during the snapshot phase. Auto Table Creation Sync provides at-least-once semantics. |
 | `server_id` | No | Automatically generated | Server ID of the CDC reader. Supports a single value such as `5400` or a closed range such as `5400-5408`. The range must contain at least `snapshot_parallelism` IDs. |
 | `ssl_mode` | No | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |

@@ -249,9 +249,9 @@ CREATE TABLE <table_name> LIKE <source_table>
 >
 > - NULL：全部类型均可用，用 NULL 作为默认值。
 > - 数值字面量：只能是数值类型时使用。
-> - 字符串字面量：只能是字符串类型时使用。
+> - 字符串字面量：用于字符串列。自 4.2.0 起，UUID 列也支持有效的 UUID 文本默认值。
 > - CURRENT_DATE：只能是 date 类型时使用。用当前日期作为默认值。
-> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]：只能是 datetime 类型时使用。用当前时间作为默认值。<defaultValuePrecision> 可以指定时间精度。
+> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]：使用当前时间作为 `DATETIME` 或 `TIMESTAMPTZ` 列的默认值。`<defaultValuePrecision>` 指定小数秒精度。自 4.2.0 起，`TIMESTAMP_NS` 列也可使用此默认值，精度最高为 9 位。
 > - PI：只能是 double 类型时使用。用圆周率作为默认值。
 > - E：只能是 double 类型时使用。用数学常数作为默认值。
 > - BITMAP_EMPTY：只能当列是 bitmap 类型时使用。填充空的 bitmap。
@@ -404,6 +404,7 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | `binlog.max_history_nums` | 长整数 | `9223372036854775807` | CCR Binlog 垃圾回收的历史记录数量阈值。 |
 | `is_being_synced` | 布尔值 | `false` | 标记 CCR 目标表正在同步。设为 `true` 时跳过该表的动态分区调度，并忽略 Colocate 和存储策略设置，由 CCR 流程管理此属性。 |
 | `partition.inverted_index_storage_format` | 字符串 | 不设置 | 自 4.2.0 起支持：存算分离模式下新建分区的索引格式，可选 `V2`、`V3` 或 `SNII`。须开启 FE 配置 `enable_partition_inverted_index_storage_format_rollout = true`，否则忽略。不转换已有分区。 |
+| `variant_escape_dots_in_keys` | 布尔值 | 随 FE 开关，默认 `false` | 4.2.0 起支持。为 OLAP 表的所有 VARIANT 列保留 JSON 键名中的字面点号。需要 FE 同时开启 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys`。只可在建表时设置，详见[示例及限制](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct)。 |
 
 特定功能的属性另见[动态分区](../../../../table-design/data-partitioning/dynamic-partitioning.md)。索引 `PROPERTIES`、VARIANT 列的 `PROPERTIES` 及异步物化视图属性与上述表属性分开配置。如需设置自动统计信息收集策略，请按照[统计信息](../../../../query-acceleration/optimization-technology-principle/statistics.md)中的说明，通过 `ALTER TABLE` 设置 `auto_analyze_policy`。
 
@@ -417,6 +418,9 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | SELECT_PRIV       | 表（Table）, 视图（View） | 当执行 CTAS 时，需要拥有被查询的表，视图或物化视图的 SELECT_PRIV 权限 |
 
 ## 注意事项
+
+- 自 4.2.0 起，可使用 [UUID](../../../basic-element/sql-data-types/uuid.md) 和 [TIMESTAMP_NS](../../../basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 作为列类型。UUID 列可使用 `DEFAULT UUID_V4()` 或 `DEFAULT UUID_V7()`，不能作为 RANGE 或 LIST 分区列。
+- 自 4.2.0 起，`CHAR(n)` 和 `VARCHAR(n)` 的默认值按照 UTF-8 字节数校验。多字节文本须按字节预留长度。例如，`VARCHAR(3)` 可容纳一个常用汉字，不能容纳两个。
 
 - 数据库（Database）中不能包含具有相同名称的表（Table），视图（View）。
 - 表名，列名，rollup 名，不能使用[保留关键字（Reserved Keywords）](../../../basic-element/reserved-keywords.md)

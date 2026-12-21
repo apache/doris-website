@@ -2,7 +2,7 @@
 {
     "title": "SHOW PROCESSLIST",
     "language": "en",
-    "description": "1. FULL"
+    "description": "View connections visible to the current user, the SQL statements running on them, and the FE for each connection."
 }
 ---
 
@@ -27,7 +27,7 @@ SHOW [FULL] PROCESSLIST
 
 **1. `FULL`**
 
-> Indicates whether to view the connection information of other users
+> Displays the full SQL text. `FULL` does not change which connections you can see.
 
 ## Return Value
 
@@ -64,7 +64,7 @@ The user who executes this SQL command must have at least the following permissi
 
 | Privilege    | Object    | Notes                      |
 |:-------------|:----------|:---------------------------|
-| ADMIN_PRIV        | DATABASE  | If you want to view the connection information of other users, you need the ADMIN permission |
+| ADMIN_PRIV | Global | Required to view other users' connections. Since 4.2.0, requests between FEs must include the requesting user's identity. The remote FE uses that identity to filter connections and rejects requests without it. |
 
 ## Examples
 

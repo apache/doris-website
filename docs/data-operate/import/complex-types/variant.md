@@ -38,7 +38,7 @@ Before reading this document, choose the reference that best matches your needs:
 ## How loaded values are handled
 
 - **`NOT NULL` columns:** a row whose VARIANT value is SQL `NULL`, including a value that failed to parse into SQL `NULL`, is filtered. Filtered rows count toward `max_filter_ratio` (default `0`), so by default the load job fails.
-- **INSERT is different:** `INSERT` does not parse strings. `INSERT INTO t VALUES (1, '{"a": 1}')` stores the VARIANT string `{"a": 1}`, and so does `INSERT INTO ... SELECT` from `s3()`, `hdfs()`, or `local()`. Use `PARSE_TO_VARIANT` to store an object.
+- **INSERT is different:** `INSERT` does not parse strings. `INSERT INTO t VALUES (1, '{"a": 1}')` stores the VARIANT string `{"a": 1}`, and so does `INSERT INTO ... SELECT` from `s3()` or `hdfs()`. Use `PARSE_TO_VARIANT` to store an object.
 
 Stored values are normalized: outside arrays, object members whose value is `null`, `{}`, or `[]` are removed. The same value computed in a query keeps every member:
 

@@ -2,7 +2,7 @@
 {
     "title": "Lance Catalog",
     "language": "en",
-    "description": "Apache Doris Lance Catalog guide: access Lance datasets through Filesystem or REST Namespace catalogs, with parallel reads, predicate pushdown, S3/Local TVFs, index inspection, vector search, and full-text search."
+    "description": "Apache Doris Lance Catalog guide: access Lance datasets through Filesystem or REST Namespace catalogs, with parallel reads, predicate pushdown, S3 TVFs, index inspection, vector search, and full-text search."
 }
 ---
 
@@ -39,7 +39,7 @@ In the dev version, Lance Catalog supports table creation/deletion and supported
 | System tables (`table$...`) | Not supported; use `SHOW INDEX` and the `lance_index_entries` TVF for index metadata |
 | Data queries | Supports column pruning, parallel Lance Fragment scans, and snapshot-consistent reads of the current version |
 | Predicate pushdown | Supports pushing compatible static scalar predicates and join Runtime Filters down to Lance |
-| File TVFs | Supports querying Lance datasets directly through `s3()` and `local()` |
+| File TVFs | Query Lance datasets directly with `s3()`. Doris disables `local()` starting in 4.1.6 and 4.2.0. |
 | Vector search | Supports single-vector and multi-vector columns, uses physical Lance index segments as parallel splits, keeps uncovered Fragments as Flat Search splits, and performs a Doris global Top-K merge |
 | Full-text search | Uses existing Lance FTS inverted indexes through `full_text_search()`, supports Match OR/AND and Phrase queries, and performs a Doris global Top-K merge |
 | Lance Cache | Shares index and metadata caches and a local disk data cache within each BE |
@@ -51,7 +51,7 @@ In the dev version, Lance Catalog supports table creation/deletion and supported
 
 ## Lance Version and Compatibility
 
-The Doris BE data reader is built with `lance-c v0.1.9` plus Doris patches, which add multi-vector search support and upgrade its embedded Lance Rust crates to `11.0.0` (commit `ab6b5bbe`). The Doris FE reads Namespace and dataset metadata with `org.lance:lance-core:12.0.0`; metadata reads and Catalog DDL use that SDK, while the BE remains responsible for reading rows. The FE SDK version alone does not determine BE read compatibility. A Dataset must be compatible with both FE metadata loading and BE data reading. These implementation versions are different from the Lance `data_storage_version` recorded in a dataset.
+The BE reader in Doris 4.2.0 and the development version uses `lance-c` commit `a51ab47a`. The Doris FE reads Namespace and dataset metadata with `org.lance:lance-core:12.0.0`. The FE also uses this SDK for Catalog DDL, while the BE remains responsible for reading rows. The FE SDK version alone does not determine BE read compatibility. A Dataset must be compatible with both FE metadata loading and BE data reading. These implementation versions are different from the Lance `data_storage_version` recorded in a dataset.
 
 The following table describes the file-format compatibility of this reader:
 
@@ -662,7 +662,7 @@ Runtime Filter pushdown currently applies only to regular Lance table scans. It 
 
 ## Query Lance with File TVFs
 
-If you only need to read a Lance dataset at a known path, you can use the `s3()` or `local()` TVF without creating a Catalog. `uri` or `file_path` must point to the root directory of a Lance dataset, rather than an internal data file.
+To read one Lance dataset at a known path without creating a Catalog, use the `s3()` TVF. Set `uri` to the root directory of the dataset. Paths to individual data files inside it are invalid.
 
 ### S3 TVF
 
@@ -736,27 +736,18 @@ For an S3 TVF, the FE obtains the Schema, current version, and Fragment list. Do
 
 ### Local TVF
 
-```sql
-SELECT user_id, name
-FROM local(
-    "file_path" = "/data/lance/user_profiles.lance",
-    "backend_id" = "10001",
-    "format" = "lance"
-);
-```
-
-`file_path` is passed as written to the Lance Reader on the target BE. Doris does not prepend `user_files_secure_path` or expand this path as a Glob, so it must point directly to the root directory of one Lance dataset that the target BE can access. An absolute path is recommended.
-
-Local TVF Schema discovery and execution each open the latest dataset version independently. The version resolved during Schema discovery is not currently pinned for the subsequent scan. If the dataset changes between query analysis and execution, the discovered Schema and scanned snapshot can differ. Avoid modifying the dataset while a Local TVF query is being analyzed and executed. The current Local Lance TVF uses one Scanner.
+Doris disables `local()` starting in 4.1.6 and 4.2.0. Upload the entire Lance dataset, including its version metadata and data files, to object storage. Preserve the directory structure and use `s3()` to access the dataset root as shown above.
 
 Lance file TVFs have the following additional limitations:
 
-- Only `s3()` and `local()` are supported. Other file TVFs, such as HDFS and HTTP, are not currently supported.
+- Only `s3()` supports Lance datasets. HDFS, HTTP, and other file TVFs do not support this format.
 - `path_partition_keys` is not supported.
 - One TVF path can represent only one Lance dataset.
 - `DESC FUNCTION` can display a Schema containing unsupported types, but SQL cannot project unsupported columns.
 
 ## Vector Search
+
+Doris 4.1.5 already supports multi-vector search, distance bounds, `prefilter`, and historical snapshots. Since 4.2.0, you can use `approx_mode` to tune approximate search. During a rolling upgrade, keep the default mode until all candidate BEs have been upgraded.
 
 `vector_search()` is a relational TVF that performs Top-K search on a vector column in a Lance table. It can use an existing Lance vector index or perform Flat Search.
 
@@ -807,6 +798,7 @@ Do not use the unquoted form `lance_catalog.doris.analytics.items`; it parses as
 | `nprobes` | No | Minimum `1`, with no maximum | Number of IVF index partitions to probe. It must be a positive integer. When unset, Lance starts with one partition and can probe additional partitions when `prefilter=true` leaves too few candidates. Setting it explicitly to `N` fixes both the minimum and maximum number of probes to `N`. |
 | `refine_factor` | No | Single-vector: disabled; multi-vector: `1` | Candidate refinement multiplier. It must be a positive integer. For single-vector search, when unset, Lance does not recompute distances from the original vectors, so `_distance` from a quantized index may be approximate. When set to `N`, Lance first retrieves `(top_k + offset) × N` candidates, recomputes their exact distances from the original vectors, and reorders them. **Refinement reads the original vector data for these candidates. As `N` increases, more candidates are read and evaluated, which can significantly increase I/O and reduce query performance.** For single-vector search, setting it to `1` enables refinement and differs from leaving it unset. Multi-vector search always refines candidates against their original values, using a default factor of `1`. |
 | `ef` | No | `floor(1.5 × (top_k + offset))` | Candidate width retained during HNSW graph search. It must be a positive integer. If `refine_factor` is also set, the default is `floor(1.5 × (top_k + offset) × refine_factor)`. It has no effect on non-HNSW indexes. |
+| `approx_mode` | No | Native default, currently `normal` | Approximate search policy for single-vector and multi-vector queries. Accepts `fast`, `normal`, or `accurate`. Doris ignores case and surrounding whitespace and rejects other values, including numeric strings. |
 | `use_index` | No | `true` | When `true`, Doris prefers a Lance vector index compatible with the vector column and distance metric, and automatically uses Flat Search if no usable index is available. When `false`, Doris disables vector indexes and performs Flat Search over the data. |
 | `version`, `timestamp`, `tag`, `branch` | No | - | Search a historical version, the version at a time, a tag, or a branch instead of the latest version of `main`. See [Search a Historical Version or Branch](#search-a-historical-version-or-branch). |
 

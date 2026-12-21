@@ -6,7 +6,7 @@
 }
 ---
 
-[UUID 类型](../uuid.md)以 16 字节存储 128 位标识符，文本输出为 36 字符的小写标准格式：`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`。
+自 4.2.0 版本起支持。[UUID 类型](../uuid.md)以 16 字节存储 128 位标识符，文本输出为 36 字符的小写标准格式：`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`。
 
 使用 `CAST(<value> AS UUID)` 将值转换为 UUID。严格模式由 `enable_strict_cast` 控制，详见[类型转换概述](./overview.md)。
 

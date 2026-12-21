@@ -27,6 +27,17 @@ SET enable_file_scanner_v2 = false;
 SET GLOBAL enable_file_scanner_v2 = false;
 ```
 
+## 4.2.0 版本变更概览
+
+| 类别 | 变量 |
+| --- | --- |
+| 新增 | `iceberg_partition_overwrite_mode`、`inverted_index_snii_read_no_write_file_cache`、`index_disk_usage_max_tablets`、`index_disk_usage_position_detail_max_tablets` |
+| 默认值变更 | `enable_expr_zonemap_filter`、`min_scanners_concurrency`、`num_partitions_in_batch_mode`、`num_files_in_batch_mode`、`spill_aggregation_sink_mem_limit_bytes` |
+| 语义变更 | `max_allowed_packet` 开始限制入站逻辑包，`enable_pushdown_string_minmax` 保留为 `force_pushdown_zonemap_minmax` 的别名 |
+| 移除 | `enable_common_expr_pushdown`、`enable_common_expr_pushdown_for_inverted_index` 及原有的八个 `default_variant_*` 变量，见[已移除的变量](#已移除的变量) |
+
+表中的默认值针对未显式配置的场景。升级后请用 `SHOW GLOBAL VARIABLES` 和 `SHOW VARIABLES` 分别核对全局值与当前连接的值。
+
 ## 4.1.5 版本变更概览
 
 | 类别 | 变量 |
@@ -102,8 +113,8 @@ BE 上按 Parquet Row Group / ORC Stripe 做细粒度切分时的目标大小。
 | 项 | 值 |
 | --- | --- |
 | 类型 | Boolean |
-| 默认值 | `false` |
-| 版本 | 4.1.4 新增 |
+| 默认值 | `true`（4.2.0 之前为 `false`） |
+| 版本 | 4.1.4 新增，4.2.0 默认值变更 |
 
 控制**遵循该变量的扫描器**是否启用表达式 ZoneMap 过滤。
 
@@ -130,6 +141,36 @@ File Scanner V2 始终启用安全的表达式 ZoneMap 过滤，不受该变量�
 | 版本 | 4.1.4 默认值变更 |
 
 ScanNode 扫描数据的最大并发数。4.1.4 将默认值由 `4` 调整为 `8`，以改善扫描线程不足时的吞吐。如需保留旧行为，可显式设置回 `4`。
+
+### `iceberg_partition_overwrite_mode`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | String |
+| 默认值 | `static` |
+| 版本 | 4.2.0 新增 |
+
+对 Iceberg 分区表执行 `INSERT OVERWRITE` 且未指定 `PARTITION` 时，`static` 覆盖整张表，即使输入为空也会清空表。要保留 4.1.5 只替换输入涉及分区的行为，请执行 `SET iceberg_partition_overwrite_mode = 'dynamic';`。显式指定静态分区值时不受此参数影响。详见 [Iceberg 覆盖写入](../../lakehouse/catalogs/iceberg-catalog.mdx#insert-overwrite)。
+
+### `num_partitions_in_batch_mode`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `1`（4.1.5 为 `1024`） |
+| 版本 | 4.2.0 默认值变更 |
+
+控制 Hive、Hudi、MaxCompute 等外表扫描何时按分区数量分批获取扫描范围。默认值降低后，小规模扫描也更容易进入批量模式。
+
+### `num_files_in_batch_mode`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `1`（4.1.5 为 `1024`） |
+| 版本 | 4.2.0 默认值变更 |
+
+控制支持按文件数切换的外表扫描何时分批获取扫描范围。例如 Hive 还会检查裁剪后的分区数，达到任一阈值即可使用批量模式。详见[外表扫描优化](../../lakehouse/best-practices/optimization.md)。
 
 ## 查询规划与执行
 
@@ -251,7 +292,69 @@ SET force_eager_agg_hint = 'sum:t1.a=push; sum:t2.a=nopush; count:*=push';
 
 开启后，当前会话的所有查询都会被转发到 Master FE 执行。可用于排查主从 FE 元数据不一致导致的问题。该变量是 FE 同名配置的会话级开关。
 
+### `min_scanners_concurrency`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `4`（4.1.5 为 `1`） |
+| 版本 | 4.2.0 默认值变更 |
+
+Scanner 最小并发度。升级后若小查询的并发资源占用升高，可在同一工作负载下对比 `1` 和 `4` 的查询耗时及内存用量。
+
+### `force_pushdown_zonemap_minmax`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Boolean |
+| 默认值 | `false` |
+| 版本 | 4.2.0 更名并扩展适用范围 |
+
+当字符串边界被截断或 ZoneMap 仍包含已删除行时，是否强制从 ZoneMap 获取下推的 MIN/MAX。旧名 `enable_pushdown_string_minmax` 仍可使用。建议保留默认值，避免用不精确的边界代替实际极值。
+
+### `spill_aggregation_sink_mem_limit_bytes`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | BigInt |
+| 默认值 | `67108864`（64 MiB，4.1.5 为 64 GiB） |
+| 版本 | 4.1.6 / 4.2.0 默认值变更 |
+
+聚合开始落盘后，Sink 可回收内存达到该值时主动落盘。该值不控制首次落盘时机。有效范围为 1 MiB 至 4 GiB，超出范围按最近边界处理。详见[磁盘落盘](../../admin-manual/workload-management/spill-disk.md)。
+
+## 索引空间统计
+
+### `index_disk_usage_max_tablets`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `20000` |
+| 版本 | 4.2.0 新增 |
+
+单次调用 [INDEX_DISK_USAGE](../sql-functions/table-valued-functions/index-disk-usage.md) 允许扫描的 Tablet 数上限，包含所选分区的基表和可见 Rollup。大表应通过 `partitions` 分批查询。
+
+### `index_disk_usage_position_detail_max_tablets`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `10000` |
+| 版本 | 4.2.0 新增 |
+
+`INDEX_DISK_USAGE` 开启 `position_detail` 后的额外上限。两个上限同时生效，超过任一个都会报错。若只需索引总大小，保留 `position_detail="false"` 可避免额外的词典读取。
+
 ## 缓存
+
+### `inverted_index_snii_read_no_write_file_cache`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Boolean |
+| 默认值 | `false` |
+| 版本 | 4.2.0 新增 |
+
+仅针对 [SNII 倒排索引](../../table-design/index/inverted-index/overview.md#使用-snii-存储倒排索引) 的读取。设为 `true` 时仍可读取缓存中的索引块，未命中时读取远端但不回填。不会改变其他格式的索引或数据文件读取策略。
 
 ### `file_cache_query_limit_bytes`
 
@@ -291,6 +394,16 @@ SET force_eager_agg_hint = 'sum:t1.a=push; sum:t2.a=nopush; count:*=push';
 
 多模态 `EMBED()` 场景中，为 S3 兼容存储对象生成的预签名 URL 的有效期。媒体文件较大、Provider 拉取耗时较长时可以适当调大。详见 [EMBED](../sql-functions/ai-functions/distance-functions/embed.md)。
 
+### `embed_max_batch_size`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `5` |
+| 版本 | 4.1.2 新增 |
+
+[EMBED](../sql-functions/ai-functions/distance-functions/embed.md#控制批量请求大小) 单次请求最多携带的输入条数，必须大于 0。模型上下文长度等限制可能使实际批次更小。
+
 ## Profile 与结果输出
 
 ### `profile_level`
@@ -325,9 +438,24 @@ SET force_eager_agg_hint = 'sum:t1.a=push; sum:t2.a=nopush; count:*=push';
 
 Hyperscan 无法编译模式时，是否允许回退到 RE2。为 `true` 时尝试 RE2；为 `false` 时返回 Hyperscan 编译错误。回退不会让 RE2 支持其本身不支持的语法。该变量与启用 Boost.Regex 高级语法的 `enable_extended_regex` 分别控制不同路径。详见 [REGEXP](../sql-functions/scalar-functions/string-functions/regexp.md)。
 
+## MySQL 协议
+
+### `max_allowed_packet`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Int |
+| 默认值 | `16777216`（16 MiB） |
+| 版本 | 4.1.6 / 4.2.0 起检查入站逻辑包 |
+
+FE 接收一个 MySQL 逻辑包的最大字节数，超过时返回错误 1153 并断开连接。4.2.0 中，预处理语句的长参数还会按参数累计检查。详见 [MySQL 客户端连接](../../connection-integration/mysql-proto.mdx)。
+
 ## 已移除的变量
 
 | 变量 | 移除版本 | 说明 |
 | --- | --- | --- |
 | `eager_aggregation_on_join` | 4.1.4 | 聚合下推策略调整，改用 `eager_aggregation_on_broadcast_join` 与 `eager_agg_broadcast_row_count` 控制。脚本中如仍设置该变量，需要删除 |
 | `plan_nereids_dump` | 4.1.4 | 改为内部状态，仅在回放 Minidump 时由系统内部开启，不再支持通过 `SET` 设置 |
+| `enable_common_expr_pushdown`、`enable_common_expr_pushdown_for_inverted_index` | 4.2.0 | `SET` 被忽略，读取 `@@变量名` 得到空字符串。请从连接初始化和调优脚本中删除 |
+| `default_variant_max_subcolumns_count`、`default_variant_enable_typed_paths_to_sparse`、`default_variant_max_sparse_column_statistics_size`、`default_variant_sparse_hash_shard_count` | 4.2.0 | 这些旧变量已移除。按列指定 [VARIANT 属性](./sql-data-types/semi-structured/VARIANT.md#配置) |
+| `default_variant_enable_doc_mode`、`default_variant_doc_materialization_min_rows`、`default_variant_doc_hash_shard_count`、`default_variant_enable_nested_group` | 4.2.0 | 删除旧的会话设置。请勿将内部调试变量用作生产环境的替代项 |

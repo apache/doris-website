@@ -20,7 +20,9 @@ Since Doris 5.0.0, you can [create binary columns in an Iceberg catalog](../../.
 
 ### External Types and Restrictions Since 4.1.5
 
-Since 4.1.5, Catalogs always preserve external binary types as `VARBINARY`; `enable.mapping.varbinary=false` no longer restores the `STRING` mapping. Iceberg `fixed(N)` maps to `VARBINARY(N)`, including through Block serialization and data exchange. In the dev version, Iceberg UUID maps to native `UUID` rather than the `VARBINARY(16)` used in 4.1.5. File TVFs also always enable binary mapping in the dev version: `enable_mapping_varbinary` is accepted for compatibility but its value is ignored. In 4.1.5, that TVF option remains configurable and defaults to `false`.
+Since 4.1.5, Catalogs always preserve external binary types as `VARBINARY`. Setting `enable.mapping.varbinary=false` cannot restore the `STRING` mapping. Iceberg `fixed(N)` maps to `VARBINARY(N)`. Iceberg `uuid` maps to `VARBINARY(16)` in 4.1.5 and to native [UUID](../uuid.md) starting in 4.2.0.
+
+Since 4.2.0, file TVFs also preserve raw binary fields in Parquet and ORC as `VARBINARY`. Doris accepts `enable_mapping_varbinary` for compatibility and ignores its value. Setting it to `false` cannot restore the old `STRING` mapping. Before upgrading, check expressions that expect strings and the types of the target columns.
 
 Hive Text binary fields use Hive-compatible Base64 encoding and decoding. Conversions involving hexadecimal representations require a `0x` prefix and an even number of valid hexadecimal digits; invalid input returns `Invalid VARBINARY hex representation`.
 

@@ -8,7 +8,7 @@
 
 ## Description
 
-Returns the difference in nanoseconds between two date-time values. The result is `<end_time> - <start_time>`.
+Supported since version 4.2.0. Returns the difference in nanoseconds between two date-time values. The result is `<end_time> - <start_time>`.
 
 ## Syntax
 

@@ -310,6 +310,10 @@ In storage-compute integrated mode, only the user properties bound to the Stream
 set property for user1 'resource_tags.location'='group_1';
 ```
 
+### Group Commit privilege checks
+
+Since 4.1.6 / 4.2.0, when you explicitly enable Group Commit for a standard Stream Load request, the FE validates the request before forwarding it or planning the load. Group Commit still requires authentication. If you use a username and password, you need the `LOAD` privilege on the target table.
+
 ## Reference
 
 <!-- Knowledge type: Configuration parameter reference -->
@@ -392,7 +396,7 @@ Import parameters can be passed through the HTTP Header. The parameters are desc
 | send_batch_parallelism          | Integer. Sets the parallelism for sending batch data. If the value of the parallelism exceeds the BE configuration `max_send_batch_parallelism_per_job`, the BE acting as the coordinator uses the value of `max_send_batch_parallelism_per_job`. |
 | hidden_columns                  | Specifies the hidden columns included in the import data. Effective when `Columns` is not included in the Header. Multiple hidden columns are separated by commas. The system imports the data using the data specified by the user. In the example below, the last column in the import data is `__DORIS_SEQUENCE_COL__`. `hidden_columns: __DORIS_DELETE_SIGN__,__DORIS_SEQUENCE_COL__` |
 | load_to_single_tablet           | Boolean. When set to true, supports loading the data of a single task into only one tablet of the corresponding partition. The default value is false. This parameter can be set only when loading data into an OLAP table with random bucketing. |
-| compress_type                   | Specifies the compression format of the file. Currently, only CSV file compression is supported. The supported compression formats are gz, lzo, bz2, lz4, lzop, and deflate. |
+| compress_type                   | Specifies the compression format of the input file. CSV supports gz, lzo, bz2, lz4, lzop, deflate, and other formats. Since 4.1.3, you can use `compress_type: zstd` for ZSTD-compressed CSV and line-delimited JSON. |
 | trim_double_quotes              | Boolean. The default value is false. When set to true, trims the outermost double quotes of every field in the CSV file. |
 | skip_lines                      | Integer. The default value is 0. Skips the first several lines of the CSV file. This parameter is invalid when `format` is set to `csv_with_names` or `csv_with_names_and_types`. |
 | comment                         | String. The default value is empty. Adds extra information to the task. |
@@ -451,6 +455,29 @@ The return result parameters are described in the following table:
 | ErrorURL               | If there are data quality issues, view the specific error rows by visiting this URL. |
 
 You can use `ErrorURL` to view import data that failed because of poor data quality. Use the command `curl "<ErrorURL>"` to view the error data information directly.
+
+### Load ZSTD-compressed files
+
+Since 4.1.3, you can send ZSTD-compressed data directly. Prepare a table and a load account as described in the quick start. This example assumes that `events.csv.zst` decompresses to comma-separated data in the same column order as the target table. Set the FE host, HTTP port, credentials, database, and table in the environment variables used below.
+
+```bash
+curl --location-trusted -u "$DORIS_USER:$DORIS_PASSWORD" \
+  -H "Expect: 100-continue" -H "format: csv" -H "column_separator: ," \
+  -H "compress_type: zstd" -T events.csv.zst \
+  "http://$FE_HOST:$FE_HTTP_PORT/api/$DB/$TABLE/_stream_load"
+```
+
+A successful load returns `Success` in the `Status` field. Compare `NumberLoadedRows` with the number of rows in the file. If the input contains one JSON object per line, replace the CSV format and separator headers with `format: json` and `read_json_by_line: true`. Keep the compression header.
+
+### Reference an encryption key in a column mapping
+
+Since 4.1.3, both Stream Load and Routine Load support `KEY db_name.key_name` in `AES_ENCRYPT` to reference an existing ENCRYPTKEY. Suppose the source fields are an ID, a name, and the data to encrypt, in that order. If the target column `encrypted_data` is a string and your account can use `demo.load_key`, use the following Stream Load header.
+
+```text
+columns: id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key))
+```
+
+The temporary column `tmp_data` holds the source field. The target column stores the ciphertext as Base64 text.
 
 ## Import examples
 
