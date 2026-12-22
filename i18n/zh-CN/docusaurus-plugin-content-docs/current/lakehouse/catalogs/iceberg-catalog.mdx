@@ -2088,7 +2088,7 @@ DESC iceberg_view_ctl.demo_db.v_demo;
 +--------------+------+------+------+---------+-------+
 ```
 
-虽然两段 SQL 使用了不同的别名，两个 Catalog 中都可以用 `declared_col` 查询这一列。
+虽然两段 SQL 使用了不同的别名，两个 Catalog 中都可以用 `declared_col` 查询这一列。使用 `ALTER VIEW` [写入 Doris SQL](#add-doris-sql-to-view) 时，查询输出的列名必须与视图声明一致。
 
 查询只有 Spark SQL 的 `v_spark_only` 时，`iceberg_ctl` 返回 `7`。
 
@@ -2417,7 +2417,9 @@ SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
 SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
 ```
 
-现在 `SHOW VIEW DIALECTS` 返回 `spark` 和 `doris` 两行，只有 `doris` 行的 `Selected` 为 `true`。写入和查询时，Doris 都按视图记录的命名空间 `demo_db` 和上面的 [Catalog 映射](#view-dialect-mode-name-resolution) 将 `orders` 解析为 `iceberg_hms.demo_db.orders`。查询结果如下。
+写入和查询时，Doris 都使用视图记录的命名空间 `demo_db` 解析 `orders`。如果视图记录的默认 Catalog 是 `spark_cat`，上面的 [Catalog 映射](#view-dialect-mode-name-resolution)将它映射到 `iceberg_hms`。如果视图没有记录默认 Catalog，Doris 直接使用视图所在的 `iceberg_hms`。两种情况下，查询读取的都是 `iceberg_hms.demo_db.orders`。
+
+此时 `SHOW VIEW DIALECTS` 返回 `spark` 和 `doris` 两行，只有 `doris` 行的 `Selected` 为 `true`。查询结果如下。
 
 ```text
 +-------------+--------------+
@@ -2445,8 +2447,8 @@ SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
 #### 写入校验与版本变化
 
 - 写入前，Doris 按默认 SQL 模式解析查询，检查引用的对象、权限和[结果列](#view-dialect-mode-columns)。读取已有 SQL 时，Doris 按视图声明给结果列命名。写入时还要求查询返回的列名按位置与声明一致（不区分大小写）。校验不会执行查询，也不会比较不同方言的结果，写入后建议实际查询并核对结果。
-- Doris 按原文保存查询。`MODIFY DIALECT` 提交的 SQL 与已有文本完全相同时不写入。恢复到历史定义时，Iceberg 可能重新使用已有的版本号。
-- 如果其他引擎在校验后修改了视图，Doris 会拒绝本次提交。请核对最新定义后重试。如果报错 `Cannot tell whether the new version of view ... was committed`，请先用 `SHOW VIEW DIALECTS` 检查 `Version` 和 `Sql`，确认更改是否已生效，再决定是否重试。
+- Doris 按原文保存查询。提交更改后，视图的当前版本随之更新。`MODIFY DIALECT` 提交的 SQL 与已有文本完全相同时不写入。恢复到历史定义时，Iceberg 可能重新使用已有的版本号。
+- 如果视图在校验后、提交前发生变化，Doris 会拒绝本次提交。请核对最新定义后重试。如果报错 `Cannot tell whether the new version of view ... was committed`，请先用 `SHOW VIEW DIALECTS` 检查 `Version` 和 `Sql`，确认更改是否已生效，再决定是否重试。
 
 :::caution 对其他 Catalog 的影响
 Doris 写入的视图版本记录 `engine-name = doris`。即使另一个 Iceberg Catalog 没有开启方言模式，按[默认规则](#view-dialect-mode-sql-selection)读取这个版本时，也会改用 Doris SQL，但不会应用 Catalog 映射。未开启方言模式的 Hive Catalog 仍读取 HMS 中的 SQL 副本。上例没有 `hive` 方言，且第一段 SQL 仍是 Spark SQL，因此该副本仍为 Spark SQL。

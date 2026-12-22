@@ -10,7 +10,7 @@
 
 `ALTER VIEW ... AS` 用于修改 Doris 内部视图的定义。
 
-`ADD DIALECT` 和 `MODIFY DIALECT` 自 5.0.0 版本开始支持，用于为已有的 Iceberg 视图添加或修改 Doris SQL。两个子句只操作 `doris` 方言，不改变其他方言的 SQL、视图声明的列或视图属性。
+自 5.0.0 版本起，Doris 支持用 `ADD DIALECT` 和 `MODIFY DIALECT` 为已有的 Iceberg 视图添加或修改 Doris SQL。这两个子句仅适用于开启方言模式的 Iceberg HMS Catalog，不改变其他方言的 SQL、视图声明的列或视图属性。
 
 ## 语法
 
