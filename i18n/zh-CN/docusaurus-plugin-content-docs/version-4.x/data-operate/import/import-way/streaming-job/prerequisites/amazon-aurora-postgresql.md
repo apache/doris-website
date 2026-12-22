@@ -11,6 +11,7 @@
         "Doris 持续导入",
         "Publication",
         "dbz_publication",
+        "publication_name",
         "CDC 前置配置"
     ]
 }
@@ -46,7 +47,7 @@ Doris 持续导入支持从 **Amazon Aurora PostgreSQL-Compatible Edition 14 及
 2. 配置集群参数组
 3. 应用集群参数组并重启实例
 4. 创建 Doris 同步用户并授权
-5. 创建 Publication
+5. 根据 Doris 版本配置 Publication
 
 如果第 1 步检查发现逻辑复制已经开启，则可直接跳到 **步骤四** 创建同步用户。
 
@@ -146,23 +147,20 @@ SHOW rds.logical_replication;
 | `ALTER DEFAULT PRIVILEGES ... GRANT SELECT` | 自动授予该 Schema 中后续新建表的读取权限 |
 | `rds_replication` | Aurora PostgreSQL 中执行逻辑复制所需的角色 |
 
-## 步骤五：创建 Publication
+## 步骤五：配置 Publication
 
 <!-- 知识类型: 操作步骤 -->
 
-**目的：** 创建供 Doris 订阅使用的 Publication。
+默认情况下，无需手动创建 Publication。未设置 `publication_name` 时，Doris 会使用同步账号创建名为 `doris_pub_<job_id>` 的 Publication，并在删除作业时清理，因此同步账号需要具有创建 Publication 的权限。
 
-执行以下 SQL：
+如果在创建 Streaming Job 时显式设置 `publication_name`，则需要预先创建同名 Publication。自定义 Publication 必须包含作业同步的全部源表，并由用户负责维护和清理。例如：
 
 ```sql
-CREATE PUBLICATION dbz_publication FOR ALL TABLES;
+CREATE PUBLICATION doris_pub_custom
+FOR TABLE public.orders, public.customers;
 ```
 
-:::caution
-目前 Doris 仅支持名为 `dbz_publication` 的 Publication，且必须为 `FOR ALL TABLES`，暂不支持自定义 Publication 名称或仅指定部分表。
-:::
-
-> **备注：** 如果同步用户拥有 superuser 权限（如 `rds_superuser` 角色），Doris 会自动创建 Publication，无需手动执行此步骤。
+创建作业时配置 `"publication_name" = "doris_pub_custom"`。名称只能包含小写字母、数字和下划线，不能以数字开头，最长 63 个字符。
 
 ## FAQ
 
@@ -178,11 +176,11 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 
 **Q3：可以使用自定义名称的 Publication 吗？**
 
-不可以。当前 Doris 仅支持名为 `dbz_publication` 且为 `FOR ALL TABLES` 的 Publication。
+可以通过 `publication_name` 指定自定义名称，但必须在创建作业前创建该 Publication，并确保其包含所有同步表。
 
 **Q4：必须使用 superuser 账号同步吗？**
 
-不需要。建议创建专用的普通账号，并按本文档授权。仅当账号拥有 superuser 权限（如 `rds_superuser`）时，Doris 才会自动创建 Publication。
+不必须。省略 `publication_name` 时 Doris 会自动创建和管理默认 Publication；只有使用自定义 Publication 时才需要预先创建。
 
 ## Troubleshooting
 
@@ -194,5 +192,5 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 | `SHOW rds.logical_replication;` 仍返回 `off` | 未将新参数组绑定集群，或未重启写入实例 | 确认 **DB cluster parameter group** 已切换为新参数组，并重启写入实例 |
 | 创建用户或授权失败 | 当前登录账号权限不足 | 使用具备 `rds_superuser` 或等价权限的账号登录后操作 |
 | `GRANT rds_replication` 报错 | 当前 Aurora 版本过低或集群非 Aurora PostgreSQL | 升级到 Aurora PostgreSQL 14 及以上版本 |
-| 创建 Publication 报权限错误 | 同步用户缺少创建 Publication 权限 | 使用 superuser 账号手动执行 `CREATE PUBLICATION`，或为同步账号临时授予所需权限 |
-| Doris 启动同步报找不到 `dbz_publication` | 未创建 Publication，且同步账号无 superuser 权限不能自动创建 | 手动执行步骤五的 `CREATE PUBLICATION dbz_publication FOR ALL TABLES;` |
+| 创建默认 Publication 失败 | 同步账号缺少创建 Publication 的权限 | 为同步账号授予所需权限，或由管理员预先创建自定义 Publication 并配置 `publication_name` |
+| 自定义 Publication 不存在 | 配置了 `publication_name`，但未预先创建同名 Publication | 按[步骤五](#步骤五配置-publication)创建 Publication，或删除 `publication_name` 配置 |
