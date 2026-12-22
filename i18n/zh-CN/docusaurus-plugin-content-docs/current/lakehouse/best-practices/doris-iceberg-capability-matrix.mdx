@@ -8,6 +8,8 @@
 
 下表汇总了 Doris 当前支持的 Iceberg Catalog 功能。表格按功能分类组织，不同 Catalog 后端列表示 Doris 使用相应元数据服务时是否支持该操作。✅ 表示 Doris 支持该操作，❌ 表示当前不支持该操作。
 
+自 5.0.0 版本起，HMS 支持的 `ALTER_VIEW` 操作仅限于在方言模式下[添加或修改 Iceberg 视图中的 Doris SQL](../catalogs/iceberg-catalog.mdx#add-doris-sql-to-view)。
+
 <table>
   <thead>
     <tr>
@@ -380,7 +382,7 @@
     <tr>
       <td><code>ALTER_VIEW</code></td>
       <td align="center">❌</td>
-      <td align="center">❌</td>
+      <td align="center">✅（仅方言）</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
