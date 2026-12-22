@@ -23,7 +23,7 @@ function load(file, imports = {}) {
     return module.exports;
 }
 
-function searchInput(t, language) {
+function generatedSearchModules(t, language) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doris-search-input-'));
     t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
     // Use the installed plugin's real exports so importing a constant from
@@ -36,12 +36,44 @@ function searchInput(t, language) {
     const constants = load(path.join(root, 'src/utils/proxiedGeneratedConstants.ts'), {
         [`${generatedPath}generated-constants.js`]: load(path.join(dir, 'generated-constants.js')),
     });
+    return {'./proxiedGenerated': generated, './proxiedGeneratedConstants': constants};
+}
+
+function searchInput(t, language) {
     return load(path.join(root, 'src/utils/searchInput.js'), {
         './tokenize': load(path.join(root, 'src/utils/tokenize.ts')),
-        './proxiedGenerated': generated,
-        './proxiedGeneratedConstants': constants,
+        ...generatedSearchModules(t, language),
     }).searchWithLocaleFallback;
 }
+
+test('local search uses the configured Lunr filters and the generated language list', t => {
+    const util = (name, imports) => load(path.join(root, 'src/utils', name + '.ts'), imports);
+    const generated = generatedSearchModules(t, ['en', 'zh']);
+    const queries = util('smartQueries', {
+        ...generated,
+        './smartTerms': util('smartTerms', {'./cutZhWords': util('cutZhWords')}),
+    });
+    const words = queries.smartQueries(['the', '的', 'doris'], ['的']);
+    assert.ok(words.some(query => query.tokens.join(' ') === 'doris'));
+
+    const {SearchSourceFactory} = util('SearchSourceFactory', {
+        ...generated,
+        './smartQueries': queries,
+        './tokenize': util('tokenize'),
+        './sortSearchResults': util('sortSearchResults'),
+        './processTreeStatusOfSearchResults': util('processTreeStatusOfSearchResults'),
+    });
+    const documents = [{i: 1, t: 'Doris', u: '/docs/'}];
+    const index = require('lunr')(function () {
+        this.ref('i');
+        this.field('t');
+        this.add(documents[0]);
+    });
+    const search = SearchSourceFactory([{documents, index, type: 0}], [], 1);
+    let results;
+    search('Doris', matches => { results = matches; });
+    assert.deepEqual(results.map(match => match.document.u), ['/docs/']);
+});
 
 test('English and Chinese search use the generated language constants', async t => {
     const search = searchInput(t, ['en', 'zh']);

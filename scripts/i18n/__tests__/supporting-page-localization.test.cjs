@@ -25,6 +25,30 @@ function withoutLabels(value) {
         .filter(([key]) => key !== 'label').map(([key, item]) => [key, withoutLabels(item)]));
     return value;
 }
+test('core downloads distinguish packaged releases from source-only archives', () => {
+    const {ALL_VERSIONS, DownloadTypeEnum, coreDownloadUrl} = load('src/constant/download.data.ts');
+    const releases = ALL_VERSIONS.flatMap(branch => branch.children);
+    assert.ok(releases.some(release => !release.items));
+    assert.ok(releases.some(release => release.items?.some(build => build.version !== release.value)));
+    for (const release of releases) {
+        if (!release.items) {
+            assert.ok(release.source);
+            assert.equal(coreDownloadUrl(release, '', DownloadTypeEnum.Source, 'gz'), release.source);
+            continue;
+        }
+        assert.ok(release.items.length);
+        assert.equal(coreDownloadUrl(release, '', DownloadTypeEnum.Binary, 'gz'), release.items[0].gz);
+        for (const build of release.items) {
+            const source = `${build.source}apache-doris-${build.version}-src.tar.gz`;
+            for (const file of ['gz', 'asc', 'sha512']) {
+                assert.equal(coreDownloadUrl(release, build.value, DownloadTypeEnum.Binary, file), build[file]);
+                assert.equal(coreDownloadUrl(release, build.value, DownloadTypeEnum.Source, file),
+                    file === 'gz' ? source : `${source}.${file}`);
+            }
+        }
+    }
+});
+
 test('localized download selectors preserve every source value, URL and canonical enum', () => {
     const data = load('src/constant/download.data.ts');
     const options = [...data.ACTIVE_TOOL_VERSIONS, ...data.ARCHIVED_TOOL_VERSIONS];

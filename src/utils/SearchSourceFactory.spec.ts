@@ -5,11 +5,11 @@ import { SearchSourceFactory } from "./SearchSourceFactory";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 require("lunr-languages/lunr.stemmer.support")(lunr);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-require("../../shared/lunrLanguageZh").lunrLanguageZh(lunr);
+require("@yang1666204/docusaurus-search-local/dist/client/shared/lunrLanguageZh").lunrLanguageZh(lunr);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 require("lunr-languages/lunr.multi")(lunr);
 
-jest.mock("./proxiedGenerated");
+jest.mock("./proxiedGeneratedConstants");
 
 describe("SearchSourceFactory", () => {
   const documentsOfTitles: SearchDocument[] = [

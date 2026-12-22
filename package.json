@@ -88,10 +88,15 @@
     "devDependencies": {
         "@docusaurus/module-type-aliases": "3.6.3",
         "@tsconfig/docusaurus": "2.0.3",
+        "@types/jest": "^29.5.14",
+        "@types/lunr": "^2.3.7",
+        "@types/react": "^18.3.28",
+        "@types/react-dom": "^18.3.7",
         "gray-matter": "^4.0.3",
         "typescript": "^5.2.2"
     },
     "resolutions": {
+        "@types/react": "^18.3.28",
         "cheerio": "1.0.0-rc.3"
     },
     "browserslist": {

@@ -1,22 +1,19 @@
 import lunr from "lunr";
 import { smartQueries } from "./smartQueries";
-import {
-  __setLanguage,
-  __setRemoveDefaultStopWordFilter,
-  __setRemoveDefaultStemmer,
-} from "./proxiedGenerated";
 import { SmartQuery } from "../../shared/interfaces";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 require("lunr-languages/lunr.stemmer.support")(lunr);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-require("../../shared/lunrLanguageZh").lunrLanguageZh(lunr);
+require("@yang1666204/docusaurus-search-local/dist/client/shared/lunrLanguageZh").lunrLanguageZh(lunr);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 require("lunr-languages/lunr.multi")(lunr);
 
 (lunr as any).fake = {};
 
-jest.mock("./proxiedGenerated");
+jest.mock("./proxiedGeneratedConstants");
+const { setLanguage, setRemoveDefaultStopWordFilter } =
+  jest.requireMock<typeof import("./__mocks__/proxiedGeneratedConstants")>("./proxiedGeneratedConstants");
 
 const zhDictionary = ["研究生", "研究", "生命", "科学", "生命科学"];
 
@@ -27,9 +24,8 @@ interface TestQuery {
 
 describe("smartQueries", () => {
   beforeEach(() => {
-    __setLanguage(["en", "zh"]);
-    __setRemoveDefaultStopWordFilter(false);
-    __setRemoveDefaultStemmer(false);
+    setLanguage(["en", "zh"]);
+    setRemoveDefaultStopWordFilter(false);
   });
 
   test.each<[string[], TestQuery[]]>([
@@ -236,9 +232,8 @@ describe("smartQueries", () => {
 
 describe("smartQueries with no stop words filter", () => {
   beforeEach(() => {
-    __setLanguage(["en", "fake"]);
-    __setRemoveDefaultStopWordFilter(true);
-    __setRemoveDefaultStemmer(false);
+    setLanguage(["en", "fake"]);
+    setRemoveDefaultStopWordFilter(true);
   });
 
   test.each<[string[], TestQuery[]]>([

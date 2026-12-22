@@ -74,15 +74,26 @@ export enum DownloadTypeEnum {
     Binary = 'Binary',
     Source = 'Source',
 }
+type CoreBuild = {
+    label: CPUEnum;
+    value: CPUEnum;
+    gz: string;
+    asc: string;
+    sha512: string;
+    source: string;
+    version: string;
+};
+
+// Older archived releases have a source directory but no per-architecture packages.
+type CoreRelease = { label: string; value: string } & (
+    | { majorVersion: string; items: CoreBuild[]; source?: never }
+    | { source: string; items?: never }
+);
+
 export type AllVersionOption = {
     label: string;
     value: string;
-    gz?: string;
-    asc?: string;
-    sha512?: string;
-    source?: string;
-    children: any[];
-    majorVersion?: string;
+    children: CoreRelease[];
 };
 
 export const ALL_VERSIONS: AllVersionOption[] = [
@@ -3611,6 +3622,22 @@ export const ACTIVE_HEADS: { version: string; label: string; branch: string }[] 
             index === 0 ? 'Latest' : index === ACTIVE_VERSIONS.length - 1 ? 'Stable' : 'Maintained',
     }),
 );
+
+/** Use the packaged source version, which can include an RC suffix. */
+export function coreDownloadUrl(
+    release: CoreRelease,
+    cpu: string,
+    tarball: DownloadTypeEnum,
+    file: 'gz' | 'asc' | 'sha512',
+): string {
+    if (!release.items) return release.source;
+    const build = release.items.find(item => item.value === cpu) ?? release.items[0];
+    if (!build) return '';
+    if (tarball === DownloadTypeEnum.Binary) return build[file];
+
+    const source = `${build.source}apache-doris-${build.version}-src.tar.gz`;
+    return file === 'gz' ? source : `${source}.${file}`;
+}
 
 /** Every CPU build of one core release, wherever that release lives. */
 export function findCoreRelease(version: string) {
