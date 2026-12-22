@@ -8,13 +8,13 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
-    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
-    "sourceHash": "4d9bd28d2a4866f9ce9e136d10a54addd15f0ba962d5f13b69bffd059a44bc8a",
-    "sourceTechnicalHash": "54db889bc2552f4a0f7e3a0755c0e782b66532a667d16373786d7e85fce899e0",
-    "targetHash": "282c57b4a7444aeb9f6e4e953bb5e69daffd80390a692b3e9c7940a4d1b94ff7",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "cbf759702d5e449c6525758e9e8f11167769822e6fcafc1c1a0e9c6fe36ad100",
+    "sourceTechnicalHash": "f7819afe14058a64bea21d59ea1c800d258a77603f0760c18af1371d084d0c6b",
+    "targetHash": "d62e0d5d775b2ffb8835754aa93d13b5de019c61e36d8d68cd3f0fa1c502a1ef",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-17T23:30:56.062Z",
+    "translatedAt": "2026-12-21T23:45:26.233Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
@@ -22,8 +22,8 @@
       "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "4d9bd28d2a4866f9ce9e136d10a54addd15f0ba962d5f13b69bffd059a44bc8a",
-      "targetHash": "282c57b4a7444aeb9f6e4e953bb5e69daffd80390a692b3e9c7940a4d1b94ff7",
+      "sourceHash": "cbf759702d5e449c6525758e9e8f11167769822e6fcafc1c1a0e9c6fe36ad100",
+      "targetHash": "d62e0d5d775b2ffb8835754aa93d13b5de019c61e36d8d68cd3f0fa1c502a1ef",
       "warnings": [],
       "history": [
         {
@@ -35,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
-        "blob": "e4b9b2d8e166d75491e95bb3495b152847a67bd5"
+        "blob": "5040066d4e7f36341c3e3c970d4da06b4e38a61d"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md",
-        "blob": "b83fe67f48fc475e8d2b309d611d25326fbd8519"
+        "blob": "d253c1baf3e44059e3386ef603984d92248bcee3"
       }
     }
   }

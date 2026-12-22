@@ -8,13 +8,13 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/mysql-proto.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
-    "sourceHash": "6893b14d3a84d4adf41b658df18009eb2092c05ec855ef8cb20ca986133416dd",
-    "sourceTechnicalHash": "223a56d25fd19955f4bb97e72f172d493f84375da2dd2d77efda82a8ba9d1614",
-    "targetHash": "c9b6e3f9c3495f6cac70527c35a4ccfaa8a14c89d7b1de2fe9634a512c5ad65c",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "77766e55a837c79a14c093b6b9850383e8783bcdfa36b6f256cdc6741e4c31e5",
+    "sourceTechnicalHash": "278db4fee7eafedd5a7b7953b0a3bdf28c45339c3fba86f05a98f16a08663c39",
+    "targetHash": "1ee82490d1abefcfa2336a752a5e37f4cf5f015499d55611205bcd0537b58d36",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T06:21:11.347Z",
+    "translatedAt": "2026-12-21T23:30:56.478Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
@@ -22,8 +22,8 @@
       "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6893b14d3a84d4adf41b658df18009eb2092c05ec855ef8cb20ca986133416dd",
-      "targetHash": "c9b6e3f9c3495f6cac70527c35a4ccfaa8a14c89d7b1de2fe9634a512c5ad65c",
+      "sourceHash": "77766e55a837c79a14c093b6b9850383e8783bcdfa36b6f256cdc6741e4c31e5",
+      "targetHash": "1ee82490d1abefcfa2336a752a5e37f4cf5f015499d55611205bcd0537b58d36",
       "warnings": [],
       "history": [
         {
@@ -35,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/connection-integration/mysql-proto.mdx",
-        "blob": "67d86eaea8d9c82b6a39deab4606dcc91627f0c4"
+        "blob": "260f3d47d0aa267414a135f37b38e7d11decd3c5"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
-        "blob": "ffd299e7a0519d205ce5491173f4743aeaaeb83a"
+        "blob": "86e1c6762122c332f6267efe6e0f6428e1ac3cda"
       }
     }
   }

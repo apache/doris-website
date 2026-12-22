@@ -2,16 +2,16 @@
 {
     "title": "VARIANT",
     "language": "ru",
-    "description": "Как загрузить данные CSV и JSON в столбец VARIANT в Doris? Полная последовательность действий: создание таблицы, команды Stream Load и проверка вывода типов.",
+    "description": "Как загрузить данные CSV и JSON в столбец VARIANT в Doris? Описаны все шаги, включая создание таблицы, выполнение команд Stream Load и проверку вывода типов.",
     "keywords": [
-        "Загрузка в Doris VARIANT",
-        "Загрузка CSV в VARIANT",
-        "Загрузка JSON в VARIANT",
+        "загрузка данных в VARIANT в Doris",
+        "загрузка CSV в VARIANT",
+        "загрузка JSON в VARIANT",
         "полуструктурированные данные",
-        "Загрузка JSON с помощью Stream Load",
-        "Storage Format V3",
+        "загрузка JSON через Stream Load",
+        "формат хранения V3",
         "describe_extend_variant_column",
-        "Вывод типов VARIANT"
+        "вывод типов VARIANT"
     ]
 }
 ---
@@ -19,28 +19,28 @@
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: Semi-structured data load / VARIANT table initialization -->
 
-В этом документе описана загрузка данных CSV или JSON в столбец `VARIANT` в Doris: от создания таблицы до загрузки данных и проверки результата.
+В этом документе описано, как загрузить данные CSV или JSON в столбец `VARIANT` в Doris, от создания таблицы до загрузки данных и проверки результата.
 
-## Для кого предназначен документ и что прочитать заранее {#target-audience-and-prerequisite-reading}
+## Для кого этот документ и что прочитать перед началом {#target-audience-and-prerequisite-reading}
 
-Прежде чем читать этот документ, выберите материал, который лучше всего соответствует вашей задаче:
+Выберите материал, который лучше всего подходит для вашей задачи.
 
-| Ваша задача | Рекомендуемый материал |
+| Задача | Что прочитать |
 | --- | --- |
-| Быстро загрузить данные CSV / JSON | Продолжайте читать этот документ |
-| Выбрать между режимом по умолчанию, Sparse, режимом DOC и Schema Template | [Руководство по использованию и настройке VARIANT](../../../sql-manual/basic-element/sql-data-types/semi-structured/variant-workload-guide.md) |
-| Найти сведения о синтаксисе запросов к VARIANT, индексах, ограничениях или параметрах настройки | [VARIANT](../../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md) |
+| Быстро загрузить CSV или JSON | Продолжайте читать этот документ |
+| Выбрать режим по умолчанию, режим Sparse, режим DOC или шаблон схемы | [Руководство по использованию и настройке VARIANT](../../../sql-manual/basic-element/sql-data-types/semi-structured/variant-workload-guide.md) |
+| Уточнить синтаксис запросов к VARIANT, узнать об индексах и ограничениях или найти справку по настройкам | [VARIANT](../../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md) |
 
 ## Ограничения {#limitations}
 
-- В приведённых ниже примерах загружаются файлы **CSV** и **JSON**. В задании загрузки любое строковое поле, загружаемое в столбец `VARIANT`, разбирается как JSON, поэтому другие форматы работают так же, если исходный столбец содержит строки, например столбец `STRING` в Parquet. Формат Arrow не поддерживает загрузку столбцов `VARIANT`.
+- В примерах ниже загружаются файлы **CSV** и **JSON**. При загрузке любое строковое поле, записываемое в столбец `VARIANT`, разбирается как JSON. Поэтому при использовании других форматов загрузка работает так же, если исходный столбец имеет строковый тип, например `STRING` в Parquet. Формат Arrow не поддерживает загрузку данных в столбцы `VARIANT`.
 
 ## Как обрабатываются загружаемые значения {#how-loaded-values-are-handled}
 
-- **Столбцы `NOT NULL`:** строка, в которой значение VARIANT равно SQL `NULL`, отфильтровывается, в том числе если SQL `NULL` получен из-за ошибки разбора. Отфильтрованные строки учитываются в `max_filter_ratio` (по умолчанию `0`), поэтому при настройках по умолчанию задание загрузки завершается ошибкой.
-- **Особенность INSERT:** `INSERT` не выполняет разбор строк. `INSERT INTO t VALUES (1, '{"a": 1}')` сохраняет в VARIANT строку `{"a": 1}`; так же работает `INSERT INTO ... SELECT` из `s3()`, `hdfs()` или `local()`. Чтобы сохранить объект, используйте `PARSE_TO_VARIANT`.
+- **Столбцы `NOT NULL`.** Строка отфильтровывается, если её значение VARIANT равно SQL `NULL`, в том числе если оно стало SQL `NULL` из-за ошибки разбора. Отфильтрованные строки учитываются при проверке порога `max_filter_ratio` (по умолчанию `0`), поэтому при настройках по умолчанию задание загрузки завершается ошибкой.
+- **Поведение INSERT.** При выполнении `INSERT` строки сохраняются без разбора. `INSERT INTO t VALUES (1, '{"a": 1}')` сохраняет в VARIANT строку `{"a": 1}`. То же происходит при выполнении `INSERT INTO ... SELECT` с чтением из `s3()` или `hdfs()`. Чтобы сохранить объект, используйте `PARSE_TO_VARIANT`.
 
-Сохраняемые значения нормализуются: вне массивов из объектов удаляются поля со значением `null`, `{}` или `[]`. То же значение, вычисленное в запросе, сохраняет все поля:
+При записи значения нормализуются. Вне массивов из объектов удаляются поля со значениями `null`, `{}` или `[]`. Если вычислить то же значение в запросе, в нём сохранятся все поля.
 
 ```sql
 CREATE TABLE variant_norm (k INT, v VARIANT)
@@ -68,15 +68,15 @@ SELECT v AS stored, v['a'] IS NULL AS a_is_null FROM variant_norm;
 +---------+-----------+
 ```
 
-Об ошибках разбора и других правилах нормализации см. разделы [Ошибки разбора](../../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#parse-errors) и [Что сохраняется при хранении](../../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#what-storage-keeps).
+Ошибки разбора и другие правила нормализации описаны в разделах [Ошибки разбора](../../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#parse-errors) и [Что сохраняется при записи](../../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#what-storage-keeps).
 
 ## Рекомендуемый формат хранения (V3) {#storage-format-recommendation-v3}
 
 <!-- Knowledge type: Architecture selection decision -->
 
-Для новых таблиц с `VARIANT`, особенно при работе с широкими JSON-объектами, сразу используйте **Storage Format V3**, если у вас нет веских причин выбрать другой формат. Обоснование этого решения приведено в разделе [Storage Format V3](../../../table-design/storage-format.md).
+Для новых таблиц со столбцами `VARIANT` сразу используйте **формат хранения V3**, особенно при работе с широкими объектами JSON, если у вас нет конкретной причины выбрать другой формат. Обоснование проектных решений приведено в разделе [Формат хранения V3](../../../table-design/storage-format.md).
 
-Явно включите этот формат через `PROPERTIES` при создании таблицы:
+При создании таблицы явно укажите этот формат в `PROPERTIES`.
 
 ```sql
 CREATE TABLE table_v3 (
@@ -91,17 +91,17 @@ PROPERTIES (
 
 ## Загрузка данных в формате CSV {#loading-csv-format}
 
-### Шаг 1: Подготовьте данные {#step-1-prepare-the-data}
+### Шаг 1. Подготовьте данные {#step-1-prepare-the-data}
 
-Создайте CSV-файл с именем `test_variant.csv` и следующим содержимым:
+Создайте файл CSV с именем `test_variant.csv` и следующим содержимым.
 
 ```SQL
 14186154924|PushEvent|{"avatar_url":"https://avatars.githubusercontent.com/u/282080?","display_login":"brianchandotcom","gravatar_id":"","id":282080,"login":"brianchandotcom","url":"https://api.github.com/users/brianchandotcom"}|{"id":1920851,"name":"brianchandotcom/liferay-portal","url":"https://api.github.com/repos/brianchandotcom/liferay-portal"}|{"before":"abb58cc0db673a0bd5190000d2ff9c53bb51d04d","commits":[""],"distinct_size":4,"head":"91edd3c8c98c214155191feb852831ec535580ba","push_id":6027092734,"ref":"refs/heads/master","size":4}|1|2020-11-14 02:00:00
 ```
 
-### Шаг 2: Создайте таблицу в базе данных {#step-2-create-the-table-in-the-database}
+### Шаг 2. Создайте таблицу в базе данных {#step-2-create-the-table-in-the-database}
 
-Выполните следующий SQL-оператор, чтобы создать таблицу:
+Выполните следующую инструкцию SQL, чтобы создать таблицу.
 
 ```SQL
 CREATE TABLE IF NOT EXISTS testdb.test_variant (
@@ -119,15 +119,15 @@ DISTRIBUTED BY HASH(id) BUCKETS 10
 properties("replication_num" = "1");
 ```
 
-### Шаг 3: Загрузите данные {#step-3-load-the-data}
+### Шаг 3. Загрузите данные {#step-3-load-the-data}
 
-На примере Stream Load загрузите данные следующей командой:
+В этом примере используется Stream Load. Загрузите данные следующей командой.
 
 ```SQL
 curl --location-trusted -u root:  -T test_variant.csv -H "column_separator:|" http://127.0.0.1:8030/api/testdb/test_variant/_stream_load
 ```
 
-Пример ответа при успешной загрузке:
+При успешной загрузке возвращается ответ, подобный приведённому ниже.
 
 ```SQL
 {
@@ -152,9 +152,9 @@ curl --location-trusted -u root:  -T test_variant.csv -H "column_separator:|" ht
 }
 ```
 
-### Шаг 4: Проверьте загруженные данные {#step-4-verify-the-loaded-data}
+### Шаг 4. Проверьте загруженные данные {#step-4-verify-the-loaded-data}
 
-Выполните следующий SQL-запрос, чтобы убедиться, что данные записаны:
+Выполните следующий запрос SQL, чтобы убедиться, что данные записаны.
 
 ```SQL
 mysql> select * from testdb.test_variant\G
@@ -170,17 +170,17 @@ created_at: 2020-11-14 02:00:00
 
 ## Загрузка данных в формате JSON {#loading-json-format}
 
-### Шаг 1: Подготовьте данные {#step-1-prepare-the-data-1}
+### Шаг 1. Подготовьте данные {#step-1-prepare-the-data-1}
 
-Создайте JSON-файл с именем `test_variant.json` и следующим содержимым:
+Создайте файл JSON с именем `test_variant.json` и следующим содержимым.
 
 ```SQL
 {"id": "14186154924","type": "PushEvent","actor": {"id": 282080,"login":"brianchandotcom","display_login": "brianchandotcom","gravatar_id": "","url": "https://api.github.com/users/brianchandotcom","avatar_url": "https://avatars.githubusercontent.com/u/282080?"},"repo": {"id": 1920851,"name": "brianchandotcom/liferay-portal","url": "https://api.github.com/repos/brianchandotcom/liferay-portal"},"payload": {"push_id": 6027092734,"size": 4,"distinct_size": 4,"ref": "refs/heads/master","head": "91edd3c8c98c214155191feb852831ec535580ba","before": "abb58cc0db673a0bd5190000d2ff9c53bb51d04d","commits": [""]},"public": true,"created_at": "2020-11-13T18:00:00Z"}
 ```
 
-### Шаг 2: Создайте таблицу в базе данных {#step-2-create-the-table-in-the-database-1}
+### Шаг 2. Создайте таблицу в базе данных {#step-2-create-the-table-in-the-database-1}
 
-Выполните следующий SQL-оператор, чтобы создать таблицу:
+Выполните следующую инструкцию SQL, чтобы создать таблицу.
 
 ```SQL
 CREATE TABLE IF NOT EXISTS testdb.test_variant (
@@ -197,15 +197,15 @@ DUPLICATE KEY(`id`)
 DISTRIBUTED BY HASH(id) BUCKETS 10;
 ```
 
-### Шаг 3: Загрузите данные {#step-3-load-the-data-1}
+### Шаг 3. Загрузите данные {#step-3-load-the-data-1}
 
-На примере Stream Load загрузите данные следующей командой:
+В этом примере используется Stream Load. Загрузите данные следующей командой.
 
 ```SQL
 curl --location-trusted -u root:  -T test_variant.json -H "format:json"  http://127.0.0.1:8030/api/testdb/test_variant/_stream_load
 ```
 
-Пример ответа при успешной загрузке:
+При успешной загрузке возвращается ответ, подобный приведённому ниже.
 
 ```SQL
 {
@@ -230,9 +230,9 @@ curl --location-trusted -u root:  -T test_variant.json -H "format:json"  http://
 }
 ```
 
-### Шаг 4: Проверьте загруженные данные {#step-4-verify-the-loaded-data-1}
+### Шаг 4. Проверьте загруженные данные {#step-4-verify-the-loaded-data-1}
 
-Выполните следующий SQL-запрос, чтобы убедиться, что данные записаны:
+Выполните следующий запрос SQL, чтобы убедиться, что данные записаны.
 
 ```SQL
 mysql> select * from testdb.test_variant\G
@@ -246,12 +246,12 @@ mysql> select * from testdb.test_variant\G
 created_at: 2020-11-14 02:00:00
 ```
 
-### Шаг 5: Проверьте вывод типов {#step-5-verify-type-inference}
+### Шаг 5. Проверьте вывод типов {#step-5-verify-type-inference}
 
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: VARIANT subcolumn type confirmation / schema exploration -->
 
-По умолчанию `DESC` показывает только столбец VARIANT верхнего уровня и не раскрывает вложенные столбцы:
+По умолчанию `DESC` показывает только столбец VARIANT верхнего уровня, без вложенных подстолбцов.
 
 ```sql
 mysql> desc test_variant;
@@ -269,9 +269,9 @@ mysql> desc test_variant;
 7 rows in set
 ```
 
-Строка типа VARIANT, в которой перечислены свойства столбца, здесь сокращена до `variant<PROPERTIES (...)>`.
+Строка описания типа VARIANT содержит свойства столбца. Здесь она сокращена до `variant<PROPERTIES (...)>`.
 
-После включения `describe_extend_variant_column` можно просмотреть типы вложенных столбцов, выведенные из столбца VARIANT:
+После включения `describe_extend_variant_column` можно просмотреть типы подстолбцов, выведенные на основе данных в столбце VARIANT.
 
 ```sql
 mysql> set describe_extend_variant_column = true;
@@ -308,7 +308,7 @@ mysql> desc test_variant;
 23 rows in set
 ```
 
-Результаты вывода типов также можно просмотреть для отдельной партиции:
+Результаты вывода типов можно также просматривать по секциям.
 
 ```sql
 DESCRIBE ${table_name} PARTITION ($partition_name);
@@ -316,43 +316,43 @@ DESCRIBE ${table_name} PARTITION ($partition_name);
 
 ## Часто задаваемые вопросы {#faq}
 
-### Q1: Какие форматы данных поддерживаются при загрузке в VARIANT? {#q1-which-data-formats-does-variant-support-for-loading}
+### Вопрос 1. Из каких форматов можно загружать данные в VARIANT? {#q1-which-data-formats-does-variant-support-for-loading}
 
-Задания загрузки разбирают любое строковое поле, загружаемое в столбец `VARIANT`, как JSON независимо от формата файла; в примерах этого документа используются **CSV** и **JSON**. При использовании `INSERT`, в том числе `INSERT INTO ... SELECT` из табличных функций, оборачивайте строковые значения в `PARSE_TO_VARIANT`.
+При загрузке любое строковое поле, записываемое в столбец `VARIANT`, разбирается как JSON независимо от формата файла. В примерах этого документа используются **CSV** и **JSON**. При выполнении `INSERT`, в том числе `INSERT INTO ... SELECT` с чтением из табличных функций, передавайте строковые значения в функцию `PARSE_TO_VARIANT`.
 
-### Q2: Когда требуется Storage Format V3? {#q2-when-is-storage-format-v3-required}
+### Вопрос 2. Когда нужен формат хранения V3? {#q2-when-is-storage-format-v3-required}
 
-Для новых таблиц с `VARIANT`, особенно при работе с широкими JSON-объектами с большим количеством полей, сразу используйте формат хранения V3. Более ранние форматы хранения не рекомендуются, если у вас нет веских причин их использовать.
+Для новых таблиц со столбцами `VARIANT` сразу используйте формат хранения V3, особенно если объекты JSON содержат много полей. Более ранние форматы хранения стоит использовать только при наличии конкретной причины.
 
-### Q3: Почему `DESC` не показывает вложенные столбцы, выведенные из VARIANT? {#q3-why-does-desc-not-show-the-subcolumns-inferred-from-variant}
+### Вопрос 3. Почему `DESC` не показывает подстолбцы, выведенные из VARIANT? {#q3-why-does-desc-not-show-the-subcolumns-inferred-from-variant}
 
-По умолчанию `DESC` показывает только столбец VARIANT верхнего уровня. Сначала выполните:
+По умолчанию `DESC` показывает только столбец VARIANT верхнего уровня. Сначала выполните следующую команду.
 
 ```sql
 SET describe_extend_variant_column = true;
 ```
 
-После этого повторный вызов `DESC` покажет все выведенные вложенные столбцы и их типы. Их также можно просмотреть для отдельной партиции с помощью `DESCRIBE ${table_name} PARTITION ($partition_name)`.
+После этого повторный вызов `DESC` покажет все выведенные подстолбцы и их типы. Их также можно просматривать по секциям с помощью `DESCRIBE ${table_name} PARTITION ($partition_name)`.
 
-### Q4: Чем отличаются операторы создания таблицы при загрузке CSV и JSON? {#q4-how-do-the-table-creation-statements-differ-between-the-csv-and-json-loading-methods}
+### Вопрос 4. Чем отличаются инструкции создания таблицы для загрузки CSV и JSON? {#q4-how-do-the-table-creation-statements-differ-between-the-csv-and-json-loading-methods}
 
-Операторы создания таблицы практически одинаковы. Единственное отличие состоит в том, что в примере CSV явно указано `"replication_num" = "1"`. Различие при загрузке заключается в команде Stream Load:
+Инструкции создания таблицы практически одинаковы. Единственное отличие в том, что в примере с CSV явно указано `"replication_num" = "1"`. При загрузке различие заключается в том, какой заголовок передаётся в команде Stream Load.
 
-| Формат | Основной заголовок |
+| Формат | Ключевой заголовок |
 | --- | --- |
 | CSV | `-H "column_separator:\|"` |
 | JSON | `-H "format:json"` |
 
-### Q5: Как проверить, успешно ли завершилась загрузка Stream Load? {#q5-how-do-you-confirm-whether-a-stream-load-succeeded}
+### Вопрос 5. Как проверить, успешно ли завершилась загрузка через Stream Load? {#q5-how-do-you-confirm-whether-a-stream-load-succeeded}
 
-Проверьте поле `Status` в возвращённом JSON:
+Проверьте поле `Status` в ответе JSON.
 
-- Значение `Status`, равное `Success`, указывает на успешную загрузку.
-- Значение `NumberLoadedRows` должно быть равно `NumberTotalRows`, а `NumberFilteredRows` должно быть равно `0`.
+- Значение `Status`, равное `Success`, означает, что загрузка прошла успешно.
+- Значения `NumberLoadedRows` и `NumberTotalRows` должны совпадать, а `NumberFilteredRows` должно быть равно `0`.
 
-### Q6: Почему `INSERT` сохраняет мой JSON-текст как строку? {#q6-why-does-insert-store-my-json-text-as-a-string}
+### Вопрос 6. Почему `INSERT` сохраняет текст JSON как строку? {#q6-why-does-insert-store-my-json-text-as-a-string}
 
-`INSERT` преобразует строку в VARIANT с помощью `CAST(string AS VARIANT)`, сохраняя её как строку без разбора. Задания загрузки, такие как Stream Load, выполняют разбор JSON-текста; при использовании `INSERT` оборачивайте текст в `PARSE_TO_VARIANT`:
+При выполнении `INSERT` строка преобразуется в VARIANT с помощью `CAST(string AS VARIANT)` и сохраняется без разбора. Задания загрузки, такие как Stream Load, разбирают текст JSON. При использовании `INSERT` передайте текст в функцию `PARSE_TO_VARIANT`.
 
 ```sql
 INSERT INTO testdb.test_variant (id, actor)

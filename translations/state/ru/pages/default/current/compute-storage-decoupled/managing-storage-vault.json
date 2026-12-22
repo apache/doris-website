@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/compute-storage-decoupled/managing-storage-vault.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/compute-storage-decoupled/managing-storage-vault.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "3a8a92c5477c428c3adca52963bc51cc9ae564d2b7d17d833997a7dcae05444d",
-    "sourceTechnicalHash": "1ad06b172a97a8985dd4dbb61ab793cdbc46564a29d577c4df9fc01b9d44656d",
-    "targetHash": "661ab5950378cab28ef665f4ff5072dde8a1a36902914adb730790d224c9d395",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "e1faa73687f2342b2ad4047cbb3e61e3f6139af152a3964fafec62b1c2135684",
+    "sourceTechnicalHash": "f485b321d1b7f41bfd7ff1e53d10245aaee8b6ae9a12e67d47e7c9c7d350189f",
+    "targetHash": "bb237037dcd952b230da6b097e32d911637b746749815195c1934de28b7ea97d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:00:21.192Z",
+    "translatedAt": "2026-12-21T23:21:07.607Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "3a8a92c5477c428c3adca52963bc51cc9ae564d2b7d17d833997a7dcae05444d",
-      "targetHash": "661ab5950378cab28ef665f4ff5072dde8a1a36902914adb730790d224c9d395",
+      "sourceHash": "e1faa73687f2342b2ad4047cbb3e61e3f6139af152a3964fafec62b1c2135684",
+      "targetHash": "bb237037dcd952b230da6b097e32d911637b746749815195c1934de28b7ea97d",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/managing-storage-vault.md",
+        "blob": "2ccbf123f90795ebd32891a908182985fafb0198"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/managing-storage-vault.md",
+        "blob": "d0bbb73aea75795229f9fed18a09019ae7e85b61"
+      }
     }
   }
 }
