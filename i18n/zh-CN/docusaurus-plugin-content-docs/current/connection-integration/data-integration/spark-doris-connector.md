@@ -156,12 +156,14 @@ dorisSparkRDD.collect()
 ### 通过 PySpark 读取
 
 ```python
-dorisSparkDF = spark.read.format("doris")
+dorisSparkDF = (
+    spark.read.format("doris")
     .option("doris.table.identifier", "$YOUR_DORIS_DATABASE_NAME.$YOUR_DORIS_TABLE_NAME")
     .option("doris.fenodes", "$YOUR_DORIS_FE_HOSTNAME:$YOUR_DORIS_FE_HTTP_PORT")
     .option("user", "$YOUR_DORIS_USERNAME")
     .option("password", "$YOUR_DORIS_PASSWORD")
     .load()
+)
 
 # 展示 5 行数据
 dorisSparkDF.show(5)
