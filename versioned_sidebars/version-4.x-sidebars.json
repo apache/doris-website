@@ -450,7 +450,8 @@
                           "label": "Prerequisites",
                           "items": [
                             "data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql",
-                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql"
+                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql",
+                            "data-operate/import/import-way/streaming-job/prerequisites/cloud-sql-mysql"
                           ]
                         }
                       ]
@@ -468,7 +469,8 @@
                           "label": "Prerequisites",
                           "items": [
                             "data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql",
-                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql"
+                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql",
+                            "data-operate/import/import-way/streaming-job/prerequisites/cloud-sql-postgresql"
                           ]
                         }
                       ]
