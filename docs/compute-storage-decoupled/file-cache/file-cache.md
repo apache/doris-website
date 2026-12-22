@@ -498,6 +498,8 @@ Since version 4.1.5, the overall and per-queue eviction byte counters count only
 
 ### SQL Profile Cache Metrics
 
+Since 4.1.6 and 4.2.0, scans of Doris internal tables update `BytesScannedFromCache`, `BytesScannedFromRemote`, and `BytesWriteIntoCache` incrementally during the scan. Each scanner reports the remaining cache details when it finishes. Use the final query profile to analyze cache hit rates and I/O counts.
+
 Cache-related metrics in the SQL Profile are located under the `SegmentIterator` node:
 
 | Metric name | Description |
@@ -523,7 +525,7 @@ After enabling index-only cache writes, monitor the following categorized metric
 | `SegmentFooterIndexNumLocalIOTotal` / `SegmentFooterIndexNumRemoteIOTotal` | Number of local / remote reads for Segment footer and internal-index data |
 | `SegmentFooterIndexLocalIOUseTimer` / `SegmentFooterIndexRemoteIOUseTimer` | Time spent on local / remote reads for Segment footer and internal-index data |
 
-You can view the complete query performance report through [Query Performance Analysis](../../query-acceleration/performance-tuning-overview/analysis-tools#doris-profile).
+You can view the complete query performance report through [Query Performance Analysis](../../query-acceleration/performance-tuning-overview/analysis-tools.md#doris-profile-analyzing-execution-layer-bottlenecks).
 
 `NumPeerIOTotal`, `PeerIOUseTimer`, `SameCGPeerIOTotal`, `CrossCGPeerIOTotal`, and related counters show whether data came from the cache of another BE (peer cache read). See [Peer Cache Read: Query Profile Counters](./file-cache-peer-read#query-profile-counters).
 

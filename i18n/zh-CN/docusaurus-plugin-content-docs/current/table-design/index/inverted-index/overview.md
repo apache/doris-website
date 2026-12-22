@@ -208,7 +208,7 @@ LIMIT 10;
 
 ## Kuromoji 日文分词 {#kuromoji}
 
-自 4.2.0 起，可以用内置分词器 `kuromoji` 对日文做形态分析。它适用于按复合词的一部分检索，或用动词原形查找变形后的文本。
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，可以用内置分词器 `kuromoji` 对日文做形态分析。它适用于按复合词的一部分检索，或用动词原形查找变形后的文本。
 
 先在所有参与写入、建索引和查询的 BE 上启用 [enable_kuromoji_analyzer](../../../admin-manual/config/be-config.md#enable_kuromoji_analyzer)，默认关闭。可用 BE 配置接口动态开启，或在 `be.conf` 中添加以下配置并重启 BE。
 
@@ -323,9 +323,13 @@ SHOW BUILD INDEX WHERE TableName = 'cloud_index_example';
 
 ### 删除索引
 
+以下语句删除整张表的索引定义和对应的索引文件。
+
 ```sql
 DROP INDEX idx_content ON docs;
 ```
+
+如果只想释放历史分区的索引空间，4.1 系列自 4.1.6 起可在存算一体模式下使用 `DROP INDEX ... ON ... PARTITION (...)`，保留表级索引定义。必须显式列出正式分区名。存算分离模式及 4.2.0 不支持该语法。在当前开发版本中，该语法也不支持 VARIANT 列上的索引、已设置存储策略的分区或含有远程数据的分区。操作步骤和限制见 [DROP INDEX](../../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)。
 
 ### 查看索引
 
@@ -340,7 +344,7 @@ SHOW INDEX FROM docs;
 
 ### Doris 4.1.5 是否支持日文分词和拼写容错？
 
-Doris 4.1.5 不支持内置 Kuromoji 分词器。可以用具有代表性的日文文本评估 `icu` 或 `unicode` 分词器，并通过 `TOKENIZE()` 检查输出；它们的分词方式与 Kuromoji 形态素分析不同。4.2.0 可按 [Kuromoji 日文分词](#kuromoji) 启用并验证该分词器。
+Doris 4.1.5 不支持内置 Kuromoji 分词器。可以用具有代表性的日文文本评估 `icu` 或 `unicode` 分词器，并通过 `TOKENIZE()` 检查输出；它们的分词方式与 Kuromoji 形态素分析不同。升级到 4.1.6 或 4.2.0 后，可按 [Kuromoji 日文分词](#kuromoji) 启用并验证该分词器。
 
 [搜索算子](./search-operators.md)支持前缀、正则及短语 slop 匹配，但这些能力不提供基于编辑距离的拼写纠错，不会自动将拼错的词扩展为词典中相近的词。
 

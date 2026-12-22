@@ -2,7 +2,7 @@
 {
     "title": "MAP_AGG",
     "language": "en",
-    "description": "The MAPAGG function is used to form a mapping structure based on key-value pairs from multiple rows of data."
+    "description": "MAP_AGG aggregates key-value pairs into a MAP. Learn how Doris handles duplicate keys, NULLs, and IPv4 and IPv6 keys."
 }
 ---
 
@@ -18,18 +18,21 @@ For duplicate keys, `MAP_AGG` keeps the value encountered first during aggregati
 
 ```sql
 MAP_AGG(<expr1>, <expr2>)
+MAP_AGG_V2(<expr1>, <expr2>)
 ```
 
 ## Parameters
 
 | Parameter | Description |
-| -- | -- |
-| `<expr1>` | The expression used as the key. Supported types: Bool, TinyInt, SmallInt, Integer, BigInt, LargeInt, Float, Double, Decimal, Date, Datetime, TimestampNs, Timestamptz, String, and UUID. |
-| `<expr2>` | The expression used as the value. Supported types: Bool, TinyInt, SmallInt, Integer, BigInt, LargeInt, Float, Double, Decimal, Date, Datetime, TimestampNs, Timestamptz, String, and UUID. |
+| --- | --- |
+| `<expr1>` | Key expression. Supports Boolean, integer, floating-point, DECIMAL, date and time (including `TIMESTAMP_NS` and `TIMESTAMPTZ`), string, UUID, IPv4, and IPv6 types. See the execution version requirement below. |
+| `<expr2>` | Value expression. Its type determines the value type of the resulting MAP. It can be NULL. |
+
+In the development version and 4.1.6, `MAP_AGG` and `MAP_AGG_V2` use the same implementation. IPv4 and IPv6 keys require [be_exec_version](../../../admin-manual/config/fe-config.md#be_exec_version) 17 or higher. Upgrade all participating nodes before using IP keys. The maximum execution version in 4.2.0 is 14, so IP keys are unavailable in that release.
 
 ## Return Value
 
-Returns a value of the Map type. If there is no valid data in the group, returns an empty Map.
+Returns a `MAP`, or an empty map if there are no input rows. The function keeps `NULL` keys and values. It treats multiple `NULL` keys as duplicates.
 
 ## Example
 
@@ -102,4 +105,29 @@ FROM (
 +---------+
 | {1:"a"} |
 +---------+
+```
+
+In the development version and 4.1.6, you can aggregate by IP address. This example sorts the keys so you can check the result.
+
+```sql
+WITH hosts AS (
+    SELECT CAST('192.168.0.1' AS IPV4) AS ip, 10 AS hits
+    UNION ALL
+    SELECT CAST('192.168.0.2' AS IPV4), 20
+)
+SELECT ARRAY_SORT(MAP_KEYS(MAP_AGG_V2(ip, hits))) FROM hosts;
+```
+
+```text
+["192.168.0.1", "192.168.0.2"]
+```
+
+A `NULL` key or value still produces a key-value pair.
+
+```sql
+SELECT MAP_AGG(CAST(NULL AS INT), 100), MAP_AGG(4, CAST(NULL AS INT));
+```
+
+```text
+{null:100}  {4:null}
 ```

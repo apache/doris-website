@@ -1831,6 +1831,9 @@ const sidebars: SidebarsConfig = {
                                     type: 'category',
                                     label: 'GIS Functions',
                                     items: [
+                                        'sql-manual/sql-functions/scalar-functions/spatial-functions/h3-cell-to-boundary',
+                                        'sql-manual/sql-functions/scalar-functions/spatial-functions/h3-cell-to-lat-lng',
+                                        'sql-manual/sql-functions/scalar-functions/spatial-functions/h3-lat-lng-to-cell',
                                         'sql-manual/sql-functions/scalar-functions/spatial-functions/st-angle',
                                         'sql-manual/sql-functions/scalar-functions/spatial-functions/st-angle-sphere',
                                         'sql-manual/sql-functions/scalar-functions/spatial-functions/st-area-square-km',
@@ -2126,6 +2129,7 @@ const sidebars: SidebarsConfig = {
                                     type: 'category',
                                     label: 'Binary Functions',
                                     items: [
+                                        'sql-manual/sql-functions/scalar-functions/binary-functions/fl-get-binary',
                                         'sql-manual/sql-functions/scalar-functions/binary-functions/from-base64-binary',
                                         'sql-manual/sql-functions/scalar-functions/binary-functions/from_hex',
                                         'sql-manual/sql-functions/scalar-functions/binary-functions/sub-binary',
@@ -2376,6 +2380,7 @@ const sidebars: SidebarsConfig = {
                                 'sql-manual/sql-functions/table-functions/explode-outer',
                                 'sql-manual/sql-functions/table-functions/explode-bitmap',
                                 'sql-manual/sql-functions/table-functions/explode-bitmap-outer',
+                                'sql-manual/sql-functions/table-functions/explode-file',
                                 'sql-manual/sql-functions/table-functions/explode-json-array-double',
                                 'sql-manual/sql-functions/table-functions/explode-json-array-double-outer',
                                 'sql-manual/sql-functions/table-functions/explode-json-array-int',

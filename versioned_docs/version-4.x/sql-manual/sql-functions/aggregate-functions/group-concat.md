@@ -2,118 +2,96 @@
 {
     "title": "GROUP_CONCAT",
     "language": "en",
-    "description": "The GROUPCONCAT function concatenates multiple rows of results in the result set into a string."
+    "description": "GROUP_CONCAT joins non-NULL values in each group into a string, with optional deduplication, ordering, and a constant separator."
 }
 ---
 
 ## Description
 
-The GROUP_CONCAT function concatenates multiple rows of results in the result set into a string.
+`GROUP_CONCAT` joins the non-`NULL` values in each group into one string. The default (`ALL`) keeps duplicates. Use `DISTINCT` to remove duplicates and `ORDER BY` inside the function to control the order of the values.
 
 ## Syntax
 
 ```sql
-GROUP_CONCAT([DISTINCT] <str>[, <sep>] [ORDER BY { <col_name> | <expr>} [ASC | DESC]])
+GROUP_CONCAT([ALL | DISTINCT] <str> [, <sep>]
+             [ORDER BY <expr> [ASC | DESC] [NULLS FIRST | NULLS LAST] [, ...]])
 ```
 
 ## Parameters
 
-| Parameters | Description |
-| ------------ | ---------------------- |
-| `<str>`      | Required. The expression of the value to be concatenated. |
-| `<sep>`      | Optional. The separator between strings. |
-| `<col_name>` | Optional. The column used for sorting.   |
-| `<expr>`     | Optional. The expression used for sorting. |
+| Parameter | Description |
+| --- | --- |
+| `<str>` | Required. The string expression to concatenate. |
+| `<sep>` | Optional. A constant string. The default is a comma (`','`) with no space. Use an empty string (`''`) to concatenate values directly. |
+| `<expr>` | Optional. One or more sortable columns or expressions. The default sort order is ascending. Without `ORDER BY`, the order of the values is unspecified. |
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris checks that the separator is constant. A column is invalid even when all its values within a group are identical. For example, `GROUP_CONCAT(name, sep_col ORDER BY id)` fails with `separator must be a constant`. To separate names with a vertical bar, use `GROUP_CONCAT(name, '|' ORDER BY id)`. The same rule applies to `DISTINCT` and `MULTI_DISTINCT_GROUP_CONCAT`.
 
 ## Return Value
 
-Returns a value of type VARCHAR.
-If the input data contains NULL, returns NULL.
+Returns a `VARCHAR` string. The function skips individual `NULL` values. It returns `NULL` if there are no input rows, if every input value is `NULL`, or if the separator is `NULL`.
 
 ## Example
 
-```sql
--- setup
-create table test(
-    value varchar(10)
-) distributed by hash(value) buckets 1
-properties ("replication_num"="1");
-
-insert into test values
-    ("a"),
-    ("b"),
-    ("c"),
-    ("c");
-```
+Sort the values in ascending order, keeping duplicates and skipping `NULL`.
 
 ```sql
-select GROUP_CONCAT(value) from test;
+WITH t AS (
+    SELECT 'b' AS v UNION ALL SELECT NULL UNION ALL SELECT 'a' UNION ALL SELECT 'b'
+)
+SELECT GROUP_CONCAT(v ORDER BY v) AS result FROM t;
 ```
 
 ```text
-+-----------------------+
-| GROUP_CONCAT(`value`) |
-+-----------------------+
-| a, b, c, c            |
-+-----------------------+
++--------+
+| result |
++--------+
+| a,b,b  |
++--------+
 ```
 
+Remove duplicates, sort in descending order, and use a custom separator.
+
 ```sql
-select GROUP_CONCAT(DISTINCT value) from test;
+WITH t AS (
+    SELECT 'b' AS v UNION ALL SELECT 'a' UNION ALL SELECT 'b'
+)
+SELECT GROUP_CONCAT(DISTINCT v, ' - ' ORDER BY v DESC) AS result FROM t;
 ```
 
 ```text
-+-----------------------+
-| GROUP_CONCAT(`value`) |
-+-----------------------+
-| a, b, c               |
-+-----------------------+
++--------+
+| result |
++--------+
+| b - a  |
++--------+
 ```
 
+Both an all-`NULL` input and a `NULL` separator produce `NULL`.
+
 ```sql
-select GROUP_CONCAT(value ORDER BY value DESC) from test;
+SELECT GROUP_CONCAT(CAST(NULL AS VARCHAR)) AS null_values,
+       GROUP_CONCAT('a', NULL) AS null_separator;
 ```
 
 ```text
-+-----------------------+
-| GROUP_CONCAT(`value`) |
-+-----------------------+
-| c, c, b, a            |
-+-----------------------+
++-------------+----------------+
+| null_values | null_separator |
++-------------+----------------+
+| NULL        | NULL           |
++-------------+----------------+
 ```
 
+Aggregate an empty result set.
+
 ```sql
-select GROUP_CONCAT(DISTINCT value ORDER BY value DESC) from test;
+SELECT GROUP_CONCAT(v) AS result FROM (SELECT 'a' AS v) t WHERE 1 = 0;
 ```
 
 ```text
-+-----------------------+
-| GROUP_CONCAT(`value`) |
-+-----------------------+
-| c, b, a               |
-+-----------------------+
-```
-
-```sql
-select GROUP_CONCAT(value, " ") from test;
-```
-
-```text
-+----------------------------+
-| GROUP_CONCAT(`value`, ' ') |
-+----------------------------+
-| a b c c                    |
-+----------------------------+
-```
-
-```sql
-select GROUP_CONCAT(value, NULL) from test;
-```
-
-```text
-+----------------------------+
-| GROUP_CONCAT(`value`, NULL)|
-+----------------------------+
-| NULL                       |
-+----------------------------+
++--------+
+| result |
++--------+
+| NULL   |
++--------+
 ```

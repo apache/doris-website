@@ -156,6 +156,7 @@ SELECT ... ;
 | `file_path` | 是 | 输出文件路径前缀。实际生成的文件名格式为 `{prefix}{query_id}_{idx}.{ext}` |
 | `format` | 否 | 输出文件格式，支持 `csv`（默认）、`parquet`、`orc` |
 | `max_file_size` | 否 | 单个文件的最大大小（字节），超过后自动拆分生成新文件 |
+| `file_name_padding` | 否 | 4.1.6 / 4.2.0 起支持。整数，范围为 0 到 10，默认 0。为每个写入实例的文件序号向左补零至指定位数，不截断更长的序号。 |
 | `delete_existing_files` | 否 | 是否在写入前删除目标目录下的已有文件，默认 `false` |
 
 **CSV 格式的额外属性：**
@@ -184,7 +185,8 @@ SELECT * FROM my_table ORDER BY id;
 
 ```sql
 INSERT INTO s3(
-    "uri" = "s3://bucket/export/parquet_data_",
+    "file_path" = "s3://bucket/export/parquet_data_",
+    "file_name_padding" = "5",
     "s3.access_key" = "ak",
     "s3.secret_key" = "sk",
     "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
@@ -193,6 +195,8 @@ INSERT INTO s3(
 )
 SELECT * FROM my_table WHERE dt = '2024-01-01';
 ```
+
+有匹配数据时，每个写入实例的首个文件以 `_00000.parquet` 结尾。同一实例切分出的后续文件依次以 `_00001.parquet`、`_00002.parquet` 等结尾。
 
 **示例 3：导出 ORC 到 S3**
 

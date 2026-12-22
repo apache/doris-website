@@ -80,7 +80,7 @@ Apache Doris 的近似最近邻 (Approximate Nearest Neighbor，简称 ANN) 索�
 - 自 4.2.1 版本起，有数据行但全为空数组时，保存一个无需训练的空索引；ANN 搜索返回零个候选，不会仅因为索引为空而回退。对于 ANN TopN，这仅在 `LIMIT + OFFSET` 小于该 segment 的候选行数时成立。
 - 没有数据行时，不保存索引。
 
-跳过构建不会删除表中的索引定义或数据行。`SHOW INDEX` / `SHOW CREATE TABLE` 显示的是表级定义，不能证明每个 segment 都有物理索引。查询读取到缺失的物理 ANN 索引时，该 segment 回退到暴力计算；其他索引读取错误不会一律按“索引不存在”处理。
+跳过构建不会删除表中的索引定义或数据行。`SHOW INDEX` / `SHOW CREATE TABLE` 显示的是表级定义，不能证明每个 segment 都有物理索引。自 4.1.6 / 4.2.0 起，ANN TopN 查询在加载索引时若发现某个 segment 缺少物理 ANN 索引，可对该 segment 回退到暴力计算。加载索引时出现 I/O 错误、内存不足或索引损坏则直接报错。
 
 启用空数组前，应先将所有 FE 和 BE 升级到 4.2.1 或更高版本。写入此类数据后，应保持配置开启，以支持 compaction、索引重建和 Group Commit WAL 回放；不支持降级到缺少稀疏 ANN 行号支持的旧版本。查询行为及 NULL 排序限制见[空向量与 NULL 距离](./overview.md#empty-vectors-and-null-distances)。
 
@@ -282,6 +282,19 @@ CREATE INDEX ann_ivf_pq ON tbl_ivf (`embedding`) USING ANN PROPERTIES(
 ```sql
 BUILD INDEX <index_name> ON <table_name> [PARTITION (<partition_name> [, ...])]
 ```
+
+### 限制构建线程数 {#ann-build-threads}
+
+自 4.1.6 / 4.2.0 起，可以在 `be.conf` 中设置 [ann_index_build_threads_per_task](../../../admin-manual/config/be-config.md#ann_index_build_threads_per_task)，控制单次 ANN 索引训练或添加向量时预留的 OpenMP 线程数。默认值为 `-1`，BE 首次检测到的可用 CPU 核数少于 32 时使用 1 个线程，否则使用 4 个。也可以指定正整数。并发构建影响查询时，可调低每次预留的线程数，并通过 `omp_threads_limit` 限制每台 BE 上所有并发构建共用的线程总数。
+
+例如，在每台需要限制构建并发的 BE 上设置以下配置并重启 BE：
+
+```ini
+omp_threads_limit = 10
+ann_index_build_threads_per_task = 4
+```
+
+两次调用可同时预留 8 个线程。剩余的 2 个线程不足以满足下一次调用，第三次调用需要等待。若单次预留数超过总上限，则按总上限预留。`omp_threads_limit` 默认为 `-1`，自动使用可用 CPU 核数的 80%（向下取整，至少 1 个）。
 
 ### 监控构建进度
 

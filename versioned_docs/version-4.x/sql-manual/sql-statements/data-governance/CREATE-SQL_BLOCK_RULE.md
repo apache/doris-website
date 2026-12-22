@@ -47,7 +47,7 @@ PROPERTIES (
 > When a user initiates a query, the query optimizer will calculate the number of partitions, tablets, and rows of data that need to be scanned for each table. The following properties can be used to limit these three numbers, either all at once or just some of them.
 > - partition_num: The maximum number of partitions that a table will scan.
 > - tablet_num: The maximum number of tablets that a table will scan.
-> - cardinality: The number of rows of data that a table will scan.
+> - `cardinality` limits the estimated row count per scan node. Starting with 4.1.6 / 4.2.0, if an external file scan node enforces a `LIMIT`, Doris checks the smaller of the estimate and that limit. A top-level `LIMIT` alone may have no effect on the estimate. See [SQL Block Rule](../../../admin-manual/workload-management/sql-blocking.md).
 > - require_partition_filter: Whether a query on a partitioned internal table or Hive table must contain an effective partition filter. When set to `true`, queries that scan a supported partitioned table without filtering on a partition column will be blocked. The default is `false`. This property is supported in Doris 4.0.7 and later in the 4.0 series, and in Doris 4.1.4 and later in the 4.1 series. Currently, it only takes effect on internal tables and Hive tables.
 >
 > **Switch Category**

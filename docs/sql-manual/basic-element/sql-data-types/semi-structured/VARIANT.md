@@ -81,7 +81,7 @@ field_definition:
 - The `field_definition` list is the [Schema Template](#schema-template). It fixes the storage type of selected paths.
 - `properties(...)` sets column-level storage properties. See [Column properties](#column-properties).
 - A VARIANT column can be `NULL` or `NOT NULL`. Its only allowed default value is `NULL`.
-- A top-level VARIANT column name cannot contain a dot (`.`), even when quoted with backticks: for example, `` `v.x` VARIANT `` is invalid. This restriction applies to `CREATE TABLE` and `ALTER TABLE`; it does not restrict JSON field names inside a VARIANT value.
+- A top-level VARIANT column name cannot contain a dot (`.`), even inside backticks. For example, `` `v.x` VARIANT `` is invalid. JSON field names inside a VARIANT value can contain dots. See [Keep dotted keys distinct](#keep-dotted-keys-distinct).
 
 ```sql
 CREATE TABLE IF NOT EXISTS example_tbl (
@@ -514,6 +514,8 @@ A template field can use these types:
 - `IPV4`, `IPV6`
 - `ARRAY<T>`, where `T` is one of the types above (one dimension only)
 
+The development version checks the precision of `DECIMAL` fields and array elements in a Schema Template at table creation. The limit is 38, even with `enable_decimal256` enabled. For example, `DECIMAL(38, 2)` is valid, but `DECIMAL(39, 2)` and `ARRAY<DECIMAL(76, 2)>` trigger `Decimal256 is not supported in VARIANT templates`. If you need higher precision, use a separate Decimal256 column. Starting with 4.1.6 and 4.2.0 in their respective series, this check applies to tables using VARIANT V2.
+
 ### Writing to template paths
 
 On a declared path, each value is converted to the declared type with non-strict CAST rules. A value that cannot be converted is stored as `NULL`, so the path is missing when read back; the rest of the row is still written. The conversion can change a value:
@@ -604,7 +606,7 @@ The Schema Template cannot be changed after the column is created. See [ALTER TA
 
 ## ALTER TABLE
 
-`ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN` must also use a top-level VARIANT column name without dots. For example, the following statement is rejected:
+`CREATE TABLE` checks the top-level column name. Starting with 4.1.6 and 4.2.0 in their respective series, `ALTER TABLE` also checks the name for `ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN`. For example, Doris rejects the following statement.
 
 ```sql
 ALTER TABLE example_tbl ADD COLUMN `v.x` VARIANT;
@@ -751,7 +753,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. The BE config `inverted_index_skip_norms_for_variant` supplies the default only when the index has no explicit `norms` property; explicit `"norms" = "true"` or `"norms" = "false"` takes precedence. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
+Disabling norms leaves `MATCH` filtering unchanged. BM25 scoring on a tokenized index fails if it reads a segment without norms. In 4.1.5, the BE setting `inverted_index_skip_norms_for_variant=true` overrides an explicit `"norms" = "true"`. Starting with 4.1.6 and 4.2.0 in their respective series, explicit index properties take precedence. You can skip norms by default on the BE and set `"norms" = "true"` only for paths that need scoring. This change does not restore norms in existing segments. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property).
 
 ### When indexes don’t work
 

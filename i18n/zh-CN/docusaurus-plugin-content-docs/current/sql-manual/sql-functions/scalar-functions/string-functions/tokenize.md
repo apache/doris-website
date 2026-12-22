@@ -30,17 +30,17 @@ TOKENIZE(<str>, <properties>)
 | `built_in_analyzer` 或 `parser` | 内置分词器类型 | `"english"`, `"chinese"`, `"kuromoji"`, `"unicode"`, `"icu"`, `"basic"`, `"ik"`, `"standard"`, `"none"` |
 | `analyzer` | 自定义分词器名称(通过 `CREATE INVERTED INDEX ANALYZER` 创建) | `"my_custom_analyzer"` |
 | `parser_mode` | 内置分词器的分词模式 | `chinese` 支持 `fine_grained`、`coarse_grained`，`ik` 支持 `ik_smart`、`ik_max_word`，`kuromoji` 支持 `search`（默认）、`normal`、`extended` |
-| `support_phrase` | 启用短语支持(存储位置信息) | `"true"`, `"false"` |
+| `support_phrase` | 设置为 `true` 时在分词结果中显示词项位置。调用 `TOKENIZE` 时默认为 `false` | `"true"`, `"false"` |
 | `lower_case` | 将词条转换为小写 | `"true"`, `"false"` |
 | `char_filter_type` | 字符过滤器类型 | 根据过滤器而异 |
 | `stop_words` | 停用词配置 | 根据实现而异 |
 
 ## 返回值
 
-返回 `STRING`。任一参数为 `NULL` 时返回 `NULL`。对非空文本分词时，结果为 JSON 数组字符串，每个对象包含以下字段。
+返回 `STRING`。任一参数为 `NULL` 时返回 `NULL`。使用分词器处理空字符串时返回空字符串。使用 `parser="none"` 时，即使输入为空字符串，也会将原文作为单个词项返回。对非空文本分词时，结果为 JSON 数组字符串，每个对象包含以下字段。
 
 - `token`: 分词后的词条
-- `position`: (可选)当启用 `support_phrase` 时,词条的位置索引
+- `position`（可选）为启用 `support_phrase` 后的词项位置。使用 `parser="none"` 时不返回该字段。
 
 ## 示例
 
@@ -61,7 +61,7 @@ SELECT TOKENIZE("running quickly", '"built_in_analyzer"="english"');
 ```
 
 ```text
-[{ "token": "run" }, { "token": "quick" }]
+[{ "token": "running" }, { "token": "quickly" }]
 ```
 
 ```sql
@@ -109,7 +109,7 @@ SELECT TOKENIZE("中华人民共和国国歌", '"built_in_analyzer"="ik"');
 [{ "token": "中华人民共和国" }, { "token": "国歌" }]
 ```
 
-自 4.2.0 起，启用 [Kuromoji 日文分词](../../../../table-design/index/inverted-index/overview.md#kuromoji) 后，可检查复合词「東京都」的分词结果中是否包含「東京」。
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，启用 [Kuromoji 日文分词](../../../../table-design/index/inverted-index/overview.md#kuromoji) 后，可检查复合词「東京都」的分词结果中是否包含「東京」。
 
 ```sql
 SELECT TOKENIZE('東京都', '"parser"="kuromoji","parser_mode"="search"')
@@ -125,7 +125,7 @@ SELECT TOKENIZE('東京都', '"parser"="kuromoji","parser_mode"="search"')
 ```
 
 ```sql
--- 使用 kuromoji 分词器处理日文文本（自 Doris 4.2.0 版本起支持）
+-- 使用 kuromoji 分词器处理日文文本（自 Doris 4.1.6 / 4.2.0 起支持）
 -- 在默认的 search 模式下,复合词也会被拆分为各个组成部分
 SELECT TOKENIZE("関西国際空港", '"built_in_analyzer"="kuromoji"');
 ```
@@ -163,13 +163,13 @@ SELECT TOKENIZE("Hello World", '"built_in_analyzer"="standard", "support_phrase"
 ```
 
 ```text
-[{ "token": "hello", "position": 0 }, { "token": "world", "position": 1 }]
+[{ "token": "hello", "position": 1 }, { "token": "world", "position": 2 }]
 ```
 
 ### NULL 输入
 
 ```sql
-SELECT TOKENIZE(NULL, '"parser"="kuromoji"') AS tokens;
+SELECT TOKENIZE(NULL, '"parser"="standard"') AS tokens;
 ```
 
 ```text
@@ -186,7 +186,7 @@ SELECT TOKENIZE(NULL, '"parser"="kuromoji"') AS tokens;
 
 2. **支持的分词器**: 当前支持的内置分词器包括:
    - `standard`: 标准分词器,用于通用文本
-   - `english`: 带词干提取的英语分词器
+   - `english` 按连续的英文字母和数字切分，默认转为小写，不提取词干。
    - `chinese`: 中文文本分词器
    - `unicode`: 基于Unicode的多语言文本分词器
    - `icu`: 基于ICU的高级Unicode处理分词器

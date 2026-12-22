@@ -10,6 +10,8 @@
 
 The function of this statement is to overwrite a table or some partitions of a table
 
+Starting with 4.1.6 / 4.2.0, Doris rejects `PARTITION (column=value)` when writing to an internal OLAP table. Specify existing partition names, for example `PARTITION (p1, p2)`, and include the partition column values in the input data. With `INSERT OVERWRITE`, you can also use `PARTITION (*)` to detect the partitions to overwrite automatically.
+
 ```sql
 INSERT OVERWRITE table table_name
     [ PARTITION (p1, ... | *) ]

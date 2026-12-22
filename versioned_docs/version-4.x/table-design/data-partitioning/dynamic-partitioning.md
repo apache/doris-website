@@ -71,6 +71,25 @@ For details on the `dynamic_partition` parameters, see [Dynamic Partition Proper
 
 ## Managing Dynamic Partitions
 
+### Pause automatic partition deletion {#drop-protection}
+
+When reviewing retention rules or preparing to migrate data, you can temporarily enable [dynamic partition drop protection](../../sql-manual/basic-element/session-variables.md#enable_dynamic_partition_drop_protection) while keeping scheduled partition creation active. This feature is available since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series. It is off by default.
+
+A user with global `ADMIN_PRIV` can run the following statements. Protection applies to the entire cluster. You cannot enable it for just one table.
+
+```sql
+SET GLOBAL enable_dynamic_partition_drop_protection = ON;
+SHOW GLOBAL VARIABLES LIKE 'enable_dynamic_partition_drop_protection';
+```
+
+When the value is `ON`, background dynamic partition jobs skip automatic deletion and can still create partitions. Protection does not block manual `DROP PARTITION` statements or restore deleted partitions.
+
+Monitor free disk space while protection is on. Before turning it off, review each table’s retention rules and expired partitions. After you run the following statement, subsequent scheduling cycles apply the current rules, including to partitions that expired while protection was on.
+
+```sql
+SET GLOBAL enable_dynamic_partition_drop_protection = OFF;
+```
+
 ### Modifying Dynamic Partition Properties
 
 :::info Tip

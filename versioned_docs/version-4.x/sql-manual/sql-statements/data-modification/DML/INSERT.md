@@ -10,6 +10,8 @@
 
 The change statement is to complete the data insertion operation.
 
+Starting with 4.1.6 / 4.2.0, Doris rejects `PARTITION (column=value)` when writing to an internal OLAP table. Specify existing partition names, for example `PARTITION (p1, p2)`, and include the partition column values in the input data.
+
 ```sql
 INSERT INTO table_name
     [ PARTITION (p1, ...) ]

@@ -36,9 +36,9 @@ CREATE TABLE IF NOT EXISTS ${table_name} (
 PROPERTIES("replication_num" = "1");
 ```
 
-A top-level VARIANT column name cannot contain a dot (`.`), even when quoted with backticks: for example, `` `v.x` VARIANT `` is invalid. This restriction applies to `CREATE TABLE` and `ALTER TABLE`; it does not restrict JSON field names inside a VARIANT value. See [Keep dotted keys distinct](#keep-dotted-keys-distinct).
+A top-level VARIANT column name cannot contain a dot (`.`), even inside backticks. For example, `` `v.x` VARIANT `` is invalid. JSON field names inside a VARIANT value can contain dots. See [Keep dotted keys distinct](#keep-dotted-keys-distinct).
 
-`ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN` must also use a top-level VARIANT column name without dots. For example, the following statement is rejected:
+`CREATE TABLE` checks the top-level column name. Starting with 4.1.6 and 4.2.0 in their respective series, `ALTER TABLE` also checks the name for `ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN`. For example, Doris rejects the following statement.
 
 ```sql
 ALTER TABLE ${table_name} ADD COLUMN `v.x` VARIANT;
@@ -167,7 +167,7 @@ Tip: Non-standard JSON types such as date/time will be stored as strings unless 
 Besides primitive types, VARIANT supports the following extended types via Schema Template:
 
 - Number (extended)
-  - Decimal: Decimal32 / Decimal64 / Decimal128 / Decimal256
+  - Decimal: Decimal32 / Decimal64 / Decimal128. Decimal256 is available only in V1 templates. See the restriction below.
   - LargeInt
 - Datetime
 - Timestamptz
@@ -176,7 +176,9 @@ Besides primitive types, VARIANT supports the following extended types via Schem
 - Boolean
 - ARRAY&lt;T&gt; (T can be any of the above, one-dimensional only)
 
-Note: Predefined Schema can only be specified at table creation. ALTER is currently not supported (future versions may support adding new subcolumn definitions, but changing an existing subcolumn type is not supported).
+Starting with 4.1.6 and 4.2.0 in their respective series, the maximum `DECIMAL` precision in a VARIANT V2 Schema Template is 38, including array elements. At table creation, Doris accepts `DECIMAL(38, 2)` but rejects `DECIMAL(39, 2)` and `ARRAY<DECIMAL(76, 2)>` with `Decimal256 is not supported in VARIANT templates`, even with `enable_decimal256` enabled. If you need higher precision, use a separate Decimal256 column. This restriction does not apply to V1 templates.
+
+Specify the schema when creating the table. You cannot modify it with `ALTER TABLE`.
 
 Example:
 
@@ -371,7 +373,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. For the BE config `inverted_index_skip_norms_for_variant` (default `false`, changeable at runtime): On versions without [the precedence change](https://github.com/apache/doris/pull/71163), setting the BE config to `true` overrides even an explicit `"norms" = "true"`. In versions containing that change, explicit index properties take precedence and the BE config applies only when `norms` is absent. Do not assume that an older 4.x release includes this change. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
+Disabling norms leaves `MATCH` filtering unchanged. BM25 scoring on a tokenized index fails if it reads a segment without norms. In 4.1.5, the BE setting `inverted_index_skip_norms_for_variant=true` overrides an explicit `"norms" = "true"`. Starting with 4.1.6 and 4.2.0 in their respective series, explicit index properties take precedence. You can skip norms by default on the BE and set `"norms" = "true"` only for paths that need scoring. This change does not restore norms in existing segments. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property).
 
 ### When indexes don’t work
 

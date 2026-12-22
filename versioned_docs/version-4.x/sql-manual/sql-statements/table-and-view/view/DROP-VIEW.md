@@ -10,6 +10,8 @@
 
 Delete a view in the current or specified database.
 
+Starting with 4.1.6 / 4.2.0, Doris checks the object type when dropping an object in an external catalog. If the target is a table, `DROP VIEW` fails even with `IF EXISTS`. Verify the object type before using `DROP TABLE`.
+
 ## Syntax
 
 ```sql

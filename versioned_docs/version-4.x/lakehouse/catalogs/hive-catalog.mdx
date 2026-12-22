@@ -56,6 +56,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   The MetaStoreProperties section is for entering connection and authentication information for the Metastore metadata service. Refer to the "Supported Metadata Services" section for details.
 
+  Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, when the FE has an SSRF checker enabled, it checks each Metastore endpoint when you create a Hive Metastore catalog or change its connection addresses. Specify literal addresses in `hive.metastore.uris`, `uri`, or `metastore.thrift.uris`. A `${...}` placeholder in any of these properties also causes `ALTER CATALOG` to fail when you update unrelated properties.
+
 * `{StorageProperties}`
 
   The StorageProperties section is for entering connection and authentication information related to the storage system. Refer to the "Supported Storage Systems" section for details.
@@ -764,10 +766,24 @@ You can query Hive Views, but there are some limitations:
 
 * Session variables
 
-| Parameter name | Default value | Desciption | Since version |
+| Parameter name | Default value | Description | Since version |
 | ----------| ---- | ---- | --- |
 | `hive_parquet_use_column_names` | `true` | When Doris reads the Parquet data type of the Hive table, it will find the column with the same name from the Parquet file to read the data according to the column name of the Hive table by default. When this variable is `false`, Doris will read data from the Parquet file according to the column order in the Hive table, regardless of the column name. Similar to the `parquet.column.index.access` variable in Hive. This parameter only applies to the top-level column name and is invalid inside the Struct. | 2.1.6+, 3.0.3+ |
 | `hive_orc_use_column_names` | `true` | Similar to `hive_parquet_use_column_names`, it is for the Hive table ORC data type. Similar to the `orc.force.positional.evolution` variable in Hive. | 2.1.6+, 3.0.3+ |
+
+### Tune split generation {#hive-split-settings}
+
+Starting with 4.1.6 in the 4.1 series and 4.2.1 in the 4.2 series, these session variables control split generation and the wait for the first split in a batched Hive scan.
+
+- If listing files in many partitions puts pressure on the storage service, use [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) to limit the number of concurrent split producers per scan. The default of `0` uses the FE limit set by [max_external_cache_loader_thread_pool_size](../../admin-manual/config/fe-config.md#max_external_cache_loader_thread_pool_size) (default `64`).
+- If the first split takes more than 30 seconds to arrive, investigate storage latency before increasing [first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms). Increasing it does not extend the statement timeout.
+
+This example sets a maximum of eight split producers per scan and a wait of up to 60 seconds for the first split. Both settings apply only to the current session.
+
+```sql
+SET split_producer_parallelism = 8;
+SET first_split_wait_timeout_ms = 60000;
+```
 
 ## Write Operations
 

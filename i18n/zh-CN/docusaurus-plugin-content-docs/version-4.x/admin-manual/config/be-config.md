@@ -69,7 +69,7 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 通过在 `be.conf` 文件中添加：
 
-```max_base_compaction_threads=5```
+`max_base_compaction_threads=5`
 
 之后重启 BE 进程以生效该配置。
 
@@ -77,7 +77,9 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 BE 启动后，通过下面命令动态设置配置项 `streaming_load_max_mb`:
 
-```curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024```
+```bash
+curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024
+```
 
 返回值如下，则说明设置成功。
 
@@ -343,6 +345,13 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 * 默认值：100
 
 ### ANN 索引
+
+#### `ann_index_build_threads_per_task`
+
+* 类型：int32
+* 默认值：`-1`
+* 是否支持动态修改：否
+* 描述：4.1.6 / 4.2.0 起支持。指定每次 ANN 索引训练或添加向量时预留的 OpenMP 线程数。可设为正整数，或设为 `-1` 自动选择。BE 首次使用时检测到的可用 CPU 核数少于 32 时自动选择 1 个线程，否则选择 4 个。实际预留数不超过 `omp_threads_limit`。修改后需重启 BE。详见 [ANN 索引管理](../../table-design/index/vector-index/index-management.md#ann-build-threads)。
 
 #### `enable_ann_index_empty_array`
 
@@ -1095,10 +1104,11 @@ BaseCompaction:546859:
 * 类型：string
 * 描述：自 4.2.0 起，未显式指定协议的 S3 Endpoint 默认使用 HTTPS。可设为 `http` 或 `https`，已指定协议的地址不受影响。修改后需重启 BE。
 * 默认值：`https`（4.2.0 之前为 `http`）
+
 #### `enable_kuromoji_analyzer`
 
 * 类型：bool
-* 描述：自 4.2.0 起支持，可动态修改。启用 [Kuromoji 日文分词](../../table-design/index/inverted-index/overview.md#kuromoji)。参与写入、建索引和查询的 BE 都要开启，并能从 `${inverted_index_dict_path}/kuromoji` 加载词典。
+* 描述：自 4.1.6 / 4.2.0 起支持，可动态修改。启用 [Kuromoji 日文分词](../../table-design/index/inverted-index/overview.md#kuromoji)。参与写入、建索引和查询的 BE 都要开启，并能从 `${inverted_index_dict_path}/kuromoji` 加载词典。
 * 默认值：false
 
 #### `enable_gram_index_regexp`
@@ -1146,7 +1156,7 @@ BaseCompaction:546859:
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool
-* 描述：自 4.1.5 版本起支持，支持动态修改。在不包含[优先级调整](https://github.com/apache/doris/pull/71163)的版本中，BE 配置设为 `true` 会覆盖显式 `"norms" = "true"`。包含该调整的版本优先采用显式索引属性，仅在未指定 `norms` 时使用 BE 配置。不能据此认为旧版 4.x 已包含该调整。省略 Norms 可以节省空间，但无法执行依赖它的 BM25 `score()` 评分。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
+* 描述：自 4.1.5 起支持，可动态修改。设为 `true` 时，默认不为 VARIANT 路径上的分词倒排索引写入 Norms，以节省存储空间。4.1.5 中该配置会覆盖显式的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，索引显式指定的 `norms` 优先，仅在未指定时才使用此配置。依赖 Norms 的 BM25 `score()` 无法在缺少 Norms 的分词索引上执行。详见[相关性评分](../../table-design/index/inverted-index/scoring.md)。
 * 默认值：false
 
 #### `default_num_rows_per_column_file_block`
@@ -1505,6 +1515,12 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
   ```
 
 ### 存算分离模式
+
+#### `warm_up_rowset_state_gc_grace_period_seconds`
+
+* 类型：int64
+* 描述：4.1.6 / 4.2.0 起支持，可动态修改。指定从 Rowset 预热开始到允许回收其状态记录的最短时间，单位为秒。后台清理时，只回收已结束且本地元数据中已找不到对应 Rowset 的记录。预热早于元数据同步时，保留近期记录可以避免重复预热。此项不控制缓存文件的过期时间。
+* 默认值：3600
 
 #### `file_cache_background_lru_dump_tail_record_num`
 

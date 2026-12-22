@@ -46,7 +46,7 @@ SHOW TABLETS FROM <table_name>
     [ PARTITIONS ( <partition_name> [, ... ] ) ]
     [ WHERE <where_condition> ]
     [ ORDER BY <column_name> [ ASC | DESC ] [, ... ] ]
-    [ LIMIT [ <offset>, ] <row_count> ]
+    [ LIMIT [ <offset>, ] <row_count> | LIMIT <row_count> OFFSET <offset> ]
 ```
 
 ## Parameters
@@ -93,12 +93,19 @@ SHOW TABLETS FROM <table_name>
 
 > Optional. Limits the number of returned rows. Recommended when the table has many tablets.
 >
-> `LIMIT` and `OFFSET` are applied after sorting. Without `ORDER BY`, the scan stops as soon as enough rows have been gathered, and the result is a prefix ordered by `(TabletId, ReplicaId)`.
+> For consistent pagination, specify `ORDER BY TabletId, ReplicaId` explicitly. Without either `ORDER BY` or `LIMIT`, Doris sorts the results by `TabletId` and `ReplicaId`.
+
+:::caution Pagination in the 4.1 series since 4.1.6
+
+- `LIMIT 0` returns an empty result. In 4.1.5 and 4.2.0, Doris treats `LIMIT 0` as an omitted limit and may return every matching row.
+- With a positive `LIMIT` and no `ORDER BY`, Doris returns rows in scan order. In 4.1.5 and 4.2.0, Doris sorts only the scanned subset by `TabletId` and `ReplicaId`. Neither behavior guarantees the lowest IDs in the table.
+
+:::
 
 :::caution Behavior change (4.1.4)
 
 - Before 4.1.4, `ORDER BY` could sort only the rows the scan happened to reach first, so the result was not the true global Top-N. Since 4.1.4, every tablet is collected before sorting.
-- Before 4.1.4, an `OFFSET` given on its own (without a positive `LIMIT`) was ignored, and an `OFFSET` larger than the total number of rows cleared the whole result. Since 4.1.4, `OFFSET` always takes effect.
+- Since 4.1.4, Doris applies `OFFSET` after sorting. An offset greater than or equal to the number of matching rows returns an empty result.
 
 :::
 
@@ -133,8 +140,8 @@ Each row corresponds to one replica, so the same `TabletId` appears once per rep
 | ReplicaId | Int | Replica ID |
 | BackendId | Int | ID of the BE node hosting the replica |
 | SchemaHash | Int | Schema hash of the replica |
-| Version | Int | Current visible version of the replica |
-| LstSuccessVersion | Int | The last successfully loaded version |
+| Version | Int | Current replica version. In compute-storage decoupled mode, this shows the visible version of the partition starting with 4.1.6 / 4.2.0. `WHERE Version = ...` filters on the same value. |
+| LstSuccessVersion | Int | Last successfully loaded version. In compute-storage decoupled mode, this also shows the visible version of the partition starting with 4.1.6 / 4.2.0. |
 | LstFailedVersion | Int | The last failed version. `-1` means there is no failed version |
 | LstFailedTime | String | Time of the last version failure. `\N` when there is none |
 | LocalDataSize | Int | Local data size of the replica in bytes. Usually `0` in compute-storage decoupled mode, see "Data size semantics in decoupled mode" below |

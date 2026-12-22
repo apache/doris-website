@@ -80,7 +80,7 @@ Each segment independently determines whether to persist a physical index:
 - Since 4.2.1, if it has data rows but all arrays are empty, it persists an empty index without training. ANN search returns zero candidates and does not fall back merely because the index is empty. For ANN TopN, this holds only when `LIMIT + OFFSET` is smaller than the segment's candidate rows.
 - If it has no data rows, it does not persist an index.
 
-Skipping construction does not remove the schema's index definition or any data rows. `SHOW INDEX` / `SHOW CREATE TABLE` show the table-level definition, not proof of a physical index in every segment. Reading a missing physical ANN index causes that segment to fall back to brute-force evaluation. Other index read errors are not all treated as “index not found.”
+Skipping construction preserves both the index definition and the data rows. `SHOW INDEX` and `SHOW CREATE TABLE` display the table-level definition. They cannot confirm that each segment has a physical index. Since 4.1.6 and 4.2.0, an ANN TopN query can fall back to brute-force evaluation for a segment whose physical ANN index is missing. I/O errors, insufficient memory, and corrupt indexes encountered during loading cause the query to fail.
 
 Upgrade all FEs and BEs to 4.2.1 or later before enabling empty arrays. After writing such data, keep the setting enabled for compaction, index rebuilds, and Group Commit WAL replay. Downgrading to older versions without sparse ANN row-ID support is unsupported. See [Empty vectors and NULL distances](./overview.md#empty-vectors-and-null-distances) for query behavior and NULL-ordering limitations.
 
@@ -282,6 +282,19 @@ For indexes that are created separately via `CREATE INDEX` or `ALTER TABLE ADD I
 ```sql
 BUILD INDEX <index_name> ON <table_name> [PARTITION (<partition_name> [, ...])]
 ```
+
+### Limit build threads {#ann-build-threads}
+
+Since 4.1.6 and 4.2.0, you can set [ann_index_build_threads_per_task](../../../admin-manual/config/be-config.md#ann_index_build_threads_per_task) in `be.conf` to control the number of OpenMP threads reserved for each ANN training or vector insertion call. The default of `-1` selects one thread if the BE detects fewer than 32 available CPU cores on first use, or four threads otherwise. You can also specify a positive integer. If concurrent builds affect query performance, reduce the reservation per call and use `omp_threads_limit` to cap the total number of threads used by concurrent builds on each BE.
+
+For example, apply these settings to each BE where you want to limit build concurrency, then restart the BE.
+
+```ini
+omp_threads_limit = 10
+ann_index_build_threads_per_task = 4
+```
+
+Two concurrent calls reserve eight threads. The third call waits because the two remaining threads cannot satisfy its reservation. If a single reservation exceeds the total limit, the call reserves the total limit. By default, `omp_threads_limit` is `-1`, which selects 80% of the available CPU cores, rounded down to at least one thread.
 
 ### Monitor Build Progress
 

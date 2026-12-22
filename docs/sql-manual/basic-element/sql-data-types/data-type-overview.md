@@ -70,6 +70,25 @@ Doris supports both fixed-length and variable-length strings, including:
 
 - **[VARBINARY](./binary-type/VARBINARY)** represents variable-length binary data such as file fragments, encrypted data, or compressed data without applying a character set or collation. In `VARBINARY(M)`, `M` is the maximum length in bytes. Since Doris 4.0, you can query external binary columns through catalogs. Since Doris 5.0.0, you can define binary columns when creating Iceberg tables. Doris internal tables do not support `VARBINARY` columns.
 
+## FILE type {#file-type}
+
+Doris supports the `FILE` type starting in 4.2.1. A `FILE` value represents inline data or a file descriptor. You cannot declare a `FILE` column in an internal or external table, or construct a `FILE` with `CAST` or `TRY_CAST`. The [FILE table-valued function](../../sql-functions/table-valued-functions/file.md) reads external files and is a separate feature.
+
+[Paimon BLOB columns](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) map to `FILE` starting in Doris 5.0.0. The current development build does not yet support reading Paimon BLOBs.
+
+In the development version, `uri`, `content_type`, and `checksum` have type STRING. In 4.x, these fields have type VARCHAR.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `uri` | STRING | File location |
+| `offset` | BIGINT | Starting byte offset in the file |
+| `size` | BIGINT | Length of the content in bytes |
+| `content_type` | STRING | Content type |
+| `checksum` | STRING | Checksum |
+| `inline` | VARBINARY | Raw inline bytes |
+
+All six fields are nullable. Use `ELEMENT_AT(image, 'size')` or a similar expression to read any of the first five fields. Use [FL_GET_BINARY](../../sql-functions/scalar-functions/binary-functions/fl-get-binary.md) to extract the inline bytes or [EXPLODE_FILE](../../sql-functions/table-functions/explode-file.md) to expand all six fields at once.
+
 ## Semi-Structured Types
 
 

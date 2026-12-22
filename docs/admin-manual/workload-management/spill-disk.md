@@ -145,6 +145,8 @@ ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 
 Versions 4.1.6 and 4.2.0 lowered the default [spill_aggregation_sink_mem_limit_bytes](../../sql-manual/basic-element/session-variables.md#spill_aggregation_sink_mem_limit_bytes) from 64 GiB to 64 MiB. This threshold applies only after aggregation has started spilling. If the number of writes changes after an upgrade, check whether the session still uses the old setting. Doris caps values above 4 GiB at 4 GiB.
 
+Since 4.1.6 and 4.2.0, the FE also clamps out-of-range spill partition counts, recursion depth, buffer size, and sort merge budget to the nearest limit. The development version rejects new negative inputs and clamps only nonnegative values. After tuning these settings, run `SHOW VARIABLES LIKE 'spill_%';` to check the effective session values. See [Spill settings](../../sql-manual/basic-element/session-variables.md#spill-settings) for defaults and ranges.
+
 ## Monitor spilling status
 
 <!-- Knowledge type: monitoring and operations -->

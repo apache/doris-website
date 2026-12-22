@@ -42,6 +42,8 @@ Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, the FE perfor
 
 Starting with these versions, the FE checks each complete logical packet from the client against [max_allowed_packet](../sql-manual/basic-element/session-variables.md#max_allowed_packet). The default limit is 16 MiB. If a packet exceeds the limit, the FE returns `1153 (08S01) Got a packet bigger than 'max_allowed_packet' bytes` and closes the connection. Reconnect and send fewer rows per batch, or use [Stream Load](../data-operate/import/import-way/stream-load-manual.md).
 
+Doris 4.1.6 checks passwords by default when `root` or `admin` connects from `127.0.0.1`. If a local script fails to log in after an upgrade, check its credentials and the FE setting [skip_localhost_auth_check](../admin-manual/config/fe-config.md#skip_localhost_auth_check). This setting defaults to `true` in 4.1.5 and 4.2.0.
+
 Since 4.2.0, when a prepared statement sends a long parameter in chunks with `COM_STMT_SEND_LONG_DATA`, the FE checks the cumulative size of all chunks for that parameter. Splitting a parameter into more chunks does not increase the limit. If the total exceeds the limit, the FE reports the error when you execute the statement.
 
 ## Connection Examples

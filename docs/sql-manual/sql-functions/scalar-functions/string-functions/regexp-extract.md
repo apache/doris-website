@@ -2,43 +2,35 @@
 {
     "title": "REGEXP_EXTRACT",
     "language": "en",
-    "description": "This is a function used to perform a regular match on a given string STR and extract the POS-th matching part that conforms to the specified pattern."
+    "description": "REGEXP_EXTRACT extracts a group from the first match and returns an empty string if no match is found."
 }
 ---
 
 ## Description
-This is a function used to perform a regular match on a given string `STR` and extract the `POS`-th matching part that conforms to the specified pattern. For the function to return a matching result, the pattern must exactly match some part of the `STR`. 
 
-If no match is found, an empty string will be returned.
-It should be noted that when handling character set matching, Utf-8 standard character classes should be used. This ensures that functions can correctly identify and process various characters from different languages.
+`REGEXP_EXTRACT` extracts a group from the first match and returns an empty string if no match is found.
 
-The `str` parameter is of 'string' type, representing the string to be subjected to regular matching.
-The `pattern` parameter is of 'string' type, representing the target regular expression pattern.
-The `pos` parameter is of 'integer' type, used to specify the position in the string from which to start searching for the regular expression match. The position starts from 1, and this parameter must be specified.
+Invalid constant patterns raise an error. In the development version and in the 4.1 series starting with 4.1.6, a query also fails if a pattern read from a column cannot be compiled. In 4.1.5 and 4.2.0, such a column value returns `NULL` for that row.
 
-If the `pattern` is not allowed regexp regular,throw error;
-
-Default supported character match classes : https://github.com/google/re2/wiki/Syntax
-
-Doris supports enabling more advanced regular expression features, such as look-around zero-width assertions, through the session variable `enable_extended_regex` (default is `false`).
-
-Supported character matching types when the session variable `enable_extended_regex` is set to `true`: https://www.boost.org/doc/libs/latest/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html
+By default, patterns use [RE2 syntax](https://github.com/google/re2/wiki/Syntax). To use features such as lookaround assertions, set the session variable `enable_extended_regex` to `true` (default `false`). For these features, see [Boost.Regex syntax](https://www.boost.org/doc/libs/latest/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html).
 
 ## Syntax
+
 ```sql
 REGEXP_EXTRACT(<str>, <pattern>, <pos>)
 ```
+
 ## Parameters
 
 | Parameter | Description |
-| -- | -- |
-| `<str>` | The column that needs to undergo regular matching. It is of 'string' type.|
-| `<pattern>` | 	The target regular expression pattern. It is of 'string' type.|
-| `<pos>` | The parameter used to specify the position in the string from which to start searching for the regular expression match. It is an integer value representing the character position in the string (starting from 1). `pos` must be specified. |
+| --- | --- |
+| `<str>` | Input string of type VARCHAR or STRING. |
+| `<pattern>` | Regular expression string to match against `str`. |
+| `<pos>` | Required integer group index. Use 0 for the entire first match, 1 for the first capture group, and so on. |
 
 ## Return Value
 
-The matching part of the pattern. It is of Varchar type. If no match is found, an empty string will be returned.
+Returns a `VARCHAR` or `STRING`. If there is no match, `pos` is negative, or `pos` exceeds the number of capture groups, the function returns an empty string. If any argument is `NULL`, the result is `NULL`.
 
 **Default Behavior**:
 
@@ -68,6 +60,23 @@ Pattern modifiers only take effect when using the default regex engine. If `enab
 | `(?-U)` | Greedy quantifiers (default): `*`, `+`, etc. match as much as possible       |
 
 ## Example
+
+In the development version and 4.1.6, the following query fails when it reads `[` from the pattern column. Correct the invalid pattern before retrying.
+
+```sql
+SELECT REGEXP_EXTRACT('abc', pattern_col, 0)
+FROM (
+    SELECT 'a' AS pattern_col
+    UNION ALL
+    SELECT '['
+) AS patterns;
+```
+
+The error message includes the following text.
+
+```text
+Invalid regex pattern
+```
 
 Extract the first matching part.In this example, the regular expression ([[:lower:]]+)C([[:lower:]]+) matches the part of the string where one or more lowercase letters are followed by 'C' and then one or more lowercase letters. The first capturing group ([[:lower:]]+) before 'C' matches 'b', so the result is 'b'.
 

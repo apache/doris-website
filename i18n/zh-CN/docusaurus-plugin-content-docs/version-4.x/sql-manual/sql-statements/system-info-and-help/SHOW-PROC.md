@@ -23,6 +23,8 @@ Doris 中有两种方式可以查看 proc 系统。
 
 通过 MySQL 客户端连接 Doris 后，可以执行 SHOW PROC 语句查看指定 proc 目录的信息。proc 目录是以 "/" 开头的绝对路径。
 
+自 4.1.6 / 4.2.0 起，`/current_queries`、`/current_query_stmts` 和 `/current_backend_instances` 这三个路径始终在接收请求的 FE 上查询，即使开启了向 Master FE 转发的选项。查找某条运行中的查询时，请连接协调该查询的 FE。
+
 show proc 语句的结果以二维表的形式展现。而通常结果表的第一列的值为 proc 的下一级子目录。
 
 ```sql

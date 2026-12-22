@@ -28,6 +28,7 @@
 | map                                  | map                       |                                                                                                                                                                               |
 | row                                  | struct                    |                                                                                                                                                                               |
 | variant | VARIANT | 4.2.0 读写该列需要 FE 配置 `enable_variant_v2=true`，默认关闭。当前开发版始终使用 V2，无需配置该开关。 |
+| blob | UNSUPPORTED | 自 Doris 5.0.0 起支持映射为 `FILE`。当前开发版尚不支持读取 Paimon BLOB，见[读取 BLOB 列](../paimon-catalog.mdx#read-blob)。 |
 | time_without_time_zone | UNSUPPORTED | |
 | other                                | UNSUPPORTED               |                                                                                                                                                                               |
 

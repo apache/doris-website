@@ -429,6 +429,7 @@ The [user](../../../../admin-manual/auth/authentication-and-authorization.md) ex
   - Only explicitly specified rollups will be copied.
   - All synchronized materialized views will not be replicated.
 - CREATE TABLE ... AS SELECT (CTAS):
+  - Starting with 4.1.6 / 4.2.0, when concurrent requests create an internal table with the same name, only the request that creates the table writes its query results. If another request has already created the table, CTAS with `IF NOT EXISTS` skips both creation and insertion. To append rows to an existing table, use `INSERT INTO ... SELECT`.
   - If the alias of the column name in the SELECT list is a valid column, then column definitions are not required in the CTAS statement; if omitted, column names and data types will be inferred from the base query:
       
     ```sql

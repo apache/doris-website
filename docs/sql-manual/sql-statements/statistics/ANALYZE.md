@@ -43,7 +43,7 @@ ANALYZE {TABLE <table_name> [ (<column_name> [, ...]) ] | DATABASE <database_nam
 
 **4. `WITH HOT VALUE`**
 
-> Specify to collect hot values during manual full collection. Hot values help the optimizer estimate predicates on skewed data more accurately, but collecting them can consume more memory on high-cardinality columns. When this option is not specified, Doris keeps the existing behavior: full collection does not collect hot values, while sample collection always collects hot values. `WITH HOT VALUE` is rejected when used together with `WITH SAMPLE`.
+> Manual full collection skips hot values unless you specify `WITH HOT VALUE`. Hot values can improve selectivity estimates for skewed data but may consume more memory on high-cardinality columns. The development version accepts this option together with `WITH SAMPLE`. Sampling ignores the option and uses the estimator chosen for each column. The DUJ1 estimator collects hot values. The linear estimator skips them.
 
 ## Return Value
 

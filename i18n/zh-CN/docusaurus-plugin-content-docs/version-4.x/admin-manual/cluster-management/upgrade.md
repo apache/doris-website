@@ -504,9 +504,50 @@ python tools/legacy_date_migration/migrate_legacy_dates.py \
 
 ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应格式的 PyArrow，写入新文件且不覆盖原文件。不要对其他写入器的文件、混合来源文件或已迁移文件重复执行。迁移后使用 `enable_file_scanner_v2=true`，对照可信源验证边界日期、行数及 NULL，再切换消费者。Iceberg 等表格式不能原地替换数据文件，应通过表格式的写入器重建表或执行受支持的事务性重写，以同步重算分区、统计和快照元数据。
 
+### 升级到 4.1.6
+
+以下以 4.1.5 为基准。升级前先检查本机登录脚本、读写 BE 本地文件的任务和 CDC 作业。升级后，用同一批数据复查全文检索的结果和评分阈值。
+
+#### 禁用的接口和不再接受的语法
+
+| 变更 | 影响范围 | 处理建议 |
+| --- | --- | --- |
+| 禁用 `LOCAL` 表值函数 | 通过 `LOCAL` 读写 BE 文件、通过 `FILE` 访问本地存储、使用 `PARQUET_META` 展开本地通配符 | 将文件移到对象存储或 HDFS，按 [LOCAL 迁移说明](../../sql-manual/sql-functions/table-valued-functions/local.md) 替换读写语句。客户端本地文件可通过 Stream Load 导入。 |
+| OLAP 内表拒绝 `PARTITION (列名=值)` | `INSERT INTO` 和 `INSERT OVERWRITE` | 写明已有分区名并提供分区列值。覆盖写入也可以用 [PARTITION (*)](../../sql-manual/sql-statements/data-modification/DML/INSERT-OVERWRITE.md#overwrite-auto-detect-partition) 自动检测分区。 |
+| `GROUP_CONCAT` 的分隔符必须为常量 | 用表列作分隔符的聚合查询 | 将第二个参数改为固定分隔符，见 [GROUP_CONCAT](../../sql-manual/sql-functions/aggregate-functions/group-concat.md)。 |
+
+#### 默认值和行为变化
+
+| 变更 | 影响范围 | 处理建议 |
+| --- | --- | --- |
+| FE 检查入站 MySQL 逻辑包大小 | 大批量写入或较长 SQL，`max_allowed_packet` 默认 16 MiB | 遇到错误 1153 后重新连接，减小单次提交量或改用 [Stream Load](../../data-operate/import/import-way/stream-load-manual.md)。 |
+| 使用默认 `schema_change_behavior=evolve` 的 CDC 自动建表作业遇到不支持的表结构变更时暂停 | 4.1.5 会跳过此类变更。新版本报 `[SCHEMA_CHANGE_UNSUPPORTED]`，不会自动恢复 | 按[持续导入](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md)核对源表和目标表结构，手动处理后再恢复。全量同步的默认并行度也从 1 改为自动计算。 |
+| `SEARCH` 普通词项将 NULL 和缺失路径视为不匹配 | 对检索条件取反时可能多返回行 | 需要排除空值时显式加 `IS NOT NULL`。对照 [SEARCH 示例](../../table-design/index/inverted-index/search-function.md#null-与三值逻辑)检查取反条件。 |
+| BM25 的统计范围和部分子句的评分变化 | 同一 Tablet 的并行扫描共享统计，Merge-on-Write 表只统计可见行。匹配的正则或通配符子句贡献常量分值 1 | 复查 [score()](../../table-design/index/inverted-index/scoring.md) 排序及下限。VARIANT 路径上显式设置的 `norms` 现在优先于 BE 默认值。 |
+| 加强 JSON 和正则表达式校验 | 不完整的 JSON 标记或非法数字，以及从列读取的非法正则表达式 | 先清洗源数据。非法 JSON 在严格转换时会报错，非严格转换返回 SQL NULL。非法的列正则会使[提取或替换](../../sql-manual/sql-functions/scalar-functions/string-functions/regexp-extract.md)失败。 |
+| `spill_aggregation_sink_mem_limit_bytes` 从 64 GiB 改为 64 MiB | 已开始落盘的聚合查询，FE 还会将越界值调整到支持的范围 | 用 `SHOW VARIABLES LIKE 'spill_%';` 检查[落盘参数](../../sql-manual/basic-element/session-variables.md#spill-settings)和实际写盘次数。 |
+
+#### 部署和配置检查
+
+| 变更 | 影响范围 | 处理建议 |
+| --- | --- | --- |
+| [skip_localhost_auth_check](../config/fe-config.md#skip_localhost_auth_check) 默认改为 `false` | 从 `127.0.0.1` 以 `root` 或 `admin` 登录 FE 的脚本 | 检查各 FE 上的显式配置，使用账号的实际凭据测试登录。保留旧配置 `true` 会继续跳过密码检查。 |
+| 下载 CDC 驱动和修改 MySQL JDBC URL 时增加校验 | CDC 作业指定 HTTP 或 HTTPS `driver_url`，以及新建或修改 [MySQL JDBC Catalog](../../lakehouse/catalogs/jdbc-mysql-catalog.md) | 将驱动预装到集群，或由具备全局 `ADMIN_PRIV` 的用户配置远端驱动。核对 JDBC URL 中的 `LOCAL INFILE` 选项。 |
+| 存算分离模式默认用取模方式放置 Colocate 分桶 | 原来使用一致性哈希的集群 | 如需保持原策略，在各 FE 的 `fe.conf` 中显式设置 [enable_cloud_colocate_consistent_hash](../config/fe-config.md#enable_cloud_colocate_consistent_hash) 为 `true` 并重启。 |
+| 恢复表时保留二级索引 ID | 显式配置了 `restore_reset_index_id=true` 的集群 | 4.1.6 不再重置索引 ID，可移除该项。 |
+| BE 最高执行版本从 13 变为 17 | 滚动升级、跨版本切换和使用 IP 键的 `MAP_AGG` 查询 | 确保 [be_exec_version](../config/fe-config.md#be_exec_version) 在所有 BE 共同支持的范围内。使用 IP 键前确认执行版本已达到 17。 |
+
+如果升级后为账号[绑定了认证集成](../../sql-manual/sql-statements/account-management/ALTER-USER.md)，回退到旧版 FE 前，请先用 [SHOW CREATE USER](../../sql-manual/sql-statements/account-management/SHOW-CREATE-USER.md) 保存绑定关系，备份集成配置，并确认有可在旧版本登录的管理账号。
+
+:::caution 与 4.2.0 的差异
+
+4.2.0 的最高 BE 执行版本为 14，`skip_localhost_auth_check` 默认值仍为 `true`。4.1.6 支持[按分区删除倒排索引文件](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)，4.2.0 不支持此操作。规划版本切换时，请逐项核对所用功能和配置。
+
+:::
+
 ### 升级到 4.2.0
 
-以下变更以 4.1.5 为对比基准。升级前优先检查 Iceberg 覆盖写入、依赖 BE 本地文件的任务和未指定协议的 S3 Endpoint。滚动升级期间，请等所有参与执行的节点都支持新格式后，再使用 SNII、UUID 或 TIMESTAMP_NS。若从更早的版本升级，还要逐项核对前面各节。
+以下变更以 4.1.5 为对比基准。升级前优先检查 Iceberg 覆盖写入、依赖 BE 本地文件的任务和未指定协议的 S3 Endpoint。滚动升级期间，请等所有参与执行的节点都支持新格式后，再使用 SNII、UUID 或 TIMESTAMP_NS。若从 4.1.5 之前的版本升级，还要逐项核对到 4.1.5 为止的各节。若已运行 4.1.6，请先核对[与 4.2.0 的差异](#升级到-416)。
 
 #### 移除或停用的接口与语法
 

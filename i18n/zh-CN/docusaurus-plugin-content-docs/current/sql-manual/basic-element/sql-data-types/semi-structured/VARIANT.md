@@ -81,7 +81,7 @@ field_definition:
 - `field_definition` 列表就是 [Schema Template](#schema-template)，用于固定部分路径的存储类型。
 - `properties(...)` 用于设置列级存储属性，参见[列属性](#column-properties)。
 - VARIANT 列可以是 `NULL` 或 `NOT NULL`，默认值只能是 `NULL`。
-- VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。该限制适用于 `CREATE TABLE` 和 `ALTER TABLE`，不限制 VARIANT 值中的 JSON 字段名。
+- VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。此限制只针对列名，VARIANT 值中的 JSON 字段名可以包含点号。参见[保留 key 中的点号](#keep-dotted-keys-distinct)。
 
 ```sql
 CREATE TABLE IF NOT EXISTS example_tbl (
@@ -514,6 +514,8 @@ PROPERTIES ("replication_num" = "1");
 - `IPV4`、`IPV6`
 - `ARRAY<T>`，`T` 为以上类型之一（仅支持一维）
 
+当前开发版本在建表时会检查模板字段和数组元素中的 `DECIMAL` 精度。超过 38 时，即使开启 `enable_decimal256` 也会报错 `Decimal256 is not supported in VARIANT templates`。例如，`DECIMAL(38, 2)` 可用，`DECIMAL(39, 2)` 和 `ARRAY<DECIMAL(76, 2)>` 会被拒绝。需要更高精度时，请将该字段单独存为 Decimal256 列。4.1.6 / 4.2.0 起，使用 VARIANT V2 的表也会执行这项检查。
+
 ### 写入模板路径 {#writing-to-template-paths}
 
 在声明过的路径上，每个值都按非严格模式的 CAST 规则转换为声明类型。无法转换的值存为 `NULL`，读回时该路径不存在；这一行的其余部分照常写入。转换可能会改变值：
@@ -604,7 +606,7 @@ v1 VARIANT<
 
 ## ALTER TABLE {#alter-table}
 
-`ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 同样要求 VARIANT 顶层列名不含点号。例如，以下语句会被拒绝：
+除 `CREATE TABLE` 外，自 4.1.6 / 4.2.0 起，`ALTER TABLE` 的 `ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 也会检查 VARIANT 顶层列名。例如，以下语句会被拒绝：
 
 ```sql
 ALTER TABLE example_tbl ADD COLUMN `v.x` VARIANT;
@@ -751,7 +753,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-关闭 norms 不影响 `MATCH` 过滤，但 `score()` 读到缺少 norms 的段时会报错。BE 配置项 `inverted_index_skip_norms_for_variant` 仅在索引未显式指定 `norms` 时提供默认值；显式 `"norms" = "true"` 或 `"norms" = "false"` 优先。详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
+关闭 norms 不影响 `MATCH` 过滤，但对分词索引执行 BM25 打分时，读取缺少 norms 的段会报错。4.1.5 中，BE 的 `inverted_index_skip_norms_for_variant=true` 会覆盖显式设置的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，显式索引属性优先。可以在 BE 上默认跳过 norms，再仅为需要打分的路径设置 `"norms" = "true"`。已有段不会自动补齐 norms。详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
 
 ### 索引失效问题 {#when-indexes-dont-work}
 

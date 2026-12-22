@@ -128,6 +128,8 @@ remote_read_bytes_per_second: -1
 | `running_query_num` | 当前正在该 Workload Group 中运行的查询数。 |
 | `waiting_query_num` | 当前在该 Workload Group 队列中等待的查询数。 |
 
+自 4.1.6 / 4.2.0 起，`SHOW WORKLOAD GROUPS` 在接收语句的 FE 上执行。`running_query_num` 和 `waiting_query_num` 反映该 FE 的队列状态。排查多 FE 集群的排队情况时，请分别连接各 FE 查看。
+
 ## 注意事项
 
 1. 该语句仅支持 `LIKE` 过滤，不支持 `WHERE` 子句。

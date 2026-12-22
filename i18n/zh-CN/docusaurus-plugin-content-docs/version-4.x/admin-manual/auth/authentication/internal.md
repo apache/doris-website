@@ -248,17 +248,18 @@ Doris 本身不支持黑名单，只有白名单功能，但我们可以利用[�
 
 ### Q: 忘记密码如何重置？
 
-如果忘记了密码无法登录 Doris，可以按如下步骤恢复：
+4.1 系列自 4.1.6 起，[skip_localhost_auth_check](../../config/fe-config.md#skip_localhost_auth_check) 默认为 `false`。如果忘记了内置账号的密码，请在受控的 FE 主机上临时开启此项。开启期间，来自 `127.0.0.1` 的 `root` 和 `admin` 登录会跳过密码检查。
 
-1. 在 FE 的 config 文件中添加参数：
+1. 在该 FE 的 `fe.conf` 中临时设置以下参数。检查 `fe_custom.conf` 是否覆盖了该值。
 
     ```text
     skip_localhost_auth_check = true
     ```
 
 2. 重启 FE。
-3. 在 FE 本机通过 root 用户无密码登录 Doris。
-4. 登录后通过 `SET PASSWORD` 命令重置密码。
+3. 在该主机上连接 `127.0.0.1`，以 `root` 登录 Doris。
+4. 使用 [SET PASSWORD](../../../sql-manual/sql-statements/account-management/SET-PASSWORD.md) 重置密码。
+5. 将 `skip_localhost_auth_check` 显式设为 `false`，重启该 FE 并用新密码验证登录。
 
 ### Q: root 用户的密码可以被其他用户重置吗？
 

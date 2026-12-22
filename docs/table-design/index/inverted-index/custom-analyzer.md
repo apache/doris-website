@@ -211,8 +211,8 @@ table_properties;
 
 Notes:
 
-1. A custom analyzer is set in the index `PROPERTIES` through `analyzer`.
-2. The only property that can be used together with `analyzer` is `support_phrase`.
+1. Specify only one of `analyzer`, `parser`, or `normalizer` in the index `PROPERTIES`.
+2. Use `support_phrase` to control whether the index stores term positions. Since 4.1.5, you can also use `norms` to control whether the index stores document lengths for BM25. Keep norms enabled if you need [relevance scoring](./scoring.md) on tokenized text.
 
 ---
 

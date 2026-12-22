@@ -587,6 +587,10 @@ This error means that WAL replay has run into a problem (for example, a schema c
 
 - Group Commit does not guarantee commit order. Use a Sequence column to ensure data consistency.
 
+### Changes to execution types
+
+Starting with 4.1.6 in the 4.1 series, load requests with different execution types use separate Group Commit queues. If the FE switches type representations while creating a plan, the load may fail with `Group Commit execution types changed while creating the plan`. Retry the request once the configuration is stable.
+
 ### WAL Limitations
 
 Since 4.1.5, WAL replay treats an incomplete trailing length or payload as the end of the file. A complete data block can still be replayed when its trailing checksum field was not fully written. An unfinished trailing record is not recovered as a complete record. Missing or corrupt WAL files still cannot guarantee data integrity.

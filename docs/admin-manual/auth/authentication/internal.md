@@ -248,17 +248,18 @@ For example, suppose a user named `user@'192.%'` has been created, allowing user
 
 ### Q: How do I reset a forgotten password?
 
-If you have forgotten the password and cannot log in to Doris, follow these steps to recover:
+Starting with 4.1.6 in the 4.1 series, [skip_localhost_auth_check](../../config/fe-config.md#skip_localhost_auth_check) defaults to `false`. To recover a forgotten password for a built-in account, temporarily enable this setting on an FE host with restricted access. While this setting is enabled, `root` and `admin` can log in locally without a password. Clusters initialized on the current development version allow these recovery logins only over the MySQL protocol from `127.0.0.1` or `::1`. Upgraded clusters without secure initialization still match only `127.0.0.1`.
 
-1. Add the following parameter to the FE config file:
+1. Temporarily set the following parameter in `fe.conf` on that FE. Check for an override in `fe_custom.conf`.
 
     ```text
     skip_localhost_auth_check = true
     ```
 
 2. Restart the FE.
-3. Log in to Doris on the FE host as the root user without a password.
-4. After logging in, reset the password with the `SET PASSWORD` command.
+3. On the FE host, connect to `127.0.0.1` as `root`.
+4. Reset the password with [SET PASSWORD](../../../sql-manual/sql-statements/account-management/SET-PASSWORD.md).
+5. Explicitly set `skip_localhost_auth_check` to `false`, restart that FE, and verify that you can log in with the new password.
 
 ### Q: Can other users reset the root user's password?
 

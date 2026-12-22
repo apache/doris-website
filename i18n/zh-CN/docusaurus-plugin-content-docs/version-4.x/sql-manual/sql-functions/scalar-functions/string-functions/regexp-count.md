@@ -2,7 +2,7 @@
 {
     "title": "REGEXP_COUNT",
     "language": "zh-CN",
-    "description": "这是一个用于统计字符串中匹配给定正则表达式模式的字符数量的函数。输入包括用户提供的字符串和正则表达式模式。返回值为匹配字符的总数量；如果未找到匹配项，则返回 0。 需要注意的是，在处理字符集匹配时，应使用 Utf-8 标准字符类。这确保函数能够正确识别和处理来自不同语言的各种字符。"
+    "description": "REGEXP_COUNT 统计正则表达式在字符串中非重叠匹配的次数，未匹配时返回 0。"
 }
 ---
 
@@ -23,18 +23,8 @@ specific language governing permissions and limitations
 under the License.
 -->
 ## 描述
-这是一个用于统计字符串中匹配给定正则表达式模式的字符数量的函数。输入包括用户提供的字符串和正则表达式模式。返回值为匹配字符的总数量；如果未找到匹配项，则返回 0。
-需要注意的是，在处理字符集匹配时，应使用 Utf-8 标准字符类。这确保函数能够正确识别和处理来自不同语言的各种字符。
 
-'str' 参数为 “string” 类型，是用户希望通过正则表达式进行匹配的字符串。
-
- 'pattern' 参数为 “string” 类型，是用于匹配字符串的正则表达式模式字符串。
-
- 返回值为 “int” 类型，表示成功匹配的字符数量。
-
-如果 `pattern` 参数不符合正则表达式，则抛出错误
-
-支持的字符匹配种类 : https://github.com/google/re2/wiki/Syntax
+`REGEXP_COUNT` 统计正则表达式在字符串中的非重叠、非空匹配次数。每次匹配无论覆盖多少个字符都只计一次。
 
 ## 语法
 
@@ -45,17 +35,27 @@ REGEXP_COUNT(<str>, <pattern>)
 ## 参数
 
 | 参数 | 描述 |
-| --   | --  |
-| `<str>` | 该参数为 “string” 类型，是通过正则表达式匹配得到的目标值。|
-| `<pattern>` |该参数为 “string” 类型，是一个正则表达式，用于匹配符合该模式规则的字符串。|
+| --- | --- |
+| `<str>` | 要匹配的字符串，类型为 VARCHAR 或 STRING。 |
+| `<pattern>` | 正则表达式字符串，支持 [RE2 语法](https://github.com/google/re2/wiki/Syntax)。 |
 
 ## 返回值
 
-- 返回正则表达式 “pattern” 在字符串 “str” 中的匹配字符数量，返回类型为 “int”。若没有字符匹配，则返回 0。
-- 如果'str' 或者 'parttern' 为NULL ,或者他们都为NULL，返回NULL;
-- 如果 'pattern' 不符合正则表达式规则，则是错误的用法，抛出error;
+返回 INT。没有匹配时返回 0，任一参数为 NULL 时返回 NULL。无效的正则表达式会报错。
 
-字符串区匹配包含转义字符的表达式返回结果
+## 示例
+
+自 4.1.6 / 4.2.0 起，重复搜索时 `^` 始终匹配原字符串的开头。下例中，`^a` 只匹配第一个字符，`a+` 匹配连续的三个字符，两者都只计一次。
+
+```sql
+SELECT REGEXP_COUNT('aaa', '^a'), REGEXP_COUNT('aaa', 'a+'), REGEXP_COUNT(NULL, 'a');
+```
+
+```text
+1  1  NULL
+```
+
+统计字符串中匹配的标点符号。
 
 ```sql
 SELECT regexp_count('a.b:c;d', '[\\\\.:;]');

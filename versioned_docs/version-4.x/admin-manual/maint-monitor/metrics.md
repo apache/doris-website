@@ -150,6 +150,8 @@ The process's `bvar_max_dump_multi_dimension_metric_num` setting limits multidim
 | `doris_fe_routine_load_abort_task_num` |  | Num | Number of failed Tasks across all Routine Load Jobs in the cluster |  |  |
 | `doris_fe_rps` |  | Num | Requests per second on the current FE (includes queries and other statement types) | Use together with QPS to see the volume of requests processed by the cluster | P0 |
 | `doris_fe_scheduled_tablet_num` |  | Num | Number of tablets being scheduled by the Master FE node, including replicas being repaired and replicas being balanced | This value reflects the number of tablets currently being migrated in the cluster. A non-zero value over a long period indicates an unstable cluster | P0 |
+| `doris_fe_stats_cache_load_rejected` |  | Count | Cumulative number of statistics cache load requests this FE rejected because the queue was full. Available since 4.1.6 and 4.2.0. | If the count keeps rising, check load latency, request volume, and [stats_fetch_queue_size](../config/fe-config.md#stats_fetch_queue_size). |  |
+| `doris_fe_streaming_job_per_job_lag_messages` | `{job_id, job_name}` | Messages | Latest approximate number of visible SQS messages for [S3 notification ingestion](../../data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md), excluding in-flight messages. Available since 4.1.6 and 4.2.0. | Only the Master FE reports this metric. It omits the metric if the count is unavailable. |  |
 | `doris_fe_tablet_max_compaction_score` |  | Num | Compaction Score reported by each BE node. For example, {backend="172.21.0.1:9556"} indicates the value reported by the BE at "172.21.0.1:9556" |  |  |
 | `doris_fe_tablet_num` |  | Num | Total number of tablets on each BE node. For example, {backend="172.21.0.1:9556"} indicates the current tablet count on the BE at "172.21.0.1:9556" | Check whether tablet distribution is uniform and whether the absolute value is reasonable | P0 |
 | `doris_fe_tablet_status_count` |  | Num | Cumulative count of tablets scheduled by the Tablet scheduler on the Master FE node |  |  |
@@ -229,6 +231,7 @@ The process's `bvar_max_dump_multi_dimension_metric_num` setting limits multidim
 | Name | Label | Unit | Meaning | Description | Priority |
 | --- | --- | --- | --- | --- | --- |
 | `doris_be_active_scan_context_count` |  | Num | Shows the number of scanners currently opened directly by external systems |  |  |
+| `doris_be_ann_index_build_index_threads` |  | Threads | OpenMP threads currently reserved on this BE for ANN index builds. Each call releases its threads on completion. | Since 4.1.6 and 4.2.0, compare this value with the [per-call reservation and total limit](../../table-design/index/vector-index/index-management.md#ann-build-threads) to check whether new calls must wait. |  |
 | `doris_be_add_batch_task_queue_size` |  | Num | Records the queue size of the thread pool that receives batches during load | If greater than 0, there is a backlog on the receiving side of load tasks | P0 |
 | `agent_task_queue_size` |  | Num | Shows the length of each Agent Task processing queue. For example, `{type="CREATE_TABLE"}` indicates the length of the CREATE_TABLE task queue |  |  |
 | `doris_be_brpc_endpoint_stub_count` |  | Num | Number of created brpc stubs used for interaction between BEs |  |  |

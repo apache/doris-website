@@ -156,6 +156,7 @@ Where `tvf_name` can be:
 | `file_path` | Yes | Output file path prefix. The actual generated file name format is `{prefix}{query_id}_{idx}.{ext}` |
 | `format` | No | Output file format, supports `csv` (default), `parquet`, `orc` |
 | `max_file_size` | No | Maximum size per file (in bytes). A new file is automatically created when exceeded |
+| `file_name_padding` | No | Available since 4.1.6 and 4.2.0. An integer from 0 to 10, default 0. Each writer pads its file sequence numbers on the left with zeros to the specified minimum width. Longer numbers are never truncated. |
 | `delete_existing_files` | No | Whether to delete existing files in the target directory before writing, default `false` |
 
 **Additional Properties for CSV Format:**
@@ -184,7 +185,8 @@ SELECT * FROM my_table ORDER BY id;
 
 ```sql
 INSERT INTO s3(
-    "uri" = "s3://bucket/export/parquet_data_",
+    "file_path" = "s3://bucket/export/parquet_data_",
+    "file_name_padding" = "5",
     "s3.access_key" = "ak",
     "s3.secret_key" = "sk",
     "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
@@ -193,6 +195,8 @@ INSERT INTO s3(
 )
 SELECT * FROM my_table WHERE dt = '2024-01-01';
 ```
+
+If the query matches rows, the first file from each writer ends in `_00000.parquet`. Subsequent files from that writer end in `_00001.parquet`, `_00002.parquet`, and so on.
 
 **Example 3: Export ORC to S3**
 

@@ -587,6 +587,10 @@ Too many group commit async WALs for table <table_name>
 
 - Group Commit 不保证提交顺序，建议使用 Sequence 列来保证数据一致性。
 
+### 执行类型变化
+
+4.1 系列自 4.1.6 起，执行类型不同的导入请求使用独立的 Group Commit 队列。若 FE 在生成执行计划期间切换了类型表示，导入可能报 `Group Commit execution types changed while creating the plan`。请在配置稳定后重试该请求。
+
 ### WAL 限制
 
 自 4.1.5 版本起，回放时可将 WAL 尾部未完整写出的长度或负载视为文件结束；完整数据块即使尾部校验字段未完整写出，也可继续回放。未写完的尾部记录不会被当作完整数据恢复，缺失或损坏的 WAL 仍不能提供数据完整性保证。

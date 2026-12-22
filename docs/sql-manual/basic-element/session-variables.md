@@ -41,6 +41,16 @@ SET GLOBAL enable_file_scanner_v2 = false;
 
 These defaults apply when you have not configured a value. After upgrading, run `SHOW GLOBAL VARIABLES` and `SHOW VARIABLES` to check the global and connection-specific settings. The development version defaults to `1` for `min_scanners_concurrency`.
 
+## What changed in 4.1.6
+
+| Category | Variables |
+| --- | --- |
+| Added | `enable_dynamic_partition_drop_protection`, `authentication_policy`, `first_split_wait_timeout_ms`, `split_producer_parallelism` |
+| Default changed | `spill_aggregation_sink_mem_limit_bytes` decreased from 64 GiB to 64 MiB. |
+| Behavior changed | `max_allowed_packet` limits incoming logical packets. The FE clamps out-of-range [spill settings](#spill-settings) to the nearest bound. |
+
+`first_split_wait_timeout_ms` and `split_producer_parallelism` are supported since 4.1.6 in the 4.1 series and 4.2.1 in the 4.2 series.
+
 ## What changed in 4.1.5
 
 | Category | Variables |
@@ -56,6 +66,18 @@ These defaults apply when you have not configured a value. After upgrading, run 
 | Added | `enable_file_scanner_v2`, `enable_expr_zonemap_filter`, `enable_local_exchange_before_agg`, `enable_local_exchange_before_streaming_agg`, `runtime_filter_broadcast_join_producer_num`, `runtime_filter_tree_publish_max_send_bytes`, `bucket_shuffle_downgrade_ratio`, `eager_aggregation_on_broadcast_join`, `eager_agg_broadcast_row_count`, `force_eager_agg_hint`, `enable_topn_lazy_mat_phase2_no_write_file_cache`, `file_cache_query_limit_bytes`, `file_presigned_url_ttl_seconds`, `force_forward_all_queries` |
 | Semantics changed | `enable_runtime_filter_partition_prune`, `enable_nereids_distribute_planner` |
 | Removed | `eager_aggregation_on_join`, `plan_nereids_dump` |
+
+## Dynamic partitioning
+
+### `enable_dynamic_partition_drop_protection`
+
+| Item | Value |
+| --- | --- |
+| Type | Boolean, global only |
+| Default | `OFF` |
+| Version | Added in 4.1.6 and 4.2.0 |
+
+Set to `ON` to prevent background dynamic partition jobs across the cluster from automatically dropping partitions. Scheduled creation and manual deletion continue to work. Review expired partitions before setting this variable back to `OFF`. See [Pause automatic partition deletion](../../table-design/data-partitioning/dynamic-partitioning.md#drop-protection).
 
 ## External table scan
 
@@ -119,6 +141,30 @@ Persisted global values are retained on upgrade. Changing the compiled default d
 | Version | Added in 4.1.4 |
 
 In the development version, file scans always use File Scanner V2. Setting this compatibility variable to `false` does not restore the old scanner. Some paths, including vector search, still check the flag. Keep the default `true`. See [Data Lake Query Tuning](../../lakehouse/best-practices/optimization.md).
+
+### `paimon_blob_max_size`
+
+Planned for 5.0.0 to limit the inline content returned when reading a single [Paimon BLOB](../../lakehouse/catalogs/paimon-catalog.mdx#read-blob). The current development snapshot reserves a protocol field only. Neither the session variable nor BLOB reads are available yet.
+
+### `first_split_wait_timeout_ms`
+
+| Item | Value |
+| --- | --- |
+| Type | BIGINT, positive integer in milliseconds |
+| Default | `30000` |
+| Version | Supported since 4.1.6 in the 4.1 series and 4.2.1 in the 4.2 series |
+
+Maximum time the FE waits for the first file split when scheduling external table scans in batches. The effective limit is the lesser of this value and the statement execution timeout. If you see `Timed out waiting for the first split`, check how long it takes to list files on external storage and how many partitions the query scans before increasing the timeout.
+
+### `split_producer_parallelism`
+
+| Item | Value |
+| --- | --- |
+| Type | INT, nonnegative integer |
+| Default | `0` |
+| Version | Supported since 4.1.6 in the 4.1 series and 4.2.1 in the 4.2 series |
+
+Limits how many tasks generate file splits concurrently for each [partition-batch scan](../../lakehouse/catalogs/hive-catalog.mdx#hive-split-settings). In the development version, `0` lets the scheduler choose the smaller of the partition batch count and [external_scan_split_threads](../../admin-manual/config/fe-config.md#external_scan_split_threads) (default `64`). A positive value imposes an additional limit. A whole-scan streaming source uses a single task.
 
 ### `enable_expr_zonemap_filter`
 
@@ -329,6 +375,10 @@ Minimum scanner concurrency. If small queries use more resources after an upgrad
 
 Forces pushed-down MIN/MAX to use the ZoneMap even if a string bound is truncated or a bound still covers deleted rows. The old name `enable_pushdown_string_minmax` remains an alias. Leave this off to avoid using imprecise bounds as actual extrema.
 
+## Spill settings {#spill-settings}
+
+Since 4.1.6 and 4.2.0, the FE clamps the following settings to the nearest bound when they fall outside the supported range. The development version rejects new negative inputs and clamps only nonnegative values. For example, after you set `spill_hash_join_partition_count` to `64`, `SHOW VARIABLES LIKE 'spill_hash_join_partition_count';` returns the effective value `32`. Specify memory sizes in bytes.
+
 ### `spill_aggregation_sink_mem_limit_bytes`
 
 | Item | Value |
@@ -338,6 +388,61 @@ Forces pushed-down MIN/MAX to use the ZoneMap even if a string bound is truncate
 | Version | Default changed in 4.1.6 and 4.2.0 |
 
 Once an aggregation spills, its sink spills again when revocable memory reaches this threshold. The threshold does not trigger the first spill. The effective range is 1 MiB to 4 GiB. The development version rejects negative inputs and clamps other out-of-range values to the nearest bound. See [Spill to disk](../../admin-manual/workload-management/spill-disk.md).
+
+### `spill_buffer_size_bytes`
+
+| Item | Value |
+| --- | --- |
+| Type | BIGINT |
+| Default | `8388608` |
+| Range | 1 MiB to 256 MiB |
+| Version | The FE clamps out-of-range values since 4.1.6 and 4.2.0. |
+
+Controls the spill buffer size and the per-file read buffer size during sort merges.
+
+### `spill_aggregation_partition_count`
+
+| Item | Value |
+| --- | --- |
+| Type | INT |
+| Default | `4` |
+| Range | 2 to 32 |
+| Version | The FE clamps out-of-range values since 4.1.6 and 4.2.0. |
+
+Number of partitions used when an aggregation spills.
+
+### `spill_hash_join_partition_count`
+
+| Item | Value |
+| --- | --- |
+| Type | INT |
+| Default | `4` |
+| Range | 2 to 32 |
+| Version | The FE clamps out-of-range values since 4.1.6 and 4.2.0. |
+
+Number of partitions used when a hash join spills.
+
+### `spill_repartition_max_depth`
+
+| Item | Value |
+| --- | --- |
+| Type | INT |
+| Default | `8` |
+| Range | 1 to 128 |
+| Version | The FE clamps out-of-range values since 4.1.6 and 4.2.0. |
+
+Maximum recursion depth for repartitioning spilled data. Repartitioning stops at this depth.
+
+### `spill_sort_merge_mem_limit_bytes`
+
+| Item | Value |
+| --- | --- |
+| Type | BIGINT |
+| Default | `67108864` |
+| Range | 1 MiB to 4 GiB |
+| Version | The FE clamps out-of-range values since 4.1.6 and 4.2.0. |
+
+Memory budget used to calculate how many files a sort merge reads concurrently. Each pass merges up to `max(8, floor(spill_sort_merge_mem_limit_bytes / spill_buffer_size_bytes))` files. Actual memory consumption can exceed this budget.
 
 ## Index disk usage
 
@@ -462,6 +567,16 @@ Whether MySQL results return raw binary data for HLL, BITMAP, and QUANTILE_STATE
 Whether to fall back to RE2 when Hyperscan cannot compile a pattern. When `true`, Doris tries RE2; when `false`, it returns the Hyperscan compilation error. Falling back does not add syntax that RE2 itself does not support. This variable controls a different path from `enable_extended_regex`, which enables advanced Boost.Regex syntax. See [REGEXP](../sql-functions/scalar-functions/string-functions/regexp.md).
 
 ## MySQL protocol
+
+### `authentication_policy`
+
+| Item | Value |
+| --- | --- |
+| Type | String, global and read-only |
+| Default | `*,,` |
+| Version | Added in 4.1.6 and 4.2.0 |
+
+Allows [MySQL clients](../../connection-integration/mysql-proto.mdx) to inspect the authentication policy. `SELECT @@authentication_policy;` returns `*,,`, which indicates single-factor authentication. This variable cannot change how a user authenticates.
 
 ### `max_allowed_packet`
 

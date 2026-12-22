@@ -309,7 +309,7 @@ See the documentation for this system table: [catalog_meta_cache_statistics](../
 
 ### Supported Paimon Versions
 
-Doris 4.2.0 and the development version use Paimon 2.1.0. Doris 4.1.4 and 4.1.5 use 1.4.2. Versions before 4.1.4 use 1.3.1.
+Doris 4.2.0 and the development version use Paimon 2.1.0. Doris 4.1.4 through 4.1.6 use 1.4.2. Versions before 4.1.4 use 1.3.1.
 
 ### Supported Paimon Formats
 
@@ -377,11 +377,86 @@ Versions in the 4.0 line before 4.0.8 located columns by exact match when readin
 
 Since 4.1.5, explicit `REFRESH TABLE`, `REFRESH DATABASE`, and `REFRESH CATALOG` commands also invalidate the corresponding Paimon metadata caches. After external schema changes or dropping and recreating a table, use a refresh command to reload metadata. Queries that have already started retain their selected snapshot.
 
+### Read BLOB columns {#read-blob}
+
+Starting in Doris 5.0.0, Doris maps Paimon `BLOB` columns to [FILE](../../sql-manual/basic-element/sql-data-types/data-type-overview.md#file-type). The `FILE` type is available since 4.2.1, but Doris 4.x cannot read Paimon BLOB columns.
+
+:::caution Version limitation
+
+The current development build does not yet support reading Paimon BLOBs. The following settings and examples apply only to builds with this feature in Doris 5.0.0 and later.
+
+:::
+
+Both the native reader and the JNI reader require `enable_file_scanner_v2=true` (the default) to read BLOB columns.
+
+Use inline mode when you need the file contents. If you only need to locate files or calculate sizes, use descriptor mode to avoid reading large binary payloads.
+
+| Optional setting | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `blob-as-descriptor` | Boolean | Inherits the table setting, which defaults to `false` | Set to `true` in `@options` to return the file location, offset, and size. Set to `false` to return inline data. The override applies only to this read. |
+| [paimon_blob_max_size](../../sql-manual/basic-element/session-variables.md#paimon_blob_max_size) | BIGINT | `10485760` (10 MiB) | Session variable that limits the size of each inline value in bytes. Valid values range from `1` to `2147483647`. The limit does not apply to descriptors. |
+
+Spark and Doris must have access to the same Paimon catalog. In Spark SQL, select a Paimon database where you can create tables and write data. Set `blob-field` to store `image` as a Paimon BLOB.
+
+```sql
+CREATE TABLE blob_demo (id INT, image BINARY)
+USING paimon TBLPROPERTIES (
+    'file.format' = 'parquet',
+    'row-tracking.enabled' = 'true',
+    'data-evolution.enabled' = 'true',
+    'blob-field' = 'image',
+    'write-only' = 'true'
+);
+
+INSERT INTO blob_demo
+SELECT 1, CAST(NULL AS BINARY)
+UNION ALL SELECT 2, UNHEX('')
+UNION ALL SELECT 3, UNHEX('004100FF');
+```
+
+Run the remaining statements in Doris. Select the catalog and database that point to the same Paimon table. You need `SELECT_PRIV` on the table.
+
+**Read the content** with [FL_GET_BINARY](../../sql-manual/sql-functions/scalar-functions/binary-functions/fl-get-binary.md) to get the raw bytes. An empty value has length 0. NULL means the row has no BLOB.
+
+```sql
+SELECT id, LENGTH(FL_GET_BINARY(image)) AS bytes
+FROM blob_demo@options('blob-as-descriptor'='false')
+ORDER BY id;
+```
+
+```text
+id  bytes
+1   NULL
+2   0
+3   4
+```
+
+**Read descriptors** with `ELEMENT_AT` to extract metadata. The `size` field gives the length of each BLOB in bytes. Because a descriptor has no inline data, `FL_GET_BINARY` returns NULL.
+
+```sql
+SELECT id, ELEMENT_AT(image, 'size') AS bytes, FL_GET_BINARY(image) AS content
+FROM blob_demo@options('blob-as-descriptor'='true')
+ORDER BY id;
+```
+
+```text
+id  bytes  content
+1   NULL   NULL
+2   0      NULL
+3   4      NULL
+```
+
+If the error contains `exceeds paimon_blob_max_size`, check sizes in descriptor mode first. If you need the data, check available memory before raising the limit for the session, for example with `SET paimon_blob_max_size = 12582912;`. Filtering with `WHERE LENGTH(FL_GET_BINARY(image)) <= ...` still reads the payload before evaluating the filter, so the query can still exceed the limit.
+
+For native reads, check `PaimonBlobMaterializeTime` in the query profile to see how much time the reader spent assembling BLOB values.
+
 ### Nanosecond timestamps and Variant
 
 Since 4.2.0, Paimon `timestamp(7)`, `timestamp(8)`, and `timestamp(9)` without a time zone map to [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md). When you create a Paimon table through Doris, `TIMESTAMP_NS` maps to `timestamp(9)`. Timestamps with a local time zone retain at most six fractional digits.
 
 In 4.2.0, reading or writing a Paimon Variant column requires `enable_variant_v2=true` on the FE. This setting is off by default. You can query other columns in the same table without enabling it. When writing a `VARIANT` value, make sure the source uses the V2 execution format. The development version always uses V2 and requires no such setting.
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris sets `orc.timestamp-ltz.legacy.type` to `false` by default for new Paimon tables. This prevents shifts in ORC timestamps with local time zone when the reader and writer JVMs use different time zones. Explicit table properties take precedence over catalog defaults. Existing tables retain their encoding. Changing the property can affect how historical values are interpreted. When registering a table that uses existing storage, the development version does not automatically set this property to `false`.
 
 ## Examples
 

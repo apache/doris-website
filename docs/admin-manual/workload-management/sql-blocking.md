@@ -36,7 +36,7 @@ Each rule is defined by the following properties that determine its behavior and
 |------|------|------|
 | `sql` | Regular expression that matches the query statement | Java regular expression string |
 | `sqlHash` | Hash value that matches the query statement | SQL hash value string |
-| `cardinality` | Maximum number of rows allowed to scan | Positive integer |
+| `cardinality` | Maximum estimated row count per scan node | Positive integer |
 | `partition_num` | Maximum number of partitions allowed to scan | Positive integer |
 | `tablet_num` | Maximum number of tablets allowed to scan | Positive integer |
 | `global` | Whether the rule is global | `"true"` (global) / `"false"` (only applies to bound users) |
@@ -62,7 +62,9 @@ PROPERTIES
 );
 ```
 
-When a single-table scan exceeds 1000 rows, the query is rejected.
+Doris rejects the query before execution if any scan node is expected to scan more than 1,000 rows.
+
+Starting with 4.1.6 / 4.2.0, when an external file scan node enforces a `LIMIT`, Doris checks the smaller of the estimated row count and the limit on that node. For example, if the estimate is 10,000 rows and the scan node enforces `LIMIT 100`, the rule checks 100 rows and allows the query. If the limit applies only to the final result, the rule checks 10,000 rows and blocks the query. Use `EXPLAIN` to see which node enforces the limit.
 
 #### Scenario 2: Limit the Number of Scanned Partitions
 
@@ -169,7 +171,7 @@ Similarly, you can use regular expressions to block `set global` (to prevent uni
 
 ### Notes
 
-- **Estimation method**: The number of scanned rows, partitions, and tablets is estimated at the planning stage based on the worst case (only partition pruning and tablet pruning are considered; other filter conditions are not). Queries whose actual scan volume is less than the configured value may also be blocked.
+- Doris checks **estimated row, partition, and tablet counts** during planning. An overestimate can block a query even if the actual scan would stay below the threshold.
 - **Performance impact**: Regex matching is a compute-intensive operation. Too many or overly complex regex rules put significant pressure on FE CPU, so add them carefully.
 - **Temporarily disable a rule**: Change the `"enable"` property of the rule to `"false"` to disable it temporarily without deleting the rule.
 
