@@ -30,17 +30,17 @@ TOKENIZE(<str>, <properties>)
 | `built_in_analyzer` or `parser` | Built-in analyzer type | `"english"`, `"chinese"`, `"kuromoji"`, `"unicode"`, `"icu"`, `"basic"`, `"ik"`, `"standard"`, `"none"` |
 | `analyzer` | Custom analyzer name (created via `CREATE INVERTED INDEX ANALYZER`) | `"my_custom_analyzer"` |
 | `parser_mode` | Segmentation mode for a built-in analyzer | `chinese` supports `fine_grained` and `coarse_grained`. `ik` supports `ik_smart` and `ik_max_word`. `kuromoji` supports `search` (default), `normal`, and `extended`. |
-| `support_phrase` | Enable phrase support (stores position information) | `"true"`, `"false"` |
+| `support_phrase` | Set to `true` to include token positions in the output. Defaults to `false` for `TOKENIZE`. | `"true"`, `"false"` |
 | `lower_case` | Convert tokens to lowercase | `"true"`, `"false"` |
 | `char_filter_type` | Character filter type | Varies by filter |
 | `stop_words` | Stop words configuration | Varies by implementation |
 
 ## Return Value
 
-Returns a `STRING`, or `NULL` if either argument is `NULL`. For nonempty text, the string contains a JSON array of objects with the following fields.
+Returns a `STRING`, or `NULL` if either argument is `NULL`. Tokenizing an empty string returns an empty string. With `parser="none"`, the result contains the original input as a single token even when the input is empty. For nonempty text, the string contains a JSON array of objects with the following fields.
 
 - `token`: The tokenized term
-- `position`: (Optional) The position index of the token when `support_phrase` is enabled
+- `position` (optional) gives the token position when `support_phrase` is enabled. With `parser="none"`, this field is omitted.
 
 ## Examples
 
@@ -61,7 +61,7 @@ SELECT TOKENIZE("running quickly", '"built_in_analyzer"="english"');
 ```
 
 ```text
-[{ "token": "run" }, { "token": "quick" }]
+[{ "token": "running" }, { "token": "quickly" }]
 ```
 
 ```sql
@@ -109,7 +109,7 @@ SELECT TOKENIZE("中华人民共和国国歌", '"built_in_analyzer"="ik"');
 [{ "token": "中华人民共和国" }, { "token": "国歌" }]
 ```
 
-After enabling [Kuromoji](../../../../table-design/index/inverted-index/overview.md#kuromoji), available since 4.2.0, check whether the output includes the term `カメラ` (camera).
+After enabling [Kuromoji](../../../../table-design/index/inverted-index/overview.md#kuromoji), available starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, check whether the output includes the term `カメラ` (camera).
 
 ```sql
 SELECT TOKENIZE('カメラをつかいます', '"parser"="kuromoji","parser_mode"="search"')
@@ -153,13 +153,13 @@ SELECT TOKENIZE("Hello World", '"built_in_analyzer"="standard", "support_phrase"
 ```
 
 ```text
-[{ "token": "hello", "position": 0 }, { "token": "world", "position": 1 }]
+[{ "token": "hello", "position": 1 }, { "token": "world", "position": 2 }]
 ```
 
 ### NULL input
 
 ```sql
-SELECT TOKENIZE(NULL, '"parser"="kuromoji"') AS tokens;
+SELECT TOKENIZE(NULL, '"parser"="standard"') AS tokens;
 ```
 
 ```text
@@ -176,13 +176,13 @@ SELECT TOKENIZE(NULL, '"parser"="kuromoji"') AS tokens;
 
 2. **Supported Analyzers**: Currently supported built-in analyzers include:
    - `standard`: Standard analyzer for general text
-   - `english`: English language analyzer with stemming
+   - `english` splits text into runs of ASCII letters and digits. It lowercases tokens by default and does not stem them.
    - `chinese`: Chinese text analyzer
    - `unicode`: Unicode-based analyzer for multilingual text
    - `icu`: ICU-based analyzer for advanced Unicode processing
    - `basic`: Basic tokenization
    - `ik`: IK analyzer for Chinese text
-   - `kuromoji`: Japanese morphological analyzer, available since 4.2.0. Enable `enable_kuromoji_analyzer` on the BEs and install the dictionary first.
+   - `kuromoji`: Japanese morphological analyzer, available since 4.1.6 / 4.2.0. Enable `enable_kuromoji_analyzer` on the BEs and install the dictionary first.
    - `none`: No tokenization (returns original string as single token)
 
 3. **Performance**: The `TOKENIZE` function is primarily intended for testing and debugging analyzer configurations. For production full-text search, use inverted indexes with the `MATCH` or `SEARCH` operators.

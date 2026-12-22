@@ -2,7 +2,7 @@
 {
     "title": "H3_LAT_LNG_TO_CELL",
     "language": "zh-CN",
-    "description": "实验性功能，仅在 Doris 4.2.0 之后的版本中支持。返回指定分辨率下包含给定坐标的 H3 网格单元编号。"
+    "description": "H3_LAT_LNG_TO_CELL 是实验性函数，仅在 Doris 4.2.0 之后的版本中支持。将纬度、经度和分辨率转换为 H3 单元编号，介绍可用范围和 NULL 输入的处理方式。"
 }
 ---
 
@@ -24,7 +24,7 @@ H3_LAT_LNG_TO_CELL(<latitude>, <longitude>, <resolution>)
 
 ## 参数
 
-| 参数 | 说明 |
+| 参数 | 描述 |
 | --- | --- |
 | `<latitude>` | `DOUBLE`，纬度，范围为 `[-90, 90]`。 |
 | `<longitude>` | `DOUBLE`，经度，范围为 `[-180, 180]`。 |

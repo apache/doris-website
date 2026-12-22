@@ -2,13 +2,13 @@
 {
     "title": "ALTER USER",
     "language": "en",
-    "description": "The ALTER USER statement modifies account passwords and policies, including dual-password rotation."
+    "description": "Use ALTER USER to bind or change an authentication integration, restore local password authentication, lock or unlock an account, and use dual-password rotation since 4.2.1."
 }
 ---
 
 ## Description
 
-The `ALTER USER` statement is used to modify a user's account attributes, including passwords, and password policies, etc.
+`ALTER USER` changes the authentication method, password, password policy, or lock status of an account. Starting with 4.1.6 / 4.2.0, you can bind an existing account to an authentication integration, change its binding, or lock the account manually.
 
 Since 4.2.1, Doris supports dual passwords for built-in password authentication with `RETAIN CURRENT PASSWORD` and `DISCARD OLD PASSWORD`.
 
@@ -16,25 +16,27 @@ Since 4.2.1, Doris supports dual passwords for built-in password authentication 
 
 ```sql
 ALTER USER [IF EXISTS] <user_identity>
-    [IDENTIFIED BY <password> [RETAIN CURRENT PASSWORD] | DISCARD OLD PASSWORD]
-[<password_policy>]
-[<comment>]
+    { IDENTIFIED BY [PASSWORD] <password> [RETAIN CURRENT PASSWORD]
+    | IDENTIFIED WITH AUTHENTICATION INTEGRATION <integration_name> [AS '<external_identity>']
+    | DISCARD OLD PASSWORD
+    | <password_policy>
+    | ACCOUNT_LOCK
+    | ACCOUNT_UNLOCK
+    | REQUIRE {NONE | SAN '<san>'}
+    | COMMENT '<comment>' }
 
 password_policy:
     1. PASSWORD_HISTORY { <n> | DEFAULT }
     2. PASSWORD_EXPIRE { DEFAULT | NEVER | INTERVAL <n> { DAY | HOUR | SECOND }}
     3. FAILED_LOGIN_ATTEMPTS <n>
     4. PASSWORD_LOCK_TIME { UNBOUNDED | <n> { DAY | HOUR | SECOND }}
-    5. ACCOUNT_UNLOCK
 ```
 
 ## Required Parameters
 
-**1. `<user_identity`>**
+**1. `<user_identity>`**
 
-> A user_identity uniquely identifies a user.The syntax is:'user_name'@'host'.
-> `user_identity` consists of two parts, user_name and host, where username is the username. Host identifies the host address where the client connects. The host part can use % for fuzzy matching. If no host is specified, it defaults to '%', which means the user can connect to Doris from any host.
-> The host part can also be specified as a domain, the syntax is: 'user_name'@['domain'], even if it is surrounded by square brackets, Doris will think this is a domain and try to resolve its ip address. 
+> `'user_name'@'host'` uniquely identifies an account. The host defaults to `'%'`. Specify the same host you used when you created the account. For a domain account, use `'user_name'@('example.com')`.
 
 ## Optional Parameters
 
@@ -61,10 +63,6 @@ password_policy:
 > `PASSWORD_LOCK_TIME { UNBOUNDED | <n> { DAY | HOUR | SECOND }}`
 >
 > When the account is locked, the lock time is set. For example, `PASSWORD_LOCK_TIME 1 DAY` means that the account will be locked for one day.
->
-> `ACCOUNT_UNLOCK`
->    
-> `ACCOUNT_UNLOCK` is used to unlock a locked user.
 
 **3. `<comment>`**
 
@@ -77,6 +75,20 @@ password_policy:
 **5. `DISCARD OLD PASSWORD` (since 4.2.1)**
 
 > Remove the retained secondary password, leaving the primary unchanged. This is a standalone operation: do not combine it with a password change, password policy, comment, or other account operation. If no secondary password exists, it has no effect.
+
+**6. `IDENTIFIED WITH AUTHENTICATION INTEGRATION` (since 4.1.6 / 4.2.0)**
+
+> Binds the account to an existing integration or replaces the current binding. See [CREATE USER](./CREATE-USER.md) for plugin and integration setup. Use `AS` to specify the external identity. If the plugin allows you to omit `AS`, omitting it when rebinding clears the previous external identity. You cannot bind `'root'@'%'` or any account named `admin`.
+>
+> Binding invalidates the local password and clears the local password policy and history. A manual account lock remains in effect. Starting with 4.2.1, binding, switching, or unbinding an integration also clears the secondary password. You cannot combine these operations with `RETAIN CURRENT PASSWORD`. While the account is bound, you cannot use `SET PASSWORD` or set a local password policy. Use `ALTER USER ... IDENTIFIED BY` to remove the binding and set a new password. Before dropping an integration, unbind or rebind every account that uses it.
+
+**7. `ACCOUNT_LOCK` and `ACCOUNT_UNLOCK`**
+
+> Starting with 4.1.6 / 4.2.0, use `ACCOUNT_LOCK` to prevent logins to an account. You cannot lock `'root'@'%'`. Manual locks do not expire after `PASSWORD_LOCK_TIME`. `ACCOUNT_UNLOCK` removes the lock and resets the failed login count. Both operations also apply to accounts bound to an integration.
+
+**8. `REQUIRE`**
+
+> `REQUIRE SAN '<san>'` changes the subject alternative name (SAN) requirement for the client certificate. `REQUIRE NONE` removes this requirement. Both operations preserve the authentication binding.
 
 ## Access Control Requirements
 
@@ -92,13 +104,9 @@ Since 4.1.5, only `'root'@'%'` is the special root identity. An identity such as
 
 1. Starting from version 2.0, this command no longer supports modifying user roles. Please use [GRANT](./GRANT-TO.md) and [REVOKE](./REVOKE-FROM.md) for related operations.
 
-2. In an ALTER USER command, only one of the following account attributes can be modified at the same time:
-- Change password, optionally with RETAIN CURRENT PASSWORD
-- Discard the retained secondary password
-- Modify `PASSWORD_HISTORY`
-- Modify `PASSWORD_EXPIRE`
-- Modify `FAILED_LOGIN_ATTEMPTS` and `PASSWORD_LOCK_TIME`
-- Unlock users
+2. Each `ALTER USER` statement performs one operation. For example, use separate statements to bind an integration, lock the account, and change the comment. A single password policy change can set both `FAILED_LOGIN_ATTEMPTS` and `PASSWORD_LOCK_TIME`.
+
+3. If binding a domain account after an upgrade fails with `legacy image does not record resolver origin`, Doris cannot distinguish old domain resolution entries from IP accounts with the same username. Check the listed IP accounts and their privileges. Remove obsolete aliases or explicitly recreate the IP accounts you need to keep before retrying the binding.
 
 ### Dual Passwords (Since 4.2.1)
 
@@ -110,7 +118,7 @@ See [Dual Passwords](../../../admin-manual/auth/authentication/internal#dual-pas
 
 ## Example
 
-Setup — create user `jack` so the examples below have a target user:
+The following examples are independent. Each assumes that you have created the user `jack` with this statement.
 
 ```sql
 CREATE USER jack@'%' IDENTIFIED BY "12345";
@@ -128,11 +136,32 @@ ALTER USER jack@'%' IDENTIFIED BY "12345";
 ALTER USER jack@'%' FAILED_LOGIN_ATTEMPTS 3 PASSWORD_LOCK_TIME 1 DAY;
 ```
 
-- Unlock a user
+- Lock and unlock an account manually (since 4.1.6 / 4.2.0)
 
 ```sql
-ALTER USER jack@'%' ACCOUNT_UNLOCK
+ALTER USER jack@'%' ACCOUNT_LOCK;
+ALTER USER jack@'%' ACCOUNT_UNLOCK;
 ```
+
+- Bind an existing account to an authentication integration and restore local password authentication (since 4.1.6 / 4.2.0)
+
+This example assumes that you have created `corp_ldap` as shown in [CREATE USER](./CREATE-USER.md) and that `jack` exists in the directory. Replace the example DN and new password with your own values.
+
+```sql
+ALTER USER 'jack'@'%'
+    IDENTIFIED WITH AUTHENTICATION INTEGRATION corp_ldap
+    AS 'uid=jack,ou=users,dc=example,dc=com';
+SHOW CREATE USER 'jack'@'%';
+```
+
+`Create Stmt` shows the integration and DN. The account now authenticates only through this integration. To restore local password authentication, run the following statements.
+
+```sql
+ALTER USER 'jack'@'%' IDENTIFIED BY 'Replace_With_New_Pwd_1!';
+SHOW CREATE USER 'jack'@'%';
+```
+
+The result now contains `IDENTIFIED BY ***`. Reapply the previous password policy if needed. Doris does not restore it automatically.
 
 - Modify the user's comment
 

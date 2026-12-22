@@ -93,19 +93,15 @@ When mapping PostgreSQL, a Database in Doris corresponds to a Schema under a spe
 
     ```
     col1 text[]
-    col2 in4[][]
+    col2 int4[][]
     ```
 
-    However, the array dimensions cannot be directly obtained from the PostgreSQL metadata. For example, `text[]` could be a one-dimensional array or a two-dimensional array. The array dimensions can only be determined after data is written.
+    Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris reads `pg_attribute.attndims` to determine the declared number of array dimensions. This works even if the table is empty or all values in the column are NULL. For example, `int4[][]` maps to `ARRAY<ARRAY<INT>>`. If the metadata does not provide a valid number of dimensions, as with `attndims = 0`, the column still maps to `UNSUPPORTED`.
 
-    Doris requires the array dimensions to be explicitly declared. Therefore, Doris can only map correctly if the corresponding array column in PostgreSQL contains data; otherwise, the array column will be mapped as `UNSUPPORTED`.
+    Doris 4.1.5 infers the number of dimensions from a non-NULL value. An array column can map to `UNSUPPORTED` if the table is empty or the column contains only NULLs.
 
 ## Appendix
 
 ### Time Zone Issues
 
-Since Doris does not support timestamp types with time zones, when reading the timestampz type from PostgreSQL, Doris will map it to DATETIME type and convert it to local time zone time when reading.
-
-And because when reading data from JDBC type Catalog, the Java part of BE uses the JVM time zone. The JVM time zone defaults to the time zone of the BE deployment machine, which affects the time zone conversion when JDBC reads data.
-
-To ensure time zone consistency, it is recommended to set the JVM time zone in `JAVA_OPTS` of `be.conf` to be consistent with the `time_zone` of Doris session.
+Since Doris 4.1.5, PostgreSQL `timestamptz` maps to `TIMESTAMPTZ`, preserving the instant in time. Set the session variable `time_zone` to control the display time zone. A PostgreSQL `timestamp` without a time zone maps to `DATETIME`.

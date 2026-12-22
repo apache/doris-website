@@ -2,39 +2,46 @@
 {
     "title": "REGEXP_REPLACE",
     "language": "en",
-    "description": "Regular matching of STR strings, replacing the part hitting pattern with a new string."
+    "description": "REGEXP_REPLACE replaces all matches of a regular expression with a specified string."
 }
 ---
 
 ## Description
 
-Regular matching of STR strings, replacing the part hitting pattern with a new string.
+`REGEXP_REPLACE` replaces all matches of `pattern` in `str` with `repl`.
 
-It should be noted that when handling character set matching, Utf-8 standard character classes should be used. This ensures that functions can correctly identify and process various characters from different languages.
-
-If the `pattern` is not allowed regexp regular,throw error;
-
-Support character match classes : https://github.com/google/re2/wiki/Syntax
+Invalid constant patterns raise an error. In the 4.1 series starting with 4.1.6, a query also fails if a pattern read from a column cannot be compiled. In 4.1.5 and 4.2.0, such a column value returns `NULL` for that row.
 
 ## Syntax
 
 ```sql
-REGEXP_REPLACE(<str>, <pattern>, <repl>)
+REGEXP_REPLACE(<str>, <pattern>, <repl> [, <options>])
 ```
 
 ## Parameters
 
 | Parameter | Description |
-| -- | -- |
-| `<str>` | This parameter is of Varchar type. It represents the string on which the regular expression matching will be performed. It can be a literal string or a column from a table containing string values.|
-| `<pattern>` | This parameter is of Varchar type. It is the regular expression pattern used to match the string. The pattern can include various regular expression metacharacters and constructs to define complex matching rules.|
-| `<repl>` | This parameter is of Varchar type. It is the string that will replace the parts of the <str> that match the <pattern>. If you want to reference captured groups in the pattern, you can use backreferences like \1, \2, etc., where \1 refers to the first captured group, \2 refers to the second captured group, and so on.|
+| --- | --- |
+| `<str>` | Input string of type VARCHAR or STRING. |
+| `<pattern>` | Regular expression string in [RE2 syntax](https://github.com/google/re2/wiki/Syntax). |
+| `<repl>` | Replacement string. Use `\1`, `\2`, and so on to reference capture groups. Write these as `'\\1'`, `'\\2'`, and so on in SQL string literals. |
+| `<options>` | Optional string constant. Version 4.1.6 requires a string literal. Version 4.2.0 also accepts constant expressions. By default, Doris applies standard escape handling to replacement text. Use `'IGNORE_INVALID_ESCAPE'` to ignore invalid escapes in the replacement. It does not suppress errors in the regular expression. |
 
 ## Return Value
 
-The function returns the result string after the replacement operation. The return value is of Varchar type. If no part of the <str> matches the <pattern>, the original <str> will be returned.
+Returns a `VARCHAR` or `STRING`. If there is no match, the original string is returned. If `str`, `pattern`, or `repl` is `NULL`, the result is `NULL`.
 
 ## Example
+
+Use the fourth argument to handle an invalid escape in the replacement string.
+
+```sql
+SELECT REGEXP_REPLACE('abc', 'b', '\\}', 'IGNORE_INVALID_ESCAPE');
+```
+
+```text
+a}c
+```
 
 Basic replacement example.In this example, all spaces in the string 'a b c' are replaced with hyphens.
 
@@ -102,13 +109,13 @@ SELECT id, regexp_replace(original_text, pattern, replacement) as replaced_text 
 +------+------------------+
 |    1 | Hello- World!    |
 |    2 | apple***         |
-|    3 | XXXXYY           |
+|    3 | XXXXXX           |
 |    4 | 123 456 7890     |
 |    5 | test;data        |
 |    6 | a#b#c#           |
 |    7 | b**k k**per      |
 |    8 | XYXYXY           |
-|    9 | ZZZZYY           |
+|    9 | ZZZZZZ           |
 |   10 | apple - banana   |
 +------+------------------+
 ```

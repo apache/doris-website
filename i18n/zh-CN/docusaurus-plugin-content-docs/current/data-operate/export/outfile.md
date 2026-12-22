@@ -272,6 +272,27 @@ PROPERTIES(
 - 若大于 2GB，则切分为多个文件
 - 文件切分会保证一行数据完整存储在单一文件中，因此实际文件大小并不严格等于 `max_file_size`
 
+### 场景六：按文件序号排序
+
+自 4.1.6 / 4.2.0 起，若下游工具按文件名字典序读取文件，可使用 `file_name_padding` 在序号左侧补零，避免同一前缀下的 `_10.csv` 排在 `_2.csv` 之前。取值为 0 到 10 的整数，默认 0 表示不补零。
+
+使用有导出权限的账号，并将示例中的目标路径、区域和凭据替换为可写的 S3 存储配置。
+
+```sql
+SELECT 7 AS id
+INTO OUTFILE "s3://bucket/export/part_"
+FORMAT AS CSV
+PROPERTIES (
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
+    "s3.region" = "us-east-1",
+    "s3.access_key" = "<access_key>",
+    "s3.secret_key" = "<secret_key>",
+    "file_name_padding" = "5"
+);
+```
+
+写入 `7` 的首个文件以 `_00000.csv` 结尾。序号超过指定宽度后按实际位数输出。并行导出时，每个写入实例独立从 0 编号，补零不保证跨实例的行顺序。
+
 ## 注意事项
 
 <!-- 知识类型: 配置参数 / 故障排查 -->

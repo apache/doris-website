@@ -71,7 +71,7 @@ There are two ways to configure BE configuration items:
 
    By adding in the `be.conf` file:
 
-   ```max_base_compaction_threads=5```
+   `max_base_compaction_threads=5`
 
    Then restart the BE process to take effect the configuration.
 
@@ -338,6 +338,13 @@ The maximum size of a (received) message of the thrift server, in bytes. If the 
 * Default value: 100
 
 ### ANN indexes
+
+#### `ann_index_build_threads_per_task`
+
+* Type: int32
+* Default value: `-1`
+* Dynamically configurable: No
+* Description: Since versions 4.1.6 and 4.2.0, sets the number of OpenMP threads that each ANN training or vector insertion call reserves. Specify a positive integer or `-1` for automatic sizing. On first use, the BE selects one thread if it detects fewer than 32 available CPU cores, or four otherwise. Each reservation is capped at `omp_threads_limit`. Restart the BE for changes to take effect. See [ANN index management](../../table-design/index/vector-index/index-management.md#ann-build-threads).
 
 #### `enable_ann_index_empty_array`
 
@@ -1110,7 +1117,7 @@ This is the source-code default; the effective value depends on the deployment c
 #### `enable_kuromoji_analyzer`
 
 * Type: bool
-* Description: Supported since version 4.2.0. Enables the [Kuromoji Japanese analyzer](../../table-design/index/inverted-index/overview.md#kuromoji). Enable this setting on every BE that writes data, builds indexes, or runs queries using Kuromoji. Each BE must be able to load the dictionary from `${inverted_index_dict_path}/kuromoji`. Supports dynamic configuration.
+* Description: Supported since versions 4.1.6 and 4.2.0. Enables the [Kuromoji Japanese analyzer](../../table-design/index/inverted-index/overview.md#kuromoji). Enable this setting on every BE that writes data, builds indexes, or runs queries using Kuromoji. Each BE must be able to load the dictionary from `${inverted_index_dict_path}/kuromoji`. Supports dynamic configuration.
 * Default value: false
 
 #### `enable_gram_index_regexp`
@@ -1158,7 +1165,7 @@ This is the source-code default; the effective value depends on the deployment c
 #### `inverted_index_skip_norms_for_variant`
 
 * Type: bool
-* Description: Supported since version 4.1.5. Supports dynamic configuration. This setting supplies the default only for VARIANT subpath indexes without an explicit `norms` property: `true` omits Norms and `false` writes them. Explicit `"norms" = "true"` retains Norms even when this setting is `true`; explicit `"norms" = "false"` omits them. Omitting Norms saves space but prevents BM25 `score()` calculations that require them. Ordinary column indexes are unaffected. See [Relevance Scoring](../../table-design/index/inverted-index/scoring.md).
+* Description: Supported since version 4.1.5. Supports dynamic configuration. Set to `true` to save storage by omitting norms by default for tokenized inverted indexes on VARIANT paths. In 4.1.5, `true` overrides even an explicit `"norms" = "true"`. Since versions 4.1.6 and 4.2.0, an explicit `norms` index property takes precedence. The BE setting applies only if you omit that property. Setting `"norms" = "false"` always omits norms. Ordinary column indexes are unaffected. BM25 `score()` calculations that depend on norms fail on tokenized indexes without them. See [Relevance Scoring](../../table-design/index/inverted-index/scoring.md).
 * Default value: false
 
 #### `default_num_rows_per_column_file_block`
@@ -1531,6 +1538,12 @@ Indicates how many tablets failed to load in the data directory. At the same tim
   ```
 
 ### Compute and Storage Disaggregated Mode
+
+#### `warm_up_rowset_state_gc_grace_period_seconds`
+
+* Type: int64
+* Description: Supported since versions 4.1.6 and 4.2.0. Supports dynamic configuration. Sets the minimum number of seconds from the start of a Rowset warmup before the BE can remove its status record. Background cleanup removes only completed records for Rowsets absent from local metadata. Retaining recent records prevents duplicate warmups when warmup precedes metadata synchronization. This setting does not change cached file expiration.
+* Default value: 3600
 
 #### `file_cache_background_lru_dump_tail_record_num`
 

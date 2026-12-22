@@ -333,6 +333,20 @@ mysql> select ST_AsText(ST_GeomFromWKB(ST_AsBinary(ST_Point(24.7,3.1415926535897
 
 
 ## Common Uses and Methods of Geo Types in Doris
+### Aggregate locations by H3 cell
+
+:::caution Experimental feature
+
+H3 functions are available only in Doris versions later than 4.2.0.
+
+:::
+
+Group points by their H3 cell ID to count orders or devices in each area. H3 functions take coordinates in **latitude, longitude** order, the reverse of `ST_POINT(longitude, latitude)`.
+
+- [H3_LAT_LNG_TO_CELL](../../../sql-functions/scalar-functions/spatial-functions/h3-lat-lng-to-cell.md) converts a point and resolution to a `BIGINT` cell ID.
+- [H3_CELL_TO_LAT_LNG](../../../sql-functions/scalar-functions/spatial-functions/h3-cell-to-lat-lng.md) returns the center of a cell.
+- [H3_CELL_TO_BOUNDARY](../../../sql-functions/scalar-functions/spatial-functions/h3-cell-to-boundary.md) returns the vertices in boundary order for drawing the cell.
+
 ### Calculating Distance Between Two Points on Earth
 
 The distance of  Beijing to Shanghai

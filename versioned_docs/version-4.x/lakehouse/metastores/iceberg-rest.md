@@ -14,7 +14,7 @@ This document describes the supported parameters when connecting to and accessin
 | --- | --- | --- | --- | --- | 
 | iceberg.rest.uri | uri | Specifies the Rest service address | - | Yes |
 | warehouse | warehouse | Specifies the iceberg warehouse | - | Yes |
-| iceberg.rest.security.type | | REST authentication method. Choose `none` (no authentication), `oauth2`, or `google` (supported since 4.2.0). | `none` | No |
+| iceberg.rest.security.type | | REST authentication method. Choose `none` (no authentication), `oauth2`, or `google` (supported since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series). | `none` | No |
 | iceberg.rest.oauth2.token | | Bearer token when using `oauth2` authentication | - | No |
 | iceberg.rest.oauth2.scope | | Specifies the resource scope and permission level that users can access after authorization when using `oauth2` authentication | - | No |
 | iceberg.rest.oauth2.credential | | `oauth2` credentials used to access `server-uri` to obtain token | - | No |
@@ -22,7 +22,8 @@ This document describes the supported parameters when connecting to and accessin
 | iceberg.rest.vended-credentials-enabled | | Whether to enable `vended-credentials` functionality. When enabled, it will obtain storage system access credentials such as `access-key` and `secret-key` from the rest server, eliminating the need for manual specification. Requires rest server support for this capability. | `false` | No |
 | iceberg.rest.drop-with-purge-enabled | | Boolean. Whether dropping a table also requests deletion of its data and metadata files. Set to `false` to unregister the table while retaining its files. Supported from 4.1.6 in the 4.1 series and from 4.2.0. | `true` | No |
 | iceberg.rest.nested-namespace-enabled | | Since 3.1.2, set to `true` to display nested namespaces as flattened database names such as `parent_ns.child_ns`. Keep `false` for REST services without nested namespace support, such as AWS Glue. | `false` | No |
-| `iceberg.rest.google.user-project` | | Since 4.2.0, specifies the billing project ID for the Google REST service in the `x-goog-user-project` request header. | Unset | No |
+| `iceberg.rest.io-impl` | | Since 4.1.6 and 4.2.0, the fully qualified class name of the Iceberg FileIO implementation. If omitted, the catalog selects the implementation. | Unset | No |
+| `iceberg.rest.google.user-project` | | Since 4.1.6 and 4.2.0, specifies the billing project ID for the Google REST service in the `x-goog-user-project` request header. | Unset | No |
 
 > Note:
 >
@@ -32,7 +33,15 @@ This document describes the supported parameters when connecting to and accessin
 >
 > 3. For AWS Glue Rest Catalog, please refer to the [AWS Glue documentation](./aws-glue.md)
 
-Set `"iceberg.rest.security.type" = "google"` to authenticate to the Google REST service. If your data files are in GCS, configure [storage credentials](../storages/gcs.md#gcp-iam) separately. The `iceberg.rest.google.user-project` property specifies the billing project only and grants no access to objects.
+### Google authentication
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, set `"iceberg.rest.security.type" = "google"` to authenticate to the Google REST service. The `iceberg.rest.google.user-project` property selects the billing project only and grants no access to objects.
+
+In 4.1.6, configure Application Default Credentials (ADC) on the server. You cannot specify a local file with the catalog property `gcp.auth.credentials-path`. If you supply `gcp.auth.credentials-json`, Doris accepts only `service_account` credentials. Check permissions for the REST service and the data files separately. For GCS access in 4.2.0, see [GCP IAM](../storages/gcs.md#gcp-iam).
+
+### Troubleshoot HTTP 401
+
+Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, if a REST request made with the catalog’s own identity returns HTTP 401, Doris rebuilds the client and retries once. If the retry fails, check the catalog authentication settings and credential expiry. For requests made with delegated user credentials, Doris does not retry by rebuilding the catalog client. Check the user's credentials instead.
 
 ## Retaining Files When Dropping Tables
 

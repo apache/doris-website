@@ -47,7 +47,7 @@ SHOW [FULL] PROCESSLIST
 | TraceId          | Trace ID that the client set for the session with `SET session_context = 'trace_id:<id>'`; empty if not set |
 | Info             | Generally, the statement executed by the thread is recorded, and only the first 100 characters are displayed by default         |
 | FE               | The FE that the connection is on |
-| CloudCluster     | In compute-storage decoupled mode, the compute group recorded for the connection; NULL if none is recorded |
+| CloudCluster     | Compute group in compute-storage decoupled mode. Starting with 4.1.6 / 4.2.0, this column shows the current session's compute group first. If the session has none, it shows the group recorded for the connection, or NULL if neither is set. |
 
 Common Command types are as follows:
 

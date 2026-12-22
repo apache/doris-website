@@ -525,7 +525,7 @@ SQL Profile 中缓存相关指标位于 `SegmentIterator` 节点下：
 | `SegmentFooterIndexNumLocalIOTotal` / `SegmentFooterIndexNumRemoteIOTotal` | Segment footer 和内部索引的本地 / 远程读取次数 |
 | `SegmentFooterIndexLocalIOUseTimer` / `SegmentFooterIndexRemoteIOUseTimer` | Segment footer 和内部索引的本地 / 远程读取耗时 |
 
-您可以通过[查询性能分析](../../query-acceleration/performance-tuning-overview/analysis-tools#doris-profile)查看完整的查询性能报告。
+您可以通过[查询性能分析](../../query-acceleration/performance-tuning-overview/analysis-tools.md#doris-profile分析执行层瓶颈)查看完整的查询性能报告。
 
 `NumPeerIOTotal`、`PeerIOUseTimer`、`SameCGPeerIOTotal`、`CrossCGPeerIOTotal` 等指标用于判断数据是否来自其他 BE 的缓存（Peer 读），详见 [Peer 读：Query Profile 指标](./file-cache-peer-read#query-profile-指标)。
 

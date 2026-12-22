@@ -69,7 +69,7 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 通过在 `be.conf` 文件中添加：
 
-```max_base_compaction_threads=5```
+`max_base_compaction_threads=5`
 
 之后重启 BE 进程以生效该配置。
 
@@ -77,7 +77,9 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 BE 启动后，通过下面命令动态设置配置项 `streaming_load_max_mb`:
 
-```curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024```
+```bash
+curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024
+```
 
 返回值如下，则说明设置成功。
 

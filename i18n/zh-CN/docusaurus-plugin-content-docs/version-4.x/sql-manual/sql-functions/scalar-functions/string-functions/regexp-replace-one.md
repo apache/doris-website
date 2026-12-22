@@ -25,7 +25,7 @@ REGEXP_REPLACE_ONE(<str>, <pattern>, <repl> [, <options>])
 | `<str>` | 输入字符串，类型为 VARCHAR 或 STRING。 |
 | `<pattern>` | 正则表达式字符串，支持 [RE2 语法](https://github.com/google/re2/wiki/Syntax)。 |
 | `<repl>` | 替换字符串。可用 `\1`、`\2` 等引用捕获组，在 SQL 字符串中写作 `'\\1'`、`'\\2'`。 |
-| `<options>` | 可选字符串字面量。默认按常规规则处理替换文本的转义。`'IGNORE_INVALID_ESCAPE'` 可忽略替换文本中的无效转义，不会忽略非法正则表达式。 |
+| `<options>` | 可选字符串常量。4.1.6 要求使用字符串字面量。4.2.0 也接受常量表达式。默认按常规规则处理替换文本的转义。`'IGNORE_INVALID_ESCAPE'` 可忽略替换文本中的无效转义，不会忽略非法正则表达式。 |
 
 ## 返回值
 

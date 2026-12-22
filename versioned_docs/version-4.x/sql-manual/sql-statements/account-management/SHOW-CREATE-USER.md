@@ -2,49 +2,57 @@
 {
     "title": "SHOW CREATE USER",
     "language": "en",
-    "description": "SHOW CREATE USER statement is used to display the creation statement of a user in a database system."
+    "description": "Inspect the CREATE USER statement for an account to check its authentication integration, external identity, or local password policy."
 }
 ---
 
 ## Description
 
-`SHOW CREATE USER` statement is used to display the creation statement of a user in a database system. It helps administrators manage accounts more effectively.
+`SHOW CREATE USER` displays the current creation statement for an account. Use it to verify the authentication method configured with [CREATE USER](./CREATE-USER.md) or [ALTER USER](./ALTER-USER.md).
 
 ## Syntax
 
 ```sql
-SHOW CREATE USER '<user_identity>'
+SHOW CREATE USER <user_identity>;
 ```
 
 ## Return Value
 
-| Column         | Description         |
-|:------------|:------------|
-| User Identity  | specified user identity |
-| Create Stmt  | creation statement of the specified user |
+| Column | Description |
+|:-------|:------------|
+| User Identity | Username |
+| Create Stmt | Creation statement. Doris masks the local password as `***`. You cannot use this placeholder to recover the password. |
+
+Starting with 4.1.6 / 4.2.0, `Create Stmt` for a bound account includes `IDENTIFIED WITH AUTHENTICATION INTEGRATION` and the integration name. If an external identity is set, the statement also shows `AS` and its value. Manually locked bound accounts show `ACCOUNT_LOCK`. Before rolling back to an FE version that does not support bindings, save the creation statements and integration settings for bound accounts.
 
 ## Access Control Requirements
 
-Users executing this SQL command must have at least the following privileges:
-
-| Privilege | Object | Notes                |
-| :---------------- | :------------- | :---------------------------- |
-| ADMIN_PRIV        | User or Role    | This `SHOW CREATE USER` operation can only be performed by users or roles with `ADMIN_PRIV` permissions. |
-
+You can inspect your own account without additional privileges. To inspect another account, you need global `GRANT_PRIV` or `ADMIN_PRIV`.
 
 ## Examples
 
-To view the creation statement of a specified user.
-
+Inspect an account that uses a local password.
 
 ```sql
-SHOW CREATE USER '<user_identity>'
+SHOW CREATE USER 'xxxxxxx'@'%';
 ```
-  
+
 ```text
 +---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | User Identity | Create Stmt                                                                                                                                                                     |
 +---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | xxxxxxx       | CREATE USER 'xxxxxxx'@'%' IDENTIFIED BY ***  PASSWORD_HISTORY DEFAULT PASSWORD_EXPIRE INTERVAL 864000 SECOND FAILED_LOGIN_ATTEMPTS 3 PASSWORD_LOCK_TIME 86400 SECOND COMMENT "" |
 +---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+```
+
+Inspect the account bound to LDAP in the [CREATE USER](./CREATE-USER.md) example.
+
+```sql
+SHOW CREATE USER 'alice'@'%';
+```
+
+`Create Stmt` includes the following clause.
+
+```text
+IDENTIFIED WITH AUTHENTICATION INTEGRATION `corp_ldap` AS "uid=alice,ou=users,dc=example,dc=com"
 ```

@@ -18,7 +18,7 @@ ELEMENT_AT(<container>, <key_or_index>)
 
 ## 参数
 
-| 参数 | 说明 |
+| 参数 | 描述 |
 | --- | --- |
 | `<container>` | ARRAY、MAP、STRUCT、VARIANT 或 FILE 类型的表达式。 |
 | `<key_or_index>` | ARRAY 使用整数下标。MAP 使用与键类型匹配的表达式。STRUCT 使用常量整数位置或常量字段名。VARIANT 使用字段名或数组下标。FILE 使用常量字段名。 |

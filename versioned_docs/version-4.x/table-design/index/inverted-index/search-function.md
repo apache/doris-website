@@ -42,14 +42,17 @@ SEARCH('<search_expression>', '<default_field>', '<default_operator>')
 **Usage notes:**
 
 - **Position**: Used in a `WHERE` clause as a predicate participating in row filtering
-- **Return type**: Non-nullable BOOLEAN (TRUE on a match, FALSE otherwise; since Doris 4.2)
+- **Return type**: Starting with 4.1.6 / 4.2.0, a non-nullable BOOLEAN, TRUE on a match and FALSE otherwise.
 
 When `default_field` is provided, Doris automatically expands bare terms or functions to that field. For example:
 
 - `SEARCH('foo bar', 'tags', 'and')` is equivalent to `SEARCH('tags:ALL(foo bar)')`
 - `SEARCH('foo bar', 'tags')` expands to `tags:ANY(foo bar)`
 
-Boolean operations that appear explicitly in the DSL have the highest precedence and override the default operator.
+Explicit Boolean operators override the default operator. Starting with 4.1.6 and 4.2.0 in their respective series, the DSL supports the following forms.
+
+- The operators `AND`, `OR`, and `NOT` are case-insensitive. Immediately after a field name and colon, these keywords are ordinary terms. For example, `SEARCH('tag:and or tag:or')` matches the term `and` or `or` in `tag`. The index determines whether terms are case-sensitive.
+- In the arguments of `ANY`, `ALL`, and `EXACT`, parentheses inside double quotes are part of the search text. For example, in `SEARCH('title:ANY("All Quiet on the Western Front (2022 film)")')`, the first closing parenthesis does not end the `ANY` clause.
 
 ### Options Parameter (JSON Format)
 
@@ -80,7 +83,7 @@ WHERE SEARCH('apple banana',
 
 ### NULL and Two-Valued Matching {#null-and-three-valued-logic}
 
-**Version:** The two-valued matching rules, NULL/NOT examples, and VARIANT index-error behavior below apply starting with Doris 4.2.
+**Version:** The two-valued matching rules, NULL/NOT examples, and VARIANT index errors below apply starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series. After upgrading, review filters that use `NOT`, particularly those that must exclude NULL values.
 
 `SEARCH` returns a non-nullable BOOLEAN: TRUE for a match and FALSE for a nonmatch. An ordinary term does not match a NULL value or a VARIANT path proven absent from storage. SEARCH does not propagate UNKNOWN.
 

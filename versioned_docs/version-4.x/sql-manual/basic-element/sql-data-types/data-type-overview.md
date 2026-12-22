@@ -70,6 +70,23 @@ Doris supports both fixed-length and variable-length strings, including:
 
 - **[VARBINARY](./binary-type/VARBINARY)**: A variable-length binary byte sequence, where M is the maximum length (in bytes). Similar to VARCHAR, but uses byte-wise storage and comparison with no character set or collation involved; suitable for storing arbitrary binary data (e.g., file fragments, encrypted data, compressed data). Supported since 4.0; currently not supported for table creation and storage in Doris, but you can use Catalogs to map BINARY columns from other databases into Doris for use.
 
+## FILE type {#file-type}
+
+Doris supports the `FILE` type starting in 4.2.1. A `FILE` value represents inline data or a file descriptor. You cannot declare a `FILE` column in an internal or external table, or construct a `FILE` with `CAST` or `TRY_CAST`. The [FILE table-valued function](../../sql-functions/table-valued-functions/file.md) reads external files and is a separate feature.
+
+[Paimon BLOB columns](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) map to `FILE` starting in Doris 5.0.0.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `uri` | VARCHAR(65533) | File location |
+| `offset` | BIGINT | Starting byte offset in the file |
+| `size` | BIGINT | Length of the content in bytes |
+| `content_type` | VARCHAR(1024) | Content type |
+| `checksum` | VARCHAR(1024) | Checksum |
+| `inline` | VARBINARY | Raw inline bytes |
+
+All six fields are nullable. Use `ELEMENT_AT(image, 'size')` or a similar expression to read any of the first five fields. Use [FL_GET_BINARY](../../sql-functions/scalar-functions/binary-functions/fl-get-binary.md) to extract the inline bytes or [EXPLODE_FILE](../../sql-functions/table-functions/explode-file.md) to expand all six fields at once.
+
 ## UUID
 
 [UUID](./uuid.md), available since 4.2.0, is a 128-bit identifier type with fixed 16-byte storage. It accepts canonical or compact hexadecimal text, produces lowercase canonical text, and supports comparison, sorting, grouping, and joins. `UUID_V4()` and `UUID_V7()` generate native UUIDs. `UUID()` returns a string.

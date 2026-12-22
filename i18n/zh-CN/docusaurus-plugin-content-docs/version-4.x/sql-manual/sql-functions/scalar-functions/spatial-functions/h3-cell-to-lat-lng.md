@@ -2,7 +2,7 @@
 {
     "title": "H3_CELL_TO_LAT_LNG",
     "language": "zh-CN",
-    "description": "实验性功能，仅在 Doris 4.2.0 之后的版本中支持。返回 H3 网格单元的中心坐标。"
+    "description": "H3_CELL_TO_LAT_LNG 是实验性函数，仅在 Doris 4.2.0 之后的版本中支持。返回 H3 单元中心的纬度和经度，介绍坐标顺序、单位和无效输入的返回值。"
 }
 ---
 
@@ -24,7 +24,7 @@ H3_CELL_TO_LAT_LNG(<cell>)
 
 ## 参数
 
-| 参数 | 说明 |
+| 参数 | 描述 |
 | --- | --- |
 | `<cell>` | `BIGINT`，有效的 H3 单元编号，可由 [H3_LAT_LNG_TO_CELL](./h3-lat-lng-to-cell.md) 生成。 |
 

@@ -40,6 +40,16 @@ SET GLOBAL enable_file_scanner_v2 = false;
 
 上表列出的是 4.2.0 的变化。当前开发版的 `min_scanners_concurrency` 默认为 `1`。
 
+## 4.1.6 版本变更概览
+
+| 类别 | 变量 |
+| --- | --- |
+| 新增 | `enable_dynamic_partition_drop_protection`、`authentication_policy`、`first_split_wait_timeout_ms`、`split_producer_parallelism` |
+| 默认值变更 | `spill_aggregation_sink_mem_limit_bytes` 从 64 GiB 调整为 64 MiB |
+| 行为变更 | `max_allowed_packet` 开始限制入站逻辑包。FE 将超出范围的[落盘参数](#spill-settings)调整到最近的边界值。 |
+
+`first_split_wait_timeout_ms` 和 `split_producer_parallelism` 在 4.1 系列自 4.1.6 起支持，在 4.2 系列自 4.2.1 起支持。
+
 ## 4.1.5 版本变更概览
 
 | 类别 | 变量 |
@@ -55,6 +65,18 @@ SET GLOBAL enable_file_scanner_v2 = false;
 | 新增 | `enable_file_scanner_v2`、`enable_expr_zonemap_filter`、`enable_local_exchange_before_agg`、`enable_local_exchange_before_streaming_agg`、`runtime_filter_broadcast_join_producer_num`、`runtime_filter_tree_publish_max_send_bytes`、`bucket_shuffle_downgrade_ratio`、`eager_aggregation_on_broadcast_join`、`eager_agg_broadcast_row_count`、`force_eager_agg_hint`、`enable_topn_lazy_mat_phase2_no_write_file_cache`、`file_cache_query_limit_bytes`、`file_presigned_url_ttl_seconds`、`force_forward_all_queries` |
 | 语义变更 | `enable_runtime_filter_partition_prune`、`enable_nereids_distribute_planner` |
 | 移除 | `eager_aggregation_on_join`、`plan_nereids_dump` |
+
+## 动态分区
+
+### `enable_dynamic_partition_drop_protection`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | Boolean，仅全局 |
+| 默认值 | `OFF` |
+| 版本 | 4.1.6 / 4.2.0 新增 |
+
+设为 `ON` 后，集群的后台动态分区任务跳过自动删除，不影响自动创建或手动删除。恢复为 `OFF` 前应核对已过期的分区。操作步骤见[暂停自动删除分区](../../table-design/data-partitioning/dynamic-partitioning.md#drop-protection)。
 
 ## 外表扫描
 
@@ -118,6 +140,30 @@ UNSET VARIABLE external_scan_consistent_hash_spread_num;
 | 版本 | 4.1.4 新增 |
 
 当前开发版的文件扫描统一使用 File Scanner V2。该变量保留用于兼容，设置为 `false` 不会切换回旧文件扫描器。向量检索等路径仍可能检查它，请保留默认值 `true`。详见[数据湖查询调优](../../lakehouse/best-practices/optimization.md)。
+
+### `paimon_blob_max_size`
+
+计划自 5.0.0 起支持，用于限制读取单个 [Paimon BLOB](../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 时返回的内联内容大小。当前开发版快照仅预留了协议字段，尚未开放该变量和 BLOB 读取功能。
+
+### `first_split_wait_timeout_ms`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | BIGINT，正整数，单位为毫秒 |
+| 默认值 | `30000` |
+| 版本 | 4.1 系列自 4.1.6 起支持，4.2 系列自 4.2.1 起支持 |
+
+外表使用批量分片调度时，FE 等待首个文件分片的最长时间。实际等待上限取该值与语句执行超时时间的较小值。出现 `Timed out waiting for the first split` 时，先检查外部存储的文件列举耗时和分区数量，再考虑延长等待时间。
+
+### `split_producer_parallelism`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | INT，非负整数 |
+| 默认值 | `0` |
+| 版本 | 4.1 系列自 4.1.6 起支持，4.2 系列自 4.2.1 起支持 |
+
+限制每个[分批扫描](../../lakehouse/catalogs/hive-catalog.mdx#hive-split-settings)并行生成文件分片的任务数。当前开发版中，`0` 表示由调度器按分区批次数和 [external_scan_split_threads](../../admin-manual/config/fe-config.md#external_scan_split_threads)（默认 `64`）两者中的较小值确定并发度。正整数会进一步限制并发度。按整表生成分片的流式扫描只使用一个任务。
 
 ### `enable_expr_zonemap_filter`
 
@@ -313,6 +359,10 @@ Scanner 最小并发度。升级后若小查询的并发资源占用升高，可
 
 当字符串边界被截断或 ZoneMap 仍包含已删除行时，是否强制从 ZoneMap 获取下推的 MIN/MAX。旧名 `enable_pushdown_string_minmax` 仍可使用。建议保留默认值，避免用不精确的边界代替实际极值。
 
+## 查询落盘 {#spill-settings}
+
+4.1.6 / 4.2.0 起，FE 会将下列变量的越界值调整到最近的边界。当前开发版拒绝新设置的负数，仅对非负值进行调整。例如，将 `spill_hash_join_partition_count` 设为 `64` 后，使用 `SHOW VARIABLES LIKE 'spill_hash_join_partition_count';` 查看，生效值为 `32`。内存参数均以字节为单位。
+
 ### `spill_aggregation_sink_mem_limit_bytes`
 
 | 项 | 值 |
@@ -322,6 +372,61 @@ Scanner 最小并发度。升级后若小查询的并发资源占用升高，可
 | 版本 | 4.1.6 / 4.2.0 默认值变更 |
 
 聚合开始落盘后，Sink 可回收内存达到该值时主动落盘。该值不控制首次落盘时机。有效范围为 1 MiB 至 4 GiB，当前开发版拒绝负数，非负数超出范围时按最近边界处理。详见[磁盘落盘](../../admin-manual/workload-management/spill-disk.md)。
+
+### `spill_buffer_size_bytes`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | BIGINT |
+| 默认值 | `8388608` |
+| 范围 | 1 MiB 到 256 MiB |
+| 版本 | 4.1.6 / 4.2.0 起由 FE 校正越界值 |
+
+控制落盘缓冲区大小和排序归并时每个文件的读取缓冲区大小。
+
+### `spill_aggregation_partition_count`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | INT |
+| 默认值 | `4` |
+| 范围 | 2 到 32 |
+| 版本 | 4.1.6 / 4.2.0 起由 FE 校正越界值 |
+
+聚合落盘时的分区数。
+
+### `spill_hash_join_partition_count`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | INT |
+| 默认值 | `4` |
+| 范围 | 2 到 32 |
+| 版本 | 4.1.6 / 4.2.0 起由 FE 校正越界值 |
+
+Hash Join 落盘时的分区数。
+
+### `spill_repartition_max_depth`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | INT |
+| 默认值 | `8` |
+| 范围 | 1 到 128 |
+| 版本 | 4.1.6 / 4.2.0 起由 FE 校正越界值 |
+
+落盘时递归重分区的最大深度。达到该值后停止继续分区。
+
+### `spill_sort_merge_mem_limit_bytes`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | BIGINT |
+| 默认值 | `67108864` |
+| 范围 | 1 MiB 到 4 GiB |
+| 版本 | 4.1.6 / 4.2.0 起由 FE 校正越界值 |
+
+排序归并时用于计算并行读取文件数的内存预算。每轮最多归并 `max(8, floor(spill_sort_merge_mem_limit_bytes / spill_buffer_size_bytes))` 个文件，实际内存占用可能超过预算。
 
 ## 索引空间统计
 
@@ -440,6 +545,16 @@ Scanner 最小并发度。升级后若小查询的并发资源占用升高，可
 Hyperscan 无法编译模式时，是否允许回退到 RE2。为 `true` 时尝试 RE2；为 `false` 时返回 Hyperscan 编译错误。回退不会让 RE2 支持其本身不支持的语法。该变量与启用 Boost.Regex 高级语法的 `enable_extended_regex` 分别控制不同路径。详见 [REGEXP](../sql-functions/scalar-functions/string-functions/regexp.md)。
 
 ## MySQL 协议
+
+### `authentication_policy`
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | String，全局只读 |
+| 默认值 | `*,,` |
+| 版本 | 4.1.6 / 4.2.0 新增 |
+
+供 [MySQL 客户端](../../connection-integration/mysql-proto.mdx) 查询认证策略。执行 `SELECT @@authentication_policy;` 返回 `*,,`，表示单因素认证。该变量不能用来配置用户的认证方式。
 
 ### `max_allowed_packet`
 

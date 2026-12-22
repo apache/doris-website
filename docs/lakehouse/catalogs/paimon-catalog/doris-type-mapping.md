@@ -28,6 +28,7 @@ The following table describes how Doris 4.2 (`branch-4.2`) maps Paimon external-
 | map                                | map           |                                                                         |
 | row                                | struct        |                                                                         |
 | variant | VARIANT | In 4.2.0, reads and writes require `enable_variant_v2=true` on the FE. The default is `false`. The development version always uses V2 and requires no such setting. |
+| blob | UNSUPPORTED | Maps to `FILE` starting in Doris 5.0.0. The current development build does not yet support this mapping. See [Read BLOB columns](../paimon-catalog.mdx#read-blob). |
 | time_without_time_zone | UNSUPPORTED | |
 | other                              | UNSUPPORTED   |                                                                         |
 

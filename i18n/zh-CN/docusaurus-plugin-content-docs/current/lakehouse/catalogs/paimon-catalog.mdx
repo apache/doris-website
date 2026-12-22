@@ -301,7 +301,7 @@ ORDER BY engine_name, entry_name;
 
 ### 支持的 Paimon 版本
 
-Doris 4.2.0 和当前开发版使用 Paimon 2.1.0。4.1.4 和 4.1.5 使用 1.4.2，4.1.4 之前使用 1.3.1。
+Doris 4.2.0 和当前开发版使用 Paimon 2.1.0。4.1.4 至 4.1.6 使用 1.4.2，4.1.4 之前使用 1.3.1。
 
 ### 支持的 Paimon 格式
 
@@ -367,11 +367,86 @@ SQL 标识符引用外无需额外转义。读取时列按不区分大小写的�
 
 自 4.1.5 版本起，显式执行 `REFRESH TABLE`、`REFRESH DATABASE` 或 `REFRESH CATALOG` 时，也会使 Paimon 的相应元数据缓存失效。外部表结构变更、删除后重建等操作后，可用刷新命令重新加载元数据；已开始执行的查询仍使用其已选定的快照。
 
+### 读取 BLOB 列 {#read-blob}
+
+Paimon `BLOB` 列的读取自 Doris 5.0.0 起支持，映射为 [FILE](../../sql-manual/basic-element/sql-data-types/data-type-overview.md#file-type) 类型。`FILE` 类型自 4.2.1 起可用。
+
+:::caution 版本限制
+
+当前开发版和 4.x 版本均不支持读取 Paimon BLOB。以下设置和示例仅适用于已提供该功能的 5.0.0 及后续版本。
+
+:::
+
+读取 BLOB 列时，原生读取器和 JNI 读取器都要求 `enable_file_scanner_v2=true`（默认值）。
+
+需要文件内容时，使用内联模式。只需统计大小或定位文件时，建议使用描述符模式，避免读取大块二进制内容。
+
+| 可选参数 | 类型 | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `blob-as-descriptor` | 布尔值 | 沿用表设置，未设置时为 `false` | 在 `@options` 中设为 `true` 时返回文件位置、偏移量和大小。设为 `false` 时返回内联内容。仅影响本次读取。 |
+| [paimon_blob_max_size](../../sql-manual/basic-element/session-variables.md#paimon_blob_max_size) | BIGINT | `10485760`（10 MiB） | 会话变量，限制单个内联值的字节数，范围为 `1` 到 `2147483647`。描述符不受此限制。 |
+
+示例使用 Spark 和 Doris 均可访问的 Paimon Catalog。先在 Spark SQL 中切换到有建表和写入权限的 Paimon 数据库，创建示例表。Spark 通过 `blob-field` 把 `image` 声明为 Paimon BLOB。
+
+```sql
+CREATE TABLE blob_demo (id INT, image BINARY)
+USING paimon TBLPROPERTIES (
+    'file.format' = 'parquet',
+    'row-tracking.enabled' = 'true',
+    'data-evolution.enabled' = 'true',
+    'blob-field' = 'image',
+    'write-only' = 'true'
+);
+
+INSERT INTO blob_demo
+SELECT 1, CAST(NULL AS BINARY)
+UNION ALL SELECT 2, UNHEX('')
+UNION ALL SELECT 3, UNHEX('004100FF');
+```
+
+以下 SQL 在 Doris 中执行。请切换到指向同一数据源的 Paimon Catalog，选中刚才建表的数据库，并确认有该表的 `SELECT_PRIV` 权限。
+
+**读取内容**时，用 [FL_GET_BINARY](../../sql-manual/sql-functions/scalar-functions/binary-functions/fl-get-binary.md) 提取原始字节。空内容的长度为 0，NULL 表示该行没有 BLOB。
+
+```sql
+SELECT id, LENGTH(FL_GET_BINARY(image)) AS bytes
+FROM blob_demo@options('blob-as-descriptor'='false')
+ORDER BY id;
+```
+
+```text
+id  bytes
+1   NULL
+2   0
+3   4
+```
+
+**读取描述符**时，用 `ELEMENT_AT` 提取元数据。这里的 `size` 是单个 BLOB 的字节数。描述符不含内联内容，因此 `FL_GET_BINARY` 返回 NULL。
+
+```sql
+SELECT id, ELEMENT_AT(image, 'size') AS bytes, FL_GET_BINARY(image) AS content
+FROM blob_demo@options('blob-as-descriptor'='true')
+ORDER BY id;
+```
+
+```text
+id  bytes  content
+1   NULL   NULL
+2   0      NULL
+3   4      NULL
+```
+
+如果错误中包含 `exceeds paimon_blob_max_size`，请先用描述符查看大小。确实需要内容时，再按可用内存调高会话上限，例如 `SET paimon_blob_max_size = 12582912;`。用 `WHERE LENGTH(FL_GET_BINARY(image)) <= ...` 过滤仍需先读取内容，超限时查询仍会失败。
+
+分析原生读取器的性能时，可以在查询 Profile 中查看 `PaimonBlobMaterializeTime`，了解组装 BLOB 列所用的时间。
+
 ### 纳秒时间戳与 Variant
 
 自 4.2.0 起，Paimon 不带时区的 `timestamp(7)`、`timestamp(8)` 和 `timestamp(9)` 映射为 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md)。通过 Doris 创建 Paimon 表时，`TIMESTAMP_NS` 对应 `timestamp(9)`。带本地时区的时间戳仍最多保留 6 位小数。
 
 在 4.2.0 中读取或写入 Paimon 的 Variant 列需要 FE 配置 `enable_variant_v2=true`，默认关闭。只查询同一张表中的其他列时无需为此打开开关。向 Variant 列写入 VARIANT 值时，源端必须使用 V2 执行格式。当前开发版始终使用 V2，无需配置该开关。
+
+自 4.1.6 / 4.2.0 起，通过 Doris 新建 Paimon 表时，`orc.timestamp-ltz.legacy.type` 默认设为 `false`，以避免读写端 JVM 时区不同时 ORC 本地时区时间戳发生偏移。显式表属性优先于 Catalog 的表默认属性。已有表保留原编码，直接修改属性可能改变历史数据的解释。当前开发版在注册已有存储中的表时，不会自动将该属性设为 `false`。
 
 ## 基础示例
 

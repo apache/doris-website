@@ -498,6 +498,8 @@ curl {be_ip}:{brpc_port}/vars
 
 ### SQL Profile 缓存指标
 
+自 4.1.6 / 4.2.0 起，扫描 Doris 内表时，`BytesScannedFromCache`、`BytesScannedFromRemote` 和 `BytesWriteIntoCache` 在扫描期间按增量更新。其他缓存明细在扫描器结束时汇总。分析命中率和 I/O 次数时，请查看查询结束后的完整 Profile。
+
 SQL Profile 中缓存相关指标位于 `SegmentIterator` 节点下：
 
 | 指标名称 | 含义 |
@@ -523,7 +525,7 @@ SQL Profile 中缓存相关指标位于 `SegmentIterator` 节点下：
 | `SegmentFooterIndexNumLocalIOTotal` / `SegmentFooterIndexNumRemoteIOTotal` | Segment footer 和内部索引的本地 / 远程读取次数 |
 | `SegmentFooterIndexLocalIOUseTimer` / `SegmentFooterIndexRemoteIOUseTimer` | Segment footer 和内部索引的本地 / 远程读取耗时 |
 
-您可以通过[查询性能分析](../../query-acceleration/performance-tuning-overview/analysis-tools#doris-profile)查看完整的查询性能报告。
+您可以通过[查询性能分析](../../query-acceleration/performance-tuning-overview/analysis-tools.md#doris-profile分析执行层瓶颈)查看完整的查询性能报告。
 
 `NumPeerIOTotal`、`PeerIOUseTimer`、`SameCGPeerIOTotal`、`CrossCGPeerIOTotal` 等指标用于判断数据是否来自其他 BE 的缓存（Peer 读），详见 [Peer 读：Query Profile 指标](./file-cache-peer-read#query-profile-指标)。
 

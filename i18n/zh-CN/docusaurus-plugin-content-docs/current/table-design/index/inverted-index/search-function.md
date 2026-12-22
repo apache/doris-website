@@ -42,14 +42,17 @@ SEARCH('<search_expression>', '<default_field>', '<default_operator>')
 **使用要点：**
 
 - **位置**：用于 `WHERE` 子句，作为谓词参与行过滤
-- **返回类型**：不可空的 BOOLEAN（匹配为 TRUE，否则为 FALSE）
+- **返回类型**：自 4.1.6 / 4.2.0 起返回不可空的 BOOLEAN，匹配为 TRUE，否则为 FALSE
 
 提供 `default_field` 后，Doris 会把裸词项或函数自动扩展到该字段。例如：
 
 - `SEARCH('foo bar', 'tags', 'and')` 等价于 `SEARCH('tags:ALL(foo bar)')`
 - `SEARCH('foo bar', 'tags')` 会展开为 `tags:ANY(foo bar)`
 
-DSL 中显式出现的布尔操作优先级最高，会覆盖默认运算符。
+显式指定的布尔运算符会覆盖默认运算符。自 4.1.6 / 4.2.0 起，DSL 支持以下写法。
+
+- `AND`、`OR`、`NOT` 作为运算符时不区分大小写，紧跟字段名和冒号时按普通词项检索。例如，`SEARCH('tag:and or tag:or')` 匹配 `tag` 中的词项 `and` 或 `or`。词项本身是否区分大小写由索引决定。
+- `ANY`、`ALL` 和 `EXACT` 的参数中，双引号内的圆括号属于检索文本。例如，`SEARCH('title:ANY("All Quiet on the Western Front (2022 film)")')` 中的第一个右括号不会结束 `ANY`。
 
 ### Options 参数（JSON 格式）
 
@@ -80,7 +83,7 @@ WHERE SEARCH('apple banana',
 
 ### NULL 与二值匹配 {#null-与三值逻辑}
 
-**版本说明：** 以下二值匹配规则、NULL/NOT 示例和 VARIANT 索引报错行为自 Doris 4.2 起适用。
+**版本说明：** 以下二值匹配规则、NULL/NOT 示例和 VARIANT 索引报错行为在 4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起适用。升级后请检查使用 `NOT` 的过滤条件，尤其是需要排除空值的查询。
 
 `SEARCH` 返回不可空的 BOOLEAN：匹配为 TRUE，不匹配为 FALSE。普通词项不匹配 NULL 值或经存储元数据确认缺失的 VARIANT 路径。SEARCH 不传播 UNKNOWN。
 

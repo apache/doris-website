@@ -58,6 +58,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   MetaStoreProperties 部分用于填写 Metastore 元数据服务连接和认证信息。具体可参阅【支持的元数据服务】部分。
 
+  自 4.1.6 / 4.2.0 起，若 FE 启用了 SSRF 检查器，创建 Hive Metastore Catalog 或更改连接地址时，FE 会检查各个 Metastore 端点。请在 `hive.metastore.uris`、`uri` 或 `metastore.thrift.uris` 中直接填写地址，不能使用 `${...}` 占位符。修改已有 Catalog 时若仍有此类占位符，即使本次只修改其他属性也会报错。
+
 * `{StorageProperties}`
 
   StorageProperties 部分用于填写存储系统相关的连接和认证信息。具体可参阅【支持的存储系统】部分。
@@ -836,10 +838,24 @@ Hive Transactional 表是 Hive 中支持 ACID 语义的表。详情可见 [Hive 
 
 * Session 变量
 
-  | 参数名称  | 描述  | 默认值 | 版本 |
+  | 参数名称  | 默认值 | 描述 | 版本 |
   | ----------| ---- | ---- | --- |
   | `hive_parquet_use_column_names` | `true` | Doris 在读取 Hive 表 Parquet 数据类型时，默认会根据 Hive 表的列名从 Parquet 文件中找同名的列来读取数据。当该变量为 `false` 时，Doris 会根据 Hive 表中的列顺序从 Parquet 文件中读取数据，与列名无关。类似于 Hive 中的 `parquet.column.index.access` 变量。该参数只适用于顶层列名，对 Struct 内部无效。 | 2.1.6+, 3.0.3+ |
   | `hive_orc_use_column_names`     | `true` | 与 `hive_parquet_use_column_names` 类似，针对的是 Hive 表 ORC 数据类型。类似于 Hive 中的 `orc.force.positional.evolution` 变量。  | 2.1.6+, 3.0.3+ |
+
+### 调整分片生成速度 {#hive-split-settings}
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.1 起，可以通过以下会话变量调整 Hive 批量扫描的分片生成并发度和首个分片的等待时间。
+
+- 当分区很多、并发列举文件给存储服务带来压力时，可用 [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) 限制每个扫描并行生成分片的任务数。在当前开发版中，默认值 `0` 表示取分区批次数与 FE 配置 [external_scan_split_threads](../../admin-manual/config/fe-config.md#external_scan_split_threads)（默认 `64`）中的较小值。正数会进一步限制并发度。整表流式生成分片时只使用一个任务。
+- 如果生成首个分片耗时超过 30 秒，可在排查存储访问延迟后调整 [first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms)。增加该值不会延长语句执行超时。
+
+例如，以下设置将单次扫描的分片生成任务限制为最多 8 个，等待首个分片的时间最长为 60 秒。两项设置均只对当前会话生效。
+
+```sql
+SET split_producer_parallelism = 8;
+SET first_split_wait_timeout_ms = 60000;
+```
 
 ## 写入操作
 

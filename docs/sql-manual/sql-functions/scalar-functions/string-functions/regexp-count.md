@@ -2,7 +2,7 @@
 {
     "title": "REGEXP_COUNT",
     "language": "en",
-    "description": "This is a function to count the number of characters in a string that match a given regular expression pattern."
+    "description": "REGEXP_COUNT counts non-overlapping matches of a regular expression and returns 0 if there are none."
 }
 ---
 
@@ -24,15 +24,8 @@ under the License.
 -->
 
 ## Description
-This is a function to count the number of characters in a string that match a given regular expression pattern. The input consists of a user-provided string and a regular expression pattern. The return value is n the total count of matching characters; if no matches are found, it returns 0.
 
-'str' paratemer is 'string' type,it is the string of usr want to match by a regexp expression.
-
-'pattern' paratemer is 'string' type, it is the string of a regexp regular which will be used to match the string;
-
-It should be noted that when handling character set matching, Utf-8 standard character classes should be used. This ensures that functions can correctly identify and process various characters from different languages.
-
-Support character match classes : https://github.com/google/re2/wiki/Syntax
+`REGEXP_COUNT` counts nonempty, non-overlapping matches of a regular expression in a string. Each match counts once, regardless of its length.
 
 ## Syntax
 
@@ -43,18 +36,27 @@ REGEXP_COUNT(<str>, <pattern>)
 ## Parameters
 
 | Parameter | Description |
-| -- | -- |
-| `<str>` | The parameter is 'string' type,it is the dest value which matched by the regexp expression. |
-| `<pattern>` | The parameter is 'string' type, it is a regexp expression and it is used to match the string which meet the regular  of the pattern. |
+| --- | --- |
+| `<str>` | Input string of type VARCHAR or STRING. |
+| `<pattern>` | Regular expression string in [RE2 syntax](https://github.com/google/re2/wiki/Syntax). |
+
 ## Return Value
 
-- Returns number of matches for a regular expression 'pattern' within a 'str',it is 'int',if no character can be matched, return 0;
-If pattern is NULL or str is NULL or both are NULL,return NULL;
-If pattern is not allowed regexp regular , it will throw error,it`s a wrong for this action;
+Returns an `INT`. The result is 0 if there is no match and `NULL` if either argument is `NULL`. An invalid regular expression raises an error.
 
-## Examples
+## Example {#examples}
 
-The string region matching against an expression containing escape characters and return the result
+Starting with 4.1.6 and 4.2.0 in their respective series, repeated searches evaluate `^` against the start of the original string. Here, `^a` matches only the first character, and `a+` matches all three characters as a single match.
+
+```sql
+SELECT REGEXP_COUNT('aaa', '^a'), REGEXP_COUNT('aaa', 'a+'), REGEXP_COUNT(NULL, 'a');
+```
+
+```text
+1  1  NULL
+```
+
+Count matching punctuation marks.
 
 ```sql
 SELECT regexp_count('a.b:c;d', '[\\\\.:;]');

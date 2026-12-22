@@ -8,31 +8,31 @@
 
 ## Description
 
-Statement for creating a synchronized materialized view.
+`CREATE MATERIALIZED VIEW` creates a synchronous materialized view on a single table. Doris updates the view synchronously when data is loaded into the base table.
 
 ## Syntax
 
 ```sql
-CREATE MATERIALIZED VIEW <materialized_view_name> [AS] <query>            
+CREATE MATERIALIZED VIEW [IF NOT EXISTS] <materialized_view_name> AS <query>;
 ```
 
-Where
+The query has the following form.
 
 ```sql
 query
     :
-    SELECT <select_expr> select_expr[, select_expr ...]
+    SELECT <select_expr> [, <select_expr> ...]
     FROM <base_table>
-    WHERE condition
-    GROUP BY <column_name>[, <column_name> ...]
-    ORDER BY <column_name>[, <column_name> ...]
+    [WHERE <condition>]
+    [GROUP BY <column_name> [, <column_name> ...]]
+    [ORDER BY <column_name> [, <column_name> ...]]
 ```
 
 ## Required Parameters
 
 **1. `<materialized_view_name>`**
 
-> Specifies the identifier (i.e., name) of the materialized view. Since a synchronized materialized view is created based on a table, the name must be unique within the same table.
+> Specifies the name of the synchronous materialized view. The name must be unique within the base table.
 >
 > The identifier must start with a letter character (if Unicode name support is enabled, it can be any character from any language) and cannot contain spaces or special characters unless the entire identifier string is enclosed in backticks (e.g., `My Object`).
 >
@@ -42,7 +42,7 @@ query
 
 **2. `<query>`**
 
-> The query statement used to construct the materialized view, the result of which constitutes the data of the materialized view. The currently supported query format is:
+> Specifies the query that produces the data for the materialized view.
 >
 > The syntax is consistent with the query statement syntax.
 >
@@ -58,6 +58,10 @@ query
 >   - The declaration order of the sorting columns must be consistent with the order of columns declared in `select_expr`.
 >   - If `order by` is not declared, sorting columns will be automatically supplemented according to the rules. If the materialized view is of the aggregate type, all grouping columns will be automatically added as sorting columns. If the materialized view is of the non-aggregate type, the first 36 bytes will be automatically added as sorting columns.
 >   - If the number of automatically supplemented sorting columns is less than 3, the first three will be used as sorting columns. If the query contains grouping columns, the sorting columns must be consistent with the grouping columns.
+
+## Optional Parameters
+
+Starting with 4.1.6 / 4.2.0, `IF NOT EXISTS` skips creation when a synchronous materialized view with the same name already exists on the same base table. The existing view remains unchanged even if the new query differs. Doris still checks privileges and analyzes the query. Earlier versions could report a duplicate name even with `IF NOT EXISTS`.
 
 ## Access Control Requirements
 
@@ -76,6 +80,8 @@ query
 - When a materialized view targets Unique Key and Aggregate Key data models, if a WHERE clause is specified, it can only use Key columns and not Value columns.
 
 ## Example
+
+This example assumes that the TPC-H table `lineitem` exists in the current database.
 
 ```sql
 desc lineitem;
@@ -105,7 +111,7 @@ desc lineitem;
 ```
 
 ```sql
-CREATE MATERIALIZED VIEW sync_agg_mv AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS sync_agg_mv AS
 SELECT 
   l_shipdate as shipdate,
   l_partkey as partkey,
@@ -116,4 +122,10 @@ FROM
 GROUP BY
   l_shipdate,
   l_partkey;
+```
+
+After the first creation job finishes, running the statement again leaves the view intact. Check the current definition with the following statement.
+
+```sql
+SHOW CREATE MATERIALIZED VIEW sync_agg_mv ON lineitem;
 ```

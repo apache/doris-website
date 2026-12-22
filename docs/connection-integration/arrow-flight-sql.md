@@ -72,6 +72,12 @@ How to verify successful startup:
 | FE   | `fe/log/fe.log`  | `Arrow Flight SQL service is started` |
 | BE   | `be/log/be.INFO` | `Arrow Flight Service bind to host`   |
 
+## Authentication and Metadata Visibility
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, accounts [bound to an authentication integration](../sql-manual/sql-statements/account-management/CREATE-USER.md) cannot use local password authentication over Flight SQL. Check the client's login method before changing how the account authenticates.
+
+In 4.1.6 and the current development version, `GetCatalogs` returns only the catalogs the current account can see, sorted by name. Select a catalog by name instead of assuming that `internal` is the first entry. In 4.2.0, `internal` still appears first. The list alone does not establish permission to read the data in a catalog.
+
 ## Binding Parameters to Prepared Queries
 
 Since 4.1.5, Arrow Flight SQL has supported binding one row of scalar parameters to a prepared query. This is also supported in 4.2.0. Supply a value for every `?` placeholder before execution. You can bind `NULL` and run the same prepared query multiple times with a new row of values each time.

@@ -502,9 +502,50 @@ python tools/legacy_date_migration/migrate_legacy_dates.py \
 
 For ORC files, change `--format` to `orc`. The tool requires Python 3.8+ and PyArrow with support for the selected format. It writes a new file and does not overwrite the original. Do not run it on files from other writers, files with mixed origins, or files already migrated. After migration, use `enable_file_scanner_v2=true` and validate boundary dates, row counts, and NULL values against a trusted source before switching consumers. For table formats such as Iceberg, do not replace data files in place. Recreate the table through the table format's writer or perform a supported transactional rewrite, so that partitions, statistics, and snapshot metadata are recomputed consistently.
 
+### Upgrading to 4.1.6
+
+These changes are relative to 4.1.5. Before upgrading, check local login scripts, jobs that access BE-local files, and CDC jobs. After upgrading, rerun full-text searches on the same data to check results and score thresholds.
+
+#### Disabled interfaces and rejected syntax
+
+| Change | Affected scope | What to do |
+| --- | --- | --- |
+| The `LOCAL` table-valued function is disabled | Reads and writes through `LOCAL`, local storage access through `FILE`, and local wildcard expansion in `PARQUET_META` | Move files to object storage or HDFS and follow the [LOCAL migration guide](../../sql-manual/sql-functions/table-valued-functions/local.md). Use Stream Load to load files from the client. |
+| Internal OLAP tables reject `PARTITION (column=value)` | `INSERT INTO` and `INSERT OVERWRITE` | Name existing partitions and supply partition column values in the input. For overwrite operations, [PARTITION (*)](../../sql-manual/sql-statements/data-modification/DML/INSERT-OVERWRITE.md#overwrite-auto-detect-partition) can detect the target partitions automatically. |
+| `GROUP_CONCAT` requires a constant separator | Aggregates that use a column as the separator | Pass a constant as the second argument. See [GROUP_CONCAT](../../sql-manual/sql-functions/aggregate-functions/group-concat.md). |
+
+#### Default and behavior changes
+
+| Change | Affected scope | What to do |
+| --- | --- | --- |
+| The FE enforces the incoming MySQL logical packet size limit | Large batches and long SQL statements. The default `max_allowed_packet` is 16 MiB. | After error 1153, reconnect and reduce the batch size or use [Stream Load](../../data-operate/import/import-way/stream-load-manual.md). |
+| CDC jobs that create tables automatically and use the default `schema_change_behavior=evolve` pause on unsupported schema changes | 4.1.5 skipped these changes. In 4.1.6 the job reports `[SCHEMA_CHANGE_UNSUPPORTED]` and does not resume automatically. | Compare the source and target schemas, resolve the mismatch, and resume the job as described in [Continuous Load](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md). The default snapshot parallelism also changes from 1 to automatic selection. |
+| Ordinary `SEARCH` terms treat NULLs and missing paths as nonmatches | Negated search conditions may return more rows. | Add `IS NOT NULL` to exclude NULLs. Check negated predicates against the [SEARCH examples](../../table-design/index/inverted-index/search-function.md#null-and-three-valued-logic). |
+| BM25 statistics and some scoring rules change | Parallel scans share statistics within a tablet. On Merge-on-Write tables, only visible rows count. Each matching regular expression or wildcard clause contributes a constant score of 1. | Recheck [score()](../../table-design/index/inverted-index/scoring.md) rankings and thresholds. An explicit `norms` setting on a VARIANT path now takes precedence over the BE default. |
+| Stricter JSON and regular expression validation | Incomplete JSON tokens, malformed numbers, and invalid regular expressions read from columns | Clean the source data first. Invalid JSON raises an error in strict cast mode and returns SQL NULL otherwise. Invalid patterns in columns cause [extraction or replacement](../../sql-manual/sql-functions/scalar-functions/string-functions/regexp-extract.md) to fail. |
+| `spill_aggregation_sink_mem_limit_bytes` changes from 64 GiB to 64 MiB | Aggregations that have already started spilling. The FE also clamps out-of-range values to the supported range. | Use `SHOW VARIABLES LIKE 'spill_%';` to check the [spill settings](../../sql-manual/basic-element/session-variables.md#spill-settings) and review how often queries write to disk. |
+
+#### Deployment and configuration checks
+
+| Change | Affected scope | What to do |
+| --- | --- | --- |
+| [skip_localhost_auth_check](../config/fe-config.md#skip_localhost_auth_check) defaults to `false` | Scripts that connect to an FE from `127.0.0.1` as `root` or `admin` | Check each FE for explicit overrides and test logins with the account credentials. An explicit value of `true` continues to bypass the password check. |
+| New checks for CDC driver downloads and MySQL JDBC URLs | CDC jobs with an HTTP or HTTPS `driver_url` and new or modified [MySQL JDBC catalogs](../../lakehouse/catalogs/jdbc-mysql-catalog.md) | Preinstall the driver or have a user with global `ADMIN_PRIV` configure the remote driver. Check the `LOCAL INFILE` options in the JDBC URL. |
+| Compute-storage decoupled deployments use modulo placement for Colocate buckets by default | Clusters that relied on consistent hashing | To keep the old policy, set [enable_cloud_colocate_consistent_hash](../config/fe-config.md#enable_cloud_colocate_consistent_hash) to `true` in `fe.conf` on every FE and restart the FEs. |
+| Table restores preserve secondary index IDs | Clusters configured with `restore_reset_index_id=true` | 4.1.6 no longer resets index IDs. You can remove the setting. |
+| The maximum BE execution version increases from 13 to 17 | Rolling upgrades, version changes, and `MAP_AGG` queries with IP keys | Keep [be_exec_version](../config/fe-config.md#be_exec_version) within the range supported by all BEs. Verify that it has reached 17 before using IP keys. |
+
+If you [bind an account to an authentication integration](../../sql-manual/sql-statements/account-management/ALTER-USER.md) after upgrading, use [SHOW CREATE USER](../../sql-manual/sql-statements/account-management/SHOW-CREATE-USER.md) to record the binding before rolling back the FEs. Back up the integration settings and verify that an administrator can log in to the older version.
+
+:::caution Differences from 4.2.0
+
+In 4.2.0, the maximum BE execution version is 14 and `skip_localhost_auth_check` still defaults to `true`. Version 4.1.6 supports [dropping inverted index files by partition](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md). Version 4.2.0 does not. Check the features and settings your workloads depend on before switching versions.
+
+:::
+
 ### Upgrading to 4.2.0
 
-These changes are relative to 4.1.5. Before upgrading, review Iceberg overwrite jobs, workflows that use BE-local files, and S3 endpoints without a scheme. During a rolling upgrade, wait until all participating nodes support the new formats before using SNII, UUID, or TIMESTAMP_NS. If you are upgrading from an earlier version, also review the preceding sections.
+These changes are relative to 4.1.5. Before upgrading, review Iceberg overwrite jobs, workflows that use BE-local files, and S3 endpoints without a scheme. During a rolling upgrade, wait until all participating nodes support the new formats before using SNII, UUID, or TIMESTAMP_NS. If you are upgrading from a version earlier than 4.1.5, review the sections through 4.1.5. If you are running 4.1.6, check the [differences from 4.2.0](#upgrading-to-416) first.
 
 This section describes an upgrade to 4.2.0. The development version differs in the following ways.
 

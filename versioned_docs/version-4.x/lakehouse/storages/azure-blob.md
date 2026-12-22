@@ -19,6 +19,8 @@ This document describes the parameters required to access Microsoft Azure Blob s
 
 **Azure Blob Storage currently does not support ARM architectures.**
 
+In 4.1.6, if a storage request fails with `BE is not compiled with azure support`, check that the packages on the participating BEs include Azure support. When building 4.1.6 from source, use `DISABLE_BUILD_AZURE=OFF`.
+
 ## Configure BE CA Certificate for HTTPS
 
 Starting from Doris 3.1.5 and 4.0.5, you can explicitly configure `ca_cert_file_paths` in `be.conf` when Doris BE accesses Azure Blob Storage over HTTPS.

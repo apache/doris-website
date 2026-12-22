@@ -2,7 +2,7 @@
 {
     "title": "FL_GET_BINARY",
     "language": "zh-CN",
-    "description": "自 Doris 4.2.1 起，使用 FL_GET_BINARY 提取 FILE 值中的内联字节，区分 NULL 和空内容。"
+    "description": "自 Doris 4.2.1 起，使用 FL_GET_BINARY 提取 FILE 值中的内联字节，区分 NULL 和空内容。Paimon BLOB 示例需要 Doris 5.0.0 或更高版本。"
 }
 ---
 
@@ -18,13 +18,13 @@ FL_GET_BINARY(<file>)
 
 ## 参数
 
-| 参数 | 说明 |
+| 参数 | 描述 |
 | --- | --- |
 | `<file>` | [FILE](../../../basic-element/sql-data-types/data-type-overview.md#file-type) 类型的表达式。不能直接传入路径字符串。 |
 
 ## 返回值
 
-返回 `VARBINARY`。输入为 NULL 或仅含文件描述符时返回 NULL，函数不会根据 URI 下载文件。空的内联内容返回长度为 0 的二进制值。
+返回类型为 `VARBINARY`。输入为 NULL 或仅含文件描述符时返回 NULL，函数不会根据 URI 下载文件。空的内联内容返回长度为 0 的二进制值。
 
 ## 示例
 
@@ -56,6 +56,13 @@ INSERT INTO blob_demo
 SELECT 1, CAST(NULL AS BINARY)
 UNION ALL SELECT 2, UNHEX('')
 UNION ALL SELECT 3, UNHEX('004100FF');
+
+SELECT COUNT(*) AS rows_loaded FROM blob_demo;
+```
+
+```text
+rows_loaded
+3
 ```
 
 以下 SQL 在 Doris 中执行。请切换到指向同一数据源的 Paimon Catalog，选中刚才建表的数据库，并确认有该表的 `SELECT_PRIV` 权限。

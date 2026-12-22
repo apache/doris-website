@@ -209,7 +209,7 @@ LIMIT 10;
 
 ## Kuromoji for Japanese text {#kuromoji}
 
-Since 4.2.0, the built-in `kuromoji` analyzer supports Japanese morphological analysis. Use it to match part of a compound word or find an inflected verb by its base form.
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, the built-in `kuromoji` analyzer supports Japanese morphological analysis. Use it to match part of a compound word or find an inflected verb by its base form.
 
 Set [enable_kuromoji_analyzer](../../../admin-manual/config/be-config.md#enable_kuromoji_analyzer) to `true` on every BE that loads data, builds indexes, or serves queries. It is disabled by default. You can enable it dynamically through the BE configuration API or add the following setting to `be.conf` and restart the BE.
 
@@ -323,9 +323,13 @@ The build is asynchronous. Wait for `SHOW BUILD INDEX` to report `FINISHED` befo
 
 ### Drop an index
 
+The following statement removes the index definition and its index files from the entire table.
+
 ```sql
 DROP INDEX idx_content ON docs;
 ```
+
+To reclaim space in older partitions while keeping the table-level definition, use `DROP INDEX ... ON ... PARTITION (...)` in compute-storage coupled mode. This syntax is available in the 4.1 series starting with 4.1.6. List regular partitions explicitly by name. Compute-storage decoupled deployments and version 4.2.0 do not support this syntax. See [DROP INDEX](../../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md) for the procedure and restrictions.
 
 ### View indexes
 
@@ -340,7 +344,7 @@ Since 4.2.0, [INDEX_DISK_USAGE](../../../sql-manual/sql-functions/table-valued-f
 
 ### Does Doris 4.1.5 support Japanese tokenization and typo tolerance?
 
-Doris 4.1.5 does not support the built-in Kuromoji tokenizer. Evaluate the `icu` or `unicode` parser with representative Japanese text and inspect its output with `TOKENIZE()`; their segmentation is different from Kuromoji morphological analysis. For version 4.2.0, see [Kuromoji for Japanese text](#kuromoji) for setup and verification.
+Doris 4.1.5 does not support the built-in Kuromoji tokenizer. Evaluate the `icu` or `unicode` parser with representative Japanese text and inspect its output with `TOKENIZE()`; their segmentation is different from Kuromoji morphological analysis. After upgrading to 4.1.6 or 4.2.0, see [Kuromoji for Japanese text](#kuromoji) for setup and verification.
 
 Prefix, regular-expression, and phrase-slop matching are supported by the [search operators](./search-operators.md). They do not provide edit-distance spelling correction: a misspelled term is not automatically expanded to nearby dictionary terms.
 

@@ -23,6 +23,8 @@ All commands supported by Doris PROC can be seen through ` SHOW PROC "/";`
 
 After connecting to Doris through the MySQL client, you can execute the SHOW PROC statement to view the information of the specified proc directory. The proc directory is an absolute path starting with "/".
 
+Starting with 4.1.6 / 4.2.0, requests for `/current_queries`, `/current_query_stmts`, and `/current_backend_instances` always run on the FE that receives them, even when forwarding to the master FE is enabled. To find a running query, connect to the FE coordinating that query.
+
 The results of the show proc statement are presented in a two-dimensional table. And usually the first column of the result table is the next subdirectory of proc.
 
 ```none

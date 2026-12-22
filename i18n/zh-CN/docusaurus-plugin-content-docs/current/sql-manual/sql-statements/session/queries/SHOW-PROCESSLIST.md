@@ -44,7 +44,7 @@ SHOW [FULL] PROCESSLIST
 | TraceId | 客户端通过 `SET session_context = 'trace_id:<id>'` 为会话设置的 Trace ID，未设置时为空 |
 | Info | 一般记录的是线程执行的语句，默认只显示前 100 个字符         |
 | FE | 连接所在的 FE |
-| CloudCluster | 存算分离模式下为连接记录的计算组，没有记录时为 NULL |
+| CloudCluster | 存算分离模式下的计算组。自 4.1.6 / 4.2.0 起，优先显示会话当前使用的计算组。会话未指定时显示连接记录的计算组，均未记录时为 NULL。 |
 | Protocol | 连接使用的协议：`MySQL` 或 `ArrowFlightSQL`。自 5.0.0 版本起新增 |
 
 常见的 Command 类型如下：

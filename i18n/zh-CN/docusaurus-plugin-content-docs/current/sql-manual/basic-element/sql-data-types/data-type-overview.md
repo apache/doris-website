@@ -61,6 +61,25 @@
 
 1. [VARBINARY](./binary-type/VARBINARY) 表示文件片段、加密数据、压缩数据等变长二进制数据，不涉及字符集或排序规则。`VARBINARY(M)` 中的 `M` 表示最大字节数。自 Doris 4.0 版本起，支持通过 Catalog 查询外部二进制列。自 Doris 5.0.0 版本起，支持在创建 Iceberg 表时定义二进制列。Doris 内表不支持 `VARBINARY` 列。
 
+## FILE 类型 {#file-type}
+
+自 Doris 4.2.1 起支持 `FILE` 类型，用于表示内联内容或文件描述符。`FILE` 不能在内表或外表的建表语句中显式声明，也不能通过 `CAST` 或 `TRY_CAST` 构造。它与读取外部文件的 [FILE 表值函数](../../sql-functions/table-valued-functions/file.md) 用途不同。
+
+自 Doris 5.0.0 起，[Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 映射为 `FILE` 类型。当前开发版尚不支持读取 Paimon BLOB。
+
+开发版中，`uri`、`content_type` 和 `checksum` 为 STRING 类型，4.x 中为 VARCHAR 类型。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `uri` | STRING | 文件位置 |
+| `offset` | BIGINT | 内容在文件内的起始字节偏移量 |
+| `size` | BIGINT | 内容的字节数 |
+| `content_type` | STRING | 内容类型 |
+| `checksum` | STRING | 校验值 |
+| `inline` | VARBINARY | 内联的原始字节 |
+
+所有字段都可为空。用 `ELEMENT_AT(image, 'size')` 等表达式读取前五个字段，用 [FL_GET_BINARY](../../sql-functions/scalar-functions/binary-functions/fl-get-binary.md) 提取内联内容。要一次展开六个字段，可使用 [EXPLODE_FILE](../../sql-functions/table-functions/explode-file.md)。
+
 ## 半结构化类型
 
 针对 JSON 半结构化数据，支持 3 类不同场景的半结构化数据类型：
