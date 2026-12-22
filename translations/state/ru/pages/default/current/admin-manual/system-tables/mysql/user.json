@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/system-tables/mysql/user.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/system-tables/mysql/user.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "e744e2475984e42df15465fe1eae9d6f1a48de03b8027fce828d0ef4ab369318",
-    "sourceTechnicalHash": "8040168565788324e106f11bacb73c443c0988e7daaf7ce2b02335af473858bc",
-    "targetHash": "6173532138aba94b9c3826b5fef73e0452ba3a3478572e4072e314027ae2df8b",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "0578b9b96f2798d1ed7f2b30967fb02507be7591706a30c20f98e7b3e0b61066",
+    "sourceTechnicalHash": "efc98e66497de74237a0f46eb74218b30904d5385e7a155a00dc1f461cdf423b",
+    "targetHash": "b39eda7de72fe186ba7b68175088c3daef112178448e92ee2b43e7f1ecfa9cf6",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T16:45:20.800Z",
+    "translatedAt": "2026-12-21T16:24:08.563Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "e744e2475984e42df15465fe1eae9d6f1a48de03b8027fce828d0ef4ab369318",
-      "targetHash": "6173532138aba94b9c3826b5fef73e0452ba3a3478572e4072e314027ae2df8b",
+      "sourceHash": "0578b9b96f2798d1ed7f2b30967fb02507be7591706a30c20f98e7b3e0b61066",
+      "targetHash": "b39eda7de72fe186ba7b68175088c3daef112178448e92ee2b43e7f1ecfa9cf6",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/mysql/user.md",
+        "blob": "0e7fdc1899ace6c57f0a58b6f8787295053db0f3"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/mysql/user.md",
+        "blob": "9a0cf112b8f23e9da23ded8f83b7cf886cea0f86"
+      }
     }
   }
 }

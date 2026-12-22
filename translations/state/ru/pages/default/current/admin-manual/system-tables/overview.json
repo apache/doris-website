@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/system-tables/overview.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "98173d751fb746af9a9a50f900eec54041c8321b88f847d9cf03ab84653f791a",
-    "sourceTechnicalHash": "b1ec176ccdb7c59b6e79bcd6fb100e6d5b505391ea53f086d5a9f2b2aea9bfe3",
-    "targetHash": "764338d1e102549dcdd440f798337237608bf9ed05925584ad0501cc08b8fb9a",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+    "sourceTechnicalHash": "4e9e646bb3b4b1e117a253f83f8381a02ceb0a094d4aa00099504c9d5e977840",
+    "targetHash": "40f135fec39691918bb17e4b1f9a404a76c7275a642bc55c507103f4f9fa739a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T16:45:24.536Z",
+    "translatedAt": "2026-12-21T16:24:52.923Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "98173d751fb746af9a9a50f900eec54041c8321b88f847d9cf03ab84653f791a",
-      "targetHash": "764338d1e102549dcdd440f798337237608bf9ed05925584ad0501cc08b8fb9a",
+      "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+      "targetHash": "40f135fec39691918bb17e4b1f9a404a76c7275a642bc55c507103f4f9fa739a",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/overview.md",
+        "blob": "4a67789127e7c7e4c90baeea862d0d0c1b5e0d60"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
+        "blob": "d7b7a869cd71a2557bcf387ae83c11b8f2e9985f"
+      }
     }
   }
 }

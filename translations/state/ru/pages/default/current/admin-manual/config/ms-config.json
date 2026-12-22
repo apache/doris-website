@@ -8,23 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/config/ms-config.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/config/ms-config.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "a7dbf4061a9ee8c9251f5133dd41a22746d3f455be17f34c0e851a0d47fba739",
-    "sourceTechnicalHash": "a38446236635fce679ec0ddec310a0d43c6a648dec4383f328edd97fc3059194",
-    "targetHash": "3e45ac45c4783ca316189cc0243285639cfa9845a5a8a9c02f09709978804cc5",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "7ae167643911336e7aa1e75e1ae2813439abc1f42684422d70f535790a12beb1",
+    "sourceTechnicalHash": "3af8d9a04575fe8e907b4f447571fdcefb0be10a27418630d8c76f1ac107cf05",
+    "targetHash": "262a8a9941c03972235e94a0c13e5e0b08fdaa23da3b1da1aa8555e8325aae38",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T15:09:01.895Z",
+    "translatedAt": "2026-12-21T16:21:36.438Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "a7dbf4061a9ee8c9251f5133dd41a22746d3f455be17f34c0e851a0d47fba739",
-      "targetHash": "3e45ac45c4783ca316189cc0243285639cfa9845a5a8a9c02f09709978804cc5",
+      "sourceHash": "7ae167643911336e7aa1e75e1ae2813439abc1f42684422d70f535790a12beb1",
+      "targetHash": "262a8a9941c03972235e94a0c13e5e0b08fdaa23da3b1da1aa8555e8325aae38",
       "warnings": [],
       "history": [
         {
@@ -32,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/config/ms-config.md",
+        "blob": "db7ff2968c6fe1c386e23c2571f988e55b7cf8f5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/config/ms-config.md",
+        "blob": "c8f4619dc82d1bf5b75aa01dc6c419564d6527f4"
+      }
     }
   }
 }
