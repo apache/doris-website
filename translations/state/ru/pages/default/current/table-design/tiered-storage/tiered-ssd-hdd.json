@@ -8,55 +8,27 @@
     "sourceLocale": "en",
     "sourcePath": "docs/table-design/tiered-storage/tiered-ssd-hdd.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/tiered-storage/tiered-ssd-hdd.md",
-    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
     "sourceHash": "06e039cc4a55005be8e96ea1de7a47c696aff2a18c7eae4dda3034c618cce213",
     "sourceTechnicalHash": "6061cd0bb43160922e1631a64f32467e56906b11a5a3519aaa815429e2f5165c",
-    "targetHash": "fee674a7d3c305aa093b171210631049d98e15834fba31f840c7bc2b732893a8",
+    "targetHash": "897db5a5dc2095c0d52a6a83a3365f7cd0aec7fc2156e3da9479405ad668350f",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-13T22:31:03.745Z",
+    "translatedAt": "2026-12-20T23:32:38.952Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
+      "attempts": 1,
+      "acceptedWithWarnings": false,
       "sourceHash": "06e039cc4a55005be8e96ea1de7a47c696aff2a18c7eae4dda3034c618cce213",
-      "targetHash": "fee674a7d3c305aa093b171210631049d98e15834fba31f840c7bc2b732893a8",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nnumeric values: expected [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"7\"]; received [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"5\",\"7\"]\nprotected node 18: expected [\"inlineCode\",null,null,\"N - 1\"]; received [\"inlineCode\",null,null,\"N > 0\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"N > 0\"]; received [\"inlineCode\",null,null,\"N - 1\"]"
-        }
-      ],
+      "targetHash": "897db5a5dc2095c0d52a6a83a3365f7cd0aec7fc2156e3da9479405ad668350f",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"7\"]; received [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature introduction + Configuration parameters + Operation steps -->\"]; received [\"html\",null,null,\"<!-- Тип материала: описание функции + параметры конфигурации + порядок действий -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Hot-cold data separation / Storage cost optimization / Query performance assurance -->\"]; received [\"html\",null,null,\"<!-- Применение: разделение горячих и холодных данных / оптимизация затрат на хранение / обеспечение производительности запросов -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"7\"]; received [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"5\",\"7\"]\nprotected node 18: expected [\"inlineCode\",null,null,\"N - 1\"]; received [\"inlineCode\",null,null,\"N > 0\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"N > 0\"]; received [\"inlineCode\",null,null,\"N - 1\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"7\"]; received [\"05\",\"05\",\"05\",\"1\",\"1\",\"2\",\"2\",\"2\",\"20\",\"20\",\"20\",\"2021\",\"2021\",\"2021\",\"3\",\"3\",\"4\",\"5\",\"5\",\"7\"]\nprotected node 18: expected [\"inlineCode\",null,null,\"N - 1\"]; received [\"inlineCode\",null,null,\"N > 0\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"N > 0\"]; received [\"inlineCode\",null,null,\"N - 1\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
@@ -67,7 +39,7 @@
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/tiered-storage/tiered-ssd-hdd.md",
-        "blob": "84797a69eafec13d9ce082812e7238263875fd0d"
+        "blob": "cd50670e51098f6a178a27ad375bbedf0abdeec0"
       }
     }
   }

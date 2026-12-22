@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-statements/data-modification/DML/INSERT-OVERWRITE.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/data-modification/DML/INSERT-OVERWRITE.md",
-    "sourceCommit": "87417f1fefb604bf8a98d1fea0ace4beaccc4b2c",
-    "sourceHash": "607c38ddcd9120529f6bff803c8b9a338035bc3aceab3f71b8d0585201defb6b",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "0daadb27139eea3d1e704a1db55129948f395283d7f27309cd30e616cb12ac5c",
     "sourceTechnicalHash": "dad4be79147c23233c8de1c3ba6e1fb2611aedaf7c746aba95e909c177675ae6",
-    "targetHash": "c01179fef7efe4bd19ef496fdade2123a520fb5a7d4c08676984378047d41d05",
+    "targetHash": "c0f6b6e30ba237f2ec758a74640c73196e5cf1c1efa1f70db72de7c38bd0d2f7",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-22T13:02:48.013Z",
+    "translatedAt": "2026-12-20T23:15:19.658Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "607c38ddcd9120529f6bff803c8b9a338035bc3aceab3f71b8d0585201defb6b",
+      "previousTargetHash": "c01179fef7efe4bd19ef496fdade2123a520fb5a7d4c08676984378047d41d05",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 2,
+        "totalLines": 233,
+        "ratio": 0.008583690987124463
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "607c38ddcd9120529f6bff803c8b9a338035bc3aceab3f71b8d0585201defb6b",
-      "targetHash": "c01179fef7efe4bd19ef496fdade2123a520fb5a7d4c08676984378047d41d05",
+      "sourceHash": "0daadb27139eea3d1e704a1db55129948f395283d7f27309cd30e616cb12ac5c",
+      "targetHash": "c0f6b6e30ba237f2ec758a74640c73196e5cf1c1efa1f70db72de7c38bd0d2f7",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/data-modification/DML/INSERT-OVERWRITE.md",
+        "blob": "40fcc6f3cf450f002d0a90b9a763b10e02902510"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/data-modification/DML/INSERT-OVERWRITE.md",
+        "blob": "327c9019ef9cc7c1fd9bae2ffb5adf15cad9f4f2"
+      }
     }
   }
 }
