@@ -1943,7 +1943,7 @@ Iceberg 的 `write-default` 属于写入侧的连接器概念，**不会**通过
 方言模式默认关闭。通过 Hive Catalog 读取 Iceberg 视图时，默认执行 Hive Metastore 中的 SQL 副本。详见[通过 Hive Catalog 读取 Iceberg 视图](#view-dialect-mode-hive-catalog)。
 
 :::caution 注意
-开启方言模式前，请确认要查询的视图已经保存了 Doris SQL。在 5.0.0 中，可以使用外部工具[为视图添加 Doris SQL](#add-doris-sql-to-view)。
+开启方言模式后，没有 Doris SQL 的 Iceberg 视图无法查询。对于 Hive Metastore 中的 Iceberg 视图，可以在开启方言模式的 Iceberg Catalog 中使用 `ALTER VIEW` [添加或修改 Doris SQL](#add-doris-sql-to-view)。
 :::
 
 ### 支持的 Catalog {#view-dialect-mode-catalogs}
@@ -2046,18 +2046,18 @@ CREATE CATALOG iceberg_view_ctl PROPERTIES (
 );
 ```
 
-通过 `iceberg_ctl` 查询 `v_demo`。Doris 按写入引擎 `spark` 选择 SQL，结果列名取自 SQL 中的别名：
+通过 `iceberg_ctl` 查询 `v_demo`。Doris 按写入引擎 `spark` 选择 Spark SQL，结果列名使用视图声明的 `declared_col`。
 
 ```sql
 SELECT * FROM iceberg_ctl.demo_db.v_demo;
 ```
 
 ```text
-+-------------+
-| spark_value |
-+-------------+
-|           7 |
-+-------------+
++--------------+
+| declared_col |
++--------------+
+|            7 |
++--------------+
 ```
 
 通过 `iceberg_view_ctl` 查询 `v_demo`。Doris 执行 Doris SQL，结果列名使用视图声明的列名：
@@ -2088,7 +2088,7 @@ DESC iceberg_view_ctl.demo_db.v_demo;
 +--------------+------+------+------+---------+-------+
 ```
 
-在 `iceberg_ctl` 中，`DESC` 显示的列名与查询结果的列名不一致，执行 `SELECT declared_col FROM iceberg_ctl.demo_db.v_demo` 会报错，错误信息中包含 `Unknown column 'declared_col'`。开启方言模式后两者一致。
+虽然两段 SQL 使用了不同的别名，两个 Catalog 中都可以用 `declared_col` 查询这一列。使用 `ALTER VIEW` [写入 Doris SQL](#add-doris-sql-to-view) 时，查询输出的列名必须与视图声明一致。
 
 查询只有 Spark SQL 的 `v_spark_only` 时，`iceberg_ctl` 返回 `7`。
 
@@ -2115,8 +2115,8 @@ SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- 返回 7
 | 项目 | 未开启（默认） | 开启方言模式 |
 | --- | --- | --- |
 | 执行的 SQL | 与写入引擎对应的 SQL，见 [SQL 选择规则](#view-dialect-mode-sql-selection) | 视图中的 Doris SQL；没有 Doris SQL 时报错 |
-| SQL 中的表名 | 在视图所在的 Catalog 和 Database 中解析 | 在视图记录的命名空间中解析，其他 Catalog 需要配置映射，见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution) |
-| 查询结果的列 | 列名取自 SQL，不检查类型 | 列名和类型以视图声明为准，见[视图声明的列](#view-dialect-mode-columns) |
+| SQL 中的表名 | 不使用 Catalog 映射，未指定库名时见[表名解析规则](#view-dialect-mode-name-resolution) | 在视图记录的命名空间中解析，其他 Catalog 需要配置映射，见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution) |
+| 查询结果的列 | 按视图声明的列名绑定，不检查类型 | 列名和类型以视图声明为准，见[视图声明的列](#view-dialect-mode-columns) |
 | 权限检查 | 只检查视图本身的权限 | 还检查视图所读取的表的权限，见[权限检查](#view-dialect-mode-privileges) |
 | `SHOW CREATE VIEW` | 报错，提示改用 `SHOW CREATE TABLE` | 返回包含声明列和 Doris SQL 的 `CREATE VIEW` 语句 |
 | `SHOW CREATE TABLE` | 返回 `CREATE VIEW` 语句，其中的 SQL 为默认规则选中的 SQL | 与 `SHOW CREATE VIEW` 返回的语句相同 |
@@ -2174,7 +2174,7 @@ Missing catalog mapping for lakehouse in view `iceberg_view_ctl`.`sales`.`v_orde
 
 如果表名只包含 `tbl`，且视图未记录默认命名空间，查询会报错 `No default namespace in external view ...`。
 
-未开启方言模式时，视图 SQL 中不带 Catalog 名的表在视图所在的 Catalog 和 Database 中解析，带 Catalog 名的表直接使用 Doris 中同名的 Catalog，不使用视图记录的命名空间，也不使用 Catalog 映射。
+未开启方言模式时，Iceberg Catalog 不使用 Catalog 映射。对于只写了表名的引用，如果视图没有记录 `default-catalog`，或记录的名称与当前 Doris Catalog 名相同，Doris 使用视图记录的默认命名空间，无法解析时会报错。如果记录的名称不同，则使用视图所在的数据库。显式指定 Catalog 名时，Doris 直接使用同名的 Catalog。
 
 **示例**
 
@@ -2346,11 +2346,117 @@ SHOW CREATE TABLE iceberg_ctl.demo_db.v_demo;
 
 开启方言模式后，对没有 Doris SQL 的视图（如 `v_spark_only`）执行 `SHOW CREATE VIEW` 或 `SHOW CREATE TABLE`，会报与查询时相同的错误。此时可以用 `SHOW VIEW DIALECTS` 查看视图中保存的 SQL。
 
-### 为视图添加 Doris SQL {#add-doris-sql-to-view}
+### 为视图添加或修改 Doris SQL {#add-doris-sql-to-view}
 
-Doris 目前不能向 Iceberg 视图写入 SQL。需要使用能写入 Iceberg 视图元数据的工具，为视图添加一段方言名为 `doris` 的 SQL，例如 Iceberg Java API，或者直接调用 Iceberg REST Catalog 的视图接口提交新版本（`add-view-version`）。
+自 5.0.0 版本起，可以直接在 Doris 中用 [ALTER VIEW](../../sql-manual/sql-statements/table-and-view/view/ALTER-VIEW.md) 为已有的 Iceberg 视图添加或修改 Doris SQL。视图当前版本没有 Doris SQL 时用 `ADD DIALECT`，已有时用 `MODIFY DIALECT`。两者都会保留其他方言的 SQL、视图声明的列、默认 Catalog、默认命名空间和视图属性。
 
-以下示例使用 Iceberg Java API，保留视图已有的 SQL，并提交一个增加了 Doris SQL 的新版本：
+#### 使用 ALTER VIEW 的条件
+
+- 仅支持使用 Hive Metastore（HMS）的 Iceberg Catalog，要求 `iceberg.catalog.type = hms` 且 `iceberg.view.dialect-mode = true`。Hive Catalog 和 Iceberg REST Catalog 支持方言模式下的读取，但不支持这两个子句。通过 Hive Catalog 访问的 Iceberg 视图，可以改用连接同一 HMS 的 Iceberg Catalog 修改。
+- 必须启用 Iceberg 的 Metastore 锁。Catalog 使用的 Hive 配置（例如 `hive.conf.resources` 指定的 `hive-site.xml`）中，`iceberg.engine.hive.lock-enabled` 默认为 `true`。设为 `false` 时，Doris 拒绝写入。
+- 不支持传统 Hive 视图和视图属性 `security = definer` 的 Iceberg 视图。
+- 执行者需要目标视图的 `ALTER_PRIV` 和查询所读取的表、视图的 `SELECT_PRIV`。Catalog 使用的凭证需要能更新 HMS 中的视图并写入存储系统中的元数据文件。
+
+#### 在 Spark 和 Doris 中共享订单汇总视图
+
+本例先在 Spark 中创建按客户汇总订单金额的 Iceberg 视图，再为它添加 Doris SQL。请在测试环境中操作。
+
+**1. 在 Spark 中创建表和视图**
+
+假设 Spark 已启用 Iceberg SQL 扩展，并配置了支持 Iceberg 视图的 `SparkCatalog`（名为 `spark_cat`，类型为 `hive`）。使用有权建库、建表、写入数据和创建视图的账号执行以下 Spark SQL。
+
+```sql
+CREATE NAMESPACE IF NOT EXISTS spark_cat.demo_db;
+USE spark_cat.demo_db;
+
+CREATE TABLE orders (customer_id BIGINT, amount DECIMAL(10, 2)) USING iceberg;
+INSERT INTO orders VALUES (1, 10.50), (1, 4.50), (2, 3.00);
+
+CREATE VIEW v_order_totals AS
+SELECT customer_id, SUM(amount) AS total_amount
+FROM orders
+GROUP BY customer_id;
+```
+
+**2. 在 Doris 中创建连接同一 HMS 的 Iceberg Catalog**
+
+以下示例使用未开启 Kerberos 的 HDFS。请替换 HMS 地址和 HDFS 用户名，并按实际环境配置[存储系统](#支持的存储系统)。创建 Catalog 需要 `CREATE_PRIV`。要验证查询结果，还需对目标视图有 `SELECT_PRIV`。
+
+```sql
+CREATE CATALOG iceberg_hms PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'hms',
+    'hive.metastore.uris' = 'thrift://hms.example.com:9083',
+    'hadoop.username' = 'doris',
+    'iceberg.view.dialect-mode' = 'true',
+    'iceberg.view.catalog-mapping.spark_cat' = 'iceberg_hms'
+);
+```
+
+**3. 检查视图中保存的 SQL 和声明的列**
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+DESC iceberg_hms.demo_db.v_order_totals;
+```
+
+`SHOW VIEW DIALECTS` 只返回一行，`Kind` 为 `ICEBERG_VIEW`，`Dialect` 为 `spark`，`Selected` 为 `false`，`Diagnostic` 提示 `no executable SQL representation`。`DESC` 显示视图声明了 `customer_id BIGINT` 和 `total_amount DECIMAL(20, 2)` 两列。
+
+**4. 添加 Doris SQL 并验证查询结果**
+
+在 Doris 中，对 `DECIMAL(10, 2)` 求 `SUM` 默认返回 `DECIMAL(38, 2)`，超出了 `total_amount` 声明的精度。确认金额不会超出声明的范围后，用 `CAST` 转换类型，并用 `AS` 指定声明的列名。
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+ADD DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM orders
+GROUP BY customer_id;
+
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+写入和查询时，Doris 都使用视图记录的命名空间 `demo_db` 解析 `orders`。如果视图记录的默认 Catalog 是 `spark_cat`，上面的 [Catalog 映射](#view-dialect-mode-name-resolution)将它映射到 `iceberg_hms`。如果视图没有记录默认 Catalog，Doris 直接使用视图所在的 `iceberg_hms`。两种情况下，查询读取的都是 `iceberg_hms.demo_db.orders`。
+
+此时 `SHOW VIEW DIALECTS` 返回 `spark` 和 `doris` 两行，只有 `doris` 行的 `Selected` 为 `true`。查询结果如下。
+
+```text
++-------------+--------------+
+| customer_id | total_amount |
++-------------+--------------+
+|           1 |        15.00 |
+|           2 |         3.00 |
++-------------+--------------+
+```
+
+**5. 修改 Doris SQL**
+
+如果希望在 SQL 中明确指定库名，可以用 `MODIFY DIALECT` 替换刚才的 Doris SQL。修改后，Spark SQL 保持不变，查询结果与上面相同。
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+MODIFY DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM demo_db.orders
+GROUP BY customer_id;
+
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+#### 写入校验与版本变化
+
+- 写入前，Doris 按默认 SQL 模式解析查询，检查引用的对象、权限和[结果列](#view-dialect-mode-columns)。读取已有 SQL 时，Doris 按视图声明给结果列命名。写入时还要求查询返回的列名按位置与声明一致（不区分大小写）。校验不会执行查询，也不会比较不同方言的结果，写入后建议实际查询并核对结果。
+- Doris 按原文保存查询。提交更改后，视图的当前版本随之更新。`MODIFY DIALECT` 提交的 SQL 与已有文本完全相同时不写入。恢复到历史定义时，Iceberg 可能重新使用已有的版本号。
+- 如果视图在校验后、提交前发生变化，Doris 会拒绝本次提交。请核对最新定义后重试。如果报错 `Cannot tell whether the new version of view ... was committed`，请先用 `SHOW VIEW DIALECTS` 检查 `Version` 和 `Sql`，确认更改是否已生效，再决定是否重试。
+
+:::caution 对其他 Catalog 的影响
+Doris 写入的视图版本记录 `engine-name = doris`。即使另一个 Iceberg Catalog 没有开启方言模式，按[默认规则](#view-dialect-mode-sql-selection)读取这个版本时，也会改用 Doris SQL，但不会应用 Catalog 映射。未开启方言模式的 Hive Catalog 仍读取 HMS 中的 SQL 副本。上例没有 `hive` 方言，且第一段 SQL 仍是 Spark SQL，因此该副本仍为 Spark SQL。
+:::
+
+#### 使用外部工具添加 Doris SQL
+
+对于 Iceberg REST Catalog，可以直接调用 REST 接口提交新版本（`add-view-version`），也可以使用 Iceberg Java API。下面用 Java API 为 [REST 示例](#view-dialect-mode-example)中的 `v_spark_only` 添加 Doris SQL，并保留原来的 Spark SQL。
 
 ```java
 import org.apache.iceberg.catalog.TableIdentifier;
@@ -2363,7 +2469,7 @@ import org.apache.iceberg.view.ViewVersion;
 
 // catalog 为已初始化的 ViewCatalog，例如 RESTCatalog 或 HiveCatalog
 static void addDorisSql(ViewCatalog catalog) {
-    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_demo"));
+    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_spark_only"));
     ViewVersion current = view.currentVersion();
 
     ReplaceViewVersion replace = view.replaceVersion()
@@ -2378,7 +2484,7 @@ static void addDorisSql(ViewCatalog catalog) {
         }
     }
     // 添加 Doris SQL
-    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS doris_value").commit();
+    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS declared_col").commit();
 }
 ```
 

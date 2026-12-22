@@ -1915,7 +1915,7 @@ In an Iceberg catalog, Doris normally runs the SQL for the engine that wrote the
 Dialect mode defaults to `false`. A Hive catalog normally uses the SQL copy in the Hive Metastore. See [Read Iceberg views through a Hive catalog](#view-dialect-mode-hive-catalog).
 
 :::caution
-Before enabling dialect mode, confirm that the views you query already have Doris SQL. In 5.0.0, you can use an external tool to [add Doris SQL to a view](#add-doris-sql-to-view).
+In dialect mode, queries on Iceberg views without Doris SQL fail. For Iceberg views in the Hive Metastore, use `ALTER VIEW` in an Iceberg catalog with dialect mode enabled to [add or replace Doris SQL](#add-doris-sql-to-view).
 :::
 
 ### Supported Catalogs {#view-dialect-mode-catalogs}
@@ -2016,18 +2016,18 @@ CREATE CATALOG iceberg_view_ctl PROPERTIES (
 );
 ```
 
-Query `v_demo` through `iceberg_ctl`. Doris uses the SQL for the writing engine, `spark`, and the column alias from that SQL.
+Query `v_demo` through `iceberg_ctl`. Doris runs the Spark SQL because this version records `spark` as its writing engine. The result uses the column name declared by the view, `declared_col`.
 
 ```sql
 SELECT * FROM iceberg_ctl.demo_db.v_demo;
 ```
 
 ```text
-+-------------+
-| spark_value |
-+-------------+
-|           7 |
-+-------------+
++--------------+
+| declared_col |
++--------------+
+|            7 |
++--------------+
 ```
 
 Query the same view through `iceberg_view_ctl`. Doris runs the Doris SQL and returns the column name declared by the view.
@@ -2058,7 +2058,7 @@ DESC iceberg_view_ctl.demo_db.v_demo;
 +--------------+------+------+------+---------+-------+
 ```
 
-Through `iceberg_ctl`, querying `declared_col` directly fails with `Unknown column 'declared_col'` because the SQL exposes only `spark_value`. With dialect mode enabled, the query exposes `declared_col`.
+You can query `declared_col` through either catalog even though the two queries use different aliases. When you [write Doris SQL](#add-doris-sql-to-view) with `ALTER VIEW`, the query's output names must match the view's declared column names.
 
 The Spark-only view returns `7` through `iceberg_ctl`. Through `iceberg_view_ctl`, the same view produces the following error.
 
@@ -2085,8 +2085,8 @@ SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- Returns 7
 | Behavior | Disabled (default) | Enabled |
 | --- | --- | --- |
 | SQL execution | SQL for the writing engine. See [SQL selection](#view-dialect-mode-sql-selection). | Runs the stored Doris SQL. Raises an error if the view lacks Doris SQL. |
-| Table names in the view SQL | Names resolve in the catalog and database that hold the view. | Uses the view's saved namespace and catalog mappings. See [Name resolution and catalog mappings](#view-dialect-mode-name-resolution). |
-| Query result columns | The SQL supplies the column names and types. | The view's declared columns supply the names and types. See [Declared columns](#view-dialect-mode-columns). |
+| Table names in the view SQL | Doris does not apply catalog mappings. For unqualified table names, see [Name resolution](#view-dialect-mode-name-resolution). | Uses the view's saved namespace and catalog mappings. See [Name resolution and catalog mappings](#view-dialect-mode-name-resolution). |
+| Query result columns | Doris uses the declared column names without checking the result types. | The view's declared columns supply the names and types. See [Declared columns](#view-dialect-mode-columns). |
 | Privileges | Doris checks privileges on the view. | Doris also checks privileges on what the view reads. See [Privilege checks](#view-dialect-mode-privileges). |
 | `SHOW CREATE VIEW` | Returns an error and directs you to `SHOW CREATE TABLE`. | Shows a `CREATE VIEW` statement with the declared column names and the Doris SQL. |
 | `SHOW CREATE TABLE` | Shows a `CREATE VIEW` statement with the SQL selected by the default rule. | Shows the same statement as `SHOW CREATE VIEW`. |
@@ -2136,7 +2136,7 @@ Missing catalog mapping for lakehouse in view `iceberg_view_ctl`.`sales`.`v_orde
 
 A bare table name requires a saved namespace. If it is missing, Doris reports `No default namespace in external view ...`.
 
-With dialect mode disabled, names without a catalog resolve in the view's own catalog and database. Explicit catalog names resolve directly in Doris.
+With dialect mode disabled, Iceberg catalogs do not apply catalog mappings. For a bare table name, Doris uses the saved namespace if `default-catalog` is absent or matches the current Doris catalog name. If Doris cannot resolve that namespace, the query fails. If the saved catalog name differs, Doris uses the database that contains the view. Explicit catalog names resolve directly in Doris.
 
 For example, Spark creates `v_orders` after `USE lakehouse.sales`. The view saves `lakehouse` as its default catalog and `sales` as its default namespace. Its Doris SQL joins an Iceberg table to a Doris internal table.
 
@@ -2292,9 +2292,117 @@ SHOW CREATE TABLE iceberg_ctl.demo_db.v_demo;
 
 If both commands fail in dialect mode because the view lacks Doris SQL, use `SHOW VIEW DIALECTS` to inspect the stored SQL.
 
-### Add Doris SQL to a View {#add-doris-sql-to-view}
+### Add or Replace Doris SQL in a View {#add-doris-sql-to-view}
 
-Use a tool that writes Iceberg view metadata, such as the Iceberg Java API or a REST view commit with the `add-view-version` update. The Java example keeps the existing SQL and commits a new version with a `doris` representation.
+Starting in 5.0.0, you can use [ALTER VIEW](../../sql-manual/sql-statements/table-and-view/view/ALTER-VIEW.md) in Doris to add or replace the Doris SQL in an existing Iceberg view. Use `ADD DIALECT` if the current version has no Doris SQL and `MODIFY DIALECT` if it already has Doris SQL. Both clauses preserve the SQL for other dialects, the declared columns, the default catalog and namespace, and the view properties.
+
+#### Requirements for ALTER VIEW
+
+- Use an Iceberg catalog backed by the Hive Metastore (HMS) with `iceberg.catalog.type = hms` and `iceberg.view.dialect-mode = true`. Hive catalogs and Iceberg REST catalogs support reads in dialect mode but do not support these two clauses. If you read an Iceberg view through a Hive catalog, use an Iceberg catalog connected to the same HMS to modify it.
+- Keep Iceberg's metastore lock enabled. The `iceberg.engine.hive.lock-enabled` setting defaults to `true`. Doris rejects writes if the catalog's Hive configuration sets it to `false`. Check the `hive-site.xml` file specified by `hive.conf.resources` if you use one.
+- Traditional Hive views and Iceberg views with the property `security = definer` are unsupported.
+- You need `ALTER_PRIV` on the target view and `SELECT_PRIV` on the tables and views the query reads. The catalog credentials must allow Doris to update the view in HMS and write metadata files to storage.
+
+#### Share an Order Summary View Between Spark and Doris
+
+In this example, you create an Iceberg view in Spark that totals orders by customer, then add Doris SQL to it. Run the example in a test environment.
+
+**1. Create the table and view in Spark**
+
+Enable the Iceberg SQL extensions in Spark and configure a `SparkCatalog` named `spark_cat` of type `hive` that supports Iceberg views. Run the following Spark SQL with an account that can create namespaces, tables, and views and insert data.
+
+```sql
+CREATE NAMESPACE IF NOT EXISTS spark_cat.demo_db;
+USE spark_cat.demo_db;
+
+CREATE TABLE orders (customer_id BIGINT, amount DECIMAL(10, 2)) USING iceberg;
+INSERT INTO orders VALUES (1, 10.50), (1, 4.50), (2, 3.00);
+
+CREATE VIEW v_order_totals AS
+SELECT customer_id, SUM(amount) AS total_amount
+FROM orders
+GROUP BY customer_id;
+```
+
+**2. Create an Iceberg catalog in Doris that connects to the same HMS**
+
+This example uses HDFS without Kerberos. Replace the HMS address and HDFS username and adjust the [storage settings](#supported-storage-systems) for your environment. You need `CREATE_PRIV` to create the catalog and `SELECT_PRIV` on the view itself to verify the query results.
+
+```sql
+CREATE CATALOG iceberg_hms PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'hms',
+    'hive.metastore.uris' = 'thrift://hms.example.com:9083',
+    'hadoop.username' = 'doris',
+    'iceberg.view.dialect-mode' = 'true',
+    'iceberg.view.catalog-mapping.spark_cat' = 'iceberg_hms'
+);
+```
+
+**3. Check the stored SQL and declared columns**
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+DESC iceberg_hms.demo_db.v_order_totals;
+```
+
+`SHOW VIEW DIALECTS` returns one row with `Kind = ICEBERG_VIEW`, `Dialect = spark`, and `Selected = false`. The `Diagnostic` column reports `no executable SQL representation`. `DESC` shows two declared columns, `customer_id BIGINT` and `total_amount DECIMAL(20, 2)`.
+
+**4. Add Doris SQL and verify the results**
+
+In Doris, `SUM` on a `DECIMAL(10, 2)` column returns `DECIMAL(38, 2)` by default. This exceeds the precision declared for `total_amount`. Once you confirm that the totals fit in the declared range, use `CAST` to convert the result and `AS` to give the column its declared name.
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+ADD DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM orders
+GROUP BY customer_id;
+
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+When storing and running the query, Doris resolves `orders` in the saved namespace `demo_db`. If the view records `spark_cat` as its default catalog, the [catalog mapping](#view-dialect-mode-name-resolution) above maps it to `iceberg_hms`. If the view has no saved default catalog, Doris uses the catalog that contains the view, `iceberg_hms`. In both cases, the query reads `iceberg_hms.demo_db.orders`.
+
+`SHOW VIEW DIALECTS` now returns two rows, `spark` and `doris`. Only the `doris` row has `Selected = true`. The query returns the following totals.
+
+```text
++-------------+--------------+
+| customer_id | total_amount |
++-------------+--------------+
+|           1 |        15.00 |
+|           2 |         3.00 |
++-------------+--------------+
+```
+
+**5. Replace the Doris SQL**
+
+To specify the database name explicitly, replace the Doris query with `MODIFY DIALECT`. The Spark SQL stays unchanged and the query returns the same totals.
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+MODIFY DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM demo_db.orders
+GROUP BY customer_id;
+
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+#### Validation and Version Changes
+
+- Before writing the SQL, Doris parses the query in the default SQL mode and checks the referenced objects, privileges, and [result columns](#view-dialect-mode-columns). When reading existing SQL, Doris uses the view's declared column names. When writing SQL, it also checks that each output name matches the declared name at that position, ignoring case. Validation does not execute the query or compare results across dialects. Query the view after the change to verify the results.
+- Doris stores the query as written and updates the current version of the view when the change commits. If the SQL text is identical to the stored text, `MODIFY DIALECT` writes nothing. If you restore a previous definition, Iceberg may reuse an earlier version ID.
+- If the view changes between validation and commit, Doris rejects the commit. Check the latest definition before retrying. If Doris reports `Cannot tell whether the new version of view ... was committed`, use `SHOW VIEW DIALECTS` to check `Version` and `Sql` before deciding whether to retry.
+
+:::caution Effects on other catalogs
+Doris records `engine-name = doris` in the view version it writes. Under the [default selection rules](#view-dialect-mode-sql-selection), even an Iceberg catalog with dialect mode disabled selects Doris SQL for this version, but it does not apply catalog mappings. A Hive catalog with dialect mode disabled still reads the SQL copy in HMS. In this example, the view has no `hive` dialect and Spark SQL remains first, so the copy still contains Spark SQL.
+:::
+
+#### Add Doris SQL with an External Tool
+
+For an Iceberg REST catalog, use the REST API to commit a new version with `add-view-version` or use the Iceberg Java API. The following Java example adds Doris SQL to `v_spark_only` from the [REST example](#view-dialect-mode-example) and preserves its Spark SQL.
 
 ```java
 import org.apache.iceberg.catalog.TableIdentifier;
@@ -2307,7 +2415,7 @@ import org.apache.iceberg.view.ViewVersion;
 
 // catalog is an initialized ViewCatalog, such as RESTCatalog or HiveCatalog
 static void addDorisSql(ViewCatalog catalog) {
-    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_demo"));
+    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_spark_only"));
     ViewVersion current = view.currentVersion();
 
     ReplaceViewVersion replace = view.replaceVersion()
@@ -2322,7 +2430,7 @@ static void addDorisSql(ViewCatalog catalog) {
         }
     }
     // Add the Doris SQL.
-    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS doris_value").commit();
+    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS declared_col").commit();
 }
 ```
 
