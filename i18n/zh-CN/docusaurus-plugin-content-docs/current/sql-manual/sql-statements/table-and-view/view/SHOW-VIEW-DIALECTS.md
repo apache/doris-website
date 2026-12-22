@@ -72,6 +72,8 @@ SHOW VIEW DIALECTS FROM [[<catalog_name>.]<db_name>.]<view_name>
 | `View <视图名>: duplicate SQL dialect <方言名>` | 视图中有多段 SQL 的方言名相同（不区分大小写），例如同时有 `doris` 和 `DORIS`。 |
 | `View <视图名>: invalid SQL representation with an empty dialect or SQL` | 视图中某段 SQL 的方言名或 SQL 文本为空。 |
 
+自 5.0.0 版本起，在开启方言模式的 Iceberg HMS Catalog 中，如果视图缺少 Doris SQL，可以用 [ALTER VIEW ... ADD DIALECT](./ALTER-VIEW.md) 添加。要修改已有的 Doris SQL，请使用 `MODIFY DIALECT`。
+
 ## 示例
 
 以下示例沿用 Iceberg Catalog 文档中[使用示例](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-example)的 Catalog 和视图：`iceberg_ctl` 使用默认设置，`iceberg_view_ctl` 开启了方言模式，两者连接同一个 Iceberg REST Catalog；视图 `v_demo` 保存了 `spark` 和 `doris` 两段 SQL，当前版本记录的写入引擎为 Spark；视图 `v_spark_only` 只保存了一段 `spark` 方言的 SQL。

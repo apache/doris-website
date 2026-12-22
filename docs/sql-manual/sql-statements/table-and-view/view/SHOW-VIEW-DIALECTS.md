@@ -72,6 +72,8 @@ The user executing this SQL command must have at least the following privileges:
 | `View <view_name>: duplicate SQL dialect <dialect>` | Several SQL of the view have the same dialect, compared case-insensitively, such as `doris` and `DORIS`. |
 | `View <view_name>: invalid SQL representation with an empty dialect or SQL` | A SQL of the view has an empty dialect or an empty SQL text. |
 
+Starting in 5.0.0, you can add missing Doris SQL with [ALTER VIEW ... ADD DIALECT](./ALTER-VIEW.md) in an Iceberg HMS catalog with dialect mode enabled. To replace existing Doris SQL, use `MODIFY DIALECT`.
+
 ## Examples
 
 The examples use the catalogs and views of the [example](../../../../lakehouse/catalogs/iceberg-catalog.mdx#view-dialect-mode-example) in the Iceberg catalog documentation: `iceberg_ctl` uses the default settings, and `iceberg_view_ctl` has the dialect mode enabled. Both connect to the same Iceberg REST catalog. The view `v_demo` stores a `spark` SQL and a `doris` SQL, and its current version records Spark as the writing engine. The view `v_spark_only` stores only a `spark` SQL.
