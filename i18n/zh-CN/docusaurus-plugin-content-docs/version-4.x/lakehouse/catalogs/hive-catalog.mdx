@@ -785,7 +785,7 @@ Hive Transactional 表是 Hive 中支持 ACID 语义的表。详情可见 [Hive 
 
 ### 调整分片生成速度 {#hive-split-settings}
 
-Doris 4.1.6 支持通过以下会话变量调整批量扫描。4.2.0 不支持这两个变量。
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.1 起，可以通过以下会话变量调整 Hive 批量扫描的分片生成并发度和首个分片的等待时间。
 
 - 当分区很多、并发列举文件给存储服务带来压力时，可用 [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) 限制每个扫描并行生成分片的任务数。默认值 `0` 沿用 FE 的并发上限。
 - 如果生成首个分片耗时超过 30 秒，可在排查存储访问延迟后调整 [first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms)。增加该值不会延长语句执行超时。

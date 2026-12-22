@@ -2693,9 +2693,9 @@ hive metastore 的默认超时时间
 
 #### `max_external_cache_loader_thread_pool_size`
 
-用于 external 外部表的 meta 缓存加载线程池的最大线程数。
+外表元数据缓存加载线程池的最大线程数。4.1 系列自 4.1.6 起、4.2 系列自 4.2.1 起，当 [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) 为 `0` 时，Hive 扫描使用此值作为并行生成分片的任务数上限。
 
-默认值：10
+默认值：64
 
 是否可以动态配置：false
 

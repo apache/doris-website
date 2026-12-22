@@ -46,7 +46,7 @@ SET GLOBAL enable_file_scanner_v2 = false;
 | 默认值变更 | `spill_aggregation_sink_mem_limit_bytes` 从 64 GiB 调整为 64 MiB |
 | 行为变更 | `max_allowed_packet` 开始限制入站逻辑包。FE 将超出范围的[落盘参数](#spill-settings)调整到最近的边界值。 |
 
-4.2.0 不支持 4.1.6 新增的 `first_split_wait_timeout_ms` 和 `split_producer_parallelism`。
+`first_split_wait_timeout_ms` 和 `split_producer_parallelism` 在 4.1 系列自 4.1.6 起支持，在 4.2 系列自 4.2.1 起支持。
 
 ## 4.1.5 版本变更概览
 
@@ -116,7 +116,7 @@ SET GLOBAL enable_file_scanner_v2 = false;
 | --- | --- |
 | 类型 | BIGINT，正整数，单位为毫秒 |
 | 默认值 | `30000` |
-| 版本 | 4.1.6 新增，4.2.0 不支持 |
+| 版本 | 4.1 系列自 4.1.6 起支持，4.2 系列自 4.2.1 起支持 |
 
 外表使用批量分片调度时，FE 等待首个文件分片的最长时间。实际等待上限取该值与语句执行超时时间的较小值。出现 `Timed out waiting for the first split` 时，先检查外部存储的文件列举耗时和分区数量，再考虑延长等待时间。
 
@@ -126,9 +126,9 @@ SET GLOBAL enable_file_scanner_v2 = false;
 | --- | --- |
 | 类型 | INT，非负整数 |
 | 默认值 | `0` |
-| 版本 | 4.1.6 新增，4.2.0 不支持 |
+| 版本 | 4.1 系列自 4.1.6 起支持，4.2 系列自 4.2.1 起支持 |
 
-限制每个 [Hive 扫描](../../lakehouse/catalogs/hive-catalog.mdx#hive-split-settings) 并行生成文件分片的任务数。`0` 表示沿用 FE 的 `max_external_cache_loader_thread_pool_size`（默认 `64`）。实际任务数还受待扫描分区数限制。
+限制每个 [Hive 扫描](../../lakehouse/catalogs/hive-catalog.mdx#hive-split-settings) 并行生成文件分片的任务数。`0` 表示沿用 FE 的 [max_external_cache_loader_thread_pool_size](../../admin-manual/config/fe-config.md#max_external_cache_loader_thread_pool_size)（默认 `64`）。实际任务数还受待扫描分区数限制。
 
 ### `enable_external_scan_task_reuse`
 
