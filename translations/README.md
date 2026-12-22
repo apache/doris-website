@@ -377,7 +377,7 @@ Each record contains these fields:
 | `reviewStatus` | `machine`, `human` or `unverified`. Identifies the review of the recorded target, independently of freshness. `human` must be set only after actual human proofreading. |
 | `ownership` | `machine` or `human`. Records who maintains the target; a changed target hash always prevents automatic selection, regardless of ownership. |
 | `translatedAt` | ISO-8601 translation time. Displayed separately from the source's content-update date. |
-| `glossaryVersion` | Terminology revision, initially `"0"`. |
+| `glossaryVersion` | The locale glossary’s `version` at generation time. Some early records use `"0"`. |
 | `safeSourceChange` | Optional human-reviewed prose exception, bound to the exact revisions below. |
 
 The initial PoC records keep `reviewStatus: machine`. Reviewing a PR is not
@@ -640,8 +640,16 @@ output. Number and explicit-anchor placeholders must survive unchanged. Long
 documents are grouped around section boundaries; unchanged units may be reused
 from a target only when its recorded hash and historical source hash still match.
 Complex unsupported front matter or an overlong unit fails safely for manual
-handling. The [Japanese glossary](glossary/ja.json) has a version stored in each
-new state record; product names in text units are checked after generation.
+handling. Product names in text units are checked after generation.
+
+Each locale has its own `translations/glossary/<locale>.json`. Maintainers change
+its `version` string explicitly when new terminology should invalidate reuse.
+Editing `terms` or `keep` alone leaves the version unchanged. Translation runs
+store the version as `glossaryVersion` in the page record. A version mismatch
+alone creates no translation tasks. When an English update is due, a mismatch
+makes the workflow translate the entire document or regenerate all text units.
+Changes to the Chinese reference alone neither invalidate a translation nor
+prevent reuse on the next English update.
 
 For offline tests, `--provider mock --mock-file <json>` maps each masked unit
 text to a replacement string and stages a fixture candidate. Mock output cannot

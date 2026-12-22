@@ -62,6 +62,7 @@ async function fixture(t, { owner = 'machine' } = {}) {
         retainEnglish: [],
         retainSidebarLabels: [],
     });
+    write('scripts/check_md_links_single.py', fs.readFileSync(path.resolve(__dirname, '../../check_md_links_single.py'), 'utf8'));
     write('docs/guide.md', source);
     write(
         'i18n/zh-CN/docusaurus-plugin-content-docs/current/guide.md',
@@ -203,7 +204,7 @@ test('JA/KO/RU body-only PRs publish immediately without any ledger change or mo
                     },
                 },
             }),
-            /sources are unchanged/,
+            /English source is unchanged/,
         );
         assert.equal(calls, 0);
     }
@@ -212,56 +213,99 @@ test('JA/KO/RU body-only PRs publish immediately without any ledger change or mo
     f.commit();
     for (const l of locales) assert.equal((await f.planned(l)).selected.length, 0);
 });
-test('English and Chinese changes each permit regeneration, including formerly human-owned targets', async t => {
+test('editing, deleting or adding the Chinese reference alone preserves all three translations', async t => {
+    const f = await fixture(t);
+    const chinese = 'i18n/zh-CN/docusaurus-plugin-content-docs/current/guide.md';
+    for (const text of ['中文措辞变化。', null, '重新添加中文参考。']) {
+        if (text === null) fs.unlinkSync(path.join(f.root, chinese));
+        else f.write(chinese, text);
+        const head = f.commit();
+        for (const locale of locales) {
+            const page = await f.current(locale);
+            assert.equal(page.status, 'current');
+            assert(page.useTarget && page.indexable);
+            const record = loadRecordsAt(f.root, locale, head).get(identity(f.page(locale)));
+            assert.equal(policy.canGenerate(record), false);
+            assert.equal(policy.info(record).current['zh-CN'].blob, text === null ? null : policy.blob(text));
+            assert.equal((await f.planned(locale)).tasks.length, 0);
+        }
+    }
+});
+
+test('an English update reuses units and reads the latest Chinese reference after a manual correction', async t => {
     const f = await fixture(t, { owner: 'human' }),
         locale = 'ja';
     f.write(f.page(locale).targetPath, f.read(f.page(locale).targetPath).replace('initial.', 'corrected.'));
     f.commit();
-    const target = { locale, language: 'Japanese', scriptPattern: '.' };
-    let calls = 0,
-        references = [];
-    const adapter = {
-        model: 'fixture',
-        async translate(input) {
-            calls++;
-            references.push(input.referenceSources);
-            return { translations: input.units.map(u => ({ id: u.id, text: '翻訳 ' + u.text })) };
+    f.write('i18n/zh-CN/docusaurus-plugin-content-docs/current/guide.md', '更新后的中文参考。');
+    f.commit();
+    assert.equal((await f.planned(locale)).selected.length, 0);
+    f.write('docs/guide.md', source.replace('Original source.', 'Updated source.'));
+    f.commit();
+    const p = await f.planned(locale);
+    assert.equal(p.selected.length, 1);
+    const task = p.tasks.find(x => x.id === p.selected[0]);
+    assert.equal(task.kind, 'update');
+    assert.equal(task.requiresHumanReview, false);
+    const state = readState(f.root, locale);
+    const candidate = await prepare({
+        root: f.root,
+        plan: p,
+        taskId: task.id,
+        scope: f.scope(locale),
+        state,
+        glossary,
+        target: { locale, language: 'Japanese', scriptPattern: '.' },
+        adapter: {
+            model: 'fixture',
+            async translate({ units, referenceSources }) {
+                assert.equal(referenceSources[0].content, '更新后的中文参考。');
+                assert.deepEqual(units.map(u => u.text), ['Updated source.']);
+                return { translations: units.map(u => ({ id: u.id, text: '翻訳 ' + u.text })) };
+            },
         },
-    };
-    for (const side of ['en', 'zh-CN']) {
-        if (side === 'en') f.write('docs/guide.md', source.replace('Original source.', 'Updated source.'));
-        else
-            f.write(
-                'i18n/zh-CN/docusaurus-plugin-content-docs/current/guide.md',
-                source.replace('Original source.', '更新后的中文原文。'),
-            );
-        f.commit();
-        const p = await f.planned(locale);
-        assert.equal(p.selected.length, 1);
-        const task = p.tasks.find(x => x.id === p.selected[0]);
-        assert.equal(task.kind, 'update');
-        assert.equal(task.requiresHumanReview, false);
-        const state = readState(f.root, locale),
-            oldCalls = calls,
-            candidate = await prepare({
-                root: f.root,
-                plan: p,
-                taskId: task.id,
-                scope: f.scope(locale),
-                state,
-                adapter,
-                glossary,
-                target,
-            });
-        assert(calls > oldCalls);
-        assert(references.at(-1).some(r => r.locale === 'zh-CN'));
-        if (side === 'zh-CN') assert(references.at(-1)[0].content.includes('更新后的中文原文'));
-        applyCandidates(state, [candidate]);
-        f.commit();
-        assert.equal((await f.current(locale)).status, 'current');
-        assert.equal((await f.planned(locale)).selected.length, 0);
-    }
+    });
+    assert(candidate.reusedUnits > 0);
+    assert.equal(candidate.record.sourceRevisions['zh-CN'].blob, policy.blob('更新后的中文参考。'));
+    applyCandidates(state, [candidate]);
+    f.commit();
+    assert.equal((await f.current(locale)).status, 'current');
+    assert.equal((await f.planned(locale)).selected.length, 0);
 });
+
+test('a glossary version change controls reuse only after the English source changes', async t => {
+    const f = await fixture(t), locale = 'ko';
+    const updated = { ...glossary, version: 'next' };
+    f.write('translations/glossary/ko.json', updated);
+    f.commit();
+    assert.equal((await f.planned(locale)).selected.length, 0);
+    f.write('docs/guide.md', source.replace('Original source.', 'Updated source.'));
+    f.commit();
+    const plan = await f.planned(locale);
+    const candidate = await prepare({
+        root: f.root,
+        plan,
+        taskId: plan.selected[0],
+        scope: f.scope(locale),
+        state: readState(f.root, locale),
+        glossary: updated,
+        target: { locale, language: 'Korean', scriptPattern: '[가-힣]' },
+        adapter: {
+            model: 'fixture',
+            async translateDocument() {
+                return { translation: source.replace('Original source.', '수정된 문서입니다.') };
+            },
+            async translateChanges() {
+                assert.fail('A different glossary version must prevent reuse');
+            },
+        },
+    });
+    assert.equal(candidate.record.generation.mode, 'full');
+    assert.equal(candidate.record.generation.reason, 'glossary-version-changed');
+    assert.equal(candidate.record.generation.acceptedWithWarnings, false);
+    assert.equal(candidate.record.glossaryVersion, 'next');
+});
+
 test('a manual correction acknowledges the source revision present in its own commit', async t => {
     const f = await fixture(t),
         locale = 'ko';
@@ -464,10 +508,7 @@ test('a source refresh with identical translated bytes can publish its updated a
         locale = 'ja',
         p = f.page(locale),
         target = f.read(p.targetPath);
-    f.write(
-        'i18n/zh-CN/docusaurus-plugin-content-docs/current/guide.md',
-        source.replace('Original source.', '中文措辞变化。'),
-    );
+    f.write('docs/guide.md', source.replace('Original source.', 'Reworded source.'));
     f.commit();
     const planned = await f.planned(locale),
         task = planned.tasks.find(x => x.id === planned.selected[0]),
@@ -488,6 +529,7 @@ test('a source refresh with identical translated bytes can publish its updated a
         },
     });
     assert.equal(candidate.target, target);
+    assert.equal(candidate.record.generation.acceptedWithWarnings, false);
     applyCandidates(state, [candidate]);
     const manifest = {
         schemaVersion: 1,

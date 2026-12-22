@@ -106,7 +106,7 @@ async function prepare({root, plan, taskId, scope, state, adapter, glossary, tar
     if(!existing&&previousTarget!==null){existing=sourcePolicy.resolveRecord(root,{...task,sourceLocale:'en'},undefined);
         if(existing)state.data.pages.push(existing);}
     const sourceControl=sourcePolicy.info(existing);
-    assert(sourcePolicy.canGenerate(existing),sourceControl?'Corresponding sources are unchanged; preserve the target':'Human maintained target requires manual review');
+    assert(sourcePolicy.canGenerate(existing),sourceControl?'English source is unchanged; preserve the target':'Human maintained target requires manual review');
     if(sourceControl)assert.deepEqual(sourcePolicy.snapshot(root,existing,plan.sourceCommit),sourceControl.current,
         'English/Chinese sources have uncommitted changes');
     assert(!previousTarget || existing, 'Untracked target needs human review');
@@ -130,15 +130,14 @@ async function prepare({root, plan, taskId, scope, state, adapter, glossary, tar
         if (previousSource !== null) assert(hash(previousSource) === existing.sourceHash, 'Previous source record is invalid');
     }
     const extension = path.extname(task.sourcePath);
-    const chineseRefresh=sourceControl?.changed.includes('zh-CN');
     const references=sourcePolicy.referenceSources(root,existing??{...task,sourceLocale:'en'});
     const translationAdapter=Object.create(adapter);
     for(const method of ['translate','translateDocument','translateChanges'])if(typeof adapter[method]==='function')
         translationAdapter[method]=request=>adapter[method]({...request,referenceSources:references});
-    const canReuse = existing?.glossaryVersion === glossary.version && !chineseRefresh;
+    const canReuse = existing?.glossaryVersion === glossary.version;
     const generated = wholeDocument ? await translateManagedDocument({source, extension, adapter:translationAdapter, glossary,
         previousSource, previousTarget,
-        baselineReason: baselineReason || (chineseRefresh?'chinese-reference-changed':existing && !canReuse ? 'glossary-version-changed' : undefined),
+        baselineReason: baselineReason || (existing && !canReuse ? 'glossary-version-changed' : undefined),
         targetLocale: target.locale, targetScriptPattern: target.scriptPattern, root, targetPath: task.targetPath,
         onAttempt: ({attempt, issues}) => process.stdout.write(`${task.sourcePath}: attempt ${attempt}/3: `
             + (issues.length ? issues.map(item => `${item.check}: ${item.message}`).join('; ') : 'passed') + '\n')})
@@ -175,7 +174,7 @@ function applyCandidates(state, candidates) {
         const actual = readOptional(candidate.targetFile);
         assert.equal(actual, candidate.previousTarget, `Target changed during generation: ${candidate.task.targetPath}`);
         const existing = state.data.pages.find(item => identity(item) === identity(candidate.record));
-        assert(require('./source-revisions.cjs').canGenerate(existing), 'Human maintained target or corresponding sources unchanged; manual review required');
+        assert(require('./source-revisions.cjs').canGenerate(existing), 'Human maintained target or unchanged English source; manual review required');
         if(candidate.record.sourceRevisions)assert.deepEqual(
             require('./source-revisions.cjs').currentSnapshot(state.root,candidate.record),candidate.record.sourceRevisions,
             'Corresponding English/Chinese source changed during generation');

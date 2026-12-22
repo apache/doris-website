@@ -8,7 +8,7 @@ const {structure, alignHeadings} = require('./structure.cjs');
 const {signature} = require('./document-checks.cjs');
 const {checkControlCharacters} = require('./control-characters.cjs');
 
-const threshold = 0.3;
+const threshold = 0.5;
 const verbatimKinds = new Set(['code', 'definition', 'mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression']);
 
 // Git handles long documents without a quadratic in-memory diff table. Zero
@@ -53,7 +53,7 @@ function blocksFor(raw, parsed) {
 async function planIncremental({source, previousSource, previousTarget, extension}) {
     const change = sourceChange(previousSource, source);
     const full = reason => ({mode: 'full', reason, change});
-    if (change.ratio > threshold) return full('source-change-exceeds-30-percent');
+    if (change.ratio > threshold) return full(`source-change-exceeds-${threshold * 100}-percent`);
     let before, translated, after, aligned;
     try {
         [before, translated, after] = await Promise.all([
@@ -102,7 +102,7 @@ async function planIncremental({source, previousSource, previousTarget, extensio
         return (index === 0 ? block.leading : prior.leading) + prior.text;
     }).join('') + tail;
 
-    return {mode: 'incremental', reason: 'source-change-within-30-percent', change, changes,
+    return {mode: 'incremental', reason: `source-change-within-${threshold * 100}-percent`, change, changes,
         reusedBlocks: reused.size, async assemble(answer) {
             assert(Array.isArray(answer?.translations) && answer.translations.length === changes.length,
                 'Model returned missing or extra changed blocks');
