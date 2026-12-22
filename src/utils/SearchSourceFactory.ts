@@ -9,7 +9,7 @@ import {
 } from "../../shared/interfaces";
 import { sortSearchResults } from "./sortSearchResults";
 import { processTreeStatusOfSearchResults } from "./processTreeStatusOfSearchResults";
-import { language } from "./proxiedGenerated";
+import { language } from "./proxiedGeneratedConstants";
 
 export function SearchSourceFactory(
   wrappedIndexes: WrappedIndex[],
@@ -57,11 +57,9 @@ export function SearchSourceFactory(
               return {
                 document,
                 type,
-                page:
-                  type !== 0 &&
-                  wrappedIndexes[0].documents.find(
-                    (doc) => doc.i === document.p
-                  ),
+                page: type === 0 ? undefined : wrappedIndexes[0].documents.find(
+                  (doc) => doc.i === document.p
+                ),
                 metadata: result.matchData.metadata as MatchMetadata,
                 tokens,
                 score: result.score,

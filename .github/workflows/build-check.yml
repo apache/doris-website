@@ -108,7 +108,11 @@ jobs:
               run: |
                   npm install -g yarn
                   yarn --frozen-lockfile
-                  yarn key-features:generate
+
+            # pretypecheck generates the key features module used by the site.
+            - name: Type check
+              if: steps.install.outcome == 'success'
+              run: yarn typecheck
 
             - name: Restore Markdown structure parse cache
               if: steps.detect.outputs.validation_mode != 'skip'

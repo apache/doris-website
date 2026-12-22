@@ -1,8 +1,10 @@
 {
-    // This file is not used in compilation. It is here just for a nice editor experience.
+    // Used by yarn typecheck and editors. Docusaurus handles the site build.
     "extends": "@tsconfig/docusaurus/tsconfig.json",
     "compilerOptions": {
-        "jsx": "react",
+        "target": "ES2020",
+        "jsx": "react-jsx",
+        "types": ["node", "@docusaurus/module-type-aliases", "@docusaurus/theme-classic", "jest"],
         "baseUrl": ".",
         "esModuleInterop": true,
         "resolveJsonModule": true

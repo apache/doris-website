@@ -18,8 +18,11 @@ import { supportsDocsDomainNavigation } from '@site/src/utils/docs-sidebar-scope
 
 import './style.scss';
 
-interface DocSidebarItemCategoryProps extends Props {
-    length: number;
+// DocSidebarItems passes the visible sibling count through the theme's item dispatcher.
+declare module '@theme/DocSidebarItem' {
+    interface Props {
+        readonly length?: number;
+    }
 }
 
 // If we navigate to a category and it becomes active, it should automatically
@@ -111,7 +114,7 @@ export default function DocSidebarItemCategory({
     index,
     length,
     ...props
-}: DocSidebarItemCategoryProps): JSX.Element {
+}: Props): JSX.Element {
     const activePlugin = useActivePlugin();
     const activeVersion = useActiveVersion(activePlugin?.pluginId);
     const isMainDocs = activePlugin?.pluginId === 'default';
@@ -233,7 +236,7 @@ export default function DocSidebarItemCategory({
                     level={level + 1}
                 />
             </Collapsible>
-            {level === 1 && index !== length - 1 && isMainDocs ? <div className="divider"></div> : null}
+            {level === 1 && length !== undefined && index !== length - 1 && isMainDocs ? <div className="divider"></div> : null}
         </li>
     );
 }

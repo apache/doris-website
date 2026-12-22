@@ -63,6 +63,9 @@ test('CI fails early on cheap checks, retains required job identity and deduplic
     assert.match(steps[index('Translation unit tests')].run, /__tests__\/\*\.test\.cjs/);
     assert.equal(steps[index('Translation unit tests')].if, "steps.detect.outputs.translation_tests == 'true'");
     assert.match(steps[index('Install dependencies')].run, /\byarn --frozen-lockfile\b/);
+    assert(index('Install dependencies') < index('Type check') && index('Type check') < index('Build'));
+    assert.equal(steps[index('Type check')].if, "steps.install.outcome == 'success'");
+    assert.equal(steps[index('Type check')].run, 'yarn typecheck');
     assert.equal(steps.filter(step => /docs:links:changed/.test(step.run ?? '')).length, 0);
     assert.match(steps[index('Docs governance report')].run, /docs:lint:changed/);
     assert.match(steps[index('Docs governance report')].if, /steps\.detect\.outputs\.docs_report == 'true'/);

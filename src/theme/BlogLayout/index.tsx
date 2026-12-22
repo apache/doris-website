@@ -6,11 +6,13 @@ import BlogSidebar from '@theme/BlogSidebar';
 import type { Props } from '@theme/BlogLayout';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
-interface BlogLayoutProps extends Props {
-    pageType: string;
+declare module '@theme/BlogLayout' {
+    interface Props {
+        readonly pageType?: 'blogList';
+    }
 }
 
-export default function BlogLayout(props: BlogLayoutProps): JSX.Element {
+export default function BlogLayout(props: Props): JSX.Element {
     const { sidebar, toc, children, pageType, ...layoutProps } = props;
     const hasSidebar = sidebar && sidebar.items.length > 0;
     const isBlogListPage = pageType === 'blogList';

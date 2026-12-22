@@ -128,7 +128,7 @@ function BlogListPageContent(props) {
     });
 
     return (
-        <BlogLayout sidebar={sidebar} pageType="blogList" className="lg:max-w-7xl">
+        <BlogLayout sidebar={sidebar} pageType="blogList">
             <PageHeader title={translate({id: 'blog.title', message: 'Blog'})} className="bg-white" {...props} />
             <HeadBlogs blogs={ALL_BLOG} />
             <div id="blog" className="flex flex-col lg:max-w-7xl scroll-mt-24">
