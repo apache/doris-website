@@ -8,44 +8,26 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/trouble-shooting/compaction.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/trouble-shooting/compaction.md",
-    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
-    "sourceHash": "826ef04eba975382da32eedb057f880d0897b40dcff4bc33afa857b507d9cb04",
-    "sourceTechnicalHash": "e45add6e503594b1f8004ccba2359d6bc269ef564a7b2aaba48d5ca48c1ec3a8",
-    "targetHash": "986528de5f8bd3bedab48ee438b1f16a80ff2208f21c80dc8bc1ced557e1a8a1",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "9cd2477c42945427fce65eba8ead0066ab81321bf4d00e5c10817a2bef39bffa",
+    "sourceTechnicalHash": "c95782bf30a5cfb0f1ce4759cad2f96d65c584b2c1a479cfad7f78cfcce0c763",
+    "targetHash": "8908d134c772e4491463c0761d66593a8c189aa727cf6667d527506d170447c2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-05T08:14:05.259Z",
+    "translatedAt": "2026-12-21T14:07:24.130Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "826ef04eba975382da32eedb057f880d0897b40dcff4bc33afa857b507d9cb04",
-      "targetHash": "986528de5f8bd3bedab48ee438b1f16a80ff2208f21c80dc8bc1ced557e1a8a1",
+      "sourceHash": "9cd2477c42945427fce65eba8ead0066ab81321bf4d00e5c10817a2bef39bffa",
+      "targetHash": "8908d134c772e4491463c0761d66593a8c189aa727cf6667d527506d170447c2",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"10\",\"10\",\"11\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"4\",\"5\",\"8\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "request",
-              "message": "Codex translation failed: 1"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
           "issues": []
         }
       ]
@@ -53,11 +35,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/admin-manual/trouble-shooting/compaction.md",
-        "blob": "5dfc0e312d02d64c51c7a479f7ea399525c844d6"
+        "blob": "3fd910129da13dc116a8cd714d10a925b24c0da4"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/trouble-shooting/compaction.md",
-        "blob": "b435655c7139b4c1d7d8f4b3dee3aa9a1cdbb69d"
+        "blob": "b7b635ac7eb5ecb08a84626a79c15c42e929ddb5"
       }
     }
   }

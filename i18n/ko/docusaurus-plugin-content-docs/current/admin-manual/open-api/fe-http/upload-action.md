@@ -2,7 +2,7 @@
 {
     "title": "업로드 작업",
     "language": "ko",
-    "description": "Upload Action은 현재 주로 FE의 프런트엔드 페이지에서 사용되며, 사용자가 작은 테스트 파일의 데이터를 적재하는 데 사용됩니다."
+    "description": "업로드 작업은 현재 주로 FE의 프런트엔드 페이지에서 사용자가 작은 테스트 파일의 데이터를 적재하는 데 사용됩니다."
 }
 ---
 
@@ -10,19 +10,19 @@
 
 :::caution 동작 변경 (4.1.4)
 
-보안상의 이유로 **4.1.4** 버전부터 모든 Upload Action HTTP 엔드포인트(`/api/<namespace>/<db>/<tbl>/upload`, `/api/<namespace>/<db>/<tbl>/upload/load`, `/api/<namespace>/<db>/<tbl>/upload/delete`)가 제거되었으며, 호출하면 404가 반환됩니다. FE 설정 항목 `http_load_submitter_max_worker_threads`도 함께 제거되었습니다.
+보안상의 이유로 업로드 작업의 모든 HTTP 엔드포인트(`/api/<namespace>/<db>/<tbl>/upload`, `/api/<namespace>/<db>/<tbl>/upload/load`, `/api/<namespace>/<db>/<tbl>/upload/delete`)는 **4.1.4** 버전부터 제거되었으며, 호출하면 404가 반환됩니다. FE 설정 항목 `http_load_submitter_max_worker_threads`도 제거되었습니다.
 
-작은 파일의 데이터 적재에는 [Stream Load](../../../data-operate/import/import-way/stream-load-manual) 또는 [INSERT INTO ... SELECT ... FROM S3/HDFS/LOCAL TVF](../../../sql-manual/sql-functions/table-valued-functions/s3)를 사용하세요.
+작은 파일의 데이터를 적재하려면 [Stream Load](../../../data-operate/import/import-way/stream-load-manual) 또는 [INSERT INTO ... SELECT ... FROM S3/HDFS TVF](../../../sql-manual/sql-functions/table-valued-functions/s3)를 사용하세요.
 
-이 문서에는 4.1.4 이전 버전의 엔드포인트 참조 정보를 남겨 두었습니다.
+이 문서는 4.1.4 이전 버전에서 사용할 수 있는 엔드포인트를 설명합니다.
 
 :::
 
-Upload Action은 현재 주로 FE의 프런트엔드 페이지에서 사용되며, 사용자가 작은 테스트 파일의 데이터를 적재하는 데 사용됩니다.
+업로드 작업은 현재 주로 FE의 프런트엔드 페이지에서 사용자가 작은 테스트 파일의 데이터를 적재하는 데 사용됩니다.
 
 ## 데이터 적재용 파일 업로드 {#upload-load-file}
 
-나중에 데이터를 적재할 수 있도록 FE 노드에 파일을 업로드하는 데 사용됩니다. 현재 최대 100MB 크기의 파일 업로드만 지원합니다.
+FE 노드에 파일을 업로드합니다. 업로드한 파일은 나중에 데이터 적재에 사용할 수 있습니다. 현재는 100MB 이하의 파일만 업로드할 수 있습니다.
 
 ### 요청 {#request}
 
@@ -34,12 +34,12 @@ POST /api/<namespace>/<db>/<tbl>/upload
 
 * `<namespace>`
 
-    네임스페이스입니다. 현재 `default_cluster`만 지원합니다.
-        
+    네임스페이스입니다. 현재는 `default_cluster`만 지원합니다.
+
 * `<db>`
 
     데이터베이스를 지정합니다.
-    
+
 * `<tbl>`
 
     테이블을 지정합니다.
@@ -48,11 +48,11 @@ POST /api/<namespace>/<db>/<tbl>/upload
 
 * `column_separator`
 
-    선택 사항입니다. 파일의 열 구분자를 지정합니다. 기본값은 `\t`입니다.
-    
+    선택 항목입니다. 파일의 열 구분자를 지정합니다. 기본값은 `\t`입니다.
+
 * `preview`
 
-    선택 사항입니다. `true`로 설정하면 `column_separator`에 따라 분리된 데이터가 응답 결과에 최대 10개 행까지 표시됩니다.
+    선택 항목입니다. `true`로 설정하면 응답에 `column_separator`를 기준으로 열을 나눈 데이터가 최대 10행까지 표시됩니다.
 
 ### 요청 본문 {#request-body}
 
@@ -88,12 +88,12 @@ PUT /api/<namespace>/<db>/<tbl>/upload
 
 * `<namespace>`
 
-    네임스페이스입니다. 현재 `default_cluster`만 지원합니다.
-    
+    네임스페이스입니다. 현재는 `default_cluster`만 지원합니다.
+
 * `<db>`
 
     데이터베이스를 지정합니다.
-    
+
 * `<tbl>`
 
     테이블을 지정합니다.
@@ -102,12 +102,12 @@ PUT /api/<namespace>/<db>/<tbl>/upload
 
 * `file_id`
 
-    데이터를 적재할 파일의 ID를 지정합니다. 파일 업로드 API에서 반환하는 값입니다.
+    데이터 적재에 사용할 파일의 ID를 지정합니다. 이 ID는 파일 업로드 API가 반환합니다.
 
 * `file_uuid`
 
-    파일의 UUID를 지정합니다. 파일 업로드 API에서 반환하는 값입니다.
-    
+    파일의 UUID를 지정합니다. 이 UUID는 파일 업로드 API가 반환합니다.
+
 ### 헤더 {#header}
 
 헤더의 옵션은 Stream Load 요청 헤더의 옵션과 동일합니다.

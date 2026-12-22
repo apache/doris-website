@@ -8,66 +8,38 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/spill-disk.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/spill-disk.md",
-    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
-    "sourceHash": "d6cdb398a0b4a5202e49bcf2951a0fa436e10dbaa83f64c1cce6ae481926921e",
-    "sourceTechnicalHash": "01a93c3fc4a93629ee8971bc95c21f30bd08262b0d5b8ad4fe4020f61d706b3e",
-    "targetHash": "17672eeacc3b167b08392c43771397b6a1dd11aba23b0de40c41412df8ec3769",
-    "reviewStatus": "manual",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "7a46fae088073b365bbebdf12d13964a245fd61430add19aafe2653b81aa5bf3",
+    "sourceTechnicalHash": "628f70ba2d72cc4867e96926184001d550485f72a07810fcffc7c7e1406ad2cc",
+    "targetHash": "1094bc57084585419f6527839d9371a598b7863140df58474c0854308edd8075",
+    "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-12T00:28:47.152Z",
+    "translatedAt": "2026-12-21T14:11:31.555Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
       "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "d6cdb398a0b4a5202e49bcf2951a0fa436e10dbaa83f64c1cce6ae481926921e",
-      "targetHash": "8814ab39dea66a74c704882f46660ec94dfa678595c7db8956c003bc9370db75",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 59: expected [\"code\",null,null,\"PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)\\n      -  Spilled:  true\\n      -  CloseTime:  528ns\\n      -  ExecTime:  6sec351ms\\n      -  InitTime:  5.751us\\n      -  InputRows:  6.001215M  (6001215)\\n      -  MemoryUsage:  0.00  \\n      -  MemoryUsagePeak:  554.42  MB\\n      -  MemoryUsageReserved:  1024.00  KB\\n      -  OpenTime:  2.267ms\\n      -  PendingFinishDependency:  0ns\\n      -  SpillBuildTime:  2sec437ms\\n      -  SpillInMemRow:  0\\n      -  SpillMaxRowsOfPartition:  68.569K  (68569)\\n      -  SpillMinRowsOfPartition:  67.455K  (67455)\\n      -  SpillPartitionShuffleTime:  836.302ms\\n      -  SpillPartitionTime:  131.839ms\\n      -  SpillTotalTime:  5sec563ms\\n      -  SpillWriteBlockBytes:  714.13  MB\\n      -  SpillWriteBlockCount:  1.344K  (1344)\\n      -  SpillWriteFileBytes:  244.40  MB\\n      -  SpillWriteFileTime:  350.754ms\\n      -  SpillWriteFileTotalCount:  32\\n      -  SpillWriteRows:  6.001215M  (6001215)\\n      -  SpillWriteSerializeBlockTime:  4sec378ms\\n      -  SpillWriteTaskCount:  417\\n      -  SpillWriteTaskWaitInQueueCount:  0\\n      -  SpillWriteTaskWaitInQueueTime:  8.731ms\\n      -  SpillWriteTime:  5sec549ms\"]; received [\"code\",null,null,\"PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)\\n      -  Spilled:  true\\n      -  CloseTime:  528ns\\n      -  ExecTime:  6sec351ms\\n      -  InitTime:  5.751us\\n      -  InputRows:  6.001215M  (6001215)\\n      -  MemoryUsage:  0.00\\u0010\\u0010\\n      -  MemoryUsagePeak:  554.42  MB\\n      -  MemoryUsageReserved:  1024.00  KB\\n      -  OpenTime:  2.267ms\\n      -  PendingFinishDependency:  0ns\\n      -  SpillBuildTime:  2sec437ms\\n      -  SpillInMemRow:  0\\n      -  SpillMaxRowsOfPartition:  68.569K  (68569)\\n      -  SpillMinRowsOfPartition:  67.455K  (67455)\\n      -  SpillPartitionShuffleTime:  836.302ms\\n      -  SpillPartitionTime:  131.839ms\\n      -  SpillTotalTime:  5sec563ms\\n      -  SpillWriteBlockBytes:  714.13  MB\\n      -  SpillWriteBlockCount:  1.344K  (1344)\\n      -  SpillWriteFileBytes:  244.40  MB\\n      -  SpillWriteFileTime:  350.754ms\\n      -  SpillWriteFileTotalCount:  32\\n      -  SpillWriteRows:  6.001215M  (6001215)\\n      -  SpillWriteSerializeBlockTime:  4sec378ms\\n      -  SpillWriteTaskCount:  417\\n      -  SpillWriteTaskWaitInQueueCount:  0\\n      -  SpillWriteTaskWaitInQueueTime:  8.731ms\\n      -  SpillWriteTime:  5sec549ms\"]"
-        }
-      ],
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "7a46fae088073b365bbebdf12d13964a245fd61430add19aafe2653b81aa5bf3",
+      "targetHash": "1094bc57084585419f6527839d9371a598b7863140df58474c0854308edd8075",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"mem_limit\"]; received [\"inlineCode\",null,null,\"be.conf\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"be.conf\"]; received [\"inlineCode\",null,null,\"mem_limit\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"mem_limit\"]; received [\"inlineCode\",null,null,\"be.conf\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 59: expected [\"code\",null,null,\"PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)\\n      -  Spilled:  true\\n      -  CloseTime:  528ns\\n      -  ExecTime:  6sec351ms\\n      -  InitTime:  5.751us\\n      -  InputRows:  6.001215M  (6001215)\\n      -  MemoryUsage:  0.00  \\n      -  MemoryUsagePeak:  554.42  MB\\n      -  MemoryUsageReserved:  1024.00  KB\\n      -  OpenTime:  2.267ms\\n      -  PendingFinishDependency:  0ns\\n      -  SpillBuildTime:  2sec437ms\\n      -  SpillInMemRow:  0\\n      -  SpillMaxRowsOfPartition:  68.569K  (68569)\\n      -  SpillMinRowsOfPartition:  67.455K  (67455)\\n      -  SpillPartitionShuffleTime:  836.302ms\\n      -  SpillPartitionTime:  131.839ms\\n      -  SpillTotalTime:  5sec563ms\\n      -  SpillWriteBlockBytes:  714.13  MB\\n      -  SpillWriteBlockCount:  1.344K  (1344)\\n      -  SpillWriteFileBytes:  244.40  MB\\n      -  SpillWriteFileTime:  350.754ms\\n      -  SpillWriteFileTotalCount:  32\\n      -  SpillWriteRows:  6.001215M  (6001215)\\n      -  SpillWriteSerializeBlockTime:  4sec378ms\\n      -  SpillWriteTaskCount:  417\\n      -  SpillWriteTaskWaitInQueueCount:  0\\n      -  SpillWriteTaskWaitInQueueTime:  8.731ms\\n      -  SpillWriteTime:  5sec549ms\"]; received [\"code\",null,null,\"PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)\\n      -  Spilled:  true\\n      -  CloseTime:  528ns\\n      -  ExecTime:  6sec351ms\\n      -  InitTime:  5.751us\\n      -  InputRows:  6.001215M  (6001215)\\n      -  MemoryUsage:  0.00\\n      -  MemoryUsagePeak:  554.42  MB\\n      -  MemoryUsageReserved:  1024.00  KB\\n      -  OpenTime:  2.267ms\\n      -  PendingFinishDependency:  0ns\\n      -  SpillBuildTime:  2sec437ms\\n      -  SpillInMemRow:  0\\n      -  SpillMaxRowsOfPartition:  68.569K  (68569)\\n      -  SpillMinRowsOfPartition:  67.455K  (67455)\\n      -  SpillPartitionShuffleTime:  836.302ms\\n      -  SpillPartitionTime:  131.839ms\\n      -  SpillTotalTime:  5sec563ms\\n      -  SpillWriteBlockBytes:  714.13  MB\\n      -  SpillWriteBlockCount:  1.344K  (1344)\\n      -  SpillWriteFileBytes:  244.40  MB\\n      -  SpillWriteFileTime:  350.754ms\\n      -  SpillWriteFileTotalCount:  32\\n      -  SpillWriteRows:  6.001215M  (6001215)\\n      -  SpillWriteSerializeBlockTime:  4sec378ms\\n      -  SpillWriteTaskCount:  417\\n      -  SpillWriteTaskWaitInQueueCount:  0\\n      -  SpillWriteTaskWaitInQueueTime:  8.731ms\\n      -  SpillWriteTime:  5sec549ms\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 59: expected [\"code\",null,null,\"PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)\\n      -  Spilled:  true\\n      -  CloseTime:  528ns\\n      -  ExecTime:  6sec351ms\\n      -  InitTime:  5.751us\\n      -  InputRows:  6.001215M  (6001215)\\n      -  MemoryUsage:  0.00  \\n      -  MemoryUsagePeak:  554.42  MB\\n      -  MemoryUsageReserved:  1024.00  KB\\n      -  OpenTime:  2.267ms\\n      -  PendingFinishDependency:  0ns\\n      -  SpillBuildTime:  2sec437ms\\n      -  SpillInMemRow:  0\\n      -  SpillMaxRowsOfPartition:  68.569K  (68569)\\n      -  SpillMinRowsOfPartition:  67.455K  (67455)\\n      -  SpillPartitionShuffleTime:  836.302ms\\n      -  SpillPartitionTime:  131.839ms\\n      -  SpillTotalTime:  5sec563ms\\n      -  SpillWriteBlockBytes:  714.13  MB\\n      -  SpillWriteBlockCount:  1.344K  (1344)\\n      -  SpillWriteFileBytes:  244.40  MB\\n      -  SpillWriteFileTime:  350.754ms\\n      -  SpillWriteFileTotalCount:  32\\n      -  SpillWriteRows:  6.001215M  (6001215)\\n      -  SpillWriteSerializeBlockTime:  4sec378ms\\n      -  SpillWriteTaskCount:  417\\n      -  SpillWriteTaskWaitInQueueCount:  0\\n      -  SpillWriteTaskWaitInQueueTime:  8.731ms\\n      -  SpillWriteTime:  5sec549ms\"]; received [\"code\",null,null,\"PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)\\n      -  Spilled:  true\\n      -  CloseTime:  528ns\\n      -  ExecTime:  6sec351ms\\n      -  InitTime:  5.751us\\n      -  InputRows:  6.001215M  (6001215)\\n      -  MemoryUsage:  0.00\\u0010\\u0010\\n      -  MemoryUsagePeak:  554.42  MB\\n      -  MemoryUsageReserved:  1024.00  KB\\n      -  OpenTime:  2.267ms\\n      -  PendingFinishDependency:  0ns\\n      -  SpillBuildTime:  2sec437ms\\n      -  SpillInMemRow:  0\\n      -  SpillMaxRowsOfPartition:  68.569K  (68569)\\n      -  SpillMinRowsOfPartition:  67.455K  (67455)\\n      -  SpillPartitionShuffleTime:  836.302ms\\n      -  SpillPartitionTime:  131.839ms\\n      -  SpillTotalTime:  5sec563ms\\n      -  SpillWriteBlockBytes:  714.13  MB\\n      -  SpillWriteBlockCount:  1.344K  (1344)\\n      -  SpillWriteFileBytes:  244.40  MB\\n      -  SpillWriteFileTime:  350.754ms\\n      -  SpillWriteFileTotalCount:  32\\n      -  SpillWriteRows:  6.001215M  (6001215)\\n      -  SpillWriteSerializeBlockTime:  4sec378ms\\n      -  SpillWriteTaskCount:  417\\n      -  SpillWriteTaskWaitInQueueCount:  0\\n      -  SpillWriteTaskWaitInQueueTime:  8.731ms\\n      -  SpillWriteTime:  5sec549ms\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/admin-manual/workload-management/spill-disk.md",
-        "blob": "b6a9e18d087cc52bbc31a8fb1d178dcbe8ece463"
+        "blob": "eb0b46dd72708f7c105d135e9c5a11a38d395ae8"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/spill-disk.md",
-        "blob": "3f2e8315eb7b0550e0cac11475381b4dcf92cc8a"
+        "blob": "bcd5ddf783f76863d29c28d3ba48270e4b11809d"
       }
     }
   }
