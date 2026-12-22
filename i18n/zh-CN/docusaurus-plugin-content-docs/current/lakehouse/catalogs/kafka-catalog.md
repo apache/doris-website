@@ -8,7 +8,7 @@
 
 ## 概述
 
-Kafka Catalog 通过 [Trino Connector](https://doris.apache.org/zh-CN/community/how-to-contribute/trino-connector-developer-guide/) 兼容框架，使用 Trino Kafka Connector 来访问 Kafka Topic 数据。
+Kafka Catalog 通过 [Trino Connector](https://doris.apache.org/zh-CN/community/developer-guide/data-source-extension/trino-connector-developer-guide/) 兼容框架，使用 Trino Kafka Connector 来访问 Kafka Topic 数据。
 
 :::note
 - 该功能为实验功能，自 3.0.1 版本开始支持。
@@ -354,5 +354,5 @@ LIMIT 10;
 ## 参考资料
 
 - [Trino Kafka Connector 官方文档](https://trino.io/docs/435/connector/kafka.html)
-- [Trino Connector 开发指南](https://doris.apache.org/zh-CN/community/how-to-contribute/trino-connector-developer-guide/)
+- [Trino Connector 开发指南](https://doris.apache.org/zh-CN/community/developer-guide/data-source-extension/trino-connector-developer-guide/)
 - [Confluent Schema Registry 文档](https://docs.confluent.io/platform/current/schema-registry/index.html)

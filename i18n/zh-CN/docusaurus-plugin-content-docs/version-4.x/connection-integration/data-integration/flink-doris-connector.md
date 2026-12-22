@@ -206,7 +206,7 @@ Flink 读取 Doris 数据时，Doris Source 是有界流，不支持以 CDC 的�
 | ArrowFlightSQL | 基于 Doris 2.1，通过 Arrow Flight SQL 协议高速读取大批量数据 | Connector 24.0.0+  |
 
 - Thrift 详细流程参考 [通过 Thrift 接口读取数据](https://github.com/apache/doris/blob/master/samples/doris-demo/doris-source-demo/README.md)。
-- ArrowFlightSQL 详细使用参考 [基于 Arrow Flight SQL 的高速数据传输链路](https://doris.apache.org/docs/dev/db-connect/arrow-flight-sql-connect/)。Doris 2.1 版本后，推荐使用 ArrowFlightSQL 方式。
+- ArrowFlightSQL 详细使用参考 [基于 Arrow Flight SQL 的高速数据传输链路](https://doris.apache.org/docs/4.x/connection-integration/arrow-flight-sql/)。Doris 2.1 版本后，推荐使用 ArrowFlightSQL 方式。
 
 #### FlinkSQL 读取（Thrift 方式）
 

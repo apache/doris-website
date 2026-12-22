@@ -140,7 +140,7 @@ dorisSparkDF.show(5)
 
 从 24.0.0 版本开始，支持通过 Arrow Flight SQL 方式读取数据（需要 Doris 版本 >= 2.1.0）。
 
-设置 `doris.read.mode` 为 `arrow`，设置 `doris.read.arrow-flight-sql.port` 为 FE 配置的 Arrow Flight SQL 端口，服务端配置方式参考[基于 Arrow Flight SQL 的高速数据传输链路](https://doris.apache.org/zh-CN/docs/dev/db-connect/arrow-flight-sql-connect)。
+设置 `doris.read.mode` 为 `arrow`，设置 `doris.read.arrow-flight-sql.port` 为 FE 配置的 Arrow Flight SQL 端口，服务端配置方式参考[基于 Arrow Flight SQL 的高速数据传输链路](https://doris.apache.org/zh-CN/docs/3.x/db-connect/arrow-flight-sql-connect)。
 
 ```scala
 val df = spark.read.format("doris")
@@ -398,8 +398,8 @@ insert into your_catalog_name.your_doris_db.your_doris_table select * from your_
 | doris.sink.batch.size            | 500000         | 单次写 BE 的最大行数                                                                                                                                                                                                       |
 | doris.sink.max-retries           | 0              | 写 BE 失败之后的重试次数，从 1.3.0 版本开始，默认值为 0，即默认不进行重试。当设置该参数大于 0 时，会进行批次级别的失败重试，会在 Spark Executor 内存中缓存 `doris.sink.batch.size` 所配置大小的数据，可能需要适当增大内存分配。                                                                      |
 | doris.sink.retry.interval.ms     | 10000          | 配置重试次数之后，每次重试的间隔，单位为 ms。                                                                                                                                                                                           |       
-| doris.sink.properties.format     | csv            | Stream Load 的数据格式。<br/>共支持 3 种格式：csv，json，arrow <br/> [更多参数详情](https://doris.apache.org/zh-CN/docs/data-operate/import/stream-load-manual/)                                                                        |
-| doris.sink.properties.*          | --             | Stream Load 的导入参数。<br/>例如:<br/>指定列分隔符：`'doris.sink.properties.column_separator' = ','`等<br/> [更多参数详情](https://doris.apache.org/zh-CN/docs/data-operate/import/stream-load-manual/)                                 |
+| doris.sink.properties.format     | csv            | Stream Load 的数据格式。<br/>共支持 3 种格式：csv，json，arrow <br/> [更多参数详情](https://doris.apache.org/zh-CN/docs/3.x/data-operate/import/import-way/stream-load-manual/)                                                                        |
+| doris.sink.properties.*          | --             | Stream Load 的导入参数。<br/>例如:<br/>指定列分隔符：`'doris.sink.properties.column_separator' = ','`等<br/> [更多参数详情](https://doris.apache.org/zh-CN/docs/3.x/data-operate/import/import-way/stream-load-manual/)                                 |
 | doris.sink.task.partition.size   | --             | Doris 写入任务对应的 Partition 个数。Spark RDD 经过过滤等操作，最后写入的 Partition 数可能会比较大，但每个 Partition 对应的记录数比较少，导致写入频率增加和计算资源浪费。<br/>此数值设置越小，可以降低 Doris 写入频率，减少 Doris 合并压力。该参数配合 doris.sink.task.use.repartition 使用。                  |
 | doris.sink.task.use.repartition  | false          | 是否采用 repartition 方式控制 Doris 写入 Partition 数。默认值为 false，采用 coalesce 方式控制（注意：如果在写入之前没有 Spark action 算子，可能会导致整个计算并行度降低）。<br/>如果设置为 true，则采用 repartition 方式（注意：可设置最后 Partition 数，但会额外增加 shuffle 开销）。                    |
 | doris.sink.batch.interval.ms     | 0              | 每个批次 Sink 的间隔时间，单位为 ms。                                                                                                                                                                                           |
@@ -410,7 +410,7 @@ insert into your_catalog_name.your_doris_db.your_doris_table select * from your_
 | doris.https.key-store-type       | JKS            | Https key store 类型。                                                                                                                                                                                                |
 | doris.https.key-store-password   | -              | Https key store 密码。                                                                                                                                                                                                |
 | doris.read.mode                  | thrift         | Doris 读取模式，可选项 `thrift` 和 `arrow`。                                                                                                                                                                                 |
-| doris.read.arrow-flight-sql.port | -              | Doris FE 的 Arrow Flight SQL 端口，当 `doris.read.mode` 为 `arrow` 时，用于通过 Arrow Flight SQL 方式读取数据。服务端配置方式参考 [基于 Arrow Flight SQL 的高速数据传输链路](https://doris.apache.org/zh-CN/docs/dev/db-connect/arrow-flight-sql-connect) |
+| doris.read.arrow-flight-sql.port | -              | Doris FE 的 Arrow Flight SQL 端口，当 `doris.read.mode` 为 `arrow` 时，用于通过 Arrow Flight SQL 方式读取数据。服务端配置方式参考 [基于 Arrow Flight SQL 的高速数据传输链路](https://doris.apache.org/zh-CN/docs/3.x/db-connect/arrow-flight-sql-connect) |
 | doris.sink.label.prefix          | spark-doris    | Stream Load 方式写入时的导入标签前缀。                                                                                                                                                                                          |
 | doris.thrift.max.message.size    | 2147483647     | 通过 Thrift 方式读取数据时，消息的最大尺寸。                                                                                                                                                                                         |
 | doris.fe.auto.fetch              | false          | 是否自动获取 FE 信息，当设置为 true 时，会根据 `doris.fenodes` 配置的节点请求所有 FE 节点信息，无需额外配置多个节点以及单独配置 `doris.read.arrow-flight-sql.port` 和 `doris.query.port`。                                                                           |

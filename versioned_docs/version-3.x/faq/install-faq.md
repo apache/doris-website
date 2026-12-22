@@ -64,7 +64,7 @@ Here we provide 3 ways to solve this problem:
 
 3.  Manually migrate data using the API
 
-    Doris provides an [HTTP API](https://doris.apache.org/docs/dev/admin-manual/be/tablet-migration) that can manually specify data shards on one disk to be migrated to another disk.
+    Doris provides an [HTTP API](https://doris.apache.org/docs/3.x/admin-manual/open-api/be-http/tablet-migration) that can manually specify data shards on one disk to be migrated to another disk.
 
 ### Q5. How to correctly read FE/BE logs?
 
