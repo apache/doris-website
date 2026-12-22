@@ -1,10 +1,10 @@
 name: Cron Deploy
 
 on:
-    # Run twice daily (02:17 and 14:17 UTC) and skip building when master
-    # matches the last trusted asf-site publication.
+    # Run at 04:00 and 17:00 UTC (12:00 and 01:00 the next day in Beijing).
+    # Skip building when master matches the last trusted asf-site publication.
     schedule:
-        - cron: '17 2,14 * * *'
+        - cron: '0 4,17 * * *'
 permissions:
   contents: read
 # Serialize website uploads and ASF publication with manual deployment.
