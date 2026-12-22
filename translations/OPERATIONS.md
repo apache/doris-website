@@ -34,12 +34,12 @@ Developers edit only the Japanese, Korean or Russian body under `i18n/<locale>/`
 1. Start from current `master`, revise the translation against its source, and preserve routing, links, code and technical facts.
 2. Submit only the body changes. Normal PR admission checks syntax, source consistency, protected technical content, added control characters and the applicable native build. A control character (C0 other than tab, line feed or carriage return, DEL or C1) may appear in the translation at most as often as in its English source page. Open human PRs reserve or block their targets during workflow reconciliation.
 3. Merge after review and CI. The `master` push triggers the normal website publishing workflow; the correction appears after that publication succeeds.
-4. Subsequent translation scans retain the correction while the corresponding English and Chinese input bytes are unchanged. Unrelated documents, ledger timestamps, glossary/tool changes and translation-body edits alone do not permit retranslation.
-5. When either corresponding source changes, automatic maintenance may update the translation and its internal state through the usual PR flow. English remains authoritative for technical facts; the current Chinese counterpart is supplementary context. A missing Chinese counterpart is tracked too, so creating or deleting it is a source change.
+4. Subsequent scans keep a translation current until its English source changes. Adding, editing or deleting its Chinese counterpart leaves the translation current. A glossary or tool update alone also creates no translation work.
+5. When the English source changes, the workflow uses the latest Chinese counterpart for terminology. It decides which blocks to update from the English diff. An English change above 50% requires full translation. Smaller changes, including exactly 50%, can reuse aligned blocks when the recorded glossary version matches.
 
-`translations/config.json` enables `maintenancePolicy: source-revisions-v1`. The state readers derive an effective record from Git: an edited target acknowledges the English/Chinese revisions present in its own content-changing commit. A later upstream source change is not hidden by that edit. A registered manual translation without a pre-existing state record follows the same rule. Local uncommitted target edits can be previewed, but do not count as merged coverage and cannot be replaced by a generation run.
+`translations/config.json` enables `maintenancePolicy: source-revisions-v1`. The state readers derive an effective record from Git: an edited target acknowledges the English/Chinese revisions present in its own content-changing commit. A later English source change can still trigger an update. A registered manual translation without a pre-existing state record follows the same rule. Local uncommitted target edits can be previewed, but do not count as merged coverage and cannot be replaced by a generation run.
 
-The JSON files remain automation provenance. A manual-only PR need not create any metadata commit; readers resolve its effective hashes and source revisions without writing the checkout. Generation refreshes the ordinary page record and both source fingerprints when it actually produces an update. Legacy records are read automatically. `ownership: human` is no longer a permanent generation lock under this policy: source changes determine eligibility. `reviewStatus: manual` identifies repository edits and does not claim complete human proofreading.
+The JSON files remain automation provenance. A manual-only PR need not create any metadata commit; readers resolve its effective hashes and source revisions without writing the checkout. Generation refreshes the ordinary page record and both source fingerprints when it actually produces an update. Legacy records are read automatically. `ownership: human` is no longer a permanent generation lock under this policy. Changes to the English source determine eligibility. `reviewStatus: manual` identifies repository edits and does not claim complete human proofreading.
 
 Target/state changes during a model request still discard its candidate; English or Chinese changes during generation or publication do too. The publisher cannot force an unchanged-source page through an old or hand-written plan. Historical blog exclusion, English/Chinese-only old versions and paused generation groups retain their existing scope rules. The PR translation gate still checks an edited historical blog target for added control characters against its English post; it skips that target's state, front matter and protected-content checks.
 
@@ -110,12 +110,13 @@ Record each report's source SHA, capture time, enabled groups, active PR snapsho
 | Change | Expected handling |
 | --- | --- |
 | New registered source | Native audit discovers it; planner emits a new task if admitted and not reserved |
-| Source update | Existing hashes become stale; docs fall back to English unless an exact supported prose approval applies; generation compares against the recorded source revision |
+| English source update | Existing hashes become stale; docs fall back to English unless an exact supported prose approval applies; generation compares against the recorded source revision |
 | Same docId moved to another file | Reconcile source/target paths and state; planner includes old/new link, sidebar, anchor and redirect checks |
 | Unique byte-identical rename | A verified target may be reused; preserve its review/ownership identity and check every old URL/reference |
 | Ambiguous rename, or rename with changed facts | Review the identity and facts before changing files/state; a matching filename alone is insufficient |
 | Source deletion | Human-reviewed cleanup task; reconcile targets, shards, inbound links and redirects before recording its resolution |
-| Manual target edit | Git acknowledges the body edit; publish without shard edits, retain until its English/Chinese source pair changes |
+| Manual target edit | Git acknowledges the body edit; publish without shard edits, retain until its English source changes |
+| Chinese reference update | Keep the current translation and use the latest reference on the next English update |
 | Source changes during generation | Drop affected pages and their dependent copies; configuration/tooling/native-sidebar changes invalidate the batch |
 | Human/bot PR already open | Reserve the identity or block its target until reconciliation; closing/merging the PR triggers a fresh scan |
 

@@ -120,6 +120,7 @@ function fixture(t) {
     write('docusaurus.config.js', `module.exports={title:'Fixture',url:'https://doris.apache.org',baseUrl:'/',trailingSlash:true,
 i18n:{defaultLocale:'en',locales:['en','zh-CN','ja','ko','ru']},
 plugins:[require(${JSON.stringify(path.join(repo, 'scripts/i18n/content-plugin.cjs'))}),
+require(${JSON.stringify(path.join(repo, 'scripts/i18n/status-plugin.cjs'))}),
 [require(${JSON.stringify(path.join(repo, 'scripts/i18n/docs-plugin.cjs'))}),{id:'course',path:'course',routeBasePath:'course',sidebarPath:false}],
 [require(${JSON.stringify(path.join(repo, 'scripts/i18n/docs-plugin.cjs'))}),{id:'releases',path:'releasenotes',routeBasePath:'releases',sidebarPath:false}]],
 presets:[['classic',{docs:false,blog:false}]]};\n`);
@@ -237,6 +238,10 @@ test('a later scan discovers new report dates and course route modules while kee
 test('production builds render translated course TSX and report exports without changing the English build',
     {skip: process.env.I18N_VERIFY_CONTENT_BUILD !== 'true'}, async t => {
         const {root, write} = fixture(t);
+        // Native documentation routes load the same metadata and navigation context as the live site.
+        for (const file of ['src/components/ContentRoute.tsx', 'src/components/ContentMetadata.tsx',
+            'src/utils/contentRoute.ts', 'src/utils/localizedRoute.ts', 'src/utils/translation.ts',
+            'src/utils/localization.ts', 'src/utils/locale.ts']) write(file, read(file));
         write('src/pages/index.tsx', `import React from 'react';
 import Course from '../components/course/CourseLanding';
 import Report from '../components/community-report-next/Report';

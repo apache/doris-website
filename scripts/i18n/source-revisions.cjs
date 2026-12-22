@@ -1,6 +1,7 @@
 // Translation state is an automation ledger. A contributor can edit just the
 // target: Git supplies the source revisions acknowledged by that target edit.
-// Only changes to the corresponding English/Chinese inputs permit regeneration.
+// Only the English source drives freshness. Keep both snapshots for reference
+// lookup, provenance and checks for concurrent edits during generation.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -217,10 +218,10 @@ function hydrate(root, locale, records, { ref = 'HEAD', worktree = true } = {}) 
             if (!manual && raw.sourceRevisions)
                 assert.deepEqual(raw.sourceRevisions, baseline, 'Source revision ledger mismatch');
             const current = worktree ? currentSnapshot(root, record, head) : snapshot(root, record, head);
-            const changed = Object.keys(paths).filter(lang => baseline[lang].blob !== current[lang].blob);
-            control = { head, anchor, manual, preview, baseline, current, changed };
+            const englishChanged = baseline.en.blob !== current.en.blob;
+            control = { head, anchor, manual, preview, baseline, current, englishChanged };
         } catch (error) {
-            control = { error: error.message, changed: [] };
+            control = { error: error.message, englishChanged: false };
         }
         Object.defineProperty(record, marker, { value: control, enumerable: true });
         result.set(id, record);
@@ -230,7 +231,7 @@ function hydrate(root, locale, records, { ref = 'HEAD', worktree = true } = {}) 
 function canGenerate(record) {
     if (!record) return true;
     const control = info(record);
-    return control ? !control.error && !control.preview && control.changed.length > 0 : record.ownership === 'machine';
+    return control ? !control.error && !control.preview && control.englishChanged : record.ownership === 'machine';
 }
 function resolveRecord(root, page, record, technicalHash, { ref = 'HEAD', worktree = true } = {}) {
     if (record || !enabled(root) || !pathsFor(root, page)) return record;

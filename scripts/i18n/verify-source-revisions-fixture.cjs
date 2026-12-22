@@ -112,19 +112,24 @@ function verify() {
     return results;
 }
 async function invalidation() {
-    const file = path.join(root, 'i18n/zh-CN/docusaurus-plugin-content-docs/current/01-shared.md');
-    fs.appendFileSync(file, '\n中文源文随后更新。\n');
-    commit('Chinese counterpart changes after the manual corrections');
     const result = [];
-    for (const locale of locales) {
-        process.env.I18N_LOCALE = locale;
-        const native = await collect(root),
-            page = native.pages.find(p => p.pluginId === 'default' && p.version === 'current' && p.docId === 'shared');
-        assert.equal(page.status, 'stale_unknown');
-        assert.equal(page.useTarget, false);
-        const record = loadRecords(root, locale).get(JSON.stringify(['default', 'current', 'shared', locale]));
-        assert(require('./source-revisions.cjs').canGenerate(record));
-        result.push({ locale, status: page.status, canRegenerate: true });
+    for (const [input, file, text] of [
+        ['zh-CN', 'i18n/zh-CN/docusaurus-plugin-content-docs/current/01-shared.md', '中文参考更新。'],
+        ['en', 'docs/01-shared.md', 'English source updated.'],
+    ]) {
+        fs.appendFileSync(path.join(root, file), '\n' + text + '\n');
+        commit(input + ' changes after the manual corrections');
+        for (const locale of locales) {
+            process.env.I18N_LOCALE = locale;
+            const native = await collect(root),
+                page = native.pages.find(p => p.pluginId === 'default' && p.version === 'current' && p.docId === 'shared');
+            const record = loadRecords(root, locale).get(JSON.stringify(['default', 'current', 'shared', locale]));
+            const canRegenerate = require('./source-revisions.cjs').canGenerate(record);
+            assert.equal(page.status, input === 'en' ? 'stale_unknown' : 'current');
+            assert.equal(page.useTarget, input !== 'en');
+            assert.equal(canRegenerate, input === 'en');
+            result.push({ input, locale, status: page.status, canRegenerate });
+        }
     }
     return result;
 }

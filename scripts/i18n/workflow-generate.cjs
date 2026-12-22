@@ -7,6 +7,7 @@ const {execFileSync} = require('node:child_process');
 const {hash, identity, languageName, pipelineLocale} = require('./state.cjs');
 const {checkedTask, managedPath, safeFile} = require('./translation-engine.cjs');
 const {codexAdapter} = require('./codex-adapter.cjs');
+const {threshold} = require('./incremental-document.cjs');
 const {prepare, applyCandidates, readState, stagedBaseline, statePathForRecord, targetFor} = require('./translate-docs.cjs');
 const {markerPrefixFor} = require('./automation-naming.cjs');
 const {checkMaster, pageFiles} = require('./master-drift.cjs');
@@ -83,9 +84,9 @@ function bodyFor(manifest) {
         '', '| Action | Version | English source | SHA-256 prefix | Generation |',
         '| --- | --- | --- | --- | --- |', ...rows, '', '## Failed or skipped tasks', '', failures, '',
         '## Candidates retained with warnings', '', ...(warnings.length ? warnings : ['None.']), '',
-        '## Validation', '', 'Updates at or below 30% translate only changed Markdown/MDX blocks and preserve other target blocks.',
+        '## Validation', '', `Updates at or below ${threshold * 100}% can reuse unchanged Markdown/MDX blocks.`,
         'Change size is the sum of max(removed, added) non-empty English lines per diff hunk, divided by the larger old/new line count.',
-        'New documents, larger updates, glossary changes or baselines that cannot be aligned use full translation.',
+        'New documents, larger English updates, glossary version changes and unusable baselines require full translation.',
         'Generation uses at most three attempts per document. Deletions and code-only updates may need no model call.',
         'Each retry receives the earlier validation errors. Third-attempt content issues are retained as warnings above.',
         'Full attempt history and diagnostics are in generation.json and the page state records.',

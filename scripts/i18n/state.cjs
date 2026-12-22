@@ -193,7 +193,7 @@ function decide({page, source, target, record, technicalHash}) {
     if (control) {
         if (control.error) return result('state_conflict');
         if (record.targetHash !== targetHash) return result('target_modified');
-        if (control.changed.length) return result('stale_unknown');
+        if (control.englishChanged) return result('stale_unknown');
         return record.sourceHash === sourceHash ? result('current',true,record.reviewStatus !== 'unverified')
             : result('state_conflict');
     }
