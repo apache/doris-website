@@ -11,6 +11,12 @@
 
 Apache Doris provides complete security capabilities for enterprise-grade data platforms, covering authentication, authorization, data protection, transport encryption, and audit traceability. This document starts from security scenarios, introduces the overall security architecture, core concepts, and authentication and authorization framework of Doris, and provides entry points to each capability so that administrators can quickly establish a complete security protection plan.
 
+## Configure FE Metadata Authentication Before Deployment
+
+For a new Doris cluster that supports this setting, you must set [`fe_meta_auth_token`](../config/fe-config.md#fe_meta_auth_token) in every FE node's `fe.conf` before starting any FE. Use the same non-empty, randomly generated secret on all FE nodes in the cluster and keep it confidential.
+
+The FE metadata service requires a matching secret for protected internal HTTP endpoints in addition to checking node identity. The empty default enables only the node identity check. Inconsistent settings across FE nodes can cause metadata requests to be rejected and interrupt metadata synchronization.
+
 ## Applicable Scenarios
 
 | Scenario | Capabilities to focus on | Entry document |
