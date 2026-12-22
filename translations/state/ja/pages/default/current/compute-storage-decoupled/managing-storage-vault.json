@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/compute-storage-decoupled/managing-storage-vault.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/compute-storage-decoupled/managing-storage-vault.md",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "3a8a92c5477c428c3adca52963bc51cc9ae564d2b7d17d833997a7dcae05444d",
-    "sourceTechnicalHash": "1ad06b172a97a8985dd4dbb61ab793cdbc46564a29d577c4df9fc01b9d44656d",
-    "targetHash": "c7fb31a0aafd2289393dcf7a50c615db039c5f7e7ef420d15f16cfdf80a9bd78",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "e1faa73687f2342b2ad4047cbb3e61e3f6139af152a3964fafec62b1c2135684",
+    "sourceTechnicalHash": "f485b321d1b7f41bfd7ff1e53d10245aaee8b6ae9a12e67d47e7c9c7d350189f",
+    "targetHash": "35ae953390a1f3bc9728b5c2cbe9e3194fcd54d30287f2839bcf0ca9f70e8670",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T12:03:12.440Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-22T04:56:14.071Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e1faa73687f2342b2ad4047cbb3e61e3f6139af152a3964fafec62b1c2135684",
+      "targetHash": "35ae953390a1f3bc9728b5c2cbe9e3194fcd54d30287f2839bcf0ca9f70e8670",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/managing-storage-vault.md",
+        "blob": "2ccbf123f90795ebd32891a908182985fafb0198"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/managing-storage-vault.md",
+        "blob": "d0bbb73aea75795229f9fed18a09019ae7e85b61"
+      }
+    }
   }
 }

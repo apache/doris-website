@@ -8,13 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/complex-types/variant.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/complex-types/variant.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "f58d7e4b406c1196e3d45a3872936362204fe03d668051b30c535d5dbdf026d7",
-    "sourceTechnicalHash": "64a1e2b0c20e77b8b462d3ca12d6a1176bf1465b3abcd557d86e133356fd99dd",
-    "targetHash": "718c81a6ce06f806938c3069d32ecae5642838cfdd883b3621fbae3fb479dbcc",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "c2a0854590ea3c23ec8f283782908b4eb60eca07518391a14e89c42cf7ac5657",
+    "sourceTechnicalHash": "20462812af0643cfdf51f1056603be78f65f00959c6ea0eaef48fdbd933503d4",
+    "targetHash": "dd5990a8431f6fb956aa06578ee5352c31c2fa6b8a7f033a06f1c7a1b06b08fd",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:42:24.384Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-22T05:13:58.098Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c2a0854590ea3c23ec8f283782908b4eb60eca07518391a14e89c42cf7ac5657",
+      "targetHash": "dd5990a8431f6fb956aa06578ee5352c31c2fa6b8a7f033a06f1c7a1b06b08fd",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 17: expected [\"inlineCode\",null,null,\"INSERT INTO ... SELECT\"]; received [\"inlineCode\",null,null,\"s3()\"]\nprotected node 18: expected [\"inlineCode\",null,null,\"s3()\"]; received [\"inlineCode\",null,null,\"hdfs()\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"hdfs()\"]; received [\"inlineCode\",null,null,\"INSERT INTO ... SELECT\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/complex-types/variant.md",
+        "blob": "7422af989e767fad3e4c41790a5eeab73ba58b7a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/complex-types/variant.md",
+        "blob": "2bfecfae71391a0932e9af42746ed3b7c7b686d2"
+      }
+    }
   }
 }

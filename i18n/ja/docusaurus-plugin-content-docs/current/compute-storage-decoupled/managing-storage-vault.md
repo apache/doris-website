@@ -3,17 +3,17 @@
     "title": "Storage Vault の管理：作成、設定、アクセス制御",
     "sidebar_label": "Storage Vault の管理",
     "language": "ja",
-    "description": "コンピュートとストレージを分離したモードでの Storage Vault の作成、表示、変更方法、テーブルやデータベースの保存先の指定方法、ユーザーのアクセス権限の管理方法を説明します。",
-    "keywords": ["Storage Vault", "コンピュートとストレージの分離", "オブジェクトストレージ", "HDFS", "S3", "ストレージ管理", "Doris"]
+    "description": "コンピューティングとストレージを分離したモードで、Storage Vault を作成、確認、変更する方法、テーブルやデータベースの保存先を指定する方法、ユーザーのアクセス権限を管理する方法を説明します。",
+    "keywords": ["Storage Vault", "コンピューティングとストレージの分離", "オブジェクトストレージ", "HDFS", "S3", "ストレージ管理", "Doris"]
 }
 ---
 
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenarios: Storage configuration and management for compute-storage decoupled clusters -->
 
-Storage Vault は、コンピュートとストレージを分離したモードで Doris が使用するリモート共有ストレージの抽象化です。一つ以上の Storage Vault を設定し、テーブルごとに異なる Storage Vault にデータを保存することで、ストレージを柔軟に管理できます。
+Storage Vault は、Doris がコンピューティングとストレージを分離したモードで使用する、リモート共有ストレージの抽象化です。一つまたは複数の Storage Vault を設定し、テーブルごとに異なる Storage Vault に保存することで、ストレージを柔軟に管理できます。
 
-## Storage Vault を作成する
+## Storage Vault を作成する {#create-a-storage-vault}
 
 <!-- Knowledge type: Operational steps -->
 
@@ -25,13 +25,13 @@ PROPERTIES
 ("key" = "value", ...)
 ```
 
-`<vault_name>` は Storage Vault に付ける任意の名前で、以降の操作で使用する一意の識別子です。
+`<vault_name>` はユーザーが定義する Storage Vault の名前で、以降の操作で一意の識別子として使用します。
 
-### HDFS Storage Vault を作成する
+### HDFS Storage Vault を作成する {#create-an-hdfs-storage-vault}
 
 <!-- Applicable scenarios: Using HDFS as shared storage -->
 
-HDFS ベースの Storage Vault を作成する前に、FE、BE、Meta Service を含むすべてのノードから対象の HDFS にアクセスできることを確認してください。Kerberos 認証の設定と接続確認も行います（各ノードで Hadoop Client を使用してテストできます）。
+HDFS を使用する Storage Vault を作成する前に、Kerberos の認可設定と接続確認を済ませ、すべてのノード（FE ノード、BE ノード、Meta Service を含む）から対象の HDFS にアクセスできることを確認してください。接続は各ノードで Hadoop Client を使って確認できます。
 
 ```sql
 CREATE STORAGE VAULT IF NOT EXISTS hdfs_vault_demo
@@ -46,7 +46,7 @@ PROPERTIES (
 );
 ```
 
-### S3 Storage Vault を作成する
+### S3 Storage Vault を作成する {#create-an-s3-storage-vault}
 
 <!-- Applicable scenarios: Using object storage (OSS/S3/COS, etc.) as shared storage -->
 
@@ -69,9 +69,11 @@ PROPERTIES (
 オブジェクトストレージのパスには、`head`、`get`、`list`、`put`、`multipartUpload`、`delete` のアクセス権限が必要です。
 :::
 
-クラウドプロバイダー別の例やパラメータの説明については、[CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT)を参照してください。
+他のクラウドプロバイダーの例やパラメーターの説明については、[CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT) を参照してください。
 
-## Storage Vault を表示する
+4.2.0 以降、Google Cloud Storage で [GCP IAM](../lakehouse/storages/gcs.md#gcp-iam) を使用できます。`provider` を `GCP` に設定し、`gs.credential_provider_type` を `DEFAULT` または `COMPUTE_ENGINE` に設定します。アクセスキーとシークレットキーは指定しません。Storage Vault は匿名アクセスをサポートしていません。設定例は [GCP example](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT.md) を参照してください。
+
+## Storage Vault の一覧を表示する {#view-storage-vaults}
 
 <!-- Knowledge type: Operational steps -->
 
@@ -85,12 +87,12 @@ SHOW STORAGE VAULTS
 
 | 列 | 説明 |
 |--------|-------------|
-| Storage Vault Name | ユーザーが定義した Vault の識別子 |
+| Storage Vault 名 | ユーザーが定義した Storage Vault の識別子 |
 | Storage Vault ID | システムが割り当てた一意の ID |
-| Properties | Vault の設定プロパティ |
-| IsDefault | デフォルトの Storage Vault かどうか |
+| プロパティ | Storage Vault の設定プロパティ |
+| デフォルトかどうか | デフォルトの Storage Vault であるかどうか |
 
-## デフォルトの Storage Vault を設定する
+## デフォルトの Storage Vault を設定する {#set-the-default-storage-vault}
 
 <!-- Knowledge type: Operational steps -->
 
@@ -100,17 +102,17 @@ SHOW STORAGE VAULTS
 SET <vault_name> AS DEFAULT STORAGE VAULT
 ```
 
-設定後、テーブルの作成時に Storage Vault を明示的に指定しなければ、このデフォルトの Vault が自動的に使用されます。
+設定後、テーブルの作成時に Storage Vault を明示的に指定しなければ、デフォルトの Storage Vault が自動的に使用されます。
 
-## テーブルの作成時に Storage Vault を指定する
+## テーブルの作成時に Storage Vault を指定する {#specify-a-storage-vault-when-creating-a-table}
 
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenarios: Binding a storage location to a specific table -->
 
-テーブルを作成するときは、`storage_vault_name` を `PROPERTIES` 句に指定した `CREATE TABLE` 文を使用します。テーブルのデータは、対応する Storage Vault に保存されます。
+`storage_vault_name` を指定する `PROPERTIES` 句を `CREATE TABLE` 文に含めます。テーブルのデータは、指定した Storage Vault に保存されます。
 
 :::warning 注意
-テーブルの作成に成功した後、そのテーブルの `storage_vault` は**変更できません**。作成後に Storage Vault を変更することはサポートされていません。
+テーブルの作成が完了すると、そのテーブルの `storage_vault` は **変更できません**。作成後の Storage Vault の切り替えには対応していません。
 :::
 
 **例**
@@ -133,12 +135,12 @@ PROPERTIES (
 );
 ```
 
-## データベースの作成時に Storage Vault を指定する
+## データベースの作成時に Storage Vault を指定する {#specify-a-storage-vault-when-creating-a-database}
 
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenarios: Setting a default storage location for a database -->
 
-データベースを作成するときは、`storage_vault_name` を `PROPERTIES` 句に指定した `CREATE DATABASE` 文を使用します。データベース内で新しく作成するテーブルに Storage Vault を個別に指定しなかった場合、データベースの Storage Vault 設定が継承されます。
+`storage_vault_name` を指定する `PROPERTIES` 句を `CREATE DATABASE` 文に含めます。そのデータベースで新しく作成するテーブルは、Storage Vault を個別に指定しない場合、データベースの Storage Vault 設定を継承します。
 
 **例**
 
@@ -149,46 +151,48 @@ PROPERTIES (
 );
 ```
 
-データベースの `storage_vault_name` は [ALTER-DATABASE](../sql-manual/sql-statements/database/ALTER-DATABASE.md) で変更できます。**変更は新しく作成するテーブルにのみ適用され、既存のテーブルには影響しません。**
+データベースの `storage_vault_name` は [ALTER-DATABASE](../sql-manual/sql-statements/database/ALTER-DATABASE.md) で変更できます。**変更が適用されるのは新規作成するテーブルのみで、既存のテーブルには影響しません。**
 
-:::info バージョンに関する注意事項と優先順位
+:::info 対応バージョンと優先順位
 
-- データベース作成時の Storage Vault の指定は、**バージョン 3.0.5** 以降でサポートされています。
-- テーブル作成時に使用する Storage Vault の優先順位は、高い順に **テーブル** > **データベース** > **デフォルトの Storage Vault** です。
-- Storage Vault の `VAULT_NAME` を変更すると、データベース単位で設定された Vault が無効になり、エラーが発生する場合があります。その場合は、データベースに有効な `storage_vault_name` を再設定する必要があります。
+- データベースの作成時に Storage Vault を指定できるのは、**バージョン 3.0.5** 以降です。
+- テーブルの作成時に使用する Storage Vault の優先順位は、高い順に **テーブル** > **データベース** > **デフォルトの Storage Vault** です。
+- Storage Vault の `VAULT_NAME` を変更すると、データベースに設定した Storage Vault が無効になり、エラーが発生する場合があります。その場合は、データベースに有効な `storage_vault_name` を設定し直す必要があります。
 
 :::
 
-## Storage Vault を変更する
+## Storage Vault を変更する {#modify-a-storage-vault}
 
 <!-- Knowledge type: Configuration parameters -->
 <!-- Applicable scenarios: Updating storage credentials or renaming a Vault -->
 
-`ALTER STORAGE VAULT` を使用して、Storage Vault の変更可能なプロパティを更新します。
+`ALTER STORAGE VAULT` は、Storage Vault の変更可能なプロパティを更新します。
 
-### 変更可能なプロパティ
+### 変更可能なプロパティ {#modifiable-properties}
 
-**S3 Storage Vault** で変更できるプロパティは次のとおりです。
+**S3 Storage Vault** では、次のプロパティを変更できます。
 
 | プロパティ | 説明 |
 |----------|-------------|
-| `VAULT_NAME` | Vault 名（名前の変更） |
+| `VAULT_NAME` | Storage Vault の名前（名前の変更に使用） |
 | `s3.access_key` | アクセスキー ID |
 | `s3.secret_key` | シークレットアクセスキー |
-| `use_path_style` | パス形式のアクセスを使用するかどうか |
+| `use_path_style` | パススタイルのアクセスを使用するかどうか |
+| `gs.credential_provider_type` | 4.2.0 以降、GCP の Storage Vault では `DEFAULT` または `COMPUTE_ENGINE` を選択できます。 |
+| `gs.impersonation_service_account` | 4.2.0 以降、GCP の Storage Vault では、権限を借用するサービスアカウントのメールアドレスを指定できます。空文字列を設定すると、権限の借用が無効になります。 |
 
-**HDFS Storage Vault** で**変更できない**プロパティは次のとおりです。
+**HDFS Storage Vault** では、次のプロパティは **変更できません**。
 
 | プロパティ | 理由 |
 |----------|--------|
-| `path_prefix` | 変更すると、過去のデータのパスとの整合性が失われるため |
+| `path_prefix` | 変更すると、過去に保存したデータのパスに不整合が生じるため |
 | `fs.defaultFS` | 変更すると、書き込み済みのデータにアクセスできなくなるため |
 
-その他のプロパティの説明については、[CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT)を参照してください。
+その他のプロパティの説明は、[CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT) を参照してください。
 
-### 例
+### 例 {#examples}
 
-S3 Storage Vault を変更します。
+S3 Storage Vault を変更する例です。
 
 ```sql
 ALTER STORAGE VAULT old_s3_vault
@@ -200,7 +204,7 @@ PROPERTIES (
 );
 ```
 
-HDFS Storage Vault を変更します。
+HDFS Storage Vault を変更する例です。
 
 ```sql
 ALTER STORAGE VAULT old_hdfs_vault
@@ -211,23 +215,23 @@ PROPERTIES (
 );
 ```
 
-## Storage Vault を削除する
+## Storage Vault を削除する {#delete-a-storage-vault}
 
 現在、Storage Vault の削除はサポートされていません。
 
-## Storage Vault のアクセス制御
+## Storage Vault のアクセス制御 {#storage-vault-access-control}
 
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenarios: Storage access control in multi-user environments -->
 
-管理者ユーザーは、指定した MySQL ユーザーまたはロールに Storage Vault の使用権限を付与できます。これにより、テーブル作成時に Vault を参照したり、その情報を表示したりできるユーザーを制御します。
+管理者ユーザーは、指定した MySQL ユーザーまたはロールに Storage Vault の使用権限を付与できます。これにより、テーブルの作成時にその Storage Vault を参照したり、Storage Vault の情報を閲覧したりできるユーザーを制御できます。
 
-Storage Vault に対する `USAGE_PRIV` を持つユーザーまたはロールは、次の操作を実行できます。
+Storage Vault に対する `USAGE_PRIV` を持つユーザーまたはロールは、以下の操作を実行できます。
 
-- `SHOW STORAGE VAULTS` で Storage Vault の情報を表示する
-- テーブル作成時に `PROPERTIES` で Storage Vault を指定する
+- `SHOW STORAGE VAULTS` でその Storage Vault の情報を表示する
+- テーブルの作成時に、その Storage Vault を `PROPERTIES` に指定する
 
-### 権限を付与する
+### 権限を付与する {#grant-permissions}
 
 **構文**
 
@@ -244,7 +248,7 @@ GRANT
 GRANT USAGE_PRIV ON STORAGE VAULT my_storage_vault TO USER user1;
 ```
 
-### 権限を取り消す
+### 権限を取り消す {#revoke-permissions}
 
 **構文**
 
@@ -261,16 +265,16 @@ REVOKE
 REVOKE USAGE_PRIV ON STORAGE VAULT my_storage_vault FROM USER user1;
 ```
 
-## よくある質問
+## よくある質問 {#faq}
 
 <!-- Knowledge type: Troubleshooting -->
 <!-- Applicable scenarios: Routine operations and troubleshooting -->
 
-### Q1: 特定の Storage Vault を参照しているテーブルを調べるにはどうすればよいですか？
+### Q1: 特定の Storage Vault を参照しているテーブルを確認するには？ {#q1-how-do-i-find-out-which-tables-reference-a-specific-storage-vault}
 
-**ステップ 1**：`SHOW STORAGE VAULTS` を実行し、対象の Storage Vault の `storage_vault_id` を確認します。
+**手順 1**では、`SHOW STORAGE VAULTS` を実行し、対象の Storage Vault の `storage_vault_id` を確認します。
 
-**ステップ 2**：次の SQL を実行して、その Vault を参照しているテーブルを検索します。`PROPERTY_VALUE=3` を実際の `storage_vault_id` の値に置き換えてください。
+**手順 2**では、以下の SQL クエリを実行して、その Storage Vault を参照しているテーブルを調べます。`PROPERTY_VALUE=3` を実際の `storage_vault_id` の値に置き換えてください。
 
 ```sql
 SELECT *
@@ -279,7 +283,7 @@ WHERE PROPERTY_NAME = "storage_vault_id"
   AND PROPERTY_VALUE = 3;
 ```
 
-クエリ結果の例：
+クエリ結果の例を以下に示します。
 
 ```
 +---------------+---------------------------------+-------------------------------------+------------------+----------------+
@@ -290,10 +294,10 @@ WHERE PROPERTY_NAME = "storage_vault_id"
 1 row in set (0.04 sec)
 ```
 
-### Q2: テーブルの作成後に Storage Vault を変更できますか？
+### Q2: テーブルの作成後に Storage Vault を変更できますか？ {#q2-can-i-change-the-storage-vault-after-a-table-is-created}
 
-できません。テーブルの作成に成功した後、そのテーブルの `storage_vault` プロパティは変更できません。別の Storage Vault を使用するには、テーブルを再作成してデータを再ロードする必要があります。
+変更できません。テーブルの作成が完了すると、そのテーブルの `storage_vault` プロパティは変更できなくなります。別の Storage Vault を使うには、テーブルを作り直してデータを再ロードする必要があります。
 
-### Q3: Storage Vault の名前を変更すると、以前その Vault を参照していたデータベースに影響しますか？
+### Q3: Storage Vault の名前を変更すると、変更前から参照していたデータベースに影響しますか？ {#q3-after-renaming-a-storage-vault-are-databases-that-previously-referenced-that-vault-affected}
 
-はい。Storage Vault の `VAULT_NAME` を変更すると、データベース単位の `storage_vault_name` 設定が無効になり、そのデータベース内で新しいテーブルを作成するときにエラーが発生する場合があります。[ALTER-DATABASE](../sql-manual/sql-statements/database/ALTER-DATABASE.md) を使用して、データベースに有効な `storage_vault_name` を再設定する必要があります。
+はい。Storage Vault の `VAULT_NAME` を変更すると、データベースに設定した `storage_vault_name` が無効になり、そのデータベースで新しいテーブルを作成するときにエラーが発生する場合があります。[ALTER-DATABASE](../sql-manual/sql-statements/database/ALTER-DATABASE.md) を使って、データベースに有効な `storage_vault_name` を設定し直す必要があります。

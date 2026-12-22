@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/compute-storage-decoupled/rw/read-write-separation.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/compute-storage-decoupled/rw/read-write-separation.md",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "6c1aa1c02d5c678b0766994591e116cf59fedc6197c8acb9b126d8fde770254f",
-    "sourceTechnicalHash": "8f9703fe0f9f5d339972a587b320353f55403a2d1eb7ad0764ed93a7229d47a8",
-    "targetHash": "038c2878efde7f58826d2cc004045bfae1aacd5e300755cc16fee949d2d58676",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "01c04f89da817134eeec632cdb03b7fac62ab464a24961290d625efef95d2a9f",
+    "sourceTechnicalHash": "5a7bbe547ebb57027990c3ca63872c868d71b912dfc593e9b6ae6390d26e115f",
+    "targetHash": "6b96209ef3d79bd0b87ea724b2d2e5181c2d310fbe075dc3ae4dd99b28f1ffe5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T12:26:49.464Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-22T05:00:12.041Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "01c04f89da817134eeec632cdb03b7fac62ab464a24961290d625efef95d2a9f",
+      "targetHash": "6b96209ef3d79bd0b87ea724b2d2e5181c2d310fbe075dc3ae4dd99b28f1ffe5",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/rw/read-write-separation.md",
+        "blob": "59bf3a663fea1507fd0718034097c05dae776673"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/rw/read-write-separation.md",
+        "blob": "7b274e62a464af3c9b8666fac87def44376565eb"
+      }
+    }
   }
 }
