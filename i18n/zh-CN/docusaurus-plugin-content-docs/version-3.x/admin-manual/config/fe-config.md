@@ -139,9 +139,13 @@ Doris 元数据将保存在这里。强烈建议将此目录的存储为：
 
 #### `metadata_failure_recovery`
 
-默认值：false
+从 2.0.2 起，这不再是配置项，写在 `fe.conf` 中不会生效。它改为 FE 的启动参数：
 
-如果为 true，FE 将重置 bdbje 复制组（即删除所有可选节点信息）并应该作为 Master 启动。如果所有可选节点都无法启动，我们可以将元数据复制到另一个节点并将此配置设置为 true 以尝试重新启动 FE。
+```shell
+sh bin/start_fe.sh --daemon --metadata_failure_recovery
+```
+
+带上这个参数时，FE 会重置 BDB JE 复制组（删除其他所有可选举节点），并以 Master 身份启动。只在无法选出 Master 时使用，恢复后要去掉这个参数再启动 FE：每次带着它启动都会再次重置复制组。在 Kubernetes 上，请参考 [FE 使用 metadata_failure_recovery 模式启动](../../install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation.md#fe-使用-metadata_failure_recovery-模式启动)。
 
 #### `txn_rollback_limit`
 

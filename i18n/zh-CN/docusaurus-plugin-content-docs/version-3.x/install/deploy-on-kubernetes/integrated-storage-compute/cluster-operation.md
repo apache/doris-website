@@ -410,29 +410,143 @@ admin set frontend config("disable_tablet_scheduler" = "false");
 ```
 
 ## FE 使用 metadata_failure_recovery 模式启动
-当 FE 无法选主时，服务处于不可用状态时，可以通过选定一个拥有 `VLSN` 最大值的节点使用 `metadata_failure_recovery` 机制强制启动作为 master 节点，依此来恢复集群。
 
-### 容器环境下使用 recovery 模式启动
+FE 把元数据存放在 BDB JE 中，并复制到所有 FE。选出 Master 需要过半数 Follower 的投票。当过半数的 Follower 同时丢失元数据时，例如它们的 PVC 随所在节点一起丢失，就无法选出 Master，集群停止服务。在 `metadata_failure_recovery` 模式下，一个 Follower 会重置 BDB JE 复制组，使自己成为唯一的成员，并以 Master 身份启动。其他 FE 再从它重建。
 
-1. 找到 `VLSN` 最大值所在的节点  
-   k8s 下，FE 的 Pod 每次启动时会输出本节点的上最近 10 条  `VLSN` 记录，如下图所示：
-    ```
-    the annotations value:
-    the value not equal!  debug
-    /opt/apache-doris/fe/doris-meta/bdb/je.info.0:19:2025-08-05 03:42:47.650 UTC INFO [fe_f35530c4_3ff1_48fe_80d1_cc8e32dbc942] Replica-feeder fe_d8763579_92da_4d72_8c58_4e62b88bdff0 start stream at VLSN: 30
-    /opt/apache-doris/fe/doris-meta/bdb/je.info.0:21:2025-08-05 03:42:47.659 UTC INFO [fe_f35530c4_3ff1_48fe_80d1_cc8e32dbc942] Replica initialization completed. Replica VLSN: -1  Heartbeat master commit VLSN: 49  DTVLSN:0 Replica VLSN delta: 50
-    [Tue Aug  5 06:14:05 UTC 2025] start with meta run start_fe.sh with additional options: '--console'
-    ```
-   以上是一个实例集群 FE 启动时输出的 `VLSN` 记录，当前节点最大 `VLSN` 为 30 （日志输出前缀为 `start stream at VLSN:`）。  
-2. 选定最大值节点的 pod  作为使用 recovery 机制的节点。
-   找到 `VLSN` 最大值所在节点的 pod 后，通过如下命令给 pod 添加需要使用 recovery 机制启动的注解。
-    ```
-    kubectl annotate pod {podName} "selectdb.com.doris/recovery=true"
-    ```
-   当 Pod 再次重新启动后，当前节点会自动在启动命令中添加 ` --metadata_failure_recovery`， 服务以 recovery 模式启动。  
-3. 服务正常后，必须删除第二步添加的 annotation，否则后面节点重启后会出现不可预期的行为。
-
-:::tip 提示
-1. 添加注解后，不可以通过 delete pod 的模式重启，这样会导致注解丢失。等待 kubelet 自动重启拉起，或者进入容器手动 kill 进程。
-2. 使用 `metadata_failure_recovery` 模式启动，FE 回放日志耗时会很长，在使用该模式启动之前请先修改 FE 服务的[启动超时时间](install-config-cluster.md#启动探测超时配置)，然后删除所有的 FE Pod 在进行 `metadata_failure_recovery` 启动。
+:::caution 注意
+- 只有在无法选出 Master 时才使用这个模式。Master 正常运行时，丢失元数据的 FE 不需要这个模式：删除这个 FE 的 PVC 和 Pod 即可。StatefulSet 会重新创建两者，FE 启动时从 Master 复制元数据。
+- 只存在于其他 FE 上的元数据会丢失。
+- 这个模式无法修复 Pod IP 已经变化的 IP 模式 FE：在这个模式下，FE 不会更新元数据中自己的地址。
 :::
+
+在 Kubernetes 上，没有 Master 的集群有以下表现：
+
+- 序号为 0 的 FE Pod 如果以空元数据启动，会等待 Master 60 秒；没有 Master 应答时，它会创建一个新的空集群。这个 FE 会报告就绪，FE Service 会把客户端连接转发给它，其他以空元数据启动的 FE 也可能加入它。
+- 这种新集群中的 FE 使用相同的复制组名称，地址也与被替换的 FE 相同。如果它们在恢复过程中运行，就会参与选举，还可能被加入恢复后 FE 的复制组，此后所有元数据写入都会失败，报 `InsufficientReplicasException`。第 4 步会停止这些 FE。
+- 启动脚本只检查 Pod 上是否有注解 `selectdb.com.doris/recovery`，不看它的值，所以写成 `false` 也会以恢复模式启动。只要这个注解还在 Pod 上，这个 FE 容器每次重启都会再次重置复制组。如果此时其他 FE 在运行，集群会分裂成两个集群，各有一个 Master。
+
+下面的示例使用命名空间 `doris` 和集群 `doriscluster-sample`，并从 `doriscluster-sample-fe-1` 恢复。
+
+### 第 1 步：选定用于恢复的 FE
+
+1. 查看一个 BE 和每个 FE 的集群 ID：
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-be-0 -c be -- cat /opt/apache-doris/be/storage/cluster_id
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- cat /opt/apache-doris/fe/doris-meta/image/VERSION
+   ```
+
+   只有 `clusterId` 与 BE 的集群 ID 相同的 FE 才有这个集群的元数据。没有这个文件的 FE 没有元数据；`clusterId` 不同的 FE 属于一个新的空集群。
+
+2. 在这些 FE 中只保留 Follower，即序号小于 FE 的 `electionNumber`（默认为 3）的 Pod，它们的 `/opt/apache-doris/fe/doris-meta/image/ROLE` 显示 `role=FOLLOWER`。不能从 Observer 恢复：它的 FE 会报 `Current node is not in the electable_nodes list` 并退出。
+
+3. 查看这些 Follower 各自最后的 VLSN，选择值最大的一个：
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- bash -c 'cd /opt/apache-doris/fe/doris-meta/bdb && f=$(ls *.jdb | tail -n 2 | head -n 1) && $JAVA_HOME/bin/java -cp "$(ls /opt/apache-doris/fe/lib/je-*.jar)" com.sleepycat.je.util.DbPrintLog -h . -r -q -s 0x${f%.jdb} | grep -o "<vlsn v=\"[0-9]*\"" | tail -n 1 | sed "s/[^0-9]//g"'
+   ```
+
+   这条命令只读取元数据，FE 运行时也可以执行。不要比较 FE 容器启动时打印的 `VLSN` 日志：这些日志在副本连接时写下，不能说明各个 FE 的元数据新到什么程度。
+
+如果容器重启太频繁，来不及执行这些命令，可以先按第 4 步让它的 Pod 进入 Debug 模式。
+
+### 第 2 步：备份元数据
+
+把选定 FE 以及其他所有仍有这个集群元数据的 FE 的元数据从 Pod 中复制出来：
+
+```shell
+kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- tar -C /opt/apache-doris/fe -czf - doris-meta > doriscluster-sample-fe-1-doris-meta.tar.gz
+```
+
+### 第 3 步：按需调大启动超时
+
+如果 FE 启动所需的时间超过[启动探测超时](install-config-cluster.md#启动探测超时配置)（至少 360 秒），kubelet 会在 FE 启动完成前重启容器。这时先调大 `DorisCluster` 资源中 FE 的 `startTimeout`。修改后，FE Pod 会逐个重启；在没有 Master 的集群中，滚动更新会停在第一个 Pod，因为这个 FE 无法就绪。删除选定 FE 的 Pod（不要删除它的 PVC），让 Pod 以新的超时时间重新创建：
+
+```shell
+kubectl -n doris delete pod doriscluster-sample-fe-1
+```
+
+请在手动添加任何注解之前完成这一步：Pod 重新创建后，手动添加的注解会丢失。
+
+### 第 4 步：停止其他 FE
+
+让除选定 FE 之外的每个 FE Pod 进入 [Debug 模式](#启动-debug-模式)，并停止其中的 FE：
+
+```shell
+kubectl -n doris annotate pod doriscluster-sample-fe-0 apache.org.doris/runmode=debug
+kubectl -n doris exec doriscluster-sample-fe-0 -c fe -- /opt/apache-doris/fe/bin/stop_fe.sh
+```
+
+容器会以 Debug 模式重启，运行 `doris-debug` 而不是 FE。正在等待重启（`CrashLoopBackOff`）的容器会在下次启动时进入 Debug 模式。Debug 模式只能阻止有元数据的 FE 启动。没有元数据的 FE Pod 会不断重启，这不会造成影响，除非它是 FE 0（见上文）：FE 0 创建新集群之后，也要让它进入 Debug 模式。
+
+确认除选定 FE 外，没有 Pod 在运行 FE。对已停止的 FE，下面的命令输出 `0`：
+
+```shell
+kubectl -n doris exec doriscluster-sample-fe-0 -c fe -- bash -c "ps -eo args | grep '[o]rg.apache.doris.DorisFE' | wc -l"
+```
+
+### 第 5 步：以恢复模式启动选定的 FE
+
+1. 给选定 FE 的 Pod 添加注解：
+
+   ```shell
+   kubectl -n doris annotate pod doriscluster-sample-fe-1 selectdb.com.doris/recovery=true
+   ```
+
+2. 等待容器看到这个注解。kubelet 一般在一分钟内更新这个文件：
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- cat /etc/podinfo/annotations
+   ```
+
+3. 重启 FE 容器。不要删除 Pod，否则注解会随之消失：
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- /opt/apache-doris/fe/bin/stop_fe.sh
+   ```
+
+4. 确认 FE 以恢复模式启动：
+
+   ```shell
+   kubectl -n doris logs doriscluster-sample-fe-1 -c fe | grep "start with meta run start_fe.sh"
+   ```
+
+   输出的最后一行在启动参数中列出了 `--metadata_failure_recovery`：
+
+   ```text
+   [Tue Dec 22 05:34:44 UTC 2026] start with meta run start_fe.sh with additional options: '--console --metadata_failure_recovery'
+   ```
+
+### 第 6 步：检查恢复后的 FE
+
+Pod 就绪后连接它的 FE，例如执行 `kubectl -n doris exec -it doriscluster-sample-fe-1 -c fe -- mysql -h127.0.0.1 -P9030 -uroot`（如果 `root` 设置了密码，加上 `-p`），然后检查：
+
+- `SHOW FRONTENDS`：这个 FE 的 `IsMaster` 为 `true`，其他 FE 的 `Alive` 为 `false`。
+- `SHOW BACKENDS`：各个 BE 的 `Alive` 为 `true`。
+- 能查询到业务数据，写入（例如向测试表 `INSERT` 一行）能够成功。
+
+如果写入卡住，并且 `kubectl -n doris logs doriscluster-sample-fe-1 -c fe | grep InsufficientReplicasException` 能找到日志，说明有其他 FE 在运行并加入了复制组。按第 4 步停止它，再按第 5 步第 3 项重新启动这个 FE 容器。
+
+### 第 7 步：删除注解并重启 FE
+
+1. 删除注解。改成 `false` 没有用，因为启动脚本不看它的值：
+
+   ```shell
+   kubectl -n doris annotate pod doriscluster-sample-fe-1 selectdb.com.doris/recovery-
+   ```
+
+2. 在容器中执行 `cat /etc/podinfo/annotations`，直到注解消失，然后按第 5 步用 `stop_fe.sh` 重启 FE 容器。
+
+3. 按第 5 步检查启动日志：这次的启动参数只有 `--console`，FE 重新以 Master 身份启动。
+
+### 第 8 步：重建其他 FE
+
+同时重建其他所有 FE，包括 Follower 和 Observer：先删除存放它们元数据的 PVC，再删除它们的 Pod。它们的元数据属于旧的复制组或新的空集群，恢复后的 FE 不会接受。同时重建时，重建后的 FE 通过 FE Service 只能连到恢复后的 FE。
+
+```shell
+kubectl -n doris get pod doriscluster-sample-fe-0 -o jsonpath='{.spec.volumes[*].persistentVolumeClaim.claimName}'
+kubectl -n doris delete pvc meta-doriscluster-sample-fe-0 meta-doriscluster-sample-fe-2 --wait=false
+kubectl -n doris delete pod doriscluster-sample-fe-0 doriscluster-sample-fe-2 --grace-period=5
+```
+
+第一条命令列出一个 Pod 的 PVC。Debug 模式下的 Pod 不响应 `SIGTERM`，设置较短的宽限期可以免去等满整个宽限期。StatefulSet 会重新创建 Pod 和 PVC，新的 Pod 不带 Debug 模式注解。每个 FE 启动时，启动脚本会把它重新登记到 Master，FE 随后从 Master 复制元数据。它在 `SHOW FRONTENDS` 中的那一行会保留，因此不需要执行 `ALTER SYSTEM DROP FOLLOWER` 或 `DROP OBSERVER`。执行 `SHOW FRONTENDS`，直到每个 FE 的 `Alive` 都为 `true`，且 `ReplayedJournalId` 与 Master 接近。
