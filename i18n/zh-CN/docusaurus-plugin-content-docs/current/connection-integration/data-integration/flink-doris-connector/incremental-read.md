@@ -8,7 +8,7 @@
 
 # 增量读取 Doris Changelog
 
-对于开启了 Changelog（`"changelog.enable" = "true"`）的 Doris 表，Flink Doris Connector 可以持续读取行级数据变更。首次消费时，`initial` 模式会先读取当前表快照，再切换到增量变更读取。切换所需的变更必须仍处于源表的 Changelog 保留窗口内。
+对于开启了 Changelog（`"changelog.enable" = "true"`）的 Doris 表，Flink Doris Connector 可以持续读取行级数据变更。首次消费时，`initial` 模式会先读取当前表快照，等记录快照读取完成状态的 Flink Checkpoint 成功后，再切换到增量变更读取。切换所需的变更必须仍处于源表的 Changelog 保留窗口内。
 
 :::info 版本要求
 该功能需要 Flink Doris Connector 26.4.0 及以上、Doris 5.0.0 及以上版本。Doris Changelog 是 Doris 5.0.0 的实验性功能，需要在 FE 配置中开启 `enable_feature_changelog = true`；表上如何开启、支持的表模型和限制见 [Changelog](../../../data-operate/incremental/changelog.md)。
@@ -67,7 +67,7 @@ SELECT * FROM student_changelog;
 | 模式 | 行为 |
 | ---- | ---- |
 | `snapshot` | 读取当前快照后结束，为默认模式。 |
-| `initial` | 先读取当前快照，快照读取完成后切换到持续读取 Doris Changelog。 |
+| `initial` | 先读取当前快照，等所有快照分片读取完成且记录完成状态的 Checkpoint 成功后，切换到持续读取 Doris Changelog。 |
 | `latest` | 跳过快照，只读取任务启动后产生的变更。 |
 | `from-timestamp` | 跳过快照，从 `source.scan.timestamp` 指定的时间点开始读取变更（包含该时间点），时间格式为 `yyyy-MM-dd HH:mm:ss`。 |
 
@@ -89,7 +89,7 @@ Connector 通过 Doris `@incr` 查询读取变更。如果请求的起点已因 
 ## 注意事项
 
 - 增量读取使用 Arrow Flight SQL，Connector 默认启用并自动获取端口。
-- 需要启用 Flink Checkpoint。
+- 需要启用 Flink Checkpoint。在 `initial` 模式下，如果未启用 Checkpoint，或者记录快照读取完成状态的 Checkpoint 始终未成功，则快照读取完成后不会开始增量读取。
 - Doris `changelog.ttl_seconds` 默认值为 `86400` 秒（一天），必须大于 `0`。过期机制不会等待 Flink 任务或其 Checkpoint；延长 TTL 无法恢复已被物理清理的记录。
 - TTL 应覆盖首次快照耗时、消费积压，以及故障恢复和追赶进度所需的时间，并预留余量。请监控任务仍需读取的最早变更的年龄，从较早的 Checkpoint 或 Savepoint 恢复时也需考虑这一点。
 - 如需自动物理清理，BE 也需开启 `enable_feature_changelog = true`，且自动 compaction 未被关闭。物理清理完成前，增量查询也会过滤过期记录，见 [Changelog 保留与清理](../../../data-operate/incremental/changelog.md#保留与清理)。

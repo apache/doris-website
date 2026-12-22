@@ -8,7 +8,7 @@
 
 # Incremental Reading with Doris Changelog
 
-For a Doris table with changelog enabled (`"changelog.enable" = "true"`), Flink Doris Connector can continuously read row-level changes. For a new consumer, `initial` mode first reads the current table snapshot and then switches to incremental reading. Changes needed for this transition must remain within the source table's changelog retention window.
+For a Doris table with changelog enabled (`"changelog.enable" = "true"`), Flink Doris Connector can continuously read row-level changes. For a new consumer, `initial` mode first reads the current table snapshot and then switches to incremental reading after a successful Flink Checkpoint captures snapshot completion. Changes needed for this transition must remain within the source table's changelog retention window.
 
 :::info Version requirements
 This feature requires Flink Doris Connector 26.4.0 or later and Doris 5.0.0 or later. Doris changelog is an experimental feature of Doris 5.0.0 and must be enabled with `enable_feature_changelog = true` in the FE configuration. For how to enable it on a table, the supported table models, and its limitations, see [Changelog](../../../data-operate/incremental/changelog.md).
@@ -67,7 +67,7 @@ After the job starts, changes to `test.student_changelog_source` are continuousl
 | Mode | Behavior |
 | ---- | -------- |
 | `snapshot` | Reads the current snapshot and stops. This is the default mode. |
-| `initial` | Reads the current snapshot and switches to continuously reading the Doris changelog when the snapshot is complete. |
+| `initial` | Reads the current snapshot and switches to continuously reading the Doris changelog after all snapshot splits finish and a Checkpoint capturing snapshot completion succeeds. |
 | `latest` | Skips the snapshot and reads changes generated after the job starts. |
 | `from-timestamp` | Skips the snapshot and reads changes starting at the inclusive time specified by `source.scan.timestamp` in `yyyy-MM-dd HH:mm:ss` format. |
 
@@ -89,7 +89,7 @@ These rules apply during normal consumption, after the initial snapshot, and whe
 ## Notes
 
 - Incremental reading uses Arrow Flight SQL. The Connector enables it by default and automatically discovers its port.
-- Enable Flink Checkpoint.
+- Enable Flink Checkpoint. In `initial` mode, if checkpointing is disabled or no checkpoint capturing snapshot completion succeeds, incremental reading does not start after the snapshot.
 - Doris `changelog.ttl_seconds` defaults to `86400` seconds (one day) and must be greater than `0`. Expiration does not wait for the Flink job or its Checkpoints. Increasing the TTL cannot restore physically cleaned-up records.
 - Set the TTL to cover the initial snapshot duration, consumption backlog, and the time needed to recover from an outage and catch up, with additional margin. Monitor the age of the oldest changes still needed by the job, including when restoring an older Checkpoint or Savepoint.
 - For automatic physical cleanup, also enable `enable_feature_changelog = true` on the BEs and keep automatic compaction enabled. Incremental queries filter expired records even before physical cleanup finishes. See [Changelog retention and cleanup](../../../data-operate/incremental/changelog.md#retention-and-cleanup).
