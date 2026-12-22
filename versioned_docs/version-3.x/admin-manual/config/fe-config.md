@@ -140,9 +140,13 @@ Set the maximum acceptable clock skew between non-master FE to Master FE host. T
 
 #### `metadata_failure_recovery`
 
-Default：false
+Since 2.0.2, this is not a configuration item, and setting it in `fe.conf` has no effect. It is a startup option of FE instead:
 
-If true, FE will reset bdbje replication group(that is, to remove all electable nodes info)  and is supposed to start as Master.  If all the electable nodes can not start, we can copy the meta data to another node and set this config to true to try to restart the FE..
+```shell
+sh bin/start_fe.sh --daemon --metadata_failure_recovery
+```
+
+With this option, FE resets the BDB JE replication group (removes all other electable nodes) and starts as the Master. Use it only when no Master can be elected, and start FE without it afterwards: every start with it resets the group again. On Kubernetes, see [Starting FE with `metadata_failure_recovery` Mode](../../install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation.md#starting-fe-with-metadata_failure_recovery-mode).
 
 #### `txn_rollback_limit`
 
