@@ -13,7 +13,7 @@ Apache Doris 面向企业级数据平台提供完整的安全能力，覆盖身�
 
 ## 部署前配置 FE 元数据服务鉴权
 
-新部署支持此配置的 Doris 集群时，必须在首次启动 FE 前，在同一集群所有 FE 的 `fe.conf` 中将 [`fe_meta_auth_token`](../config/fe-config.md#fe_meta_auth_token) 设置为相同的非空随机密钥。请妥善保管该密钥。
+Doris 从 4.0 系列的 4.0.8 和 4.1 系列的 4.1.4 开始支持此配置。新部署支持此配置的集群时，必须在首次启动 FE 前，在同一集群所有 FE 的 `fe.conf` 中将 [`fe_meta_auth_token`](../config/fe-config.md#fe_meta_auth_token) 设置为相同的非空随机密钥。请妥善保管该密钥。
 
 FE 元数据服务在节点身份校验之外，还会为受保护的内部 HTTP 端点校验此密钥。默认空值只启用节点身份校验。集群内 FE 配置不一致可能导致元数据请求被拒绝，影响元数据同步。
 
