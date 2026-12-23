@@ -43,8 +43,11 @@ export function routeForLocale(path: string, locale: string, options: RouteOptio
     const normalized = pathKey(result);
     return (options.trailingSlash || path === '/') && normalized !== '/' ? normalized + '/' : normalized;
 }
+// Layout strips the trailing slash after hydration, exposing the final version
+// number in /releases/v4.2/release-4.2.0 to the file extension check.
+const releaseNotePath = /^\/releases\/v\d+\.\d+\/release-\d+(?:\.\d+){2,}$/;
 const resourcePath = (path: string) => /^\/(?:assets|images|img|js|css|fonts|files|downloads|api)(?:\/|$)/i.test(path)
-    || /\.[a-z\d]{1,8}$/i.test(path);
+    || (/\.[a-z\d]{1,8}$/i.test(path) && !releaseNotePath.test(path));
 export function appendRouteSuffix(href: string, search = '', hash = '', extra = ''): string {
     const url = new URL(href, 'https://route.invalid');
     if (search) url.search = search;
