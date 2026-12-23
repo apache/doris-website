@@ -57,6 +57,9 @@ under the License.
 | CREATE_TIME        | datetime     | Tablet 创建时间        |
 | UPDATE_TIME        | datetime     | Tablet 更新时间        |
 | IS_OVERLAP         | bool         | Tablets 是否 Overlap  |
+| COMPRESSION_TYPE   | varchar(256) | Tablet Schema 中配置的压缩算法，如 `ZSTD`、`LZ4`、`ZLIB` |
+
+`COMPRESS_KIND` 并非数据压缩算法：无论建表属性 `compression` 如何设置，其取值均为 `COMPRESS_LZ4`。如需查看 Tablet 配置的压缩算法，请查询 `COMPRESSION_TYPE`。若压缩节省的空间不足，个别数据页仍可能以未压缩形式存储。
 
 ## 存算分离模式下的数据大小语义
 
