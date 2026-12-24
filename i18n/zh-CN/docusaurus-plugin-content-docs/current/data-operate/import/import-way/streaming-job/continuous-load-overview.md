@@ -50,6 +50,7 @@ Doris 支持通过 **Streaming Job** 的方式，从多种数据源持续导入�
 | PostgreSQL | 14、15、16、17    | [PostgreSQL CDC SQL 映射同步](./continuous-load-postgresql-table.md)  | [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)     | [通用 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
 | OceanBase  | MySQL 兼容模式    | -                                                                     | [OceanBase CDC 自动建表同步](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3         | -                 | [S3 导入概览](./continuous-load-s3.md)                                | -                                                                           | -                                                                                                                                         |
+| Google Cloud Storage | - | [GCS 导入概览](./continuous-load-gcs.md) | - | [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) |
 
 上游列类型如何映射为 Doris 类型，见 [MySQL](./data-type-mapping-mysql.md)、[PostgreSQL](./data-type-mapping-postgresql.md)和 [OceanBase](./data-type-mapping-oceanbase.md) 数据类型映射。
 
@@ -78,6 +79,7 @@ SQL 映射同步和自动建表同步是两种**实现机制完全不同**的持
 - **希望 Doris 自动建表、一次配置同步一组表** → 选 **自动建表同步**
 - **数据源是 OceanBase** → 目前仅支持 MySQL 兼容模式下的自动建表同步
 - **数据源是 S3 对象存储** → 只支持 SQL 映射同步（S3 TVF 方式）
+- **数据源是 Google Cloud Storage** → 通过 S3 表函数进行 SQL 映射同步，支持[有序导入](./continuous-load-gcs-ordered.md)和[一次性导入](./continuous-load-gcs-one-time.md)。
 
 S3 文件导入支持三种模式：默认的 `ORDERED_LIST` 按 key 字典序持续扫描；`NOTIFICATION` 通过 AWS S3 和独占 SQS 队列发现乱序到达的文件；`ONE_TIME` 分批导入文件后自动结束。通知模式端到端采用 at-least-once 语义，可能重复导入同一对象，不具备全部历史通知的持久化去重能力。选型、权限与使用限制见 [S3 导入](./continuous-load-s3.md)。
 

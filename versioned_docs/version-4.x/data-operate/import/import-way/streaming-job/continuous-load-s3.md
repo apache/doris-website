@@ -20,6 +20,8 @@ Doris continuous load is experimental and supported starting with Doris 4.1.5.
 
 Doris uses **Streaming Job + S3 TVF** to ingest S3 files into an existing Doris table in batches. Choose ordered, notification, or one-time ingestion based on how files arrive and whether the job should continue running. Notification and one-time ingestion are supported starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series.
 
+Ordered and one-time ingestion use the S3 table-valued function. Support for other [S3-compatible stores](../../data-source/s3-compatible.md) depends on how they list objects, paginate results, and resume listing after a given key. Notification ingestion requires Amazon S3 and Amazon SQS. For Google Cloud Storage, see [GCS ingestion](./continuous-load-gcs.md).
+
 ## Choose an ingestion mode
 
 | Guide | Mode | When to use it | Completion |

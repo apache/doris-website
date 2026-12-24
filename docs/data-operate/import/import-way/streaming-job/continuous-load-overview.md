@@ -50,6 +50,7 @@ Continuous load supports the following data sources and sync modes. S3 notificat
 | PostgreSQL  | 14, 15, 16, 17     | [PostgreSQL CDC with SQL Mapping](./continuous-load-postgresql-table.md) | [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md) | [Generic PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
 | OceanBase   | MySQL compatibility mode | -                                                           | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3          | -                  | [S3 Continuous Load](./continuous-load-s3.md)                     | -                                                                       | -                                                                                                                                         |
+| Google Cloud Storage | - | [GCS ingestion overview](./continuous-load-gcs.md) | - | [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) |
 
 For how upstream column types map to Doris types, see Data Type Mapping for [MySQL](./data-type-mapping-mysql.md), [PostgreSQL](./data-type-mapping-postgresql.md), and [OceanBase](./data-type-mapping-oceanbase.md).
 
@@ -78,6 +79,7 @@ SQL Mapping Sync and Auto Table Creation Sync are two continuous load methods wi
 - **You want Doris to create tables automatically and sync a group of tables with one configuration** -> choose **Auto Table Creation Sync**
 - **The data source is OceanBase** -> currently, only Auto Table Creation Sync in MySQL compatibility mode is supported
 - **The data source is S3 object storage** -> only SQL Mapping Sync is supported (using the S3 TVF)
+- **Google Cloud Storage** supports SQL mapping with the S3 TVF for [ordered ingestion](./continuous-load-gcs-ordered.md) and [one-time ingestion](./continuous-load-gcs-one-time.md).
 
 ## Job State Transitions
 
