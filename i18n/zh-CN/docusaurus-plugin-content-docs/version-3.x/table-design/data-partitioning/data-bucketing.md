@@ -23,7 +23,11 @@ Doris 支持两种分桶方式：Hash 分桶与 Random 分桶。
 
 下图展示了 1 月 2 日的分区 `p250102`，其中 8 个桶的序号为 0 到 7。按 `seller_id` 分桶时，商家 42 的两笔订单都写入 7 号桶。查询这一天该商家的订单时，Doris 可以跳过其他日期的分区和当天其余 7 个桶。
 
+<div style={{width: '50%', minWidth: 'min(18rem, 100%)', marginInline: 'auto'}}>
+
 ![Hash 分桶时，商家 7 的订单 1004 写入 0 号桶，商家 42 的订单 1002 和 1003 都写入 7 号桶。](/images/table-desigin/hash-bucket-orders.png)
+
+</div>
 
 推荐在以下场景中使用 Hash 分桶：
 
@@ -69,7 +73,11 @@ Random 分桶在每个分区中随机分配数据，不依赖于某个字段的 
 
 在常规随机写入模式下，同一写入实例会按分区、按批次选择 Tablet。假设将 `p250102` 中的三笔订单分两批写入。商家 42 的订单 1002 和 1003 如果分属不同批次，就可能写入不同的 Tablet。图中的批次划分和目标桶仅为示例。
 
+<div style={{width: '50%', minWidth: 'min(18rem, 100%)', marginInline: 'auto'}}>
+
 ![Random 分桶示例中，批次 A 的订单 1004 和 1002 写入 3 号桶，批次 B 的订单 1003 写入 4 号桶。](/images/table-desigin/random-bucket-orders.png)
+
+</div>
 
 对于支持 `load_to_single_tablet` 的导入方式，将其设为 `true` 可启用单分片导入模式。同一写入实例会为每个目标分区选定一个 Tablet 并在后续批次中复用，有助于减少小批量导入产生的写放大和 Compaction 开销。
 

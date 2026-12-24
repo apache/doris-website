@@ -23,7 +23,11 @@ When creating a table, select one or more columns as the bucket key and specify 
 
 The diagram shows the eight buckets in the January 2 partition (`p250102`), numbered 0 through 7. With `HASH(seller_id)`, both orders for seller 42 go to bucket 7. A query for that seller on January 2 can skip the other partitions and the other seven buckets in `p250102`.
 
+<div style={{width: '50%', minWidth: 'min(18rem, 100%)', marginInline: 'auto'}}>
+
 ![Hash bucketing sends order 1004 for seller 7 to bucket 0 and orders 1002 and 1003 for seller 42 to bucket 7.](/images/table-desigin/hash-bucket-orders.png)
+
+</div>
 
 Consider Hash Bucketing in the following scenarios.
 
@@ -69,7 +73,11 @@ Random Bucketing distributes data within a partition independently of column val
 
 With standard Random bucketing, a writer selects a Tablet for each batch in each partition. Suppose the same three orders in `p250102` arrive in two batches. Orders 1002 and 1003 for seller 42 can go to different Tablets if they arrive in different batches. The diagram shows one possible way to group the orders and assign the batches to buckets.
 
+<div style={{width: '50%', minWidth: 'min(18rem, 100%)', marginInline: 'auto'}}>
+
 ![Random bucketing example with orders 1004 and 1002 in batch A going to bucket 3 and order 1003 in batch B going to bucket 4.](/images/table-desigin/random-bucket-orders.png)
+
+</div>
 
 For load methods that support `load_to_single_tablet`, set it to `true` to enable single-tablet loading. Each writer selects one tablet per target partition and reuses it across batches. This can reduce write amplification and compaction overhead for small loads.
 
