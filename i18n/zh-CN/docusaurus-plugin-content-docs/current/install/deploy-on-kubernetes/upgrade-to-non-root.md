@@ -8,9 +8,11 @@
 }
 ---
 
-从 4.1.6 和 4.2.0 开始，Doris 提供 [Ubuntu 26.04 和 UBI 9 两种非 root 镜像](intro.mdx#choose-image)。**使用 Doris Operator 26.0.1 就可以切换，无需先升级 Operator。** 即使 Doris 版本号不变，从无后缀的 root 镜像换到新镜像也要检查以下两项。
+从 4.1.6（4.1 系列）和 4.2.0（4.2 系列）开始，Doris 为 FE、BE 和 MetaService（MS）同时提供 [Ubuntu 26.04 和 Red Hat UBI 9 两种镜像](intro.mdx#choose-image)。两种镜像默认都以非 root 用户 `doris`（UID/GID `10001:10001`）运行。
 
-- **旧数据能否写入。** FE、BE 和 MetaService（MS）的 Linux 运行用户从 `root` 变成 `doris`（UID/GID `10001:10001`）。换镜像不会改变已有文件的属主。例如，旧 FE 创建的 `process.lock` 属于 `root:root`、权限为 `0644`，新 FE 能读却不能写，启动时会报权限错误。
+**使用 Doris Operator 26.0.1 的集群无需先升级 Operator。** 从旧版 root 镜像升级前，请先检查以下两项。
+
+- **旧数据能否写入。** 换镜像不会改变已有文件的属主。例如，旧 FE 创建的 `process.lock` 属于 `root:root`、权限为 `0644`，用户 `doris` 能读却不能写，FE 启动时会报权限错误。
 - **BE 由谁初始化。** 26.0.1 默认用 BE 镜像启动特权初始化容器 `default-init`。它没有指定以 UID 0 运行，换镜像后可能无法修改节点参数，导致 Pod 卡在 Init 阶段。
 
 这里改变的是容器进程的权限。Doris 的 SQL 账户和密码保持不变，无需重置 SQL `root` 密码。

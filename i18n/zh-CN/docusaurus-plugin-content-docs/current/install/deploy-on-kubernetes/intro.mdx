@@ -2,7 +2,7 @@
 {
     "title": "Kubernetes 部署",
     "language": "zh-CN",
-    "description": "使用 Doris Operator 在 Kubernetes 上部署 Apache Doris。选择存算一体或存算分离模式，了解从 4.1.6 和 4.2.0 开始提供的 Ubuntu 26.04 和 UBI 9 非 root 镜像，按节点环境和基础镜像要求选择标签。",
+    "description": "使用 Doris Operator 在 Kubernetes 上部署 Apache Doris。从 4.1.6 和 4.2.0 开始，Doris 同时提供 Ubuntu 26.04 和 UBI 9 镜像，两种镜像默认均以非 root 用户运行。了解如何选择部署模式和镜像。",
     "keywords": ["Kubernetes", "Doris Operator", "镜像选择", "Ubuntu 26.04", "UBI 9", "非 root 镜像"]
 }
 ---
@@ -30,7 +30,9 @@ Apache Doris 在 Kubernetes 上由 Doris Operator 管理。首次部署按以下
 
 ## 选择 Doris 镜像 {#choose-image}
 
-从 Doris 4.1.6（4.1 系列）和 4.2.0（4.2 系列）开始，FE、BE 和 MetaService（MS）都提供两种非 root 镜像。两者都以普通用户 `doris`（UID/GID `10001:10001`）运行，支持 `linux/amd64` 和 `linux/arm64`。**没有特定基础镜像要求时，建议选择 Ubuntu 26.04。**
+从 4.1.6（4.1 系列）和 4.2.0（4.2 系列）开始，Doris 为 FE、BE 和 MetaService（MS）同时提供 **Ubuntu 26.04** 和 **Red Hat UBI 9** 两种镜像。两种镜像默认都以非 root 用户 `doris`（UID/GID `10001:10001`）运行，支持 `linux/amd64` 和 `linux/arm64`。
+
+没有特定基础镜像要求时，建议选择 Ubuntu 26.04。
 
 | 基础镜像 | 适用场景 | 镜像标签示例 |
 | --- | --- | --- |
@@ -41,18 +43,16 @@ Apache Doris 在 Kubernetes 上由 Doris Operator 管理。首次部署按以下
 
 将示例标签中的 `fe-` 换成 `be-` 或 `ms-` 即可得到对应组件的镜像地址。建议同一集群的各组件统一使用同一种基础镜像。
 
-:::tip
-4.1.6 和 4.2.0 原有的无后缀标签（如 `apache/doris:be-4.1.6`）仍使用 root。请选择带 `-ubuntu26.04` 或 `-ubi9` 后缀的标签。已有集群即使只更换镜像后缀，也要先按[升级到非 root 镜像](upgrade-to-non-root.md)检查卷权限和 BE 初始化设置。
-:::
+新建集群请先配置[节点和 Pod 权限](upgrade-to-non-root.md#pod-settings)。已有集群从 root 镜像升级时，请按[升级到非 root 镜像](upgrade-to-non-root.md)检查数据卷权限和 BE 初始化设置。
 
 ## 示例版本
 
-下列部署教程仍以 Doris 4.1.5 的 root 镜像为例。新建集群使用非 root 镜像时，请同时调整[节点和 Pod 权限设置](upgrade-to-non-root.md#pod-settings)。
+部署教程中的命令、YAML 和示例输出基于以下版本。
 
 | 组件 | 版本 | 镜像或文件来源 |
 | --- | --- | --- |
 | Doris Operator | 26.0.1 | 镜像 `apache/doris:operator-26.0.1`；CRD 与部署清单来自 [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) 的 `26.0.1` tag |
-| Doris（FE、BE、MS） | 4.1.5 | `apache/doris:fe-4.1.5`、`apache/doris:be-4.1.5`、`apache/doris:ms-4.1.5` |
+| Doris（FE、BE、MS） | 4.1.5 | [Apache Doris 官方镜像仓库](https://hub.docker.com/r/apache/doris) |
 | FoundationDB Operator（仅存算分离） | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`，由 VeloDB 发布 |
 | FoundationDB（仅存算分离） | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`，由 VeloDB 发布 |
 | Kubernetes | v1.35.8 | kind 单节点集群，arm64 |
