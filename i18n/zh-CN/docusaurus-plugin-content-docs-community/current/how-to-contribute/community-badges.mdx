@@ -2,7 +2,7 @@
 title: 领取你的 Apache Doris 社区徽章
 sidebar_label: 社区徽章
 language: zh-CN
-description: Apache Doris 贡献者如何在 Holopin 上领取数字 Contributor 徽章，Committer 和 PMC Member 如何从 PMC 收到徽章，以及如何在 GitHub 和 LinkedIn 上展示徽章、申请实体徽章。同时介绍 Apache Doris 的五枚社区徽章。
+description: 了解如何在 Holopin 上领取 Apache Doris 数字徽章，如何在 GitHub 和 LinkedIn 上展示徽章，以及如何参与 Apache Doris 社区活动，赢取实体徽章。
 keywords:
     - Apache Doris
     - 社区徽章
@@ -290,12 +290,6 @@ a.badge-card:hover {
   box-shadow: 0 0 0 5px var(--ifm-background-color);
 }
 
-.badge-steps--optional .badge-step-number {
-  border: 3px solid var(--ifm-color-primary);
-  background: var(--ifm-background-surface-color);
-  color: var(--ifm-color-primary);
-}
-
 .badge-step-body {
   padding: 18px 22px 20px;
   border: 1px solid var(--ifm-color-emphasis-200);
@@ -359,52 +353,6 @@ a.badge-card:hover {
 .badge-step--entry .badge-step-body {
   border-color: var(--brand-border-soft, #D9EEE8);
   background: var(--brand-surface-soft, #F4FBF8);
-}
-
-/* checklist */
-.markdown .badge-checklist {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0 !important;
-  padding: 12px 16px;
-  border: 1px solid var(--brand-border-soft, #D9EEE8);
-  border-radius: 8px;
-  background: var(--brand-surface-soft, #F4FBF8);
-  list-style: none;
-}
-
-.markdown .badge-checklist li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 0.95rem;
-}
-
-.markdown .badge-checklist li::before {
-  content: "✓";
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 3px;
-  border-radius: 50%;
-  background: var(--ifm-color-primary);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-
-.markdown .badge-checklist li.badge-checklist-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--brand-primary-deep, #0B7A58);
-}
-
-.markdown .badge-checklist li.badge-checklist-label::before {
-  display: none;
 }
 
 .markdown .badge-linkedin {
@@ -497,6 +445,11 @@ a.badge-card:hover {
   font-size: 0.875rem;
 }
 
+/* Keep the physical badge heading below the sticky navigation. */
+#physical-badge {
+  scroll-margin-top: calc(var(--docs-navigation-offset, var(--ifm-navbar-height)) + 1rem);
+}
+
 /* questions */
 .badge-questions {
   display: grid;
@@ -571,6 +524,11 @@ a.badge-card:hover {
 }
 
 @media (max-width: 996px) {
+  /* The mobile sidebar button and breadcrumbs also stay pinned. */
+  #physical-badge {
+    scroll-margin-top: calc(var(--docs-navigation-offset, var(--ifm-navbar-height)) + 7rem);
+  }
+
   .badge-family {
     display: flex;
     overflow-x: auto;
@@ -627,7 +585,7 @@ a.badge-card:hover {
   <div>
     <div className="badge-hero-eyebrow">Apache Doris 社区徽章 · 长期开放</div>
     <div className="badge-hero-lead">在 Apache Doris 合入过 PR？来领你的 Contributor 徽章。</div>
-    <div className="badge-hero-desc">这是一枚颁给 Apache Doris 贡献者的数字徽章，托管在 Holopin 上，领取不花一分钱。领到之后在 LinkedIn 发一条动态，我们再把实体徽章寄给你。</div>
+    <div className="badge-hero-desc">这是一枚颁给 Apache Doris 贡献者的数字徽章，托管在 Holopin 上，领取不花一分钱。</div>
     <div className="badge-eligibility">
       <span className="badge-eligibility-tick" aria-hidden="true">✓</span>
       <div>
@@ -644,9 +602,7 @@ a.badge-card:hover {
     <span className="badge-journey-stage"><i>第 1–3 步</i> 数字徽章</span>
     <span className="badge-journey-arrow" aria-hidden="true">→</span>
     <span className="badge-journey-stage"><i>第 4 步</i> 展示徽章</span>
-    <span className="badge-journey-arrow" aria-hidden="true">→</span>
-    <span className="badge-journey-stage"><i>第 5–6 步</i> 实体徽章</span>
-    <span className="badge-journey-hint">第 5、6 步是可选的，领到数字徽章之后再做。</span>
+    <span className="badge-journey-hint"><a href="#physical-badge">如何获得实体徽章？</a></span>
   </div>
 </div>
 
@@ -738,7 +694,7 @@ Apache Doris Community Badge
 
 ### Committer 或 PMC Member？从这里开始 {#committer-pmc-badges}
 
-这两枚徽章不用申请。Doris PMC 会对照官方的 [Committer](https://people.apache.org/committers-by-project.html#doris) 和 [PMC Member](https://projects.apache.org/committee.html?doris) 名单，直接给名单上的每个人发送 Holopin 邀请：Committer 收到 Committer 徽章，PMC Member 同时收到 PMC Member 和 Committer 两枚徽章。收到邮件后，从第 3 步继续。之后展示徽章、申请实体徽章的流程，和 Contributor 徽章完全一样。
+这两枚徽章不用申请。Doris PMC 会对照官方的 [Committer](https://people.apache.org/committers-by-project.html#doris) 和 [PMC Member](https://projects.apache.org/committee.html?doris) 名单，直接给名单上的每个人发送 Holopin 邀请：Committer 收到 Committer 徽章，PMC Member 同时收到 PMC Member 和 Committer 两枚徽章。收到邮件后，从第 3 步继续。
 
 也想要 Contributor 徽章？你和其他人一样有合入的 PR，按第 1、2 步申领就行。
 
@@ -827,7 +783,18 @@ Holopin 会给你发一封邀请邮件：Contributor 徽章是在我们核对完
 
 > Happy to have received my Contributor Badge from the <a className="badge-linkedin" href="https://www.linkedin.com/company/doris-apache">@Apache Doris</a> community. <span className="badge-linkedin">#ApacheDoris</span> <span className="badge-linkedin">#ApacheDorisCommunityBadge</span>
 
-持有 Committer 或 PMC Member 徽章的话，把徽章名称换掉即可。想要实体徽章的话，[第 5 步](#step-5)要的正是这样一条动态。
+持有 Committer 或 PMC Member 徽章的话，把徽章名称换掉即可。
+
+<div className="badge-shots">
+  <figure className="badge-shot">
+    <img src="/images/community-badges/holopin-share.jpg" alt="Holopin 徽章页面上的 Share on LinkedIn 按钮" />
+    <figcaption>直接从 Holopin 分享……</figcaption>
+  </figure>
+  <figure className="badge-shot">
+    <img src="/images/community-badges/linkedin-post.jpg" alt="附上徽章图片的 LinkedIn 动态编辑框" />
+    <figcaption>……或者自己写一条</figcaption>
+  </figure>
+</div>
 
 </TabItem>
 <TabItem value="anywhere" label="其他地方">
@@ -849,78 +816,22 @@ Holopin 会给你发一封邀请邮件：Contributor 徽章是在我们核对完
 
 </div>
 
-## 还想要实体徽章？再加两步 {#physical-badge}
+## 如何获得实体徽章？ {#physical-badge}
 
-数字徽章一到手就可以申请，因为第 5 步的 LinkedIn 动态里要带上它。持有数字徽章的人都有资格，Contributor、Committer、PMC Member 徽章都算。每人只寄送一枚实体徽章，持有多枚数字徽章也一样。
-
-<div className="badge-steps badge-steps--optional">
-
-<div className="badge-step">
-<span className="badge-step-number" aria-hidden="true">5</span>
-<div className="badge-step-body">
-
-### 在 LinkedIn 上分享你的徽章 {#step-5}
-
-在 LinkedIn 发一条动态，聊聊你新领到的徽章。内容随你：做了什么功能、修了什么问题，或者当初是怎么加入这个社区的。只有下面三点是必须包含的。不想写长的话，[第 4 步](#step-4) LinkedIn 标签页里的那句示例加上徽章图片就够了。
-
-<ul className="badge-checklist">
-  <li className="badge-checklist-label">动态里必须包含</li>
-  <li><span>提及 <a className="badge-linkedin" href="https://www.linkedin.com/company/doris-apache">@Apache Doris</a> 官方 LinkedIn 主页</span></li>
-  <li><span>话题标签 <span className="badge-linkedin">#ApacheDorisCommunityBadge</span></span></li>
-  <li><span>你的徽章图片或 Holopin 徽章链接</span></li>
-</ul>
-
-<div className="badge-shots">
-  <figure className="badge-shot">
-    <img src="/images/community-badges/holopin-share.jpg" alt="Holopin 徽章页面上的 Share on LinkedIn 按钮" />
-    <figcaption>直接从 Holopin 分享……</figcaption>
-  </figure>
-  <figure className="badge-shot">
-    <img src="/images/community-badges/linkedin-post.jpg" alt="附上徽章图片的 LinkedIn 动态编辑框" />
-    <figcaption>……或者自己写一条</figcaption>
-  </figure>
-</div>
-
-</div>
-</div>
-
-<div className="badge-step">
-<span className="badge-step-number" aria-hidden="true">6</span>
-<div className="badge-step-body">
-
-### 提交邮寄信息 {#step-6}
-
-动态发出去之后，在实体徽章表单里填上动态链接和你的收件地址。
-
-<div className="badge-step-action">
-  <a className="badge-button button button--primary" href="https://forms.gle/cqG5SchErhoMDDB87" target="_blank" rel="noopener noreferrer">申请实体徽章 →</a>
-</div>
-
-<div className="badge-step-why">我们会先核对动态，开始准备寄送时会邮件通知你。</div>
-
-</div>
-</div>
-
-</div>
-
-:::info 全球寄送，但不保证送达
-
-各国的投递时间差别很大，有些地方的海关规定或快递限制会让包裹根本进不去。我们会尽力把徽章寄到你手上，但没办法保证每个地址都能收到。
-
-:::
+实体徽章会不定期在各类社区活动中颁发或寄出。欢迎积极参与 Apache Doris 社区活动，赢取实体徽章！
 
 ## 有问题？ {#questions}
 
 <div className="badge-questions">
   <div>
     <span className="badge-questions-title">加入 Apache Doris Slack，在那里问我们。</span>
-    <p className="badge-questions-text">社区团队会在 Slack 里回答徽章相关的问题，表单和寄送方面的疑问也可以问。</p>
+    <p className="badge-questions-text">社区团队会在 Slack 里回答徽章相关的问题，包括如何领取数字徽章或参与社区活动。</p>
   </div>
   <a className="badge-button button button--primary" href="https://doris.apache.org/slack?utm_source=website&utm_medium=docs&utm_content=community_badge">加入 Slack 社群 →</a>
 </div>
 
 <div className="badge-closing">
   <p className="badge-closing-text">有些贡献很大，人人都看得见。有些只是一处小修改，悄悄让别人的一天轻松了一点。它们都是开源的一部分，这些徽章是我们说谢谢的方式。</p>
-  <p className="badge-closing-text">这个计划没有截止日期。什么时候想贡献都可以，PR 合入之后就来领徽章。</p>
+  <p className="badge-closing-text">数字徽章的领取没有截止日期。什么时候想贡献都可以，PR 合入之后就来领 Contributor 徽章。</p>
   <p className="badge-closing-signature">Apache Doris 社区</p>
 </div>
