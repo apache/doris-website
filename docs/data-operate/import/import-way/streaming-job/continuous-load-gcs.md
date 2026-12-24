@@ -2,6 +2,7 @@
 {
     "title": "Google Cloud Storage ingestion overview",
     "sidebar_label": "Overview",
+    "pagination_next": "data-operate/import/import-way/streaming-job/continuous-load-gcs-ordered",
     "language": "en",
     "description": "Choose ordered or one-time ingestion from Google Cloud Storage into Doris. Set up GCP IAM and verify bucket access with the S3 table-valued function.",
     "keywords": [
@@ -23,10 +24,10 @@ Use a Streaming Job to load files from Google Cloud Storage (GCS) into an existi
 
 ## Choose an ingestion mode
 
-| If you need to… | Mode | After the last batch |
+| Use case | Mode | After the last batch |
 | --- | --- | --- |
-| Keep loading files whose object names increase in lexicographical order | [Ordered ingestion](./continuous-load-gcs-ordered.md) (`ORDERED_LIST`, default) | Waits for new files |
-| Load a fixed set of files for an initial load or a backfill | [One-time ingestion](./continuous-load-gcs-one-time.md) (`ONE_TIME`) | Enters `FINISHED` |
+| Continuous ingestion in lexicographical object name order | [Ordered ingestion](./continuous-load-gcs-ordered.md) (`ORDERED_LIST`, default) | Waits for new files |
+| Initial load or backfill of a fixed file set | [One-time ingestion](./continuous-load-gcs-one-time.md) (`ONE_TIME`) | Enters `FINISHED` |
 
 GCS jobs do not support `NOTIFICATION`. If a file arrives behind the ordered job's cursor, copy it to a separate prefix and use a one-time job to load it.
 

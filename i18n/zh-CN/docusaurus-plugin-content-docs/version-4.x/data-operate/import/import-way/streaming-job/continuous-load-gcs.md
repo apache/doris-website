@@ -2,6 +2,7 @@
 {
     "title": "Google Cloud Storage 导入概览",
     "sidebar_label": "概览",
+    "pagination_next": "data-operate/import/import-way/streaming-job/continuous-load-gcs-ordered",
     "language": "zh-CN",
     "description": "使用 Doris Streaming Job 从 Google Cloud Storage 导入文件，选择有序导入或一次性导入，配置 GCP IAM 并通过 S3 表函数验证文件访问权限。",
     "keywords": [
@@ -38,7 +39,7 @@ GCS 作业不支持通知导入（`NOTIFICATION`）。如果迟到文件的对�
 
 ## 验证访问
 
-将 `your-bucket` 替换为实际存储桶名称。在 `events/001.csv` 上传一个不含表头的 CSV 文件，内容如下。
+将 `your-bucket` 替换为实际存储桶名称。将以下两行保存为不含表头的 CSV 文件，上传到 `events/001.csv`。
 
 ```text
 11,login,101

@@ -3,7 +3,7 @@
     "title": "Continuous Load Overview",
     "language": "en",
     "sidebar_label": "Overview",
-    "description": "Learn about Doris Streaming Job continuous load for MySQL, PostgreSQL, OceanBase, and S3, including sync method selection, job states, and common operations.",
+    "description": "Compare Doris Streaming Job modes for MySQL, PostgreSQL, OceanBase, S3, and Google Cloud Storage. Learn how to monitor and manage jobs.",
     "keywords": [
         "Doris continuous load",
         "Streaming Job",
@@ -11,6 +11,7 @@
         "PostgreSQL real-time sync",
         "OceanBase real-time sync",
         "S3 continuous load",
+        "Google Cloud Storage",
         "SQL Mapping Sync",
         "Auto Table Creation Sync",
         "exactly-once",

@@ -3,7 +3,7 @@
     "title": "持续导入概览",
     "language": "zh-CN",
     "sidebar_label": "概览",
-    "description": "了解 Doris Streaming Job 持续导入的完整能力，包括 MySQL、PostgreSQL、OceanBase 和 S3 数据源，SQL 映射与自动建表同步的选型、一致性语义、作业状态机、通用参数及日常运维操作。",
+    "description": "了解 Doris Streaming Job 支持的 MySQL、PostgreSQL、OceanBase、S3 和 Google Cloud Storage 数据源，选择同步方式并查看作业状态和常用操作。",
     "keywords": [
         "Doris 持续导入",
         "Streaming Job",
@@ -11,6 +11,7 @@
         "PostgreSQL 实时同步",
         "OceanBase 实时同步",
         "S3 持续导入",
+        "Google Cloud Storage",
         "SQL 映射同步",
         "自动建表同步",
         "exactly-once",
