@@ -1,0 +1,386 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+/* Card actions stay in reach at desktop and mobile sizes. */
+#honor {
+    width: min(94vw, clamp(495px, 71svh, 650px));
+    max-height: 96svh;
+    padding: 0 22px 16px;
+    scroll-padding: 65px 0 15px;
+    scrollbar-width: thin;
+}
+#honor .modal-top {
+    padding-block: 10px;
+    gap: 8px;
+}
+#honor .modal-top > span {
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+}
+.honor-controls,
+.share-row,
+.editor-commands {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.honor-controls .next {
+    margin-right: 5px;
+    font-size: 14px;
+    gap: 4px;
+    min-height: 38px;
+}
+.honor-controls .cheer,
+.honor-controls .x-btn {
+    width: 36px;
+    height: 36px;
+}
+#honor .caption {
+    padding: 14px 0 16px;
+}
+#honor #person-name {
+    font-size: clamp(22px, 3.1svh, 30px);
+    line-height: 1.1;
+}
+#person-name a {
+    color: inherit;
+}
+#person-name a svg {
+    vertical-align: middle;
+    color: var(--accent);
+    display: none;
+}
+#person-name a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+#honor .caption > span {
+    margin-top: 4px;
+    font-size: 14px;
+}
+#honor .tribute {
+    margin-top: 13px;
+    padding-block: 15px;
+}
+#honor .tribute p {
+    font: 510 15px/1.47 var(--sans);
+}
+#honor .card-tools {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+#honor .card-tools .fill,
+#honor .claim {
+    flex: 1;
+    gap: 8px;
+    min-height: 46px;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: 630;
+    padding: 10px 12px;
+    white-space: nowrap;
+    justify-content: center;
+}
+#honor .claim {
+    border: 1px solid color-mix(in srgb, var(--accent), transparent 53%);
+    color: var(--accent);
+    transition: background 0.2s;
+}
+#honor .claim:hover {
+    background: var(--brand-surface-note);
+    text-decoration: none;
+}
+#honor .claim-guide {
+    justify-content: center;
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    border: 1px solid var(--rule);
+    font-size: 15px;
+    flex: none;
+}
+#honor .claim-guide:hover {
+    background: var(--accent);
+    color: var(--ground);
+    text-decoration: none;
+}
+.share-row {
+    border-top: 1px solid var(--rule);
+    margin-top: 17px;
+    padding-top: 12px;
+    gap: 8px;
+}
+.share-label {
+    font-size: 14px;
+    font-weight: 570;
+    color: var(--dim);
+    margin-right: 4px;
+}
+.social-link,
+.share-row button,
+.editor-commands button {
+    padding: 7px 11px;
+    min-height: 36px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    border-radius: 6px;
+    line-height: 1.3;
+    font-size: 14px;
+    font-weight: 615;
+    transition:
+        color 0.22s,
+        background 0.22s,
+        border-color 0.22s;
+}
+.social-link {
+    border: 1px solid var(--rule);
+    background: #fff;
+}
+.social-link .symbol-linkedin,
+.social-link .symbol-x {
+    display: block;
+    flex: none;
+}
+.social-link .symbol-linkedin {
+    background: #0a66c2;
+    border-radius: 3px;
+    padding: 1px;
+    color: white;
+}
+.social-link .symbol-x {
+    width: 19px;
+    height: 19px;
+}
+.social-link[data-network='linkedin']:hover {
+    background: #0a66c2;
+    border-color: #0a66c2;
+    color: white;
+}
+.social-link[data-network='x']:hover {
+    background: #101311;
+    border-color: #101311;
+    color: white;
+}
+.share-row .edit-caption {
+    margin-left: auto;
+    color: var(--accent);
+    padding-inline: 6px;
+}
+.share-row .native-share {
+    width: 38px;
+    padding: 6px;
+    color: var(--accent);
+    border: 1px solid var(--rule);
+}
+.share-row button:hover,
+.edit-caption[aria-expanded='true'],
+.editor-commands button:hover {
+    background: var(--brand-surface-note);
+}
+#post-editor {
+    margin-top: 13px;
+}
+#post-caption {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--rule);
+    resize: vertical;
+    background: white;
+    padding: 12px 14px;
+    color: var(--text);
+    font: 450 15px/1.55 var(--sans);
+    min-height: 130px;
+    display: block;
+    caret-color: var(--accent);
+    overflow-wrap: anywhere;
+}
+.editor-commands {
+    justify-content: flex-end;
+    margin-top: 8px;
+    color: var(--accent);
+}
+.editor-commands button {
+    border: 1px solid var(--rule);
+}
+.share-status {
+    font-size: 14px;
+    font-weight: 540;
+    color: var(--accent);
+    text-align: center;
+    margin-top: 12px;
+}
+.share-status:empty {
+    display: none;
+}
+@media (max-height: 760px) and (min-width: 621px) {
+    #honor {
+        padding: 0 18px 11px;
+    }
+    #honor .caption {
+        padding: 10px 0 12px;
+    }
+    #honor .tribute {
+        margin-top: 10px;
+        padding-block: 12px;
+    }
+    #honor .modal-top {
+        padding: 7px 0;
+    }
+    .share-row {
+        margin-top: 12px;
+        padding-top: 9px;
+    }
+    #honor .card-tools .fill,
+    #honor .claim {
+        min-height: 42px;
+    }
+}
+@media (max-width: 620px) {
+    #honor {
+        padding: 0 14px 13px;
+    }
+    .honor-controls,
+    .share-row {
+        gap: 6px;
+    }
+    #honor .modal-top > span {
+        font-size: 14px;
+    }
+    #honor .card-tools {
+        gap: 7px;
+    }
+    #honor .card-tools .fill,
+    #honor .claim {
+        min-height: 44px;
+        padding: 8px 7px;
+        gap: 5px;
+        font-size: 14px;
+    }
+    #honor .claim .symbol-medal {
+        display: none;
+    }
+    #honor .claim {
+        flex: 1.32;
+    }
+    #honor .claim-guide {
+        width: 26px;
+        height: 26px;
+    }
+    .social-link {
+        padding: 8px 10px;
+        min-height: 40px;
+    }
+    #post-caption {
+        font-size: 16px;
+    }
+    .share-row {
+        margin-top: 14px;
+        padding-top: 11px;
+    }
+    .share-row button {
+        min-height: 40px;
+    }
+    .share-label {
+        display: none;
+    }
+    .share-row .edit-caption,
+    .editor-commands button {
+        font-size: 13px;
+    }
+    #honor .tribute {
+        padding-block: 14px;
+    }
+    .honor-controls .next {
+        margin-right: 0;
+    }
+}
+@media (max-width: 394px) {
+    .x-word {
+        display: none;
+    }
+    #honor .card-tools .fill,
+    #honor .claim {
+        font-size: 13px;
+    }
+    .social-link,
+    .share-row .edit-caption {
+        padding-inline: 7px;
+        gap: 5px;
+    }
+}
+@media (max-width: 347px) {
+    #honor .modal-top > span {
+        font-size: 13px;
+    }
+    .honor-controls .cheer,
+    .honor-controls .x-btn {
+        width: 32px;
+        height: 32px;
+    }
+    .honor-controls .next {
+        font-size: 13px;
+    }
+    #honor .claim svg {
+        display: none;
+    }
+    #honor .card-tools {
+        gap: 5px;
+    }
+    #honor .claim {
+        padding: 7px 4px;
+    }
+    .share-row .edit-caption svg {
+        display: none;
+    }
+    .share-row .native-share {
+        width: 32px;
+    }
+    .share-row .social-link {
+        font-size: 13px;
+    }
+    .editor-commands button {
+        padding-inline: 6px;
+    }
+}
+
+/* The link stays with the image even when the user edits the caption. */
+.uneditable-link,
+.event-url {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 610;
+    color: var(--accent);
+}
+.uneditable-link {
+    font-size: 14px;
+    margin-top: 12px;
+}
+.uneditable-link:hover,
+.event-url:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.social-link[aria-disabled='true'] {
+    opacity: 0.65;
+    pointer-events: none;
+}
