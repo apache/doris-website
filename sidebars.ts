@@ -463,6 +463,14 @@ const sidebars: SidebarsConfig = {
                                         'data-operate/import/import-way/streaming-job/continuous-load-gcs-one-time',
                                     ],
                                 },
+                                {
+                                    type: 'category',
+                                    label: 'Azure Blob Storage',
+                                    items: [
+                                        'data-operate/import/import-way/streaming-job/continuous-load-azure-ordered',
+                                        'data-operate/import/import-way/streaming-job/continuous-load-azure-one-time',
+                                    ],
+                                },
                             ],
                         },
                     ],

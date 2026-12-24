@@ -2,7 +2,7 @@
 {
     "title": "Azure Storage",
     "language": "en",
-    "description": "How to import data from Azure Storage into Apache Doris: asynchronous import via S3 Load or synchronous import via TVF, with complete steps and examples.",
+    "description": "Compare S3 Load, S3 TVF, and Streaming Job for batch, ordered, or one-time ingestion from Azure Blob Storage into Apache Doris.",
     "keywords": [
         "Azure Storage import",
         "Doris Azure Blob",
@@ -18,24 +18,23 @@
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenario: Importing data from Azure Storage into Apache Doris -->
 
-Apache Doris supports importing files from Azure Storage (Azure Blob Storage). This document describes two typical import methods. You can choose the appropriate option based on data volume and real-time requirements.
+Apache Doris can load files from Azure Blob Storage. Choose a method based on how files arrive, data volume, and latency requirements.
 
 ## Method selection
-
-The following table compares the core differences between the two import methods, helping you choose quickly:
 
 | Import method | Execution mode | Applicable scenario | Reference document |
 |----------|----------|----------|----------|
 | S3 Load | Asynchronous | Large-scale data import, background scheduling required | [Broker Load Manual](../import-way/broker-load-manual.md) |
 | TVF (Table-Valued Function) | Synchronous | Ad hoc queries, small-batch data import, quick verification |  |
+| Streaming Job | Asynchronous batches | Load new blobs in name order or backfill a fixed set of files (Doris 4.2.0+) | [Ordered ingestion](../import-way/streaming-job/continuous-load-azure-ordered.md) · [One-time ingestion](../import-way/streaming-job/continuous-load-azure-one-time.md) |
 
 ## Prerequisites
 
-Before importing data from Azure Storage using either method, confirm the following configurations:
+The S3 Load and TVF examples below use the following settings.
 
 - **HTTPS transport**: Azure Storage requires HTTPS transport by default (corresponding to the storage account configuration `Secure transfer required: Enabled`). You must set `s3_client_http_scheme = https` in Doris `be.conf`, otherwise it cannot be accessed properly.
 - **Region can be omitted**: In the properties for Azure-compatible S3 protocol, the `s3.region` parameter can be omitted.
-- **Access credentials**: Prepare the Access Key (AK) and Secret Key (SK) of the Azure Storage account.
+- Set `s3.access_key` to the storage account name and `s3.secret_key` to the account key. See [Azure Blob connection settings](../../../lakehouse/storages/azure-blob.md).
 - **Endpoint format**: Use an Endpoint address in the form of `<StorageAccount>.blob.core.windows.net`.
 
 :::caution Caution
@@ -93,8 +92,8 @@ WITH S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>"
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>"
 )
 PROPERTIES
 (
@@ -109,8 +108,8 @@ Key parameter descriptions:
 | `provider` | Must be set to `AZURE` to identify the object storage provider |
 | `s3.endpoint` | Azure Blob service address, in the format `<StorageAccount>.blob.core.windows.net` |
 | `s3.region` | Can be omitted in Azure scenarios |
-| `s3.access_key` | Access Key of the Azure Storage account |
-| `s3.secret_key` | Secret Key of the Azure Storage account |
+| `s3.access_key` | Azure storage account name |
+| `s3.secret_key` | Azure storage account key |
 | `timeout` | Import task timeout (in seconds) |
 
 ### Step 4: Verify the imported data
@@ -186,8 +185,8 @@ SELECT * FROM S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>",
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>",
     "column_separator" = ",",
     "csv_schema" = "user_id:int;name:string;age:int"
 );
@@ -247,7 +246,7 @@ Confirm the following:
 1. `s3_client_http_scheme = https` is set in `be.conf` on the BE node, and the BE has been restarted to take effect.
 2. When the Azure Storage account has `Secure transfer required` enabled, HTTPS must be used.
 3. The format of `s3.endpoint` is correct: `<StorageAccount>.blob.core.windows.net`, without a protocol prefix.
-4. The AK/SK is valid and has read permission for the target Bucket.
+4. The storage account name and account key are valid and allow reads from the target container.
 
 ### Q3: Is `s3.region` required?
 
@@ -262,7 +261,7 @@ Whether for `DATA INFILE` in S3 Load or `uri` in TVF, use the form `s3://<bucket
 | Symptom | Possible cause | Solution |
 |------|----------|----------|
 | Import task reports a connection error | HTTPS is not enabled on BE | Set `s3_client_http_scheme = https` in `be.conf` and restart BE |
-| Permission or authentication failure reported | Incorrect AK/SK or insufficient permission | Check whether the Access Key and Secret Key are correct, and confirm read permission for the target container |
+| Permission or authentication failure reported | Incorrect account name or key, or insufficient permissions | Check the storage account name, account key, and read access to the target container |
 | Endpoint cannot be resolved | Endpoint contains a protocol prefix or is misspelled | Use `<StorageAccount>.blob.core.windows.net` without a prefix such as `https://` |
 | Import task times out | Large data volume or slow network | Increase the `timeout` value in `PROPERTIES` |
 

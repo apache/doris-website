@@ -2,7 +2,7 @@
 {
     "title": "Azure Storage",
     "language": "zh-CN",
-    "description": "如何从 Azure Storage 导入数据到 Apache Doris：使用 S3 Load 异步导入或 TVF 同步导入，含完整步骤与示例。",
+    "description": "比较 S3 Load、S3 TVF 和 Streaming Job，了解如何将 Azure Blob Storage 文件批量、有序或一次性导入 Apache Doris。",
     "keywords": [
         "Azure Storage 导入",
         "Doris Azure Blob",
@@ -18,24 +18,23 @@
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 从 Azure Storage 导入数据到 Apache Doris -->
 
-Apache Doris 支持从 Azure Storage（Azure Blob Storage）导入文件。本文介绍两种典型的导入方式，您可以根据数据规模和实时性要求选择合适的方案。
+Apache Doris 支持从 Azure Blob Storage 导入文件。请根据文件到达方式、数据量和时效要求选择导入方式。
 
 ## 方案选型
-
-下表对比了两种导入方式的核心差异，便于您快速选型：
 
 | 导入方式 | 执行模式 | 适用场景 | 参考文档 |
 |----------|----------|----------|----------|
 | S3 Load | 异步 | 大批量数据导入、需要后台调度 | [Broker Load 手册](../import-way/broker-load-manual.md) |
 | TVF（Table-Valued Function） | 同步 | 即席查询、小批量数据导入、快速验证 |  |
+| Streaming Job | 异步分批 | 从 Doris 4.2.0 开始，按 Blob 名称持续导入新文件或一次性回补历史文件 | [有序导入](../import-way/streaming-job/continuous-load-azure-ordered.md) · [一次性导入](../import-way/streaming-job/continuous-load-azure-one-time.md) |
 
 ## 前置条件
 
-在使用任意一种方式从 Azure Storage 导入数据前，请确认以下配置：
+以下配置适用于本文的 S3 Load 和 TVF 示例。
 
 - **HTTPS 传输**：Azure Storage 默认要求 HTTPS 传输（对应存储账户配置为 `需要安全传输：已启用`），必须在 Doris `be.conf` 中设置 `s3_client_http_scheme = https`，否则无法正常访问。
 - **Region 可省略**：Azure 兼容 S3 协议的 properties 中，`s3.region` 参数可以省略。
-- **访问凭证**：准备 Azure Storage 账户的 Access Key（AK）和 Secret Key（SK）。
+- 将 `s3.access_key` 设为存储账户名称，`s3.secret_key` 设为账户密钥。参阅 [Azure Blob 访问配置](../../../lakehouse/storages/azure-blob.md)。
 - **Endpoint 格式**：使用形如 `<StorageAccount>.blob.core.windows.net` 的 Endpoint 地址。
 
 :::caution Caution
@@ -93,8 +92,8 @@ WITH S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>"
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>"
 )
 PROPERTIES
 (
@@ -109,8 +108,8 @@ PROPERTIES
 | `provider` | 必须设置为 `AZURE`，标识对象存储提供方 |
 | `s3.endpoint` | Azure Blob 服务地址，格式为 `<StorageAccount>.blob.core.windows.net` |
 | `s3.region` | Azure 场景下可省略 |
-| `s3.access_key` | Azure Storage 账户的 Access Key |
-| `s3.secret_key` | Azure Storage 账户的 Secret Key |
+| `s3.access_key` | Azure 存储账户名称 |
+| `s3.secret_key` | Azure 存储账户密钥 |
 | `timeout` | 导入任务超时时间（秒） |
 
 ### 第 4 步：检查导入数据
@@ -186,8 +185,8 @@ SELECT * FROM S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>",
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>",
     "column_separator" = ",",
     "csv_schema" = "user_id:int;name:string;age:int"
 );
@@ -247,7 +246,7 @@ mysql> select * from test_s3load;
 1. BE 节点的 `be.conf` 中已设置 `s3_client_http_scheme = https`，并已重启 BE 生效。
 2. Azure Storage 账户的 `需要安全传输` 处于启用状态时，必须使用 HTTPS。
 3. `s3.endpoint` 的格式正确：`<StorageAccount>.blob.core.windows.net`，不要包含协议前缀。
-4. AK/SK 有效，且具备目标 Bucket 的读取权限。
+4. 存储账户名称和账户密钥正确，且允许读取目标容器。
 
 ### Q3：`s3.region` 必须填写吗？
 
@@ -262,7 +261,7 @@ mysql> select * from test_s3load;
 | 现象 | 可能原因 | 解决方案 |
 |------|----------|----------|
 | 导入任务报连接错误 | BE 未启用 HTTPS | 在 `be.conf` 中设置 `s3_client_http_scheme = https` 并重启 BE |
-| 报权限或鉴权失败 | AK/SK 错误或权限不足 | 检查 Access Key 与 Secret Key 是否正确，并确认对目标容器有读取权限 |
+| 报权限或鉴权失败 | 账户名称或密钥错误，或权限不足 | 检查存储账户名称和账户密钥，并确认对目标容器有读取权限 |
 | Endpoint 无法解析 | Endpoint 包含协议前缀或拼写错误 | 使用 `<StorageAccount>.blob.core.windows.net`，不要带 `https://` 等前缀 |
 | 导入任务超时 | 数据量较大或网络较慢 | 调大 `PROPERTIES` 中的 `timeout` 值 |
 
