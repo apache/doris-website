@@ -206,7 +206,7 @@ When Flink reads Doris data, the Doris Source is a bounded stream and does not s
 | ArrowFlightSQL | Reads large batches of data at high speed via the Arrow Flight SQL protocol, based on Doris 2.1 | Connector 24.0.0+   |
 
 - For details on the Thrift flow, see [Reading data through the Thrift interface](https://github.com/apache/doris/blob/master/samples/doris-demo/doris-source-demo/README.md).
-- For details on ArrowFlightSQL usage, see [High-speed data transmission link based on Arrow Flight SQL](https://doris.apache.org/docs/dev/db-connect/arrow-flight-sql-connect/). After Doris 2.1, the ArrowFlightSQL method is recommended.
+- For details on ArrowFlightSQL usage, see [High-speed data transmission link based on Arrow Flight SQL](https://doris.apache.org/docs/4.x/connection-integration/arrow-flight-sql/). After Doris 2.1, the ArrowFlightSQL method is recommended.
 
 #### FlinkSQL Read (Thrift Method)
 

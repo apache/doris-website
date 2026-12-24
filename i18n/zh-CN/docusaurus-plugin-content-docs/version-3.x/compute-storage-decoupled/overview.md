@@ -13,7 +13,7 @@
 
 ## 存算一体 VS 存算分离
 
-Doris 的整体架构由两类进程组成：Frontend (FE) 和 Backend (BE)。其中 FE 主要负责用户请求的接入、查询解析规划、元数据的管理、节点管理相关工作；BE 主要负责数据存储、查询计划的执行。（[更多信息](https://doris.apache.org/zh-CN/docs/get-starting/what-is-apache-doris)）
+Doris 的整体架构由两类进程组成：Frontend (FE) 和 Backend (BE)。其中 FE 主要负责用户请求的接入、查询解析规划、元数据的管理、节点管理相关工作；BE 主要负责数据存储、查询计划的执行。（[更多信息](https://doris.apache.org/zh-CN/docs/3.x/gettingStarted/what-is-apache-doris)）
 
 ### 存算一体
 

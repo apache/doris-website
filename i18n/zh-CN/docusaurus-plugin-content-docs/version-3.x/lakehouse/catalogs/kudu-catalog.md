@@ -8,7 +8,7 @@
 
 ## 概述
 
-Kudu Catalog 通过 [Trino Connector](https://doris.apache.org/zh-CN/community/how-to-contribute/trino-connector-developer-guide/) 兼容框架，使用 Trino Kudu Connector 来访问 Kudu 表。
+Kudu Catalog 通过 [Trino Connector](https://doris.apache.org/zh-CN/community/developer-guide/data-source-extension/trino-connector-developer-guide/) 兼容框架，使用 Trino Kudu Connector 来访问 Kudu 表。
 
 :::note
 - 该功能为实验功能，自 3.0.1 版本开始支持。
