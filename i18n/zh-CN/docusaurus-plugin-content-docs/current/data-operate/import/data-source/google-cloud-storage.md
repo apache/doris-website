@@ -2,7 +2,7 @@
 {
     "title": "从 Google Cloud Storage (GCS) 导入数据",
     "language": "zh-CN",
-    "description": "如何从 Google Cloud Storage 导入数据到 Apache Doris：通过 S3 Load 异步导入，或通过 S3 TVF 同步导入。",
+    "description": "比较从 Google Cloud Storage 导入 Doris 的三种方式，了解如何使用 S3 Load 批量导入、S3 表函数同步查询及 Streaming Job 有序导入或一次性导入。",
     "keywords": [
         "Google Cloud Storage 导入",
         "GCS 导入 Doris",
@@ -18,21 +18,23 @@
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 从 Google Cloud Storage 导入数据到 Apache Doris -->
 
-Apache Doris 支持从 Google Cloud Storage（GCS）导入文件，通过 S3 兼容协议访问 GCS 桶。本文介绍两种导入方式及其完整操作步骤。
+Apache Doris 支持从 Google Cloud Storage（GCS）导入文件，通过 S3 兼容协议访问 GCS 桶。
 
 ## 方案选型
 
-Doris 提供两种从 Google Cloud Storage 导入文件的方式，可根据数据规模与时效要求选择：
+根据文件到达方式、数据量和时效要求选择导入方式。
 
 | 导入方式 | 执行模式 | 适用场景 | 参考文档 |
 |---------|---------|---------|---------|
 | S3 Load | 异步 | 大批量数据导入、长时间运行的任务 | [Broker Load 手册](../import-way/broker-load-manual.md) |
 | S3 TVF（表函数） | 同步 | 小批量数据导入、即席查询、快速验证 | 本文档 |
+| Streaming Job | 分批异步导入 | 按对象名字典序持续导入，或分批回补已有文件 | [有序导入](../import-way/streaming-job/continuous-load-gcs-ordered.md) · [一次性导入](../import-way/streaming-job/continuous-load-gcs-one-time.md) |
 
 选择建议：
 
 - 数据量较大或需要后台运行时，推荐使用 **S3 Load**。
 - 需要立即得到结果或与 `INSERT INTO ... SELECT` 配合使用时，推荐使用 **S3 TVF**。
+- 需要持续接入新文件或分批处理一组历史文件时，使用 **Streaming Job**。下文的 S3 Load 和 S3 TVF 示例使用 HMAC，Streaming Job 指南使用 GCP IAM。
 
 ## 前置准备
 

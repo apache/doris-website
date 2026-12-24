@@ -2,7 +2,7 @@
 {
     "title": "Importing Data from Google Cloud Storage (GCS)",
     "language": "en",
-    "description": "How to import data from Google Cloud Storage into Apache Doris: asynchronous import via S3 Load, or synchronous import via S3 TVF.",
+    "description": "Compare S3 Load, the S3 table-valued function, and Streaming Job for ordered or one-time ingestion from Google Cloud Storage into Doris.",
     "keywords": [
         "Google Cloud Storage import",
         "GCS import to Doris",
@@ -18,21 +18,23 @@
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: Importing data from Google Cloud Storage into Apache Doris -->
 
-Apache Doris supports importing files from Google Cloud Storage (GCS) by accessing GCS buckets through the S3-compatible protocol. This document describes two import methods and their complete operating procedures.
+Apache Doris supports importing files from Google Cloud Storage (GCS) by accessing GCS buckets through the S3-compatible protocol.
 
 ## Choosing an Approach
 
-Doris provides two methods for importing files from Google Cloud Storage. Choose one based on data volume and timeliness requirements:
+Choose a method based on how files arrive, data volume, and latency requirements.
 
 | Import Method | Execution Mode | Applicable Scenario | Reference |
 |---------|---------|---------|---------|
 | S3 Load | Asynchronous | Large-batch data imports, long-running jobs | [Broker Load Manual](../import-way/broker-load-manual.md) |
 | S3 TVF (table function) | Synchronous | Small-batch data imports, ad-hoc queries, quick validation | This document |
+| Streaming Job | Asynchronous batches | Continuously load objects in lexicographical order or backfill a fixed file set | [Ordered ingestion](../import-way/streaming-job/continuous-load-gcs-ordered.md) · [One-time ingestion](../import-way/streaming-job/continuous-load-gcs-one-time.md) |
 
 Recommendations:
 
 - For larger data volumes or jobs that need to run in the background, use **S3 Load**.
 - For immediate results or use with `INSERT INTO ... SELECT`, use **S3 TVF**.
+- Use **Streaming Job** for a continuous feed or a backfill in batches. The S3 Load and TVF examples below use HMAC keys. The Streaming Job guides use GCP IAM.
 
 ## Prerequisites
 

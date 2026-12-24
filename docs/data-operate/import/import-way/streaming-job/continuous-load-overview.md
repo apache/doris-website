@@ -3,7 +3,7 @@
     "title": "Continuous Load Overview",
     "language": "en",
     "sidebar_label": "Overview",
-    "description": "Explore Doris Streaming Job data sources, including MySQL, PostgreSQL, OceanBase, and S3, as well as sync modes, consistency semantics, job states, common parameters, and operational commands.",
+    "description": "Compare Doris Streaming Job modes for MySQL, PostgreSQL, OceanBase, S3, Google Cloud Storage, and Azure Blob Storage. Learn how to monitor and manage jobs.",
     "keywords": [
         "Doris continuous load",
         "Streaming Job",
@@ -11,6 +11,8 @@
         "PostgreSQL real-time sync",
         "OceanBase real-time sync",
         "S3 continuous load",
+        "Google Cloud Storage",
+        "Azure Blob Storage",
         "SQL Mapping Sync",
         "Auto Table Creation Sync",
         "exactly-once",
@@ -50,6 +52,8 @@ Continuous load supports the following data sources and sync modes. S3 notificat
 | PostgreSQL  | 14, 15, 16, 17     | [PostgreSQL CDC with SQL Mapping](./continuous-load-postgresql-table.md) | [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md) | [Generic PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
 | OceanBase   | MySQL compatibility mode | -                                                           | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3          | -                  | [S3 Continuous Load](./continuous-load-s3.md)                     | -                                                                       | -                                                                                                                                         |
+| Google Cloud Storage | - | [Ordered ingestion](./continuous-load-gcs-ordered.md) · [One-time ingestion](./continuous-load-gcs-one-time.md) | - | [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) |
+| Azure Blob Storage | Doris 4.2.0+ | [Ordered ingestion](./continuous-load-azure-ordered.md) · [One-time ingestion](./continuous-load-azure-one-time.md) | - | [Azure Blob connection settings](../../../../lakehouse/storages/azure-blob.md) |
 
 For how upstream column types map to Doris types, see Data Type Mapping for [MySQL](./data-type-mapping-mysql.md), [PostgreSQL](./data-type-mapping-postgresql.md), and [OceanBase](./data-type-mapping-oceanbase.md).
 
@@ -78,6 +82,7 @@ SQL Mapping Sync and Auto Table Creation Sync are two continuous load methods wi
 - **You want Doris to create tables automatically and sync a group of tables with one configuration** -> choose **Auto Table Creation Sync**
 - **The data source is OceanBase** -> currently, only Auto Table Creation Sync in MySQL compatibility mode is supported
 - **The data source is S3 object storage** -> only SQL Mapping Sync is supported (using the S3 TVF)
+- **Google Cloud Storage and Azure Blob Storage** support ordered ingestion when object names increase in lexicographical order. Use one-time ingestion for a fixed set of files or a backfill. Neither source supports notification ingestion.
 
 ## Job State Transitions
 
@@ -93,7 +98,7 @@ A Streaming Job transitions between the following states during execution. **SQL
 | :----------- | :----------------------------------------------------------------------------------------------------------------------- |
 | **PENDING**  | The job has been created but has not yet scheduled any subtasks; it is waiting for the next scheduling round to create a `StreamingTask`. |
 | **RUNNING**  | A subtask has been spawned and is executing, reading incremental data from the source and writing it into Doris.         |
-| **FINISHED** | The source has been fully consumed and the job is terminated. An S3 TVF job enters this state after all files have been loaded. |
+| **FINISHED** | The source has been fully consumed and the job is terminated. A `ONE_TIME` job finishes after the last batch commits. `ORDERED_LIST` and `NOTIFICATION` jobs keep running when no new files are available. |
 | **PAUSED**   | A subtask failed, the job is automatically paused, and `failReason` is recorded. You can check the cause through the `ErrorMsg` field of `select * from jobs(...)`. |
 
 ### Automatic Recovery (autoResume)
