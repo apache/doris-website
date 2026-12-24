@@ -24,7 +24,7 @@ async function main() {
     write('blog/2026-01-02-second.md','---\ntitle: Second post\nslug: second\n---\n\nSecond body.\n');
     write('i18n/ja/docusaurus-plugin-content-blog/2026-01-01-first.md','---\ntitle: 日本語の記事\nslug: first\n---\n\n日本語。\n\n<!-- truncate -->\n\n## More\n\n記事の本文。\n');
     fs.appendFileSync(path.join(fixture,'docusaurus.config.js'),`\nconst original=module.exports;
-module.exports=()=>{const config=original();config.future={experimental_faster:true};
+module.exports=()=>{const config=original();config.future={faster:${JSON.stringify(require('../../config/docusaurus-faster.cjs'))}};
 config.presets[0][1].blog={path:'blog',showReadingTime:false,onInlineAuthors:'ignore',onUntruncatedBlogPosts:'ignore'};
 config.plugins.push(require(${JSON.stringify(path.join(root,'config/custom-docusaurus-plugin.js'))}));return config;};\n`);
     write('.gitignore','node_modules\n.i18n-build/\n.docusaurus/\nbuild/\n');

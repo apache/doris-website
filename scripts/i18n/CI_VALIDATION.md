@@ -117,7 +117,7 @@ Samples write only under `.i18n-build/ci-sample/`, never `build/`. Their root an
 locale outputs carry `.ci-validation.json`; publication optimization and artifact
 verification reject that marker. The workflow uploads reports, not the sampled
 site. Locale builds also reject a changed source snapshot, preventing mixed-head
-artifacts. The adapter is pinned to Docusaurus 3.6.3 and must be revalidated on an
+artifacts. The adapter is pinned to Docusaurus 3.10.2 and must be revalidated on an
 upgrade.
 
 The translation admission gate skips native inventory collection when no target

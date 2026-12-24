@@ -30,7 +30,7 @@ prefix. An unknown, empty or duplicated selection fails before any build starts.
 Omitting the option keeps the previous behaviour and builds every enabled
 locale, which is what publishing requires.
 
-The adapter calls the installed Docusaurus 3.6.3 `buildLocale` implementation
+The adapter calls the installed Docusaurus 3.10.2 `buildLocale` implementation
 without the single-locale CLI path override. Every child therefore retains all
 configured language alternatives, its native base URL (`/`, `/zh-CN/`, `/ja/`)
 and its localized output directory. Moving a root-path single-locale build into
@@ -59,7 +59,7 @@ with `--separate-locales` and records system/cgroup OOM counters, memory and swa
 along with those process boundaries. A whole-job OOM may kill the runner before
 artifact upload; periodic JSON log records preserve the diagnosis.
 
-This adapter is pinned to Docusaurus 3.6.3. Revalidate its internal build API,
+This adapter is pinned to Docusaurus 3.10.2. Revalidate its internal build API,
 paths and artifact assembly before upgrading. Simultaneous builds in the same
 checkout are unsupported because Docusaurus shares `.docusaurus`; use separate
 checkouts.

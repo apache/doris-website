@@ -51,11 +51,11 @@
         "typecheck": "tsc"
     },
     "dependencies": {
-        "@docusaurus/core": "3.6.3",
-        "@docusaurus/faster": "^3.6.3",
-        "@docusaurus/plugin-client-redirects": "3.6.3",
-        "@docusaurus/plugin-pwa": "3.6.3",
-        "@docusaurus/preset-classic": "3.6.3",
+        "@docusaurus/core": "^3.10.2",
+        "@docusaurus/faster": "^3.10.2",
+        "@docusaurus/plugin-client-redirects": "^3.10.2",
+        "@docusaurus/plugin-pwa": "^3.10.2",
+        "@docusaurus/preset-classic": "^3.10.2",
         "@emotion/css": "^11.13.5",
         "@hcaptcha/react-hcaptcha": "^2.0.2",
         "@mdx-js/react": "^3.0.0",
@@ -86,7 +86,7 @@
         "vitpress-generate-pdf": "^1.1.4"
     },
     "devDependencies": {
-        "@docusaurus/module-type-aliases": "3.6.3",
+        "@docusaurus/module-type-aliases": "^3.10.2",
         "@tsconfig/docusaurus": "2.0.3",
         "@types/jest": "^29.5.14",
         "@types/lunr": "^2.3.7",

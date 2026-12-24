@@ -159,6 +159,10 @@
     "message": "持续导入",
     "description": "The label for category Continuous Load in sidebar docs"
   },
+  "sidebar.docs.category.PostgreSQL Prerequisites": {
+    "message": "准备工作",
+    "description": "The label for category 'Prerequisites' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Prerequisites": {
     "message": "准备工作",
     "description": "The label for category Prerequisites in sidebar docs"
@@ -415,6 +419,10 @@
     "message": "统计信息",
     "description": "The label for category Statistics in sidebar docs"
   },
+  "sidebar.docs.category.SQL Cluster Management": {
+    "message": "集群管理",
+    "description": "The label for category 'Cluster Management' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Cluster Management": {
     "message": "集群管理",
     "description": "The label for category Statistics in sidebar docs"
@@ -430,6 +438,10 @@
   "sidebar.docs.category.Storage Management": {
     "message": "存储资源管理",
     "description": "The label for category Storage in sidebar docs"
+  },
+  "sidebar.docs.category.SQL Data Governance": {
+    "message": "数据治理",
+    "description": "The label for category 'Data Governance' in sidebar 'docs'"
   },
   "sidebar.docs.category.Data Governance": {
     "message": "数据治理",
@@ -462,6 +474,10 @@
   "sidebar.docs.category.SQL Data Types": {
     "message": "SQL 类型",
     "description": "The label for category SQL Data Types in sidebar docs"
+  },
+  "sidebar.docs.category.AI Function Reference": {
+    "message": "AI 函数",
+    "description": "The label for category 'AI Functions' in sidebar 'docs'"
   },
   "sidebar.docs.category.AI Functions": {
     "message": "AI 函数",

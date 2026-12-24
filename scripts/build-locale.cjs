@@ -9,20 +9,19 @@ async function main() {
     const [mode, siteDir, outDir, value, samplePlan] = process.argv.slice(2);
     const fromSite = createRequire(path.join(siteDir, 'package.json'));
     const version = fromSite('@docusaurus/core/package.json').version;
-    if (version !== '3.6.3') throw new Error(`Revalidate the locale build adapter for Docusaurus ${version}`);
+    if (version !== '3.10.2') throw new Error(`Revalidate the locale build adapter for Docusaurus ${version}`);
     process.env.NODE_ENV = 'production';
     process.env.BABEL_ENV = 'production';
     delete process.env.DOCUSAURUS_CURRENT_LOCALE;
     if (mode === 'plan') {
         const {loadContext} = fromSite('@docusaurus/core/lib/server/site.js');
-        const {localizePath} = fromSite('@docusaurus/utils');
-        const context = await loadContext({siteDir, outDir});
-        const {i18n, siteConfig} = context;
+        const {getLocaleConfig} = fromSite('@docusaurus/utils');
+        const {i18n} = await loadContext({siteDir, outDir});
         const locales = [i18n.defaultLocale, ...i18n.locales.filter(locale => locale !== i18n.defaultLocale)];
         fs.writeFileSync(value, JSON.stringify({version, defaultLocale:i18n.defaultLocale,
             locales:locales.map(locale => ({locale,
                 directory:locale === i18n.defaultLocale ? '.' : locale,
-                baseUrl:localizePath({path:siteConfig.baseUrl, pathType:'url', i18n:{...i18n,currentLocale:locale}}),
+                baseUrl:getLocaleConfig(i18n, locale).baseUrl,
             }))}, null, 2) + '\n');
     } else if (mode === 'build' || mode === 'sample' || mode === 'client') {
         const adapter = require('./i18n/compiler-processes.cjs');

@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const native = require('@docusaurus/plugin-content-docs');
-const {readVersionsMetadata} = require('@docusaurus/plugin-content-docs/lib/versions/index.js');
+const {readVersionsMetadata} = require('@docusaurus/plugin-content-docs/lib/versions/version.js');
 const {processDocMetadata} = require('@docusaurus/plugin-content-docs/lib/docs.js');
 const {Globby, getPluginI18nPath, readLastUpdateData, aliasedSitePath, resolveMarkdownLinkPathname} = require('@docusaurus/utils');
 const {applyTrailingSlash} = require('@docusaurus/utils-common');
@@ -240,7 +240,8 @@ module.exports = async function translationDocsPlugin(context, options) {
                         // the temporary view (which has no Git history).
                         const sourceOptions = state.useTarget
                             ? {...options, showLastUpdateTime: true} : options;
-                        const lastUpdate = await readLastUpdateData(sourceFile, sourceOptions, parsed.frontMatter.last_update);
+                        const lastUpdate = await readLastUpdateData(sourceFile, sourceOptions, parsed.frontMatter.last_update,
+                            context.siteConfig.future.experimental_vcs);
                         doc.lastUpdatedAt = lastUpdate.lastUpdatedAt;
                         doc.lastUpdatedBy = lastUpdate.lastUpdatedBy;
                     }
@@ -271,10 +272,13 @@ module.exports = async function translationDocsPlugin(context, options) {
                     const entry = sourceEntries.find(page => page.siteLocale === context.i18n.currentLocale
                         && page.version === version.versionName && page.docId === doc.id);
                     if (!entry) continue;
-                    const englishVersion = versions.en.find(item => item.versionName === version.versionName);
-                    const localized = path.join(version.contentPathLocalized, path.relative(englishVersion.contentPath,
-                        path.join(context.siteDir, entry.englishPath)));
-                    for (const filename of [path.join(context.siteDir, entry.englishPath), path.join(context.siteDir, entry.sourcePath), localized])
+                    const english = path.join(context.siteDir, entry.englishPath);
+                    const aliases = [english, path.join(context.siteDir, entry.sourcePath)];
+                    // Docusaurus 3.10 omits the translated directory for source-only locales.
+                    if (version.contentPathLocalized) {
+                        aliases.push(path.join(version.contentPathLocalized, path.relative(version.contentPath, english)));
+                    }
+                    for (const filename of aliases)
                         sourceAliases.set(aliasedSitePath(filename, context.siteDir), doc.permalink);
                 }
             }

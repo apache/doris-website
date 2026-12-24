@@ -425,6 +425,7 @@ const sidebars: SidebarsConfig = {
                                         {
                                             type: 'category',
                                             label: 'Prerequisites',
+                                            key: 'PostgreSQL Prerequisites',
                                             items: [
                                                 'data-operate/import/import-way/streaming-job/prerequisites/generic-postgresql',
                                                 'data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql',
@@ -1506,6 +1507,7 @@ const sidebars: SidebarsConfig = {
                                 {
                                     type: 'category',
                                     label: 'AI Functions',
+                                    key: 'AI Function Reference',
                                     items: [
                                         'sql-manual/sql-functions/ai-functions/overview',
                                         'sql-manual/sql-functions/ai-functions/ai-classify',
@@ -2773,6 +2775,7 @@ const sidebars: SidebarsConfig = {
                         {
                             type: 'category',
                             label: 'Cluster Management',
+                            key: 'SQL Cluster Management',
                             items: [
                                 {
                                     type: 'category',
@@ -2853,6 +2856,7 @@ const sidebars: SidebarsConfig = {
                         {
                             type: 'category',
                             label: 'Data Governance',
+                            key: 'SQL Data Governance',
                             items: [
                                 'sql-manual/sql-statements/data-governance/CREATE-SQL_BLOCK_RULE',
                                 'sql-manual/sql-statements/data-governance/ALTER-SQL_BLOCK_RULE',
