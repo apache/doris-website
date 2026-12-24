@@ -18,20 +18,8 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
 const { people, shareKey, cardAssets, badgePath, portrait } = require('./people.cjs');
 const { drawCard } = require('./card.cjs');
-// The dev compiler persists across roster edits. esbuild reloads the client
-// entry on every compilation, so the prerenderer must read the same data.
-function renderPage() {
-    if (process.env.NODE_ENV === 'development') {
-        for (const file of ['./page.cjs', './markup.cjs', './people.cjs', './roster.json']) {
-            delete require.cache[require.resolve(file)];
-        }
-    }
-    return require('./page.cjs')();
-}
-
 const route = 'community/awards/2026/';
 const { escape } = require('./markup.cjs');
 function metadata(title, description, url, image) {
@@ -43,43 +31,16 @@ function metadata(title, description, url, image) {
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${image}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${escape(title)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${image}">
 <meta name="twitter:title" content="${escape(title)}">`;
 }
 
-// The isolated campaign has its own full-screen scrolling scene. Only this
-// entry point loads the year’s data and the lazy WebGL chunk.
-async function buildPage(siteDir, base, emit) {
-    const sass = require('sass');
-    const tokens = sass.compile(path.join(siteDir, 'src/scss/_variables.scss')).css;
-    const styles = ['site', 'trophy', 'honors', 'festival', 'share'].map(name =>
-        fs.readFileSync(path.join(__dirname, name + '.css'), 'utf8'),
-    );
-    const esbuild = require('esbuild');
-    const css = esbuild.transformSync([tokens, ...styles].join('\n'), { loader: 'css', minify: true }).code;
-    const sheet = 'style-' + createHash('sha256').update(css).digest('hex').slice(0, 12) + '.css';
-    emit(sheet, css);
-    const result = await esbuild.build({
-        absWorkingDir: __dirname,
-        entryPoints: ['index.js'],
-        entryNames: 'app-[hash]',
-        chunkNames: '[name]-[hash]',
-        outdir: 'dist',
-        write: false,
-        bundle: true,
-        splitting: true,
-        format: 'esm',
-        minify: true,
-        target: 'es2020',
-    });
-    let main;
-    for (const file of result.outputFiles) {
-        const name = path.basename(file.path);
-        if (name.startsWith('app-')) main = name;
-        emit(name, Buffer.from(file.contents));
-    }
+function emitArtwork(emit) {
     // Preserve the upstream MIT notice for the Three.js chunk.
     emit('three-LICENSE.txt', fs.readFileSync(path.resolve(path.dirname(require.resolve('three')), '../LICENSE')));
     for (const dir of ['assets', 'assets/partners']) {
@@ -88,25 +49,7 @@ async function buildPage(siteDir, base, emit) {
                 emit(dir + '/' + entry.name, fs.readFileSync(path.join(__dirname, dir, entry.name)));
         }
     }
-    emit(
-        'index.html',
-        `<!doctype html>
-<html lang="en" class="trophy">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-${metadata('2026 Community Awards · Apache Doris', 'Meet the developers, speakers, authors and partners who shaped the Apache Doris community in 2026.', base, base + 'assets/trophy.webp')}
-<link rel="canonical" href="${base}">
-<link rel="icon" href="/images/favicon.ico">
-<script src="/js/brand-theme-bootstrap.js"></script>
-<link rel="stylesheet" href="${sheet}">
-<script type="module" src="${main}"></script>
-</head>
-${renderPage()}
-</html>`,
-    );
 }
-
 async function buildPreviews(siteDir, base, outDir) {
     const { GlobalFonts, createCanvas, loadImage } = require('@napi-rs/canvas');
     const root = path.join(siteDir, 'static');
@@ -161,4 +104,4 @@ ${metadata(title, person.story, url, url + 'card.jpg')}
         );
     }
 }
-module.exports = { route, buildPage, buildPreviews };
+module.exports = { route, emitArtwork, buildPreviews };

@@ -40,7 +40,7 @@ dialog {
 #awards {
     padding-top: clamp(58px, 5vw, 82px);
 }
-.trophy :is(#members, #contributors) {
+:is(#members, #contributors) {
     --ground: var(--brand-paper);
 }
 footer {
@@ -378,7 +378,7 @@ footer a:not(.logo):hover,
 .wall-toolbar {
     position: sticky;
     z-index: 5;
-    top: -1px;
+    top: calc(var(--nav-offset) - 1px);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -529,9 +529,6 @@ footer a:not(.logo):hover,
 }
 
 /* Search and individual recognition */
-html:has(dialog[open]) {
-    overflow: hidden;
-}
 dialog {
     width: min(650px, 94vw);
     border: none;
@@ -862,18 +859,6 @@ dialog::backdrop {
 }
 #finder .inputbox input {
     width: 0;
-}
-@media (max-width: 380px) {
-    .trophy .find {
-        font-size: 12px;
-        padding-inline: 9px;
-    }
-    .mast .wrap {
-        gap: 7px;
-    }
-    .mast .logo {
-        width: 82px;
-    }
 }
 @media (max-width: 480px) {
     .jump {

@@ -16,17 +16,22 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-// This single English event is a complete HTML document, independent of
-// the docs SPA. Emit it only from the default locale's client compiler.
 const path = require('node:path');
 
 module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
     const name = 'doris-community-awards-2026';
     if (i18n.currentLocale !== i18n.defaultLocale) return { name };
-    const { route, buildPage, buildPreviews } = require('../src/community-awards/2026/build.cjs');
+    const { route, emitArtwork, buildPreviews } = require('../src/community-awards/2026/build.cjs');
     const base = new URL(siteConfig.baseUrl + route, siteConfig.url).href;
     return {
         name,
+        contentLoaded({ actions }) {
+            actions.addRoute({
+                path: siteConfig.baseUrl + route,
+                component: '@site/src/community-awards/2026/CommunityAwards.tsx',
+                exact: true,
+            });
+        },
         configureWebpack(_config, isServer) {
             if (isServer) return {};
             return {
@@ -36,12 +41,14 @@ module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
                             compiler.hooks.thisCompilation.tap(name, compilation => {
                                 const { Compilation, sources } = compiler.webpack;
                                 if (compiler.options.mode === 'development') {
-                                    compilation.contextDependencies.add(path.join(siteDir, 'src/community-awards/2026'));
+                                    compilation.contextDependencies.add(
+                                        path.join(siteDir, 'src/community-awards/2026'),
+                                    );
                                 }
-                                compilation.hooks.processAssets.tapPromise(
+                                compilation.hooks.processAssets.tap(
                                     { name, stage: Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE },
                                     () =>
-                                        buildPage(siteDir, base, (file, data) =>
+                                        emitArtwork((file, data) =>
                                             compilation.emitAsset(route + file, new sources.RawSource(data)),
                                         ),
                                 );

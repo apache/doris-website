@@ -193,11 +193,14 @@ function renderHero() {
           <div class="trophy-crowd">${crewMarkup()}</div>
         </div>
         <p>Thank you to everyone who wrote code, shared a story, or helped someone get started with Apache&nbsp;Doris.</p>
-        <a class="trophy-cta" href="#awards">Meet the honorees
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
-            <path d="M12 3v17m-7-7 7 7 7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
+        <button class="trophy-cta" data-find>${icon('glass', 20)} Find my name</button>
+        <nav id="chapters" aria-label="On this page">
+            <a href="#awards">Awards</a>
+            <a href="#members">New members</a>
+            <a href="#voices">Advocates</a>
+            <a href="#contributors">Contributors</a>
+            <a href="#partners">Partners</a>
+        </nav>
       </div>
       <div class="trophy-stage" aria-hidden="true">
         <div class="trophy-shadow"></div>
@@ -306,40 +309,8 @@ function renderFooter() {
        <button class="jump" aria-label="Back to top">${icon('up', 20)}</button>`;
 }
 module.exports = function renderPage() {
-    return `    <body id="top">
-        <a class="skip" href="#awards">Skip to awards</a>
-        <header class="mast">
-            <div class="wrap">
-                <a
-                    class="logo"
-                    href="/"
-                    aria-label="Apache Doris"
-                ></a>
-                <nav id="chapters" aria-label="Recognition">
-                    <a href="#awards">Awards</a><a href="#members">New members</a><a href="#voices">Advocates</a
-                    ><a href="#contributors">Contributors</a><a href="#partners">Partners</a>
-                </nav>
-                <button class="find" data-find>
-                    <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="10" cy="10" r="7.2" />
-                        <path d="m16 16 5 5" /></svg
-                    >Find my name
-                </button>
-                <button class="menu" aria-label="Toggle navigation" aria-controls="chapters" aria-expanded="false">
-                    <span></span><span></span>
-                </button>
-            </div>
-        </header>
-        <main>
+    return `<a class="skip" href="#awards">Skip to awards</a>
+        <main id="top">
             <section id="hero">${renderHero()}</section>
             <section id="awards" class="chapter">${renderAwards()}</section>
             <section id="members" class="chapter">${renderMembers()}</section>
@@ -350,5 +321,5 @@ module.exports = function renderPage() {
         <footer>${renderFooter()}</footer>
         <dialog id="finder" aria-labelledby="finder-title"></dialog>
         <dialog id="honor" aria-labelledby="person-name"></dialog>
-</body>`;
+`;
 };

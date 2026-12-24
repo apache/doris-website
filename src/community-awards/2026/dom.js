@@ -16,8 +16,8 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-const $ = (s, el = document) => el.querySelector(s),
-    $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const $ = (s, el = document.querySelector('.awards-2026')) => el.querySelector(s),
+    $$ = (s, el = document.querySelector('.awards-2026')) => Array.from(el.querySelectorAll(s));
 const gentle = matchMedia('(prefers-reduced-motion: reduce)');
 const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/^@/, '').toLowerCase();
 

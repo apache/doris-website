@@ -94,7 +94,7 @@
         transition: transform 0.25s ease;
     }
     #hero .trophy-cta:hover svg {
-        transform: translateY(3px);
+        transform: scale(1.12);
     }
 }
 #hero .trophy-stage {

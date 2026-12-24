@@ -44,12 +44,11 @@ function badgeAction(p) {
     return { link: guide, label: 'Badge details', tip: `${p.badgeLabel} · Community award` };
 }
 
-const socialBase = document.querySelector('link[rel=canonical]').href;
 function awardsURL() {
-    return socialBase;
+    return document.querySelector('.awards-2026').dataset.awardsUrl;
 }
 function publishedCard(p) {
-    return new URL('share/' + shareKey(p) + '/', socialBase).href;
+    return new URL('share/' + shareKey(p) + '/', awardsURL()).href;
 }
 const hashtags = '#ApacheDoris #ApacheDorisCommunityBadge #OpenSource';
 function postText(p) {
@@ -111,7 +110,8 @@ function shareMarkup(p) {
       <span class="share-label">Share</span>
       <a class="social-link" aria-disabled="true" data-network="linkedin" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn" title="Share your card on LinkedIn">${glyph('linkedin')} LinkedIn</a>
       <a class="social-link" aria-disabled="true" data-network="x" target="_blank" rel="noopener noreferrer" aria-label="Share on X" title="Share your card on X">${glyph('x')}<span class="x-word">Post</span></a>
-      <button class="edit-caption" aria-controls="post-editor" aria-expanded="false">${glyph('pen')}<span>Edit post</span></button>
+      <button class="copy-png" title="Copy the card to paste into your post" aria-label="Copy image" disabled>${glyph('copy')}<span>Copy image</span></button>
+      <button class="edit-caption" aria-label="Edit post"  aria-controls="post-editor" aria-expanded="false">${glyph('pen')}<span>Edit post</span></button>
       <button class="native-share" title="Share the card and text with an app" aria-label="Share the card and text with an app" hidden>${glyph('send')}</button>
     </div>
     <div id="post-editor" hidden>
@@ -119,7 +119,7 @@ function shareMarkup(p) {
         <a class="uneditable-link" target="_blank" rel="noopener" href="${awardsURL()}">2026 Community Awards ${icon('out', 15)}</a>
         <div class="editor-commands">
           <button class="copy-caption">${glyph('copy')} Copy text</button>
-          <button class="copy-png">${glyph('copy')} Copy image</button>
+
         </div>
     </div>
     <div class="share-status" role="status" aria-live="polite"></div>`;
@@ -189,9 +189,9 @@ function prepareSharing(p, canvas) {
         try {
             if (!file || !navigator.clipboard?.write || !window.ClipboardItem) throw new Error('Clipboard unavailable');
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]);
-            say('Card image copied.');
+            say('Card copied. Paste it into your LinkedIn or X post.');
         } catch {
-            say('Use Save card to attach the PNG to your post.');
+            say('Clipboard unavailable. Choose Save card to attach the PNG.');
         }
     };
     find('.copy-png').onclick = () => copyImage();
@@ -209,6 +209,7 @@ function prepareSharing(p, canvas) {
         file = await postFile(canvas, p);
         if (!canvas.isConnected) return;
         for (const link of networks) link.removeAttribute('aria-disabled');
+        find('.copy-png').disabled = false;
         save.disabled = false;
         save.onclick = download;
         try {

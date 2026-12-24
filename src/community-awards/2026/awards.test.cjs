@@ -24,7 +24,7 @@ const { load } = require('cheerio');
 const { loadImage } = require('@napi-rs/canvas');
 const plugin = require('../../../config/community-awards.cjs');
 const { people, shareKey, portrait, members, ids, firstGit, firstMember } = require('./people.cjs');
-const { buildPage, route } = require('./build.cjs');
+const { emitArtwork, route } = require('./build.cjs');
 const root = path.resolve(__dirname, '../../..');
 
 test('only the default locale emits the English campaign', () => {
@@ -35,7 +35,10 @@ test('only the default locale emits the English campaign', () => {
     };
     assert.equal(plugin(context).postBuild, undefined);
     context.i18n.currentLocale = 'en';
-    assert.equal(typeof plugin(context).postBuild, 'function');
+    const routes = [];
+    plugin(context).contentLoaded({ actions: { addRoute: route => routes.push(route) } });
+    assert.equal(routes[0].path, '/community/awards/2026/');
+    assert.equal(routes[0].component, '@site/src/community-awards/2026/CommunityAwards.tsx');
 });
 
 test('all 407 recognitions have unique, role-specific links and the expected badges', () => {
@@ -86,10 +89,15 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
 
 test('the initial HTML contains the complete roster, individual partners and only public member IDs', async () => {
     const assets = new Map();
-    const url = 'https://doris.apache.org/' + route;
-    await buildPage(root, url, (file, data) => assets.set(file, data));
-    const $ = load(assets.get('index.html'));
-    assert.equal($('link[rel=canonical]').attr('href'), url);
+    emitArtwork((file, data) => assets.set(file, data));
+    const $ = load(require('./page.cjs')());
+    assert.equal($('.mast').length, 0);
+    assert.equal($('#hero [data-find]').length, 1);
+    const sections = $('#hero #chapters a')
+        .map((_, el) => $(el).attr('href'))
+        .get();
+    assert.deepEqual(sections, ['#awards', '#members', '#voices', '#contributors', '#partners']);
+    for (const anchor of sections) assert.equal($(anchor).length, 1);
     assert.equal($('#awards .winner').length, 25);
     assert.equal($('#members .member').length, 15);
     assert.equal($('#voices .voice').length, 104);
