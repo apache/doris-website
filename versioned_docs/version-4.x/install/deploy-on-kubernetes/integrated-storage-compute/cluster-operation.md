@@ -133,6 +133,8 @@ For node scale-in, Doris-Operator currently does not provide good support for sa
 
 ## Upgrade Doris Cluster
 
+Before switching from a root image to an image tagged with `-ubuntu26.04` or `-ubi9`, see [Upgrade to non-root images](../upgrade-to-non-root.md). Changing `image` alone leaves the file permissions on existing volumes unchanged.
+
 Upgrading the Doris cluster as a whole requires upgrading BE first, then FE. Doris Operator implements rolling smooth upgrades for each component based on Kubernetes' [rolling update feature](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/).
 
 ### Notes Before Upgrade

@@ -120,6 +120,7 @@ const sidebars: SidebarsConfig = {
                                 'install/deploy-on-kubernetes/separating-storage-compute/install-prometheus-and-grafana',
                             ],
                         },
+                        'install/deploy-on-kubernetes/upgrade-to-non-root',
                     ],
                 },
                 {

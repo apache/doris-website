@@ -133,6 +133,8 @@ K8s 所有运维操作通过修改资源为最终状态，由 Operator 服务自
 
 ## 升级 Doris 集群
 
+如果要从 root 镜像切换到带 `-ubuntu26.04` 或 `-ubi9` 后缀的镜像，请先阅读[升级到非 root 镜像](../upgrade-to-non-root.md)。只修改 `image` 不会改变已有数据卷的文件权限。
+
 Doris 集群整体升级需要先升级 BE，再升级 FE。Doris Operator 基于 Kubernetes 的 [滚动更新功能](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/) 实现每个组件的滚动平滑升级。
 
 ### 升级前注意事项
