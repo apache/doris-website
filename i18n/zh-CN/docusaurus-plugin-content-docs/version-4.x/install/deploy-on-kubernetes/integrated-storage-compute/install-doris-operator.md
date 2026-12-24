@@ -115,6 +115,21 @@ kubectl -n doris logs deployment/doris-operator -c dorisoperator --tail=100
 存算一体和存算分离集群可以运行在同一个 Kubernetes 集群中，共用一套 CRD 和一个 Operator：
 
 - **CRD**：`crds.yaml` 已包含两种模式的 CRD，安装一次即可。存算分离教程中的 CRD 安装命令与第 1 步相同，重复执行不会报错。
-- **Operator**：`operator.yaml` 与 `disaggregated-operator.yaml` 创建的是同一组资源（`doris` 命名空间中的 `doris-operator` Deployment、ServiceAccount，以及集群级的 `doris-operator` ClusterRole 等），两者都会同时启动存算一体和存算分离的控制器。区别在于 `disaggregated-operator.yaml` 额外授予 Pod 的 `update`、`delete` 权限和 `pods/exec` 的 `create` 权限，供存算分离控制器使用。
+- **Operator**：`operator.yaml` 与 `disaggregated-operator.yaml` 创建的是同一组资源（`doris` 命名空间中的 `doris-operator` Deployment、ServiceAccount，以及集群级的 `doris-operator` ClusterRole 等），两者都会同时启动存算一体和存算分离的控制器。
+  - 在 **Doris Operator 26.0.1 及更早版本**中，`disaggregated-operator.yaml` 相比 `operator.yaml` 额外授予了 `pods` 的 `delete` 权限、`pods/exec` 的 `create` 权限，以及 `leader-election-role` 上 `events` 的 `update` 权限（供存算分离控制器使用）。在 26.0.1 上需要同时运行两种模式时，请按第 2 步下载 `disaggregated-operator.yaml`、固定镜像版本后执行 `kubectl apply`；之后不要再执行 `operator.yaml`，否则这些额外权限会被移除。
+  - 在 **26.0.1 之后发布的 Doris Operator** 中，`operator.yaml` 与 `disaggregated-operator.yaml` 授予的 RBAC 权限已完全一致。
 
-需要同时运行两种模式时，按第 2 步的方法下载 `disaggregated-operator.yaml`，固定镜像版本后执行 `kubectl apply`。它会原地更新已存在的同名资源，已部署的集群不受影响。之后请不要再对该集群执行 `operator.yaml`，否则额外的权限会被移除。
+## 升级 Doris Operator 与 RBAC 权限 {#upgrade-operator-rbac}
+
+从 Doris Operator 26.0.1（或更早版本）升级到 **26.0.1 之后发布的 Doris Operator**（在将工作负载切换为非 root Doris 镜像，或配置 `systemInitMode`、`volumePermissionMigration`、非 root Workload Group CPU 隔离之前必须先完成升级）时，请注意：
+
+1. **先升级 CRD 与 Operator**：在修改任何业务组件镜像或 CR 字段之前，先使用 `kubectl apply --server-side` 应用目标版本的 `crds.yaml`，并应用对应版本的 `operator.yaml`（或 `disaggregated-operator.yaml`）。已有 StatefulSet 在未修改镜像、初始化方式或运行身份前，会继续沿用现有配置。
+2. **核对更新后的 RBAC 权限**：如果你自行维护 RBAC 清单而非直接应用上游清单，对照 26.0.1 的 `operator.yaml` 基线，请确认 Operator ServiceAccount 新增了以下权限：
+   - `doris-operator` `ClusterRole`：
+     - `pods`：新增 `create`、`delete`（26.0.1 的 `operator.yaml` 仅有 `get`、`list`、`watch`、`update`，不包含 `delete`），用于创建和清理短生命周期的镜像身份探测 Pod 以及管理 Pod 生命周期。
+     - `pods/exec`：新增 `create`（`operator.yaml` 与 `disaggregated-operator.yaml` 已统一）。
+     - `configmaps`：在 `get`、`list`、`watch` 基础上新增 `create`、`update`，用于将 PVC 权限迁移进度持久化到 `doris-volume-migration-<hash>`。
+     - `events`：新增 `create`、`patch`，用于在业务命名空间中记录迁移、Workload Group Helper 与调谐事件。
+   - `leader-election-role` `Role`（位于 Operator 命名空间）：
+     - `events`：在 `create`、`patch` 基础上新增 `update`。
+3. **移除冗余权限与可选 Webhook**：26.0.1 之后发布的 Doris Operator 还移除了未使用的运行时 RBAC 权限（`clusterrolebindings`、`rolebindings`、`serviceaccounts`、`mutatingwebhookconfigurations`、`validatingwebhookconfigurations` 以及 `secrets` 的 `update` 权限，仅保留 `secrets` 只读权限），并将准入校验 Webhook 改为默认关闭的可选项。使用独立 YAML 升级且未启用校验 Webhook 时，请在升级完成后检查并清理 26.0.1 遗留且不再使用的 Webhook 配置、`doris-operator-service` 和 `doris-operator-secret-cert`。

@@ -40,24 +40,28 @@ spec:
 
 ### Node system initialization {#be-system-initialization}
 
-By default, `skipDefaultSystemInit` is `false`. Doris Operator adds a privileged BE init container that runs:
+By default on root images, Doris Operator adds a privileged `default-init` init container to raise `vm.max_map_count` to at least `2000000` and turn active swap off. In **Doris Operator 26.0.1 and earlier**, `default-init` runs `sysctl -w vm.max_map_count=2000000 && swapoff -a` silently (exiting with code `32` if `swapoff -a` fails). In **Doris Operator releases after 26.0.1**, `default-init` checks and prints current `vm.max_map_count` and `/proc/swaps` values, verifies that both changes took effect, and exits with code `1` plus a diagnostic message retained in the Pod termination message if the node cannot be modified from the container.
 
-```shell
-sysctl -w vm.max_map_count=2000000 && swapoff -a
-```
+In **Doris Operator releases after 26.0.1**, each compute group supports `systemInitMode` (`Operator` or `NodePrepared`, not present in 26.0.1 CRDs) while keeping BE startup checks enabled in both explicit modes:
 
-These commands change the underlying Linux node's settings, including settings shared by other workloads. With kind on a desktop, the affected Linux kernel can belong to the container runtime's virtual machine. This initialization is not limited to the BE process.
+| Setting | Behavior |
+| --- | --- |
+| `systemInitMode: Operator` | Adds the privileged `default-init` init container (UID/GID `0`, using the compute group image) to raise low `vm.max_map_count` values and disable active swap. These commands modify underlying Linux node settings and affect other workloads on the node. |
+| `systemInitMode: NodePrepared` | Omits `default-init` and relies on administrator-prepared nodes (`vm.max_map_count >= 2000000`, swap disabled, and numeric soft `nofile >= 60000`). Keeps BE startup checks enabled. |
+| Omitted (default) | Selects `NodePrepared` automatically when the compute container resolves to a non-root identity (a non-zero UID from the security context or image, or `runAsNonRoot: true`), and keeps legacy `default-init` for root identities. |
 
-When node administrators have already prepared the required settings, set `skipDefaultSystemInit: true` on the existing compute-group entry. Keep the other fields and compute groups in your manifest:
+When node administrators have already prepared the required settings, set `systemInitMode: NodePrepared` on the compute-group entry (keeping other fields and compute groups in your manifest):
 
 ```yaml
 spec:
   computeGroups:
     - uniqueId: cg1
-      skipDefaultSystemInit: true
+      systemInitMode: NodePrepared
 ```
 
-For Doris 3.0.4 and later, this switch also injects `SKIP_CHECK_ULIMIT=true`, which skips startup checks for some system parameters. Verify the node settings yourself before enabling the switch.
+:::tip Tip
+On **Doris Operator 26.0.1 and earlier**—or in local test environments where swap remains enabled on the node (such as kind in Docker Desktop), where `NodePrepared` would fail BE's startup check—omit `systemInitMode` and set `skipDefaultSystemInit: true`. The Operator removes `default-init` and injects `SKIP_CHECK_ULIMIT=true` (skipping BE startup checks for `vm.max_map_count`, swap, and file descriptors). In 26.0.1 and earlier, toggling `skipDefaultSystemInit` on a deployed cluster does not remove `default-init`; delete the cluster resource (PVCs are kept) and redeploy, or upgrade the Operator first. `skipDefaultSystemInit: true` conflicts with setting an explicit `systemInitMode`.
+:::
 
 ## Scenario 2: Deploy Multiple Compute Groups for Business Isolation
 
@@ -475,3 +479,54 @@ Doris Operator installs a BE `preStop` hook. The stock Doris 4.1.5 image's hook 
 4. Wait for the replacement Pod to become Ready and for `SHOW BACKENDS` to report the BE alive with its shutdown state cleared. Verify queries and loads before restarting another BE.
 
 Operator 26.0.1 also has a two-phase graceful rollout that requires a compatible BE image. The stock Doris 4.1.5 image does not meet that flow's compatibility check, so upgrading the Operator alone does not enable it for this image. The existing `preStop` hook remains the graceful-stop mechanism. Graceful shutdown reduces disruption; it cannot protect running queries after an abrupt node loss or forced termination.
+
+## Non-Root Runtime, PVC Permission Migration, and Workload Group CPU Control {#non-root-runtime}
+
+:::note Version requirements
+- **Doris Operator**: `systemInitMode`, `enableWorkloadGroup` on compute groups, `volumePermissionMigration`, and the non-root `doris-cgroup-helper` sidecar require **Doris Operator releases after 26.0.1**. These fields are not in the 26.0.1 CRDs and fail CRD validation on 26.0.1.
+- **Apache Doris images**: Official Doris 4.1.5 and 4.2.0 runtime images run as root. Official non-root runtime images (defaulting to UID/GID `10001`) come from Doris `master` (`apache/doris#70821`, planned for a future Doris 4.2.x release), or custom non-root images built from the Doris runtime Dockerfiles.
+:::
+
+In **Doris Operator releases after 26.0.1**, compute groups in `DorisDisaggregatedCluster` support running non-root Doris BE images, migrating existing PVC permissions when transitioning from root to non-root images, and enabling per-compute-group Workload Group CPU control.
+
+### Per-Compute-Group Workload Group CPU Control (`enableWorkloadGroup`, Operator releases after 26.0.1)
+
+Set `enableWorkloadGroup: true` (default `false`) on an individual compute group to enable OS-level Workload Group CPU control:
+
+```yaml
+spec:
+  computeGroups:
+    - uniqueId: cg1
+      systemInitMode: NodePrepared
+      enableWorkloadGroup: true
+```
+
+- **Root images**: The compute container runs in privileged mode and its entrypoint configures cgroups.
+- **Non-root images**: The compute container remains unprivileged (no Linux capabilities) and Doris Operator injects a privileged restartable init sidecar (`doris-cgroup-helper`) with a shared Pod process namespace. Only `doris-cgroup-helper` mounts the host cgroup filesystem and delegates `/doris-helper/cgroup/query` to the compute container.
+- **Requirements**: Non-root Workload Group CPU control requires Kubernetes 1.29+ native restartable init sidecars, Linux cgroup v2, the CPU controller, a containerd systemd scope on eligible nodes, and namespace admission permitting the privileged sidecar, host cgroup mount, and mount propagation. Run `dorisctl preflight -f ddc.yaml --operator-namespace doris --probe` to verify node eligibility before rollout.
+- **`be.conf` & resource accounting**: Leave `doris_cgroup_cpu_path` unset or set it to `/doris-helper/cgroup`. The helper wrapper preserves an explicit positive `num_cores` in `be.conf` (or derives it from CPU affinity and cgroup `cpu.max`, disabling `BE_CPU_LIMIT` overrides) and keeps the BE leader process in its original container memory domain so `memory.max` is accurately enforced. Setting `enableWorkloadGroup: false` removes the sidecar on the next rollout.
+- **Helm chart overrides**: When deploying with the disaggregated Helm chart, configure common compute-group defaults under `computeSpec` and per-group overrides (such as `enableWorkloadGroup`, `systemInitMode`, or `volumePermissionMigration`) under `computeGroupOverrides.<uniqueId>`.
+
+### PVC Permission Migration (`volumePermissionMigration`, Operator releases after 26.0.1)
+
+Each `computeGroups` entry (as well as `feSpec` and `metaService`) supports `volumePermissionMigration` when switching an existing cluster's runtime UID/GID:
+
+- `mode: Auto` (default): Repairs eligible dedicated StatefulSet PVCs only during a root-to-non-root transition using a non-privileged UID-`0` init container (`CHOWN`, `FOWNER`, `DAC_OVERRIDE`). Rejects non-root-to-non-root UID/GID changes unless `VerifyOnly` is declared.
+- `mode: VerifyOnly`: Verifies externally prepared PVCs (`check-volume-permissions`) as the target UID/GID without adding a repair init container or automatic `fsGroup`. Required for NFS `root_squash`, server-side ACLs, Restricted Pod Security namespaces, non-root-to-non-root UID changes, or rollbacks.
+
+```yaml
+spec:
+  computeGroups:
+    - uniqueId: cg1
+      systemInitMode: NodePrepared
+      volumePermissionMigration:
+        mode: VerifyOnly
+        source:
+          uid: 0
+          gid: 0
+        target:
+          uid: 10001
+          gid: 10001
+```
+
+Progress is recorded in `doris-volume-migration-<hash>` ConfigMaps in the cluster namespace and in the cluster's `VolumePermissionMigration` status condition. For troubleshooting migration events, `doris-cgroup-helper` diagnostics, and rollback guidance, see [Non-root runtime, PVC migration, and cgroup helper troubleshooting](../doris-operator/status-and-troubleshooting.md#non-root-troubleshooting).

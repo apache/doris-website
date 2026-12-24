@@ -115,6 +115,21 @@ kubectl -n doris logs deployment/doris-operator -c dorisoperator --tail=100
 Integrated storage and compute clusters and compute-storage decoupled clusters can run in the same Kubernetes cluster and share one set of CRDs and one Operator:
 
 - **CRDs**: `crds.yaml` already contains the CRDs of both modes, so you only need to install it once. The CRD installation command in the compute-storage decoupled tutorial is the same as Step 1 and can be run again without errors.
-- **Operator**: `operator.yaml` and `disaggregated-operator.yaml` create the same set of resources (the `doris-operator` Deployment and ServiceAccount in the `doris` namespace, the cluster-scoped `doris-operator` ClusterRole, and so on). Both start the controllers for both modes. The difference is that `disaggregated-operator.yaml` additionally grants the `update` and `delete` permissions on Pods and the `create` permission on `pods/exec`, which the compute-storage decoupled controller uses.
+- **Operator**: `operator.yaml` and `disaggregated-operator.yaml` create the same set of resources (the `doris-operator` Deployment and ServiceAccount in the `doris` namespace, the cluster-scoped `doris-operator` ClusterRole, and so on) and both start the controllers for both modes.
+  - In **Doris Operator 26.0.1 and earlier**, `disaggregated-operator.yaml` additionally grants `pods: delete`, `pods/exec: create`, and `events: update` (on `leader-election-role`) compared with `operator.yaml`, which the compute-storage decoupled controller uses. To run both modes on 26.0.1, download `disaggregated-operator.yaml`, pin its image in the same way as Step 2, and run `kubectl apply`; after that, do not apply `operator.yaml` to the cluster again, or those additional permissions are removed.
+  - In **Doris Operator releases after 26.0.1**, `operator.yaml` and `disaggregated-operator.yaml` grant the same RBAC permissions.
 
-To run both modes, download `disaggregated-operator.yaml` and pin its image in the same way as Step 2, then run `kubectl apply`. It updates the existing resources with the same names in place, and the deployed clusters are not affected. After that, do not apply `operator.yaml` to the cluster again; otherwise, the additional permissions are removed.
+## Upgrade Doris Operator and RBAC permissions {#upgrade-operator-rbac}
+
+When upgrading from Doris Operator 26.0.1 (or earlier) to **Doris Operator releases after 26.0.1** (required before switching workloads to non-root Doris images or configuring `systemInitMode`, `volumePermissionMigration`, or non-root Workload Group CPU control):
+
+1. **Upgrade CRDs and Operator first**: Apply the target release's `crds.yaml` with `kubectl apply --server-side` and apply the matching `operator.yaml` (or `disaggregated-operator.yaml`) before changing any workload image or CR fields. Existing StatefulSets keep their current image, init containers, and configured runtime identity until you explicitly change those settings.
+2. **Verify updated RBAC rules**: If you manage custom RBAC manifests instead of applying the upstream manifest directly, compare against the 26.0.1 `operator.yaml` baseline and ensure the Operator service account includes the following additions:
+   - `doris-operator` `ClusterRole`:
+     - `pods`: `create`, `delete` (in addition to `get`, `list`, `watch`, `update` in 26.0.1 `operator.yaml`; 26.0.1 `operator.yaml` does not grant `pods: delete`) to run and clean up short-lived image-identity probe Pods and manage Pod lifecycle.
+     - `pods/exec`: `create` (unified across both `operator.yaml` and `disaggregated-operator.yaml`).
+     - `configmaps`: `create`, `update` (in addition to `get`, `list`, `watch`) to persist PVC permission migration progress in `doris-volume-migration-<hash>`.
+     - `events`: `create`, `patch` to record migration, Workload Group helper, and reconciliation events in workload namespaces.
+   - `leader-election-role` `Role` (in the Operator namespace):
+     - `events`: `update` (in addition to `create` and `patch`).
+3. **Note removed unused grants and optional webhooks**: Doris Operator releases after 26.0.1 also drop unused runtime RBAC grants (`clusterrolebindings`, `rolebindings`, `serviceaccounts`, `mutatingwebhookconfigurations`, `validatingwebhookconfigurations`, and `secrets: update`, keeping read-only `secrets` access) and make admission validation webhooks opt-in. After upgrading a standalone YAML deployment with validation disabled, inspect and remove any leftover webhook configurations, `doris-operator-service`, and `doris-operator-secret-cert` from 26.0.1 if they are no longer used.

@@ -228,3 +228,78 @@ When CR status is not enough to explain the failure, check Doris Operator logs:
 kubectl get pod -n ${operator_namespace}
 kubectl logs ${operator_pod_name} -n ${operator_namespace}
 ```
+
+## Non-root runtime, PVC migration, and cgroup helper troubleshooting {#non-root-troubleshooting}
+
+:::note Version requirements
+The commands, status conditions, and fields in this section apply to **Doris Operator releases after 26.0.1**. Official Doris 4.1.5 and 4.2.0 runtime images still run as root; official non-root images (defaulting to UID/GID `10001`) come from Doris `master` (`apache/doris#70821`, planned for a future Doris 4.2.x release), or custom builds from the Doris runtime Dockerfiles.
+:::
+
+### Run `dorisctl preflight` before deployment or upgrade
+
+Obtain `dorisctl` from the matching `doris-operator` release archive, or build it from the matching `apache/doris-operator` Git checkout (`go install ./cmd/dorisctl` or `make release-cli VERSION=<version>`), and verify the build with `dorisctl --version`. Then run `dorisctl preflight` to validate image identity, node kernel parameters, Pod admission policies, and cgroup v2 / CPU controller support before rolling out non-root workloads:
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris --probe
+```
+
+- Preflight reports four result levels:
+  - `PASS`: Verified evidence.
+  - `ADVICE`: Non-blocking guidance or warnings (for example, `skipDefaultSystemInit: true` on an unprepared node, a custom `systemInitialization` running as non-root, preserved live policy annotations, or active cluster `status.conditions` such as `Reconciled=False` or `VolumePermissionMigration=True`).
+  - `PENDING`: Missing evidence (for example, an unresolved image UID/GID, unknown Operator release, or unverified existing PVC contents).
+  - `BLOCKED`: Confirmed issue that blocks deployment or admission.
+- Add `--require-verified` to exit non-zero on `PENDING` as well as `BLOCKED` results, or `-o json` for structured output.
+
+### Inspect `status.conditions`
+
+Doris Operator releases after 26.0.1 record waiting and blocked component states in `status.conditions` on `DorisCluster` and `DorisDisaggregatedCluster` (in addition to Warning events with the same reason):
+
+```shell
+kubectl get dcr ${cluster_name} -n ${namespace} -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
+# For compute-storage decoupled clusters, replace dcr with ddc
+```
+
+Common non-root and rollout conditions include:
+
+- `Reconciled=False`: `ImageIdentityPending`, `ImageIdentityBlocked`, `VolumePermissionMigrationBlocked`, `WorkloadGroupHelperBlocked`, or `InvalidConfiguration` (each message names the affected spec field, such as `spec.beSpec` or `spec.computeGroups[cg1]`).
+- `VolumePermissionMigration=True`: `InProgress` or `PodWaiting` (names the waiting migration Pod and container, paired with a `VolumePermissionMigrationWaiting` Warning event).
+
+### PVC permission migration troubleshooting
+
+Doris Operator tracks PVC permission migration in a ConfigMap named `doris-volume-migration-<hash>` (`progress.json`) in the workload namespace:
+
+```shell
+kubectl get configmap -n ${namespace} | grep doris-volume-migration
+kubectl get event -n ${namespace} --sort-by=.lastTimestamp
+```
+
+Common causes when migration blocks or fails:
+
+- **Pre-rollout admission rejection (`VolumePermissionMigrationBlocked`)**: Before the first rollout of a migration, the Operator dry-runs a Pod of the new revision with the API server. If admission rejects it, the StatefulSet keeps its current template and no PVC protection or migration state is recorded; fix the admission policy, declare `VerifyOnly`, or restore the previous image.
+- **Non-root → non-root UID/GID change under `Auto`**: `Auto` only repairs root-to-non-root transitions. Prepare the volumes externally and declare `volumePermissionMigration.mode: VerifyOnly` with numeric `source` and `target` `{uid, gid}`.
+- **NFS `root_squash`, server-side ACLs, or Restricted Pod Security**: Neither root nor a privileged container can bypass NFS `root_squash` or policies that forbid all UID-`0` containers. Prepare directory ownership on the storage server for the target numeric UID/GID and use `mode: VerifyOnly`. If `check-volume-permissions` fails on files written while old Pods were still running, inspect its logs or termination message for the first blocking path, re-prepare the volume, and delete the waiting Pod to retry immediately.
+- **Image-identity probe Pod blocked in Restricted namespaces (`ImageIdentityBlocked`)**: Explicitly configure numeric `runAsUser` and `runAsGroup` (and `restricted`-compliant security context fields) so the Operator does not need to launch an image-identity probe Pod.
+- **Rollback**: If old Pods at all affected ordinals are still unchanged, reverting the CR cancels the migration. Once any old Pod has been replaced, stop any running repair, prepare permissions for the previous UID/GID, and apply a reverse `VerifyOnly` declaration while keeping the same PVCs and progress ConfigMap.
+
+### Non-root Workload Group helper (`doris-cgroup-helper`) diagnostics
+
+When `enableWorkloadGroup: true` is enabled on a non-root BE, CN, or ComputeGroup, Doris Operator dry-runs the Pod template and records a `WorkloadGroupHelperAttached` event when rolling out a new or updated helper. If admission rejects or mutates the helper, or if a rollout stalls (the first replaced Pod does not become Ready), inspect `status.conditions`, workload events, and container logs:
+
+```shell
+kubectl get event -n ${namespace} --sort-by=.lastTimestamp
+kubectl logs ${pod_name} -c doris-cgroup-helper -n ${namespace}
+kubectl logs ${pod_name} -n ${namespace}
+```
+
+| Event / Condition Reason or Diagnostic Prefix | Where to check |
+| --- | --- |
+| Event / Condition reason `WorkloadGroupHelperBlocked` (message prefix `HelperAdmissionBlocked`) | The `Reconciled=False` condition and Warning event with reason `WorkloadGroupHelperBlocked`, which quote the Kubernetes API admission response (verify namespace admission allows the privileged restartable init sidecar, host cgroup mount, and mount propagation). |
+| Diagnostic `HelperPlatformUnsupported` | Operator logs/conditions (`WorkloadGroupHelperBlocked`) for Kubernetes 1.29+ native sidecar support, or `doris-cgroup-helper` logs for Linux cgroup v2, CPU controller, and containerd systemd scope support on the node. |
+| Diagnostic `HelperHandshakeTimeout` or `HelperHandshakeRejected` | `doris-cgroup-helper` and main Doris container startup logs for process UID/GID, sidecar startup, and mount propagation. |
+| Diagnostic `HelperConfigInvalid` | Component `securityContext` / `containerSecurityContext`, config mounts, and effective `be.conf` (`doris_cgroup_cpu_path` should be unset or `/doris-helper/cgroup`). |
+
+To back out from a stalled helper rollout, set `enableWorkloadGroup: false` for the component or schedule it on supported nodes. For a StatefulSet with a stuck Pod, delete the stuck Pod after updating the CR so it is recreated with the corrected template.
+
+### Operator RBAC errors after upgrading
+
+If Doris Operator logs `forbidden` errors when resolving image identity, recording migration progress, or emitting events after upgrading from 26.0.1 (or earlier) to a newer Operator release, reapply the target release's RBAC manifests (`operator.yaml` or `disaggregated-operator.yaml`, which carry the same RBAC rules in releases after 26.0.1). Confirm the `doris-operator` ClusterRole includes `pods: create, delete`, `pods/exec: create`, `configmaps: create, update`, and `events: create, patch`, and that `leader-election-role` includes `events: update`.

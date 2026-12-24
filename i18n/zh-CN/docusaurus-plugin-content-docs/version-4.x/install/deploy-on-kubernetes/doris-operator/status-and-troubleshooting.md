@@ -267,3 +267,78 @@ kubectl logs deployment/${operator_deployment_name} -n ${operator_namespace}
 kubectl get pod -n ${operator_namespace}
 kubectl logs ${operator_pod_name} -n ${operator_namespace}
 ```
+
+## 非 Root 运行时、PVC 权限迁移与 cgroup Helper 排障 {#non-root-troubleshooting}
+
+:::note 版本要求
+本节涉及的命令、状态条件和字段适用于 **26.0.1 之后发布的 Doris Operator**。官方发布的 Doris 4.1.5 和 4.2.0 运行时镜像仍以 root 运行；官方非 root 镜像（默认 UID/GID `10001`）来自 Doris `master`（`apache/doris#70821`，计划于后续 Doris 4.2.x 版本提供），或基于 Doris 运行时 Dockerfile 自行构建。
+:::
+
+### 部署或升级前运行 `dorisctl preflight`
+
+从对应版本的 `doris-operator` 发布包中获取 `dorisctl`，或在对应版本的 `apache/doris-operator` 源码目录中通过 `go install ./cmd/dorisctl` 或 `make release-cli VERSION=<version>` 构建，并用 `dorisctl --version` 核对版本。随后在上线非 root 工作负载前运行 `dorisctl preflight`，验证镜像身份、节点内核参数、Pod 准入策略及 cgroup v2 / CPU controller 支持：
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris --probe
+```
+
+- 预检会输出四种结果级别：
+  - `PASS`：已验证通过。
+  - `ADVICE`：非阻塞提示或警告（例如节点未达标时使用 `skipDefaultSystemInit: true`、非 root 自定义 `systemInitialization`、保留的存量策略注解，或集群当前的 `status.conditions` 如 `Reconciled=False` / `VolumePermissionMigration=True`）。
+  - `PENDING`：缺少验证证据（例如镜像 UID/GID 未解析、Operator 版本未知或已有 PVC 内容尚未核查）。
+  - `BLOCKED`：确认存在会阻塞部署或准入的问题。
+- 添加 `--require-verified` 可在存在 `PENDING` 或 `BLOCKED` 项时返回非 0 退出码；添加 `-o json` 可输出结构化结果。
+
+### 查看 `status.conditions`
+
+26.0.1 之后发布的 Doris Operator 会将等待中或受阻的组件状态写入 `DorisCluster` / `DorisDisaggregatedCluster` 的 `status.conditions`（同时记录同名原因的 Warning 事件）：
+
+```shell
+kubectl get dcr ${cluster_name} -n ${namespace} -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
+# 存算分离集群请将 dcr 替换为 ddc
+```
+
+常见与非 root 及滚动更新相关的条件包括：
+
+- `Reconciled=False`：`ImageIdentityPending`、`ImageIdentityBlocked`、`VolumePermissionMigrationBlocked`、`WorkloadGroupHelperBlocked` 或 `InvalidConfiguration`（消息中会指明受影响的 spec 字段，例如 `spec.beSpec` 或 `spec.computeGroups[cg1]`）。
+- `VolumePermissionMigration=True`：`InProgress` 或 `PodWaiting`（指明正在等待的迁移 Pod 与容器，并伴随 `VolumePermissionMigrationWaiting` Warning 事件）。
+
+### PVC 权限迁移排障
+
+Doris Operator 在业务命名空间中通过 `doris-volume-migration-<hash>` ConfigMap（`progress.json`）跟踪 PVC 权限迁移进度：
+
+```shell
+kubectl get configmap -n ${namespace} | grep doris-volume-migration
+kubectl get event -n ${namespace} --sort-by=.lastTimestamp
+```
+
+迁移受阻或失败的常见原因：
+
+- **滚动前准入被拒（`VolumePermissionMigrationBlocked`）**：首次触发迁移滚动前，Operator 会向 API Server dry-run 新 revision 的 Pod。如果准入拒绝，StatefulSet 会保持原模板不变且不会写入 PVC 保护或迁移状态；请修正准入策略、改用 `VerifyOnly` 或恢复原镜像。
+- **`Auto` 模式下执行非 root → 非 root UID/GID 切换**：`Auto` 仅修复 root 到非 root 的切换。请由存储管理员外部准备卷权限，并配置 `volumePermissionMigration.mode: VerifyOnly` 及数字 `source`、`target` `{uid, gid}`。
+- **NFS `root_squash`、服务端 ACL 或 Restricted Pod Security**：无论是 root 还是特权容器，都无法绕过 NFS `root_squash` 或禁止一切 UID `0` 容器的准入策略。请在存储服务端按目标数字 UID/GID 准备目录权限并改用 `mode: VerifyOnly`。若 `check-volume-permissions` 在旧 Pod 尚未退出期间新写入的文件上校验失败，请查看该容器日志或 termination message 中报告的首个阻塞路径，重新准备该卷后删除等待中的 Pod 即可立即重试。
+- **Restricted 命名空间拦截镜像身份探测 Pod（`ImageIdentityBlocked`）**：请显式配置数字 `runAsUser`、`runAsGroup`（以及满足 `restricted` 要求的安全上下文），避免 Operator 启动镜像身份探测 Pod。
+- **回滚**：若所有受影响 ordinal 的旧 Pod 均未变动，直接恢复原 CR 即可取消迁移。若已有旧 Pod 被替换，请先停止正在进行的修复，按原 UID/GID 准备 PVC 权限，再声明反向 `VerifyOnly` 迁移，同时保留原 PVC 和进度 ConfigMap。
+
+### 非 Root Workload Group Helper（`doris-cgroup-helper`）诊断
+
+在非 root BE、CN 或计算组上开启 `enableWorkloadGroup: true` 时，Doris Operator 会先对 Pod 模板执行 dry-run，并在下发新/更新的 Helper 时记录 `WorkloadGroupHelperAttached` 事件。如果准入拒绝或改写了 Helper，或者滚动更新停滞（首个替换 Pod 无法变为 Ready），请检查 `status.conditions`、事件与容器日志：
+
+```shell
+kubectl get event -n ${namespace} --sort-by=.lastTimestamp
+kubectl logs ${pod_name} -c doris-cgroup-helper -n ${namespace}
+kubectl logs ${pod_name} -n ${namespace}
+```
+
+| 事件 / 状态条件原因或诊断前缀 | 排查方向 |
+| --- | --- |
+| 事件 / 状态条件原因 `WorkloadGroupHelperBlocked`（消息前缀 `HelperAdmissionBlocked`） | 查看 `Reconciled=False` 条件及原因为 `WorkloadGroupHelperBlocked` 的 Warning 事件，其中附带 Kubernetes API 准入响应（确认命名空间准入策略允许特权可重启 init sidecar、宿主机 cgroup 挂载和挂载传播）。 |
+| 诊断项 `HelperPlatformUnsupported` | 查看 Operator 日志/状态条件（`WorkloadGroupHelperBlocked`）确认集群支持 Kubernetes 1.29+ 原生 sidecar，或查看 `doris-cgroup-helper` 日志确认节点支持 Linux cgroup v2、CPU controller 与 containerd systemd scope。 |
+| 诊断项 `HelperHandshakeTimeout` 或 `HelperHandshakeRejected` | 查看 `doris-cgroup-helper` 与 Doris 主容器启动日志，排查进程 UID/GID、sidecar 启动状态与挂载传播。 |
+| 诊断项 `HelperConfigInvalid` | 检查组件 `securityContext` / `containerSecurityContext`、配置挂载及生效的 `be.conf`（`doris_cgroup_cpu_path` 应留空或设为 `/doris-helper/cgroup`）。 |
+
+如需从停滞的 Helper 滚动中回退，请将该组件的 `enableWorkloadGroup` 设为 `false` 或将其调度到满足要求的节点。若 StatefulSet 存在卡住的 Pod，更新 CR 后删除该卡住 Pod 以按修正后的模板重建。
+
+### 升级 Operator 后出现 RBAC 权限错误
+
+从 26.0.1（或更早版本）升级到新版本 Operator 后，如果日志在解析镜像身份、记录迁移进度或上报事件时报 `forbidden`，请重新应用目标版本的 RBAC 清单（26.0.1 之后发布的 `operator.yaml` 与 `disaggregated-operator.yaml` RBAC 权限一致）。确认 `doris-operator` ClusterRole 包含 `pods: create, delete`、`pods/exec: create`、`configmaps: create, update` 和 `events: create, patch`，且 `leader-election-role` 包含 `events: update`。
