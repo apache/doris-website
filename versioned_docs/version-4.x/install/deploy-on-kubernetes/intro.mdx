@@ -2,7 +2,8 @@
 {
     "title": "Deploy on Kubernetes",
     "language": "en",
-    "description": "Deploy Apache Doris on Kubernetes with Doris Operator: choose the integrated storage and compute mode or the compute-storage decoupled mode, review the example versions, and complete the first read and write by following the preparation checks and tutorials."
+    "description": "Deploy Apache Doris on Kubernetes with Doris Operator. Choose a deployment mode and compare the Ubuntu 26.04 and Red Hat UBI 9 non-root images.",
+    "keywords": ["Kubernetes", "Doris Operator", "Doris images", "Ubuntu 26.04", "UBI 9", "non-root images"]
 }
 ---
 
@@ -13,7 +14,7 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 On Kubernetes, Apache Doris is managed by Doris Operator. For a first deployment, follow this order:
 
 1. Complete the [preparation checks](doris-operator/preparation.mdx) for cluster permissions, resources, StorageClass, image pulls, and Pod security policies.
-2. Choose the integrated storage and compute mode or the compute-storage decoupled mode, and deploy the cluster by following the corresponding tutorial.
+2. Choose a deployment mode and a [Doris image](#choose-image), then follow the tutorial for that mode.
 3. Connect to the cluster as described in the tutorial, then create a table, write data, and query it.
 
 ## Choose a deployment mode
@@ -27,14 +28,31 @@ On Kubernetes, Apache Doris is managed by Doris Operator. For a first deployment
 
 If you do not have object storage yet, or just want to try Doris first, choose the integrated storage and compute mode. For a detailed comparison of the two architectures, see [Choosing a Deployment Mode](../choosing-deployment-mode.md#storage-compute-integrated-vs-storage-compute-decoupled).
 
+## Choose a Doris image {#choose-image}
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris provides both **Ubuntu 26.04** and **Red Hat UBI 9** images for FE, BE, and MetaService (MS). Both variants run as the non-root user `doris` (UID/GID `10001:10001`) by default and support `linux/amd64` and `linux/arm64`.
+
+Choose Ubuntu 26.04 unless you have a specific base image requirement.
+
+| Base image | When to use it | Example image tags |
+| --- | --- | --- |
+| Ubuntu 26.04 | General Kubernetes deployments or environments with existing Ubuntu-based scripts | `apache/doris:fe-4.1.6-ubuntu26.04`, `apache/doris:fe-4.2.0-ubuntu26.04` |
+| Red Hat UBI 9 | Your organization requires Red Hat Universal Base Images (UBI), or your tools depend on a RHEL 9 environment | `apache/doris:fe-4.1.6-ubi9`, `apache/doris:fe-4.2.0-ubi9` |
+
+The Linux distribution in the image can differ from the one on the Kubernetes node. On x86 nodes, UBI 9 requires a CPU that supports `x86-64-v2`. If you use custom JNI or other native libraries, verify that they work with the selected image.
+
+For BE or MS, replace `fe-` in the examples with `be-` or `ms-`. We recommend using the same base image for all Doris components in a cluster.
+
+For a new cluster, configure the [node and Pod settings](upgrade-to-non-root.md#pod-settings) before deployment. To switch an existing cluster from root images, follow [Upgrade to non-root images](upgrade-to-non-root.md) to check volume permissions and BE initialization.
+
 ## Example versions
 
-This documentation uses the following versions as examples. The commands, YAML, and sample output in the tutorials are based on these versions:
+The commands, YAML, and sample output in the deployment tutorials use the following versions.
 
 | Component | Version | Image or file source |
 | --- | --- | --- |
 | Doris Operator | 26.0.1 | Image `apache/doris:operator-26.0.1`; the CRDs and deployment manifests come from the `26.0.1` tag of [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) |
-| Doris (FE, BE, MS) | 4.1.5 | `apache/doris:fe-4.1.5`, `apache/doris:be-4.1.5`, `apache/doris:ms-4.1.5` |
+| Doris (FE, BE, MS) | 4.1.5 | [Official Apache Doris image repository](https://hub.docker.com/r/apache/doris) |
 | FoundationDB Operator (compute-storage decoupled only) | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`, published by VeloDB |
 | FoundationDB (compute-storage decoupled only) | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`, published by VeloDB |
 | Kubernetes | v1.35.8 | Single-node kind cluster, arm64 |

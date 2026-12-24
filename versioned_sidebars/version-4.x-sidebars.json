@@ -147,7 +147,8 @@
                     "install/deploy-on-kubernetes/separating-storage-compute/config-cluster",
                     "install/deploy-on-kubernetes/separating-storage-compute/install-prometheus-and-grafana"
                   ]
-                }
+                },
+                "install/deploy-on-kubernetes/upgrade-to-non-root"
               ]
             },
             {

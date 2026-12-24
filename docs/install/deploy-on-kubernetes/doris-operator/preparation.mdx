@@ -104,7 +104,9 @@ If the nodes cannot access Docker Hub, mirror the images to a private registry f
 
 ## 5. Check Pod security policies and node system settings {#pod-security}
 
-Two kinds of Doris containers need elevated privileges. Before deployment, make sure that the admission policy of the target namespace (`doris` in the tutorials) allows them:
+This section uses the Doris 4.1.5 root images and Doris Operator 26.0.1. For [Ubuntu 26.04 or UBI 9 non-root images](../intro.mdx#choose-image), follow the [node and Pod settings for non-root images](../upgrade-to-non-root.md#pod-settings). Do not apply the `runAsUser: 0` example below.
+
+For the 4.1.5 example images, confirm that the admission policy of the target namespace (`doris` in the tutorials) allows the following containers.
 
 | Container | Required privilege | Enabled by default |
 | --- | --- | --- |
@@ -188,7 +190,7 @@ spec:
     skipDefaultSystemInit: true
 ```
 
-With this setting, the Operator no longer adds `default-init` and injects the environment variable `SKIP_CHECK_ULIMIT=true` into BE, so that BE skips the `vm.max_map_count`, swap, and file descriptor checks at startup. The setting takes effect only when BE is created for the first time: changing it on a deployed cluster does not remove `default-init`. In that case, delete the cluster resource (the PVCs are kept) and deploy it again. For details about the compute-storage decoupled mode, see [Node system initialization](../separating-storage-compute/config-cg.md#be-system-initialization).
+If you enable this setting before creating the BE, the Operator omits `default-init` and sets `SKIP_CHECK_ULIMIT=true`. The BE then skips the `vm.max_map_count`, swap, and file descriptor checks at startup. On an existing cluster, Doris Operator 26.0.1 does not automatically remove a previously configured `default-init`. [Check the existing init containers](../upgrade-to-non-root.md#existing-init) before proceeding. For compute-storage decoupled clusters, see [Node system initialization](../separating-storage-compute/config-cg.md#be-system-initialization).
 
 ## 6. Compute-storage decoupled: prepare object storage {#object-storage}
 

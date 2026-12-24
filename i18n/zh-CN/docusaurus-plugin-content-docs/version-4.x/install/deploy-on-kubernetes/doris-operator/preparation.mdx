@@ -104,7 +104,9 @@ BE 默认初始化容器直接使用所配置的 BE 镜像，不需要额外拉�
 
 ## 5. 确认 Pod 安全策略和节点系统参数 {#pod-security}
 
-Doris 有以下两类容器需要较高权限，请在部署前确认目标命名空间（教程使用 `doris`）的准入策略允许它们运行：
+本节以 Doris 4.1.5 的 root 镜像和 Doris Operator 26.0.1 为例。使用 [Ubuntu 26.04 或 UBI 9 非 root 镜像](../intro.mdx#choose-image)时，请按[非 root 镜像的节点和 Pod 设置](../upgrade-to-non-root.md#pod-settings)配置，不要套用下文的 `runAsUser: 0` 示例。
+
+使用 4.1.5 示例镜像时，请确认目标命名空间（教程使用 `doris`）的准入策略允许以下容器运行：
 
 | 容器 | 所需权限 | 是否默认启用 |
 | --- | --- | --- |
@@ -188,7 +190,7 @@ spec:
     skipDefaultSystemInit: true
 ```
 
-设置后，Operator 不再添加 `default-init`，并为 BE 注入环境变量 `SKIP_CHECK_ULIMIT=true`，使 BE 启动时跳过 `vm.max_map_count`、swap 和文件句柄数检查。该开关只在首次创建 BE 时生效：对已部署的集群修改该开关，`default-init` 不会被移除，需要删除集群资源（PVC 会保留）后重新部署。存算分离的详细说明见[节点系统初始化](../separating-storage-compute/config-cg.md#be-system-initialization)。
+首次创建 BE 时设置该开关，Operator 不再添加 `default-init`，并为 BE 注入环境变量 `SKIP_CHECK_ULIMIT=true`，使 BE 启动时跳过 `vm.max_map_count`、swap 和文件句柄数检查。对已部署的集群，Doris Operator 26.0.1 不会自动移除已有的 `default-init`，请先[检查已有的初始化容器](../upgrade-to-non-root.md#existing-init)。存算分离的详细说明见[节点系统初始化](../separating-storage-compute/config-cg.md#be-system-initialization)。
 
 ## 6. 存算分离：准备对象存储 {#object-storage}
 
