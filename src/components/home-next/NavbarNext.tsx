@@ -270,6 +270,11 @@ export function NavbarNext(): JSX.Element {
                                 id={`navbar-dropdown-${item.id}`}
                                 className={`navbar-next__dropdown${activeDropdown === item.id ? ' navbar-next__dropdown--open' : ''}`}
                             >
+                                {item.id === 'community' && currentLocale === 'en' && (
+                                    <a className="navbar-next__dropdown-link" href="/community/awards/2026/">
+                                        <span>2026 Community Awards</span>
+                                    </a>
+                                )}
                                 {item.items.map(sub => (
                                     <Link
                                         key={sub.label}

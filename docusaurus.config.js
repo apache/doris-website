@@ -379,6 +379,7 @@ const config = {
         faster: require('./config/docusaurus-faster.cjs'),
     },
     plugins: [
+        require.resolve('./config/community-awards.cjs'),
         contentTranslationPlugin,
         SKIP_DOCS ? null : [translationDocsPlugin, MAIN_DOCS_OPTIONS],
         [translationStatusPlugin, {browserData: MANAGED_LOCALES.length > 0}],

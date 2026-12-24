@@ -1,0 +1,110 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const { load } = require('cheerio');
+const { loadImage } = require('@napi-rs/canvas');
+const plugin = require('../../../config/community-awards.cjs');
+const { people, shareKey, portrait, members, ids, firstGit, firstMember } = require('./people.cjs');
+const { buildPage, route } = require('./build.cjs');
+const root = path.resolve(__dirname, '../../..');
+
+test('only the default locale emits the English campaign', () => {
+    const context = {
+        siteDir: root,
+        siteConfig: { url: 'https://doris.apache.org', baseUrl: '/' },
+        i18n: { defaultLocale: 'en', currentLocale: 'zh-CN' },
+    };
+    assert.equal(plugin(context).postBuild, undefined);
+    context.i18n.currentLocale = 'en';
+    assert.equal(typeof plugin(context).postBuild, 'function');
+});
+
+test('all 407 recognitions have unique, role-specific links and the expected badges', () => {
+    const keys = people.map(shareKey);
+    assert.equal(new Set(keys).size, 407);
+    const counts = {};
+    for (const person of people) {
+        const key = shareKey(person);
+        assert.match(key, /^[a-z]+\/[a-z0-9_-]+$/);
+        counts[person.badge] = (counts[person.badge] ?? 0) + 1;
+    }
+    assert.deepEqual(counts, {
+        'community-champion-2026': 25,
+        'pmc-member': 1,
+        committer: 14,
+        'active-contributor-2026': 104,
+        contributor: 263,
+    });
+    assert.equal(shareKey(people.find(p => p.git && p.id === 'morningman')), 'contributor/morningman');
+    assert.equal(new Set(ids.map(s => s.toLowerCase())).size, 263);
+    members.forEach(({ login, id }, i) => {
+        const member = people[firstMember + i];
+        assert.equal(member.name, '@' + login);
+        assert.equal(member.id, id);
+        assert.deepEqual(portrait(member), portrait(people[firstGit + ids.indexOf(login)]));
+    });
+});
+
+test('portrait positions resolve to complete, non-overlapping image tiles', async () => {
+    const sheets = new Map();
+    const entries = new Map();
+    for (const person of people) {
+        const p = portrait(person);
+        if (!p) {
+            assert.equal(person.name, 'Shiyao Yu');
+            continue;
+        }
+        if (!sheets.has(p.src)) {
+            const sheet = await loadImage(path.join(__dirname, p.src));
+            assert.equal(sheet.width, sheet.height);
+            assert.equal(sheet.width % 8, 0);
+            sheets.set(p.src, sheet);
+        }
+        const tile = JSON.stringify(p);
+        const name = person.login || person.id || person.name;
+        if (entries.has(tile)) assert.equal(entries.get(tile), name);
+        entries.set(tile, name);
+    }
+    assert.equal(entries.size, 376);
+});
+
+test('the initial HTML contains the complete roster, individual partners and only public member IDs', async () => {
+    const assets = new Map();
+    const url = 'https://doris.apache.org/' + route;
+    await buildPage(root, url, (file, data) => assets.set(file, data));
+    const $ = load(assets.get('index.html'));
+    assert.equal($('link[rel=canonical]').attr('href'), url);
+    assert.equal($('#awards .winner').length, 25);
+    assert.equal($('#members .member').length, 15);
+    assert.equal($('#voices .voice').length, 104);
+    assert.equal($('#contributors .contributor').length, 263);
+    assert.equal($('#partners .partner-mark').length, 29);
+    assert.equal($('#members .apache-id').length, 15);
+    assert.doesNotMatch($('#members').text(), /Calvin Kirs/);
+    assert.equal($('main [data-person]').length, people.length);
+    assert.doesNotMatch($.html(), /localhost|127\.0\.0\.1|undefined|data:image\/.*;base64/);
+    for (const element of $('img,script[src],link[rel=stylesheet]').toArray()) {
+        const src = $(element).attr('src') || $(element).attr('href');
+        assert.ok(src.startsWith('/') ? fs.existsSync(path.join(root, 'static', src)) : assets.has(src), src);
+    }
+    for (const p of people) if (portrait(p)) assert.ok(assets.has(portrait(p).src));
+});

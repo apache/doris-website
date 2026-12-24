@@ -1,0 +1,237 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+#hero {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+    color: var(--ink);
+    background: var(--page);
+}
+
+#hero .trophy-layout {
+    display: grid;
+    grid-template-columns: 54% 46%;
+    min-height: clamp(610px, 79svh, 730px);
+    align-items: center;
+    padding-block: 50px 62px;
+}
+#hero .trophy-intro {
+    z-index: 1;
+}
+#hero .trophy-title {
+    position: relative;
+    font-size: clamp(60px, 7.98vw, 110px);
+    width: fit-content;
+}
+#hero h1 {
+    font: 750 1em/0.96 var(--sans);
+    letter-spacing: -0.024em;
+    font-optical-sizing: auto;
+}
+#hero h1 span {
+    display: block;
+    width: fit-content;
+    margin-left: -0.038em;
+}
+#hero h1 .trophy-year {
+    font-weight: 800;
+    color: var(--action);
+    letter-spacing: -0.016em;
+}
+#hero .trophy-crowd {
+    position: absolute;
+    bottom: 70.7%;
+    left: 2.43em;
+    width: 3.1em;
+}
+#hero .trophy-crowd .crew {
+    width: 100%;
+}
+#hero .trophy-intro p {
+    font: 450 clamp(16px, 1.4vw, 20px)/1.48 var(--sans);
+    max-width: min(26em, 90%);
+    letter-spacing: -0.012em;
+    margin-block: clamp(21px, 3.2vh, 30px) clamp(24px, 3.6vh, 34px);
+    text-wrap: pretty;
+}
+#hero .trophy-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.2em;
+    font: 700 14px/1.3 var(--mono);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    border-radius: 5px;
+    padding: 16px 22px 16px 24px;
+    background-color: var(--action);
+    color: var(--on-action);
+}
+#hero .trophy-cta:hover {
+    background-color: var(--brand-accent-bright);
+}
+#hero .trophy-cta:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    #hero .trophy-cta svg {
+        transition: transform 0.25s ease;
+    }
+    #hero .trophy-cta:hover svg {
+        transform: translateY(3px);
+    }
+}
+#hero .trophy-stage {
+    width: min(100%, clamp(500px, 63svh, 585px));
+    position: relative;
+    justify-self: center;
+    aspect-ratio: 1;
+    pointer-events: none;
+    user-select: none;
+    margin-left: 3%;
+}
+#hero .trophy-stage::before {
+    content: '';
+    position: absolute;
+    inset: -18% -33%;
+    mask-image: linear-gradient(transparent 10%, black 35%);
+    background: radial-gradient(
+        ellipse closest-side,
+        rgb(61 230 158 / 58%),
+        rgb(36 219 156 / 32%) 45%,
+        transparent 100%
+    );
+}
+#hero .trophy-shadow {
+    position: absolute;
+    width: 68%;
+    height: 9%;
+    bottom: -5%;
+    left: 6%;
+    background: radial-gradient(ellipse closest-side, rgb(0 42 24 / 55%), transparent);
+    filter: blur(9px);
+}
+#hero .trophy-depth,
+#hero .trophy-foil {
+    position: absolute;
+    inset: 0;
+}
+#hero .trophy-depth img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 12px 12px rgb(2 65 40 / 21%));
+}
+#hero .trophy-foil i {
+    position: absolute;
+    width: 2.6%;
+    aspect-ratio: 1.75;
+    background: linear-gradient(110deg, #ee9811, #ffda54 34%, #fff699 66%, #f6bc1e);
+    border-radius: 0 4% 16% 4%;
+}
+#hero .trophy-foil i:nth-child(even) {
+    background: linear-gradient(140deg, #00a978, #74ffcf 68%, #36d89d);
+}
+#hero .trophy-foil i:nth-child(1) {
+    top: 16%;
+    left: -11%;
+    rotate: -31deg;
+}
+#hero .trophy-foil i:nth-child(2) {
+    top: 0;
+    left: -6%;
+    rotate: 57deg;
+    width: 3.5%;
+}
+#hero .trophy-foil i:nth-child(3) {
+    top: 58%;
+    left: -7%;
+    rotate: 31deg;
+    width: 3.7%;
+}
+#hero .trophy-foil i:nth-child(4) {
+    top: 88%;
+    left: -13%;
+    rotate: 110deg;
+    width: 2%;
+}
+#hero .trophy-foil i:nth-child(5) {
+    top: 12%;
+    left: 105%;
+    rotate: -47deg;
+    width: 3.3%;
+}
+#hero .trophy-foil i:nth-child(6) {
+    top: 68%;
+    left: 101%;
+    rotate: -21deg;
+}
+#hero .trophy-foil i:nth-child(7) {
+    top: 81%;
+    left: 94%;
+    rotate: 40deg;
+    width: 2%;
+}
+#hero .trophy-foil i:nth-child(8) {
+    top: 95%;
+    left: 86%;
+    rotate: 61deg;
+    width: 4%;
+}
+@media (max-width: 1000px) {
+    #hero .trophy-layout {
+        min-height: 540px;
+    }
+}
+@media (max-width: 760px) {
+    #hero .trophy-layout {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        padding-block: 48px 40px;
+        gap: 32px;
+    }
+    #hero .trophy-intro {
+        text-align: center;
+    }
+    #hero .trophy-title {
+        font-size: min(15.8vw, 84px);
+        margin-inline: auto;
+    }
+    #hero h1 span:last-child {
+        margin-inline: auto;
+    }
+    #hero .trophy-intro p {
+        max-width: min(25em, 100%);
+        margin: 18px auto 21px;
+        text-wrap: balance;
+    }
+    #hero .trophy-cta {
+        padding: 13px 18px 13px 20px;
+        font-size: 13px;
+    }
+    #hero .trophy-stage {
+        margin: 0;
+        width: min(78vw, 420px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #hero .trophy-stage {
+        transform: none !important;
+    }
+}
