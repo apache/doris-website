@@ -79,17 +79,17 @@ CREATE TABLE demo.hash_bucket_tbl(
 )
 DUPLICATE KEY(dt, seller_id, order_id)
 PARTITION BY RANGE(dt) (
-    PARTITION p250101 VALUES [("2025-01-01"), ("2025-01-02")),
-    PARTITION p250102 VALUES [("2025-01-02"), ("2025-01-03"))
+    PARTITION p250101 VALUES [("2027-01-01"), ("2027-01-02")),
+    PARTITION p250102 VALUES [("2027-01-02"), ("2027-01-03"))
 )
 DISTRIBUTED BY HASH(seller_id) BUCKETS 8
 PROPERTIES ("replication_num" = "1");
 
 INSERT INTO demo.hash_bucket_tbl VALUES
-    ('2025-01-01', 42, 1001,  80),
-    ('2025-01-02', 42, 1002, 120),
-    ('2025-01-02', 42, 1003,  30),
-    ('2025-01-02',  7, 1004,  50);
+    ('2027-01-01', 42, 1001,  80),
+    ('2027-01-02', 42, 1002, 120),
+    ('2027-01-02', 42, 1003,  30),
+    ('2027-01-02',  7, 1004,  50);
 ```
 
 In this example, `DISTRIBUTED BY HASH(seller_id)` uses the seller ID as the bucket key. `BUCKETS 8` creates 8 buckets **per partition**. Orders 1002 and 1003 both belong to seller 42, so they go to the same bucket in `p250102`.
@@ -125,8 +125,8 @@ CREATE TABLE demo.random_bucket_tbl(
 )
 DUPLICATE KEY(dt, seller_id, order_id)
 PARTITION BY RANGE(dt) (
-    PARTITION p250101 VALUES [("2025-01-01"), ("2025-01-02")),
-    PARTITION p250102 VALUES [("2025-01-02"), ("2025-01-03"))
+    PARTITION p250101 VALUES [("2027-01-01"), ("2027-01-02")),
+    PARTITION p250102 VALUES [("2027-01-02"), ("2027-01-03"))
 )
 DISTRIBUTED BY RANDOM BUCKETS 8
 PROPERTIES ("replication_num" = "1");
@@ -168,10 +168,10 @@ To calculate total sales for seller 42 on January 2, run the two `SELECT` statem
 
 ```sql
 EXPLAIN SELECT SUM(amount) FROM demo.hash_bucket_tbl
-WHERE dt = '2025-01-02' AND seller_id = 42;
+WHERE dt = '2027-01-02' AND seller_id = 42;
 
 EXPLAIN SELECT SUM(amount) FROM demo.random_bucket_tbl
-WHERE dt = '2025-01-02' AND seller_id = 42;
+WHERE dt = '2027-01-02' AND seller_id = 42;
 ```
 
 Both plans should select only the January 2 partition (`partitions=1/2`). For the Hash table, Doris needs to scan just one of the eight Tablets in that partition (`tablets=1/8`). For the Random table, the plan includes all eight (`tablets=8/8`).
@@ -300,11 +300,11 @@ Suppose you expect daily order volume to double starting January 3. With ALTER p
 
 ```sql
 ALTER TABLE demo.hash_bucket_tbl
-ADD PARTITION p250103 VALUES [("2025-01-03"), ("2025-01-04"))
+ADD PARTITION p250103 VALUES [("2027-01-03"), ("2027-01-04"))
 DISTRIBUTED BY HASH(seller_id) BUCKETS 16;
 
 ALTER TABLE demo.random_bucket_tbl
-ADD PARTITION p250103 VALUES [("2025-01-03"), ("2025-01-04"))
+ADD PARTITION p250103 VALUES [("2027-01-03"), ("2027-01-04"))
 DISTRIBUTED BY RANDOM BUCKETS 16;
 
 SHOW PARTITIONS FROM demo.hash_bucket_tbl;
