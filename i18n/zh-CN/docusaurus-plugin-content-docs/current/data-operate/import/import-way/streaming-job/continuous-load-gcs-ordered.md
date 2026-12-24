@@ -23,7 +23,9 @@
 
 ## 准备文件和目标表
 
-按 [GCS 导入概览](./continuous-load-gcs.md) 配置 ADC 并选择数据库。将 `your-bucket` 替换为实际存储桶名称。开始时，`events/` 下只放以下两个无表头的 CSV 文件，目标表应为空。
+确保 Doris 能列举并读取源存储桶中的对象。示例使用 [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) 的应用默认凭据（ADC）。如需使用 HMAC 密钥，请参阅 [GCS 访问配置](../../data-source/google-cloud-storage.md)。
+
+选择目标数据库，将 `your-bucket` 替换为实际存储桶名称。开始时，`events/` 下只放以下两个无表头的 CSV 文件，目标表应为空。
 
 `events/001.csv`
 

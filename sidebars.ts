@@ -458,9 +458,7 @@ const sidebars: SidebarsConfig = {
                                 {
                                     type: 'category',
                                     label: 'Google Cloud Storage',
-                                    link: {type: 'doc', id: 'data-operate/import/import-way/streaming-job/continuous-load-gcs'},
                                     items: [
-                                        'data-operate/import/import-way/streaming-job/continuous-load-gcs',
                                         'data-operate/import/import-way/streaming-job/continuous-load-gcs-ordered',
                                         'data-operate/import/import-way/streaming-job/continuous-load-gcs-one-time',
                                     ],

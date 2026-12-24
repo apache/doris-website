@@ -23,7 +23,9 @@ Use `ONE_TIME` for a fixed set of files. Prepare all files before creating the j
 
 ## Prepare the files and target table
 
-Follow the [GCS prerequisites](./continuous-load-gcs.md) to configure ADC and select a database. Replace `your-bucket` with your bucket name. Start with only these two headerless CSV files under `backfill/` and an empty target table.
+Ensure Doris can list and read objects in the source bucket. This example uses [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) with Application Default Credentials (ADC). For HMAC keys, see [GCS connection settings](../../data-source/google-cloud-storage.md).
+
+Select the target database. Replace `your-bucket` with your bucket name. Start with only these two headerless CSV files under `backfill/` and an empty target table.
 
 `backfill/001.csv`
 

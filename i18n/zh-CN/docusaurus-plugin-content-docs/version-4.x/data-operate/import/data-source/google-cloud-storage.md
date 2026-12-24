@@ -28,7 +28,7 @@ Apache Doris 支持从 Google Cloud Storage（GCS）导入文件，通过 S3 兼
 |---------|---------|---------|---------|
 | S3 Load | 异步 | 大批量数据导入、长时间运行的任务 | [Broker Load 手册](../import-way/broker-load-manual.md) |
 | S3 TVF（表函数） | 同步 | 小批量数据导入、即席查询、快速验证 | 本文档 |
-| Streaming Job | 分批异步导入 | 按对象名字典序持续导入，或分批回补已有文件 | [GCS 导入概览](../import-way/streaming-job/continuous-load-gcs.md) |
+| Streaming Job | 分批异步导入 | 按对象名字典序持续导入，或分批回补已有文件 | [有序导入](../import-way/streaming-job/continuous-load-gcs-ordered.md) · [一次性导入](../import-way/streaming-job/continuous-load-gcs-one-time.md) |
 
 选择建议：
 

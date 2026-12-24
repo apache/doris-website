@@ -28,7 +28,7 @@ Choose a method based on how files arrive, data volume, and latency requirements
 |---------|---------|---------|---------|
 | S3 Load | Asynchronous | Large-batch data imports, long-running jobs | [Broker Load Manual](../import-way/broker-load-manual.md) |
 | S3 TVF (table function) | Synchronous | Small-batch data imports, ad-hoc queries, quick validation | This document |
-| Streaming Job | Asynchronous batches | Continuously load objects in lexicographical order or backfill a fixed file set | [GCS ingestion overview](../import-way/streaming-job/continuous-load-gcs.md) |
+| Streaming Job | Asynchronous batches | Continuously load objects in lexicographical order or backfill a fixed file set | [Ordered ingestion](../import-way/streaming-job/continuous-load-gcs-ordered.md) · [One-time ingestion](../import-way/streaming-job/continuous-load-gcs-one-time.md) |
 
 Recommendations:
 
