@@ -70,7 +70,7 @@ function fireworks(count) {
     const canvas = document.createElement('canvas');
     canvas.className = 'celebration';
     canvas.setAttribute('aria-hidden', 'true');
-    document.body.append(canvas);
+    $('.crew').closest('.awards-2026').append(canvas);
     const w = innerWidth,
         h = innerHeight,
         r = Math.min(1.6, devicePixelRatio);
@@ -203,7 +203,7 @@ async function fallbackAction(model, still = false) {
         h = strip.naturalHeight / 5;
     const original = $('img', node);
     const draw = now => {
-        if (action !== model.action) return;
+        if (!node.isConnected || action !== model.action) return;
         const progress = (now - origin) / (still ? 620 : durations[id]);
         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         if (progress >= 1 || still !== gentle.matches) {
@@ -218,7 +218,7 @@ async function fallbackAction(model, still = false) {
     };
     requestAnimationFrame(draw);
 }
-export function initCrew() {
+export function initCrew(root, signal) {
     const pick = xs => xs[Math.floor(Math.random() * xs.length)];
     const locations = $$('.rider,.perch,.guest,.lookout');
     let last = -1;
@@ -239,11 +239,11 @@ export function initCrew() {
     alcove.setAttribute('aria-label', 'D-Crew visitor');
     alcove.innerHTML = friends.map((_, i) => actor(i, true)).join('');
     alcove.hidden = true;
-    document.body.append(alcove);
+    root.append(alcove);
     const tip = document.createElement('div');
     tip.className = 'crew-tip';
     tip.setAttribute('role', 'status');
-    document.body.append(tip);
+    root.append(tip);
     let current;
     const hideTip = () => {
         tip.classList.remove('on');
@@ -266,7 +266,7 @@ export function initCrew() {
         tip.classList.toggle('under', below);
         tip.classList.add('on');
     }
-    addEventListener('scroll', hideTip, { passive: true });
+    addEventListener('scroll', hideTip, { passive: true, signal });
     const items = new Map(),
         viewer = { x: innerWidth * 0.52, y: innerHeight * 0.42 };
     const onscreen = new Set();
@@ -275,7 +275,7 @@ export function initCrew() {
         then = 0,
         disabled = false;
     const begin = () => {
-        if (!gentle.matches && !disabled && !raf && onscreen.size && !document.hidden)
+        if (!signal.aborted && !gentle.matches && !disabled && !raf && onscreen.size && !document.hidden)
             raf = requestAnimationFrame(frame);
     };
     function frame(now) {
@@ -347,6 +347,7 @@ export function initCrew() {
         if (gentle.matches || loading) return;
         loading = import('./crew-models')
             .then(lib => {
+                if (signal.aborted) return;
                 models = lib;
                 begin();
             })
@@ -364,24 +365,28 @@ export function initCrew() {
                 $('img', node).hidden = false;
             }
     };
-    gentle.addEventListener('change', restart);
-    document.addEventListener('visibilitychange', begin);
-    document.addEventListener('close', begin, true);
+    gentle.addEventListener('change', restart, { signal });
+    document.addEventListener('visibilitychange', begin, { signal });
+    document.addEventListener('close', begin, { capture: true, signal });
     const lens = $('.lookout .traveler'),
         query = $('#git-query');
-    query.addEventListener('input', () => {
-        const single = $('.contributor.match');
-        if (!single || gentle.matches) return;
-        items.get(lens).action = performance.now();
-        single.animate([{ scale: '.94' }, { scale: '1' }], { duration: 400, easing: ease });
-    });
+    query.addEventListener(
+        'input',
+        () => {
+            const single = $('.contributor.match');
+            if (!single || gentle.matches) return;
+            items.get(lens).action = performance.now();
+            single.animate([{ scale: '.94' }, { scale: '1' }], { duration: 400, easing: ease });
+        },
+        { signal },
+    );
     addEventListener(
         'pointermove',
         e => {
             viewer.x = e.clientX;
             viewer.y = e.clientY;
         },
-        { passive: true },
+        { passive: true, signal },
     );
     const watch = new IntersectionObserver(
         entries => {
@@ -420,7 +425,19 @@ export function initCrew() {
         },
         { threshold: 0.001 },
     );
-    initEdgeVisits(alcove);
+    initEdgeVisits(alcove, signal);
+    signal.addEventListener(
+        'abort',
+        () => {
+            watch.disconnect();
+            if (raf) cancelAnimationFrame(raf);
+            studio?.dispose();
+            alcove.remove();
+            tip.remove();
+            root.querySelectorAll('.celebration').forEach(el => el.remove());
+        },
+        { once: true },
+    );
 
     for (const node of $$('.traveler')) {
         const id = +node.dataset.friend,
@@ -442,20 +459,36 @@ export function initCrew() {
         };
         items.set(node, m);
         watch.observe(node);
-        node.addEventListener('pointerenter', e => {
-            m.over = true;
-            if (e.pointerType !== 'touch') label(node);
-        });
-        node.addEventListener('pointerleave', () => {
-            m.over = false;
-            if (current === node) hideTip();
-        });
-        node.addEventListener('focus', () => {
-            if (node.matches(':focus-visible')) label(node);
-        });
-        node.addEventListener('blur', () => {
-            if (current === node) hideTip();
-        });
+        node.addEventListener(
+            'pointerenter',
+            e => {
+                m.over = true;
+                if (e.pointerType !== 'touch') label(node);
+            },
+            { signal },
+        );
+        node.addEventListener(
+            'pointerleave',
+            () => {
+                m.over = false;
+                if (current === node) hideTip();
+            },
+            { signal },
+        );
+        node.addEventListener(
+            'focus',
+            () => {
+                if (node.matches(':focus-visible')) label(node);
+            },
+            { signal },
+        );
+        node.addEventListener(
+            'blur',
+            () => {
+                if (current === node) hideTip();
+            },
+            { signal },
+        );
         node.onclick = () => {
             const now = performance.now();
             if (now - m.action < (gentle.matches ? 650 : durations[id])) return;
@@ -485,7 +518,15 @@ export function initCrew() {
 
 // A visitor waits until scrolling has stopped. Test the actual space beside
 // the directory before entering, and retreat when the reader moves on.
-function initEdgeVisits(alcove) {
+function initEdgeVisits(alcove, signal) {
+    signal.addEventListener(
+        'abort',
+        () => {
+            clearTimeout(pending);
+            clearTimeout(retreat);
+        },
+        { once: true },
+    );
     const actors = $$('.traveler', alcove);
     let pending,
         retreat,
@@ -551,13 +592,13 @@ function initEdgeVisits(alcove) {
         }
         pending = setTimeout(peek, 460 + Math.random() * 530);
     }
-    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('scroll', schedule, { passive: true, signal });
     addEventListener(
         'resize',
         () => {
             if (!canStay()) alcove.hidden = true;
             clearTimeout(pending);
         },
-        { passive: true },
+        { passive: true, signal },
     );
 }

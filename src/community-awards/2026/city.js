@@ -107,7 +107,7 @@ function paintCity(root) {
         burst(w * 0.034, h * 0.28, 184 * k, '#ffe99e', 0.53);
         burst(w * 0.943, h * 0.17, 212 * k, '#ffdd80', 0.96);
         burst(w * 0.538, h * 0.16, 124 * k, light, 0.68);
-        burst(w * 0.36, h * 0.72, 98 * k, '#fff5aa', 0.78);
+        burst(w * 0.44, h * 0.73, 86 * k, '#fff5aa', 0.78);
         burst(w * 0.9, h * 0.64, 155 * k, light, 0.76);
     }
     for (let i = 0; i < w * 0.33; i++) {
@@ -272,15 +272,24 @@ function paintCity(root) {
     ribbon(0.57, 0.3, 1.24, 0.52, [dark, read('--brand-footer'), dark], 12);
     ribbon(0.79, 0.98, 0.37, 0.68, [deep, dark, dark, deep, dark], 1);
 }
-export function initScenery() {
+export function initScenery(signal) {
     const repaint = () => $$('.city').forEach(paintCity);
-    new MutationObserver(repaint).observe(document.documentElement, {
+    const theme = new MutationObserver(repaint);
+    theme.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-brand-theme'],
     });
     const observer = new ResizeObserver(entries => {
         for (const { target } of entries) paintCity(target);
     });
+    signal.addEventListener(
+        'abort',
+        () => {
+            theme.disconnect();
+            observer.disconnect();
+        },
+        { once: true },
+    );
     for (const city of $$('.city')) {
         observer.observe(city);
         const stars = $('.sparkles', city);

@@ -36,10 +36,9 @@ import { drawCard } from './card.cjs';
 import { initCrew } from './crew';
 import { initScenery } from './city';
 import { initFestival } from './motion';
-const finder = $('#finder'),
-    honor = $('#honor');
 const xButton = `<button class="x-btn" aria-label="Close">${icon('close', 21)}</button>`;
 function searchNames() {
+    const finder = $('#finder');
     finder.innerHTML = `<div class="modal-top"><h2 id="finder-title">Find your name</h2>${xButton}</div>
         ${searchField('all-query', 'Name, GitHub ID or Apache ID')}
         <div class="results-heading" aria-live="polite"></div><div class="results"></div>`;
@@ -113,6 +112,8 @@ function celebrate() {
     }
 }
 function openPerson(i) {
+    const honor = $('#honor'),
+        finder = $('#finder');
     const p = people[i];
     const extraRole = p.advocate ? awards.findIndex(a => a.name === p.name) : -1;
     const next = i < firstMember || (i >= firstVoice && i < firstGit);
@@ -209,7 +210,7 @@ function initDirectory() {
         });
         $('#matches').textContent = total + ' contributor' + (total === 1 ? '' : 's');
         $('#empty').hidden = !!total;
-        if ($('.wall-toolbar').getBoundingClientRect().top <= 1)
+        if ($('.wall-toolbar').getBoundingClientRect().top <= $('.wall-toolbar').offsetHeight)
             $('.wall-toolbar').scrollIntoView({ behavior: 'instant' });
     };
     query.onkeydown = e => {
@@ -225,36 +226,45 @@ function initDirectory() {
     };
 }
 
-function bindControls() {
+function bindControls(root, signal) {
     const jump = $('.jump');
     jump.onclick = () => window.scrollTo(0, 0);
-    addEventListener('scroll', () => jump.classList.toggle('visible', scrollY > innerHeight), { passive: true });
-    const menu = $('.menu'),
-        nav = $('#chapters');
-    const toggleMenu = open => {
-        menu.setAttribute('aria-expanded', open);
-        nav.classList.toggle('active', open);
-    };
-    document.addEventListener('click', e => {
-        if (e.target.closest('.menu')) toggleMenu(!nav.classList.contains('active'));
-        else toggleMenu(false);
-        if (e.target.closest('[data-find]')) searchNames();
-        const tile = e.target.closest('[data-person]');
-        if (tile) openPerson(+tile.dataset.person);
-        if (e.target.closest('.x-btn')) e.target.closest('dialog').close();
-        if (e.target.matches('dialog')) {
-            const r = e.target.getBoundingClientRect();
-            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-                e.target.close();
-        }
-    });
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') toggleMenu(false);
-        if (e.key === '/' && !document.querySelector('dialog[open]') && !e.target.matches('input')) {
-            e.preventDefault();
-            searchNames();
-        }
-    });
+    const update = () => jump.classList.toggle('visible', scrollY > innerHeight);
+    update();
+    window.addEventListener('scroll', update, { passive: true, signal });
+    root.addEventListener(
+        'click',
+        e => {
+            if (e.target.closest('[data-find]')) searchNames();
+            const tile = e.target.closest('[data-person]');
+            if (tile) openPerson(+tile.dataset.person);
+            if (e.target.closest('.x-btn')) e.target.closest('dialog').close();
+            if (e.target.matches('dialog')) {
+                const r = e.target.getBoundingClientRect();
+                if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+                    e.target.close();
+            }
+        },
+        { signal },
+    );
+    document.addEventListener(
+        'keydown',
+        e => {
+            if (
+                e.key === '/' &&
+                !e.defaultPrevented &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey &&
+                !document.querySelector('dialog[open]') &&
+                !e.target.closest('input,textarea,[contenteditable]')
+            ) {
+                e.preventDefault();
+                searchNames();
+            }
+        },
+        { signal },
+    );
 }
 // Resolve shared links by role and stable handle. A person can hold several badges.
 function locateRecognition() {
@@ -277,20 +287,29 @@ function locateRecognition() {
     tile.focus({ preventScroll: true });
     openPerson(index);
     const hash = location.hash;
-    honor.addEventListener(
+    $('#honor').addEventListener(
         'close',
         () => {
-            if (location.hash === hash) history.replaceState(null, '', '#' + section.id);
+            if (location.hash === hash) history.replaceState(history.state, '', '#' + section.id);
             setTimeout(() => tile.classList.remove('spotlight'), 4200);
         },
         { once: true },
     );
 }
 
-initDirectory();
-bindControls();
-initScenery();
-initCrew();
-initFestival();
-addEventListener('hashchange', locateRecognition);
-document.fonts.ready.then(() => requestAnimationFrame(locateRecognition));
+export function mount(root) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    initDirectory();
+    bindControls(root, signal);
+    initScenery(signal);
+    initCrew(root, signal);
+    initFestival(signal);
+    window.addEventListener('hashchange', locateRecognition, { signal });
+    document.fonts.ready.then(() =>
+        requestAnimationFrame(() => {
+            if (!signal.aborted) locateRecognition();
+        }),
+    );
+    return () => controller.abort();
+}

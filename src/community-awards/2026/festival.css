@@ -17,13 +17,8 @@
  * under the License.
  */
 /* Planes share a horizon. Only the moving elements create stacking contexts. */
-:root {
-    --sky: var(--brand-primary-dark);
-    --deep: var(--brand-primary-darker);
-    --horizon: var(--brand-primary-glow);
-}
 #hero {
-    --scene: clamp(740px, calc(100svh - 72px), 1150px);
+    --scene: clamp(740px, calc(100svh - var(--nav-offset)), 1150px);
     height: calc(var(--scene) * 1.26);
     background: var(--deep);
 }
@@ -489,7 +484,7 @@
 }
 @media (max-width: 760px) {
     #hero {
-        --scene: clamp(848px, max(100svh, 192vw), 1060px);
+        --scene: clamp(913px, max(100svh, 192vw), 1125px);
         height: calc(var(--scene) * 1.21);
     }
     #hero .trophy-layout {
@@ -583,7 +578,7 @@
         font-size: 15.5vw;
     }
     #hero {
-        --scene: 789px;
+        --scene: 856px;
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -649,7 +644,7 @@
         pointer-events: none;
         width: min(3.8vw, 80px);
         z-index: -1;
-        background-image: url('assets/glints.svg');
+        background-image: url('./assets/glints.svg');
         background-repeat: repeat-y;
         background-position: center var(--flow, 0px);
         background-size: 100% 705px;

@@ -23,7 +23,7 @@ const lift = (node, dy) => {
     node.style.translate = `0 ${dy}px`;
 };
 
-export function initFestival() {
+export function initFestival(signal) {
     const hero = $('#hero'),
         parade = $('.parade'),
         stage = $('.trophy-stage');
@@ -75,7 +75,8 @@ export function initFestival() {
         pending = false;
         const wide = innerWidth > 900;
         const bounds = hero.getBoundingClientRect();
-        const offset = gentle.matches ? 0 : Math.min(bounds.height, Math.max(0, -bounds.top));
+        const navHeight = parseFloat(getComputedStyle(hero).getPropertyValue('--navbar-next-height')) || 65;
+        const offset = gentle.matches ? 0 : Math.min(bounds.height, Math.max(0, navHeight - bounds.top));
         const t = offset / bounds.height;
         const rect = parade.getBoundingClientRect();
         const progress = box =>
@@ -115,29 +116,43 @@ export function initFestival() {
     }
     let pending = false;
     function request() {
-        if (!pending) {
+        if (!signal.aborted && !pending) {
             pending = true;
-            requestAnimationFrame(draw);
+            requestAnimationFrame(() => {
+                if (!signal.aborted) draw();
+            });
         }
     }
     const observer = new ResizeObserver(request);
     observer.observe(document.body);
-    gentle.addEventListener('change', request);
-    addEventListener('resize', request);
+    signal.addEventListener(
+        'abort',
+        () => {
+            observer.disconnect();
+            rails.forEach(rail => rail.remove());
+        },
+        { once: true },
+    );
+    gentle.addEventListener('change', request, { signal });
+    window.addEventListener('resize', request, { signal });
     addEventListener(
         'scroll',
         () => {
             if (!gentle.matches) request();
         },
-        { passive: true },
+        { passive: true, signal },
     );
-    hero.addEventListener('pointermove', e => {
-        if (gentle.matches || e.pointerType !== 'mouse') return;
-        const r = hero.getBoundingClientRect();
-        const dx = (e.clientX - r.left) / r.width - 0.5,
-            dy = (e.clientY - r.top) / r.height - 0.5;
-        stage.style.transform = `translate(${dx * 24}px,${dy * 20}px) rotate(${dx * 4}deg)`;
-    });
-    hero.addEventListener('pointerleave', () => stage.style.removeProperty('transform'));
+    hero.addEventListener(
+        'pointermove',
+        e => {
+            if (gentle.matches || e.pointerType !== 'mouse') return;
+            const r = hero.getBoundingClientRect();
+            const dx = (e.clientX - r.left) / r.width - 0.5,
+                dy = (e.clientY - r.top) / r.height - 0.5;
+            stage.style.transform = `translate(${dx * 24}px,${dy * 20}px) rotate(${dx * 4}deg)`;
+        },
+        { signal },
+    );
+    hero.addEventListener('pointerleave', () => stage.style.removeProperty('transform'), { signal });
     draw();
 }

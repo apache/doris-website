@@ -1,6 +1,6 @@
 # Apache Doris Community Awards 2026
 
-The English homepage's Community menu links to `/community/awards/2026/`. The Docusaurus plugin in `config/community-awards.cjs` emits a standalone document for the default locale. The page uses the site's theme bootstrap, SCSS variables, fonts, logos and badge artwork. It has its own layout and scroll scene. The rest of the site does not load the roster, animation code or Three.js.
+The English homepage's Community menu links to `/community/awards/2026/`. The Docusaurus plugin registers a React route using the same `NavbarNext`, brand theme and fonts as the homepage. The hero contains the five section links and name search. The directory is present in the initial HTML. The rest of the site does not load the roster, animation code or Three.js.
 
 ## Local checks
 
@@ -22,4 +22,4 @@ The contributor snapshot covers merged pull requests across 16 repositories from
 - Partner marks come from [Doris Summit](https://apache-doris-summit.org/), [OLake](https://olake.io/) and [Lucid Motors](https://lucidmotors.com/). The list includes summit partners and individual co-hosts of technical sessions. The marks belong to their respective owners.
 - The original trophy is AI-generated artwork based on the Doris mark. The [D-Crew](https://doris.apache.org/blog/meet-d-crew-apache-doris-mascot-family/) models are drawn by `crew-models.js`. The six still poses and three 30-frame WebP strips supply the non-WebGL fallback. Keep `pip-origins.js` in sync with the launcher positions in the Pip strip.
 
-At build time `buildPreviews` generates one 1200 × 630 JPEG and a metadata page per recognition. A visitor following the public link opens the matching card on the full page. The same renderer produces the on-demand PNG with its dedication. Link previews require a public deployment. No external image API or account credentials are needed during the build.
+At build time `buildPreviews` generates one 1200 × 630 JPEG and a metadata page per recognition. A visitor following the public link opens the matching card on the full page. The same renderer produces the on-demand PNG with its dedication. Link previews require a public deployment. LinkedIn and X decide whether to show the preview. Visitors can use Copy image or Save card to attach the PNG directly. No external image API or account credentials are needed during the build.
