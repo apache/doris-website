@@ -21,7 +21,16 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { people, shareKey, cardAssets, badgePath, portrait } = require('./people.cjs');
 const { drawCard } = require('./card.cjs');
-const renderPage = require('./page.cjs');
+// The dev compiler persists across roster edits. esbuild reloads the client
+// entry on every compilation, so the prerenderer must read the same data.
+function renderPage() {
+    if (process.env.NODE_ENV === 'development') {
+        for (const file of ['./page.cjs', './markup.cjs', './people.cjs', './roster.json']) {
+            delete require.cache[require.resolve(file)];
+        }
+    }
+    return require('./page.cjs')();
+}
 
 const route = 'community/awards/2026/';
 const { escape } = require('./markup.cjs');

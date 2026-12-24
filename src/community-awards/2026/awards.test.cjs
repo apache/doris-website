@@ -69,10 +69,7 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
     const entries = new Map();
     for (const person of people) {
         const p = portrait(person);
-        if (!p) {
-            assert.equal(person.name, 'Shiyao Yu');
-            continue;
-        }
+        assert.ok(p, 'Missing portrait for ' + person.name);
         if (!sheets.has(p.src)) {
             const sheet = await loadImage(path.join(__dirname, p.src));
             assert.equal(sheet.width, sheet.height);
@@ -84,7 +81,7 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
         if (entries.has(tile)) assert.equal(entries.get(tile), name);
         entries.set(tile, name);
     }
-    assert.equal(entries.size, 376);
+    assert.equal(entries.size, 377);
 });
 
 test('the initial HTML contains the complete roster, individual partners and only public member IDs', async () => {

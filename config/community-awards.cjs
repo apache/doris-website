@@ -18,6 +18,8 @@
  */
 // This single English event is a complete HTML document, independent of
 // the docs SPA. Emit it only from the default locale's client compiler.
+const path = require('node:path');
+
 module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
     const name = 'doris-community-awards-2026';
     if (i18n.currentLocale !== i18n.defaultLocale) return { name };
@@ -33,6 +35,9 @@ module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
                         apply(compiler) {
                             compiler.hooks.thisCompilation.tap(name, compilation => {
                                 const { Compilation, sources } = compiler.webpack;
+                                if (compiler.options.mode === 'development') {
+                                    compilation.contextDependencies.add(path.join(siteDir, 'src/community-awards/2026'));
+                                }
                                 compilation.hooks.processAssets.tapPromise(
                                     { name, stage: Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE },
                                     () =>
@@ -47,7 +52,7 @@ module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
             };
         },
         async postBuild({ outDir }) {
-            await buildPreviews(siteDir, base, require('node:path').join(outDir, route));
+            await buildPreviews(siteDir, base, path.join(outDir, route));
         },
     };
 };
