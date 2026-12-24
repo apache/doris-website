@@ -36,6 +36,19 @@ test('switches all languages using native identities and retains version, query 
     assert.equal(resolve('https://doris.apache.org/docs/4.x/english-topic/?a=1#usage', {locale: 'zh-CN'}).href,
         '/zh-CN/docs/4.x/chinese-topic/?a=1#usage');
 });
+test('switches release notes before and after the layout removes the trailing slash', () => {
+    for (const note of ['/releases/v4.2/release-4.2.0', '/releases/v4.1/release-4.1.4.1']) {
+        for (const slash of ['/', '']) {
+            const href = '/zh-CN' + note + slash + '?from=download#usage';
+            assert.equal(resolve(href, {locale: 'en', switchLocale: true}).href, note + '/?from=download#usage');
+            assert.equal(resolve(note + slash, {locale: 'zh-CN', switchLocale: true}).href, '/zh-CN' + note + '/');
+        }
+    }
+});
+test('keeps release downloads and unrelated numeric file extensions unchanged', () => {
+    for (const href of ['/releases/v4.2/release-4.2.0.tar.gz', '/downloads/release-4.2.0', '/backup.001'])
+        assert.equal(resolve(href).href, href);
+});
 test('respects explicit language, English opt-out, external and resource targets', () => {
     for (const href of ['/ko/download/?q=1', 'pathname:///download/', 'mailto:a@example.com', 'tel:123', 'https://other.example/a', '//other.example/a', '/images/logo.svg', '/api/profile', '/files/a.zip', '#usage', '?page=2'])
         assert.equal(resolve(href).href, href);
