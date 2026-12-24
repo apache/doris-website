@@ -79,7 +79,7 @@ export function CommunitySection(): JSX.Element {
                     <span className="community-next__eyebrow">{translate({ id: "homepage.community.001", message: "Community" })}</span>
                     <h2 className="community-next__title">
                         <span className="community-next__title-line">
-                            {translate({ id: "homepage.community.002", message: "Connect with " })}<span className="community-next__title-accent">{translate({ id: "homepage.community.003", message: "5,000+ teams" })}</span>
+                            {translate({ id: "homepage.community.002", message: "Connect with " })}<span className="community-next__title-accent">{translate({ id: "homepage.community.003", message: "10,000+ teams" })}</span>
                         </span>
                         <span className="community-next__title-line">{translate({ id: "homepage.community.004", message: "building on Apache Doris" })}</span>
                     </h2>
