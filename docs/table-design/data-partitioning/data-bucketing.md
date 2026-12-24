@@ -53,7 +53,9 @@ Doris supports both **Hash bucketing** and **Random bucketing**.
 
 When creating a table, choose one or more columns as the bucket key. You can specify a fixed bucket count or use `BUCKETS AUTO`. Within each partition, Doris uses the hash of the bucket key and the bucket count to select a bucket. Rows with the same key always go to the same bucket. Different keys can also map to the same bucket.
 
-For example, when you bucket by `seller_id`, all orders for seller 42 on January 2 go to the same Tablet. To find those orders, Doris can skip the partitions for other dates and then skip the other buckets in the January 2 partition.
+The diagram shows the eight buckets in the January 2 partition (`p250102`), numbered 0 through 7. With `HASH(seller_id)`, both orders for seller 42 go to bucket 7. A query for that seller on January 2 can skip the other partitions and the other seven buckets in `p250102`.
+
+![Hash bucketing sends order 1004 for seller 7 to bucket 0 and orders 1002 and 1003 for seller 42 to bucket 7.](/images/table-desigin/hash-bucket-orders.png)
 
 **Recommended scenarios**
 
@@ -98,7 +100,9 @@ In this example, `DISTRIBUTED BY HASH(seller_id)` uses the seller ID as the buck
 
 Random bucketing distributes data randomly within each partition without hashing a column. This reduces the risk of skew from frequently occurring key values. Buckets can still differ in size if you load only a few batches or if batch sizes vary widely.
 
-With standard Random bucketing, a writer can choose a different Tablet for each batch in the same partition. Two batches of orders for seller 42 can therefore go to different Tablets.
+With standard Random bucketing, a writer selects a Tablet for each batch in each partition. Suppose the same three orders in `p250102` arrive in two batches. Orders 1002 and 1003 for seller 42 can go to different Tablets if they arrive in different batches. The diagram shows one possible way to group the orders and assign the batches to buckets.
+
+![Random bucketing example with orders 1004 and 1002 in batch A going to bucket 3 and order 1003 in batch B going to bucket 4.](/images/table-desigin/random-bucket-orders.png)
 
 For load methods that support `load_to_single_tablet`, set it to `true` to enable single-tablet load mode. Each writer selects one Tablet per target partition and reuses it for subsequent batches. This can reduce write amplification and compaction overhead for small batches.
 
