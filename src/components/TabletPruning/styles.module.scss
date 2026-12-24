@@ -1,0 +1,171 @@
+.figure {
+    --ink: var(--brand-ink);
+    --pen: var(--brand-illustration-primary);
+    --paper: var(--brand-illustration-paper);
+    --rule: color-mix(in srgb, var(--ink) 20%, var(--paper));
+    container-type: inline-size;
+    margin: 1.25rem 0;
+    padding: clamp(12px, 3%, 26px);
+    border-radius: var(--global-border-radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 14px/1.5 var(--ifm-font-family-base);
+    break-inside: avoid;
+
+    svg {
+        display: block;
+        width: 100%;
+        stroke: var(--ink);
+        stroke-width: 1.35;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        fill: none;
+    }
+
+    svg.scan {
+        fill: var(--pen);
+        path + path {
+            stroke: var(--paper);
+            stroke-width: 2.1;
+        }
+    }
+
+    svg.bucket {
+        stroke: color-mix(in srgb, var(--pen) 75%, var(--ink));
+        fill: color-mix(in srgb, var(--brand-illustration-secondary) 13%, var(--paper));
+    }
+
+    svg.partition {
+        stroke: color-mix(in srgb, var(--ink) 46%, var(--paper));
+        path:first-child { stroke-dasharray: 4 3; }
+        path + path { stroke-width: 1; }
+    }
+}
+
+.title {
+    margin-bottom: 12px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.filters, .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+
+    label, span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+}
+
+.filters {
+    label {
+        cursor: pointer;
+        padding: 5px 12px;
+        min-height: 36px;
+        background: var(--brand-paper);
+        border-radius: 6px;
+        border: 1px solid var(--rule);
+        &:hover, &:has(:checked) { border-color: var(--pen); }
+        &:has(:checked) { background: color-mix(in srgb, var(--pen) 9%, var(--paper)); }
+    }
+
+    input {
+        cursor: inherit;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--pen);
+    }
+}
+
+.query, .line span {
+    font-family: var(--ifm-font-family-monospace);
+    font-size: 0.95em;
+}
+
+.query {
+    padding: 12px 0 14px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+    span { display: inline-block; }
+    span + span { margin-inline-start: 1ch; }
+}
+
+.line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    margin-bottom: 6px;
+    span:last-child { margin-inline-start: auto; }
+}
+
+.pruned {
+    position: relative;
+    font-weight: 700;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 -1px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--brand-illustration-accent);
+        transform: rotate(-1.4deg);
+    }
+}
+
+.days {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4%;
+    text-align: center;
+    font-weight: 600;
+
+    > span {
+        border-bottom: 2px solid var(--pen);
+        padding: 5px;
+    }
+    small { font: 12px var(--ifm-font-family-monospace); }
+    .skipped {
+        border-bottom: 2px dashed var(--rule);
+        color: color-mix(in srgb, var(--ink) 70%, var(--paper));
+    }
+}
+
+.row { margin-top: 14px; }
+.buckets {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 1%;
+    svg {
+        height: clamp(18px, 4cqw, 34px);
+        &:nth-child(3n) { transform: rotate(-1.4deg); }
+        &:nth-child(3n + 1) { transform: rotate(1.2deg); }
+    }
+}
+
+.legend {
+    margin-top: 18px;
+    font-size: 13px;
+    justify-content: center;
+    svg { width: 22px; }
+}
+
+@media (pointer: coarse) {
+    .filters label { min-height: 44px; }
+}
+
+@container (max-width: 420px) {
+    .filters, .legend { gap: 6px; font-size: 12px; }
+    .filters label { padding-inline: 5px; gap: 4px; }
+    .line { column-gap: 4px; }
+    .line span { font-size: 12px; letter-spacing: -0.02em; }
+    .days small { display: block; }
+    .buckets svg { stroke-width: 2; }
+}
