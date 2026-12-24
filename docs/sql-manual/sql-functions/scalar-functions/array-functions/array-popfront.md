@@ -29,9 +29,10 @@ array_popfront(ARRAY<T> arr)
 **Supported types for T:**
 - Numeric types: TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL
 - String types: CHAR, VARCHAR, STRING
-- Date and time types: DATE, DATETIME, DATEV2, DATETIMEV2
+- Date and time types: DATE, DATETIME, DATEV2, DATETIMEV2, TIMESTAMP_NS
 - Boolean type: BOOLEAN
 - IP types: IPV4, IPV6
+- UUID: [UUID](../../../basic-element/sql-data-types/uuid.md)
 - Complex types: ARRAY, MAP, STRUCT
 
 ### Return Value
@@ -122,11 +123,11 @@ SELECT array_popfront([[1, 2], [3, 4], [5, 6]]);
 Remove the first element from a MAP array:
 ```sql
 SELECT array_popfront([{'name':'Alice','age':20}, {'name':'Bob','age':30}, {'name':'Charlie','age':40}]);
-+------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------------------------+
 | array_popfront([{'name':'Alice','age':20}, {'name':'Bob','age':30}, {'name':'Charlie','age':40}]) |
-+------------------------------------------------------------------------------------------+
-| [{"name":"Bob","age":30}, {"name":"Charlie","age":40}]                                   |
-+------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------------------------+
+| [{"name":"Bob", "age":"30"}, {"name":"Charlie", "age":"40"}]                                      |
++---------------------------------------------------------------------------------------------------+
 ```
 
 Remove the first element from a STRUCT array:

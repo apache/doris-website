@@ -1,0 +1,119 @@
+---
+title: ワークロードグループ
+description: CPU、メモリ、IO、同時実行枠をクエリグループごとに分け、高負荷の ETL が BI ダッシュボードに必要なリソースを使い切るのを防ぐ、プロセス内のリソース分離機構です。
+keywords:
+  - ワークロードグループ
+  - CPU の分離
+  - メモリの分離
+  - 同時実行数の上限
+  - マルチテナントのクエリ
+  - Apache Doris のリソース管理
+slug: /key-features/workload-group
+image: /images/next/key-features/workload-group.jpg
+last_update:
+  date: 2026-05-10
+  author: Apache Doris
+featureCard:
+  tags:
+    - resource-management
+    - multi-tenancy
+---
+
+> **要点** Apache Doris のワークロードグループでは、単一のクラスタ内に名前付きのグループを定義し、CPU の割り当て、メモリの上限、クエリの同時実行数の上限、IO の使用枠をグループごとに設定できます。高負荷の ETL、ダッシュボード、アドホック分析のユーザーをそれぞれ別のグループに割り当てれば、あるグループでクエリが暴走しても、それが原因でほかのグループが停止することはありません。CPU の分離は Linux cgroups が、メモリと IO の制御は BE プロセスが、クエリの同時実行制御は FE が担います。
+
+![Apache Doris のワークロードグループ。CPU、メモリ、IO、同時実行枠をクエリグループごとに分け、高負荷の ETL が BI ダッシュボードに必要なリソースを使い切るのを防ぐ、プロセス内のリソース分離機構です。](/images/next/key-features/workload-group.jpg)
+## Apache Doris でワークロードグループを使う理由 {#why}
+
+Apache Doris のワークロードグループは、共有クラスタ上で異なるワークロードが互いに必要なリソースを奪い合うのを防ぎます。本番環境の Doris クラスタで、ワークロードが一種類だけということはほとんどありません。たとえば、午前 2 時には ETL パイプラインが前日分のパーティションを書き換え、午前 9 時には財務チームが日次レポートを再実行します。営業時間中は経営陣向けダッシュボードが十五秒ごとに同じ `GROUP BY region` クエリを実行し、アナリストが `SELECT *` を実行する際に `WHERE` 句を付け忘れることもあります。
+
+リソース制御がなければ、これら四つのワークロードは同じリソースプールを共有します。ETL ジョブはダッシュボードのクエリを処理するのと同じスレッドで動きます。問題のあるアドホッククエリが BE のメモリを使い切り、レポートのクエリが強制終了されることもあります。同時実行数に上限がないため、ダッシュボードの更新が急増すると ETL の負荷に重なり、すべてのワークロードの性能が低下します。
+
+ワークロードグループを使えば、ハードウェアを追加せずにこの問題を解消できます。ワークロードの種類ごとにグループを定義し、各グループに上限を設定して、ユーザーを該当するグループに紐付けます。既存の BE 上で、BE のスケジューラとメモリトラッカー、および cgroup コントローラが、設定に従ってリソースを配分します。
+
+## Apache Doris のワークロードグループとは {#what}
+
+Apache Doris のワークロードグループは、プロセス内でリソースを分離する機能です。各 BE プロセスはすべてのグループを処理し、スレッド、スキャンスロット、メモリがどのグループに属するかを管理します。CPU を分離するため、BE のワーカースレッドをグループごとの cgroup に割り当てます。メモリの分離では、BE のメモリトラッカーがグループごとの使用量を追跡し、上限を超えるとディスクへのスピルやクエリのキャンセルを引き起こします。同時実行制御は FE が担当します。グループごとにキューがあり、同時実行数の上限に達すると、後続のクエリは待機するか、その場で拒否されます。
+
+**主な用語**
+
+- **`min_cpu_percent` / `max_cpu_percent`** は、グループに予約される CPU 帯域の下限（ソフトリミット）と、超過できない上限（ハードリミット）です。同じコンピュートグループ（非クラウドモードではリソースグループ）内の `min_cpu_percent` の合計は 100% 以下にする必要があります。
+- **`min_memory_percent` / `max_memory_percent`** は、グループに保証される BE メモリの割合と、クエリのスピルや強制終了が発生するまでに使用できる最大割合です。
+- **`max_concurrency` / `max_queue_size` / `queue_timeout`** は、実行中のクエリ数の上限、キューに入れられるクエリ数の上限、キュー内での待機時間の上限です。いずれも FE 単位で適用されます。
+- **`read_bytes_per_second` / `remote_read_bytes_per_second`** は、グループごとの IO スループット制限です。ローカルテーブルではデータディレクトリごとに、外部データソースでは BE ごとに適用されます。
+- **`normal` グループ**は、初回起動時に自動作成されるデフォルトのグループです。ほかのグループに紐付けられていないセッションに適用されます。このグループは削除できません。
+
+## Apache Doris のワークロードグループの仕組み {#how}
+
+Apache Doris のワークロードグループでは、FE がクエリの所属グループを特定し、実行を許可するかキューに入れるかを判断します。その後、BE が CPU、メモリ、IO の制限を適用します。
+
+1. **グループを特定する（FE）。** FE は、明示的な `/*+ SET_VAR(workload_group='...') */` ヒント、セッション変数 `workload_group`、ユーザープロパティ `default_workload_group`、`normal` の順にグループを選びます。次に、選んだグループに対する USAGE 権限を確認します。
+2. **クエリの実行を許可するか、キューに入れる（FE）。** グループのキューは、その FE 上で同じグループに属する実行中のクエリ数を確認します。`max_concurrency` 未満なら、クエリにスロットを割り当てて実行します。上限に達している場合、クエリはキューで待機します。待機件数は `max_queue_size`、待機時間は `queue_timeout` で制限されます。キューが満杯なら、クエリは即座に拒否されます。
+3. **ワーカースレッドを cgroup に割り当てる（BE）。** 各 BE は、`/sys/fs/cgroup/doris/query/<wg_id>`（cgroup v2）または `/sys/fs/cgroup/cpu/doris/query/<wg_id>`（v1）に、グループごとの cgroup を保持します。そのグループのフラグメントが実行されると、担当のワーカースレッドが該当する cgroup に入ります。カーネルの CFS スケジューラは、`min_cpu_percent` を `cpu.weight` で、`max_cpu_percent` を `cpu.max` で適用します。
+4. **グループごとにメモリ使用量を追跡する（BE）。** メモリの割り当てごとにグループ ID を付与します。しきい値は、グループのメモリ上限に対する割合です。`memory_low_watermark` を超えると、クエリは低メモリモードに移行します。`memory_high_watermark` は、スロットごとのメモリ使用枠の算出に使われます。メモリが逼迫すると、スピルが有効な場合は対応する演算子がディスクにスピルすることがあります。メモリを回収できない場合は、クエリがキャンセルされることがあります。
+5. **スキャンを制限する（BE）。** ローカルおよびリモートのスキャンスレッドプールには、グループごとの上限（`scan_thread_num`、`max_remote_scan_thread_num`）があります。`read_bytes_per_second` は、各グループのスキャンで使用できるディスク IO の帯域を制限します。この設定により、インデックスを使わないテーブルのフルスキャンで SSD の IO 帯域を使い切るのを防げます。
+
+## クイックスタート {#quick-start}
+
+非クラウドモードでは、ユーザー `etl_user` と `bi_user`、テーブル `orders` がすでに存在する状態で、管理者として以下の SQL 文を実行します。クラウドモードでは、各 CREATE 文に `FOR <compute_group>` を追加し、そのコンピュートグループでクエリを実行します。詳細は[ワークロードグループをコンピュートグループに紐付ける](../admin-manual/workload-management/workload-group-bind-compute-group)を参照してください。
+
+```sql
+-- One group for ETL, one for BI dashboards
+CREATE WORKLOAD GROUP etl PROPERTIES (
+  'min_cpu_percent'='30','max_cpu_percent'='70',
+  'min_memory_percent'='30','max_memory_percent'='70',
+  'max_concurrency'='10');
+
+CREATE WORKLOAD GROUP bi PROPERTIES (
+  'min_cpu_percent'='20','max_cpu_percent'='50',
+  'min_memory_percent'='20','max_memory_percent'='50',
+  'max_concurrency'='50','max_queue_size'='100','queue_timeout'='3000');
+
+-- Grant usage and bind users persistently
+GRANT USAGE_PRIV ON WORKLOAD GROUP 'etl' TO 'etl_user'@'%';
+GRANT USAGE_PRIV ON WORKLOAD GROUP 'bi' TO 'bi_user'@'%';
+SET PROPERTY FOR 'etl_user' 'default_workload_group'='etl';
+SET PROPERTY FOR 'bi_user'  'default_workload_group'='bi';
+
+-- One-off override for a single query
+SELECT /*+ SET_VAR(workload_group='bi') */ region, SUM(revenue)
+FROM orders WHERE dt = CURRENT_DATE() GROUP BY region;
+```
+
+**設定とキューの状態を確認する**
+
+```sql
+SHOW WORKLOAD GROUPS;
+```
+
+`etl` グループは `max_concurrency = 10`、`bi` グループは `max_concurrency = 50` です。`running_query_num` と `waiting_query_num` は、現在の FE で実行中と待機中のクエリ数をそれぞれ示します。値は投入されたワークロードによって変わります。設定情報を記録する `information_schema.workload_groups` には、これらの件数を示す列はありません。
+
+## Apache Doris のワークロードグループを使う場面 {#when}
+
+単一のクラスタで複数種類のワークロードを実行しており、ハードウェアを追加せずに、負荷がかかったときの挙動を予測できるようにしたい場合に使います。
+
+**適しているケース**
+
+- 異なるワークロードが混在するクラスタ。ETL、定期レポート、ダッシュボード、アドホック分析が BE を共有する環境です。
+- 完全な分離よりもコストを重視するマルチテナント環境。複数のチームが単一のクラスタを共有しながら、負荷がかかったときの挙動を予測できます。
+- 負荷の原因が分かっており、上限を設けたい場合。チームで多用される `SELECT *` や、ときどき大量のデータが流れ込む Kafka のバックフィルなど、一時的に負荷が膨らむ処理を抑制できます。
+- ストレージとコンピュートを分離したモードで[コンピュートグループ](../admin-manual/workload-management/compute-group)と併用する場合。コンピュートグループで BE を分け、その中のリソースをワークロードグループで配分できます。
+
+**適していないケース**
+
+- SLA やセキュリティドメインを分ける場合や、テナントごとに課金する場合など、物理的な分離が必要な環境。BE がクラッシュしたり、カーネルで OOM が発生したりすると、同じプロセス内のすべてのグループが影響を受けます。この場合は、[リソースグループ](../admin-manual/workload-management/resource-group)または専用のコンピュートグループを使用します。
+- クラスタ全体で同時実行数に単一の上限を設けたい場合。FE が三つあると、`max_concurrency=10` ではクラスタ全体で最大 30 件のクエリが同時に実行されます。クラスタ全体の上限を考慮して FE ごとの上限を設定するか、ロードバランサーをクラスタの前段に配置し、ユーザーごとに接続先の FE を固定します。
+- 非特権の Docker または Kubernetes コンテナで BE を実行する場合。CPU の上限を適用するには、BE プロセスがホストの cgroup ツリーを読み書きできる必要があります。特権モードも Doris Operator も使わない場合、CPU の上限はエラーを出さずに適用されなくなります。メモリと同時実行数の制御は引き続き機能しますが、最も有用な制御手段である CPU の上限制御が使えなくなります。
+- すべてのグループが同時にメモリ上限まで使えることを前提とする場合。4.x にはメモリのオーバーコミットを切り替える専用の設定がなく、`max_memory_percent` の合計は 100% を超えてもかまいません。同じコンピュートグループ内の `min_memory_percent` の合計は 100% 以下にする必要があります。共有キャッシュや BE のほかのコンポーネントもプロセスのメモリを消費するため、保証枠、上限、同時実行数をまとめて設計します。
+- 負荷が短時間に集中し、固定割り当てよりも Snowflake のような自動スケーリング対応のウェアハウスのほうが低コストになる場合。ワークロードグループは固定のリソースプールを分割する仕組みで、新たなコンピュートリソースのプロビジョニングは行いません。
+
+## 関連資料 {#further-reading}
+
+- [ワークロードグループのリファレンス](../admin-manual/workload-management/workload-group)。全プロパティの一覧、cgroup の設定手順、4.0 でのプロパティ名変更に伴う移行時の注意点を説明します。
+- [ワークロード管理の概要](../admin-manual/workload-management/workload-management-summary)。ワークロードグループ、リソースグループ、コンピュートグループの関係と、それぞれの使いどころを説明します。
+- [同時実行制御とキューイング](../admin-manual/workload-management/concurrency-control-and-queuing)。FE ごとのキューの動作、管理者が制限をバイパスするための `bypass_workload_group`、複数の FE を使う場合のキューイングの注意点を説明します。
+- [ディスクへのスピル](../admin-manual/workload-management/spill-disk)。グループが `memory_low_watermark` に達したときの動作と、スロット単位のメモリ管理ポリシーを説明します。
+- [`information_schema.workload_groups`](../admin-manual/system-tables/information_schema/workload_groups)。グループの設定を記録するシステムテーブルです。現在のキューの件数は `SHOW WORKLOAD GROUPS` で確認できます。
+- [リソースグループ](./resource-group)。BE ノードを物理的に分離し、SLA の境界を明確にします。
+- [コンピュートグループ](./compute-group)。ストレージとコンピュートを分離した構成で、データをコピーせずにリソースを分離できます。
+- [Apache Doris でのマルチテナントのワークロード分離](https://doris.apache.org/blog/multi-tenant-workload-isolation-in-apache-doris/)。当初の設計を解説したブログ記事で、16 コアの BE における CPU のソフトリミットとハードリミットの社内ベンチマーク結果を掲載しています。
+- [MPP アーキテクチャ](./mpp)。フラグメントインスタンスの実行モデルを説明します。ワークロードグループは、クエリごとのフラグメントインスタンス数に上限を設けます。

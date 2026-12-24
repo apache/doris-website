@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/auth/certificate",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/auth/certificate.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/auth/certificate.md",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "efbfc5df855603b3fb9c93c65fa16dfab974c63a71d763c4f755a0b143532e59",
+    "sourceTechnicalHash": "c9b1c554a7c56cf797bac04bb61dd3ee8c9ea524b9d5e752a5bc317ee2feeefc",
+    "targetHash": "0d13de22bbf2c0bdfa14922c617a8a7a7d16895bc30cc7393cdc15e2805a4adc",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-17T20:57:40.837Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "efbfc5df855603b3fb9c93c65fa16dfab974c63a71d763c4f755a0b143532e59",
+      "targetHash": "0d13de22bbf2c0bdfa14922c617a8a7a7d16895bc30cc7393cdc15e2805a4adc",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/auth/certificate.md",
+        "blob": "85e993f7fd52c4ea6e36be18989d70a444716e95"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/auth/certificate.md",
+        "blob": "07616ab610861541fc10bb7123ab0d6802015ee5"
+      }
+    }
+  }
+}

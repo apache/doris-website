@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "lakehouse/metastores/paimon-jdbc",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/lakehouse/metastores/paimon-jdbc.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/lakehouse/metastores/paimon-jdbc.md",
+    "sourceCommit": "759a81aadfe5c9649e8b7eef8dab84dd6ee913d3",
+    "sourceHash": "5011d67db7861abedc9c79a70554b9a3656fba8d9821ea466bfad93aac79d506",
+    "sourceTechnicalHash": "2348bded7e99f230e68a16f311ec0934c1c0ea4d1aa0c7fabaa1302b38709935",
+    "targetHash": "c40ffb38fe4ed2e3b8049c432576bee2039abbb0f61a80532ee6e104041b39cd",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-27T17:48:46.720Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "5011d67db7861abedc9c79a70554b9a3656fba8d9821ea466bfad93aac79d506",
+      "targetHash": "c40ffb38fe4ed2e3b8049c432576bee2039abbb0f61a80532ee6e104041b39cd",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

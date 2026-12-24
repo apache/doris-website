@@ -55,15 +55,16 @@ under the License.
 
 ```Shell
 brew install automake autoconf libtool pkg-config texinfo coreutils gnu-getopt \
-python@3 cmake ninja ccache bison byacc gettext wget pcre maven llvm@20 openjdk@17 npm
+python@3 cmake ninja ccache bison byacc gettext wget pcre maven llvm@22 llvm@20 openjdk@17 npm
 ```
+
+> 两个版本的 LLVM 都需要安装。`llvm@22` 用于编译 BE（LLVM 22.1.8 是第一个能在 macOS 26.4 及以上版本正常启动 AddressSanitizer 运行时的版本）。`llvm@20` 用于从源码编译第三方库：缺少它时 `thirdparty/build-thirdparty.sh` 会直接退出；当 `thirdparty/installed` 缺少所需的库时，`build.sh` 会自动发起这样的源码编译。构建脚本会通过 Homebrew 找到这两个版本，无需手动加入 `PATH`。
 
 > macOS 上 arm64 版本的 brew 默认没有 JDK 8，因此推荐使用 `openjdk@17`。如需 JDK 8，可手动安装 [Zulu JDK 8](https://www.azul.com/downloads/?version=java-8-lts&os=macos&package=jdk#zulu)；Maven 也可从 [Maven 官网](https://maven.apache.org/download.cgi) 单独下载并配置环境变量。
 
 部分依赖在 Apple Silicon 上还需要手动配置环境变量：
 
 ```Shell
-export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
 export PATH="/opt/homebrew/opt/bison/bin:$PATH"
 export PATH="/opt/homebrew/opt/texinfo/bin:$PATH"
 ln -s -f /opt/homebrew/bin/python3 /opt/homebrew/bin/python
@@ -177,6 +178,38 @@ cp -r output ../doris-run
 - [BE 开发环境搭建 - CLion](../developer-guide/be-clion-dev)（参见「方式二：macOS 本地开发」）
 
 ## 常见问题
+
+### CMake 找不到 OpenMP
+
+编译 BE 时，CMake 可能无法找到 OpenMP，并显示以下错误：
+
+```text
+Could NOT find OpenMP_C (missing: OpenMP_C_FLAGS OpenMP_C_LIB_NAMES)
+fatal error: 'omp.h' file not found
+```
+
+先安装 `libomp`，并确认 Homebrew 安装目录中存在 `omp.h`：
+
+```Shell
+brew install libomp
+LIBOMP_PREFIX="$(brew --prefix libomp)"
+test -f "${LIBOMP_PREFIX}/include/omp.h"
+```
+
+然后在 Doris 源码根目录的 `custom_env.sh` 中添加以下环境变量：
+
+```Shell
+LIBOMP_PREFIX="$(brew --prefix libomp)"
+export CPPFLAGS="-I${LIBOMP_PREFIX}/include ${CPPFLAGS:-}"
+export CFLAGS="-I${LIBOMP_PREFIX}/include ${CFLAGS:-}"
+export CXXFLAGS="-I${LIBOMP_PREFIX}/include ${CXXFLAGS:-}"
+export LDFLAGS="-L${LIBOMP_PREFIX}/lib ${LDFLAGS:-}"
+export EXTRA_CXX_FLAGS="-I${LIBOMP_PREFIX}/include ${EXTRA_CXX_FLAGS:-}"
+```
+
+Doris 的 `be/CMakeLists.txt` 会重新设置 `CMAKE_C_FLAGS` 和 `CMAKE_CXX_FLAGS`，因此普通的 `CPPFLAGS`、`CFLAGS` 和 `CXXFLAGS` 可能不会进入 CMake 的 OpenMP 探测命令。上述配置中的关键项是 `EXTRA_CXX_FLAGS`，它会把 `libomp` 的头文件路径传给 BE 构建过程。
+
+`custom_env.sh` 只用于配置本地编译环境，请勿将其提交到代码仓库。
 
 ### Node.js 版本过高导致编译失败
 

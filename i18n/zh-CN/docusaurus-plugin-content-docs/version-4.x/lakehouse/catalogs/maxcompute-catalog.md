@@ -94,6 +94,9 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
     | `mc.account_format` | `name` | 阿里云国际站和中国站的账号系统不一致，对于国际站用户，如出现如 `user 'RAM$xxxxxx:xxxxx' is not a valid aliyun account` 的错误，可指定该参数为 `id`。 | 3.0.9/3.1.1（含）之后 |
     | `mc.enable.namespace.schema` | `false` | 是否支持 MaxCompute 的 Schema 层级。详见：https://help.aliyun.com/zh/maxcompute/user-guide/schema-related-operations 。 | 3.1.3（含）之后 |
     | `mc.max_field_size_bytes` | `8388608`（8 MB） | 写入会话中单个字段允许的最大字节数。当写入包含大型字符串或二进制字段的数据时，如果字段大小超过该值，可能会导致写入失败。可根据实际数据情况适当调大该值。 | 4.1.0（含）之后 |
+    | `test_connection` | `false` | 创建 Catalog 时是否校验连通性。设置为 `true` 时，会校验 AK/SK、Endpoint、`mc.project` 是否可访问；开启 `mc.enable.namespace.schema` 时还会校验 Schema 列表是否可访问，校验失败则 `CREATE CATALOG` 直接报错。 | 4.1.4（含）之后 |
+
+    > 自 4.1.4 版本起，`mc.connect_timeout`、`mc.read_timeout`、`mc.retry_count` 才真正应用到底层 REST 客户端；此前这三个配置虽然可以设置，但不生效。
 
     - `mc.max_field_size_bytes`
 
@@ -122,7 +125,7 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
 ### 缓存属性配置（4.1.x+） {#meta-cache-unified-model}
 
-各引擎 cache entry 使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity}`。
+MaxCompute cache entry 使用配置键格式 `meta.cache.maxcompute.<entry>.{enable,ttl-second,capacity}`。MaxCompute 模块当前仍按条目数管理，不接受模块级 `max-weight`，详见[外表元数据缓存内存管理](../external-meta-cache-memory-management)。
 
 | 属性 | 示例 | 含义 |
 |---|---|---|
@@ -159,7 +162,7 @@ MaxCompute Catalog 包含以下缓存模块：
   -- 关闭分区值缓存，以感知 MaxCompute 表的最新分区
   ALTER CATALOG mc_ctl SET PROPERTIES ("meta.cache.maxcompute.partition_values.ttl-second" = "0");
   ```
-* **注意**：`meta.cache.maxcompute.*` 目前没有专门的热生效 hook。修改配置后，建议重建 Catalog 或重启 FE 以确保生效。
+* **注意**：自 Doris 4.1.4 起，Catalog 属性修改成功后会重置 Catalog 执行上下文，并清理该 Catalog 路由到的所有元数据缓存引擎中已初始化的条目；下一次访问使用新的上下文和配置重建，正在执行的查询不受影响。
 
 ### 可观测性 {#meta-cache-unified-observability}
 
@@ -399,6 +402,8 @@ CREATE TABLE mc_tbl AS SELECT * FROM other_table;
 - 不支持创建聚簇表、事务表、Delta Table 和外部表。
 :::
 
+创建或删除库表时，Doris 会调用 MaxCompute API 执行对应操作。操作返回后，MaxCompute 侧元数据变更需要短暂时间才能对后续操作完全可见。
+
 该功能仅在 `mc.enable.namespace.schema` 属性为 `true` 时可用。
 
 ### 创建和删除库
@@ -510,7 +515,7 @@ MaxCompute Endpoint 和 Tunnel Endpoint 的配置，请参见[各地域及不同
 
 ### 资源使用控制
 
-用户可以通过调整 `parallel_pipeline_task_num` 和 `num_scanner_threads` 这两个 Session Variable 来调整[表级别请求并发数量](https://help.aliyun.com/zh/maxcompute/user-guide/data-transfer-service-quota-manage?spm=a2c4g.11186623.help-menu-search-27797.d_2)，以控制数据传输服务中的资源消耗。其对应的并发数量等于 `max(parallel_pipeline_task_num * be num * num_scanner_threads)`。
+用户可通过会话变量 `parallel_pipeline_task_num` 调整查询并行度，通过 `max_file_scanners_concurrency` 限制外表扫描的最大并发。`num_scanner_threads` 不是 4.x 的会话变量。实际[表级别请求并发数量](https://help.aliyun.com/zh/maxcompute/user-guide/data-transfer-service-quota-manage?spm=a2c4g.11186623.help-menu-search-27797.d_2) 还取决于参与扫描的 BE 数量、执行计划、可用 Split 和扫描调度，不能用固定乘积视为服务端请求配额的严格上限。跨查询控制负载时，可配合 [Workload Group 查询排队](../../admin-manual/workload-management/concurrency-control-and-queuing)。
 
 需要注意：
 

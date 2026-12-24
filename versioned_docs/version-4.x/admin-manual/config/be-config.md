@@ -71,7 +71,7 @@ There are two ways to configure BE configuration items:
 
    By adding in the `be.conf` file:
 
-   ```max_base_compaction_threads=5```
+   `max_base_compaction_threads=5`
 
    Then restart the BE process to take effect the configuration.
 
@@ -107,6 +107,12 @@ There are two ways to configure BE configuration items:
 * Type: string
 * Description:  The mode in which BE runs. `cloud` indicates the decoupled storage-compute mode.
 * Default value: ""
+
+#### `bvar_max_dump_multi_dimension_metric_num`
+
+* Type: string
+* Description: Supported since version 4.1.5. Maximum number of multidimensional bvar metric samples exported by `/brpc_metrics`. Set to `0` to disable these samples. Changes require a BE restart.
+* Default value: 5000
 
 #### `be_port`
 
@@ -331,7 +337,62 @@ The maximum size of a (received) message of the thrift server, in bytes. If the 
 * Description:  When using the odbc external table, if a column type of the odbc source table is not HLL, CHAR or VARCHAR, and the length of the column value exceeds this value, the query will report an error 'column value length longer than buffer length'. You can increase this value
 * Default value: 100
 
+### ANN indexes
+
+#### `ann_index_build_threads_per_task`
+
+* Type: int32
+* Default value: `-1`
+* Dynamically configurable: No
+* Description: Since versions 4.1.6 and 4.2.0, sets the number of OpenMP threads that each ANN training or vector insertion call reserves. Specify a positive integer or `-1` for automatic sizing. On first use, the BE selects one thread if it detects fewer than 32 available CPU cores, or four otherwise. Each reservation is capped at `omp_threads_limit`. Restart the BE for changes to take effect. See [ANN index management](../../table-design/index/vector-index/index-management.md#ann-build-threads).
+
+#### `enable_ann_index_empty_array`
+
+* Type: bool
+* Default value: false
+* Dynamically configurable: Yes
+* Description: Supported since version 4.2.1. Allows empty arrays (`[]`) in ANN-indexed `ARRAY<FLOAT> NOT NULL` columns. Data rows are retained, but empty arrays have no ANN index entries. Non-empty vectors must still match `dim` and contain no `NULL` elements; SQL `NULL` vectors are not supported. This setting does not control the NULL return rules of scalar distance functions.
+
+Enable this on every BE only after all FEs and BEs have been upgraded to 4.2.1 or later. After writing empty arrays, keep it enabled for compaction, index rebuilds, and Group Commit WAL replay. Disabling it does not change reads of existing data, but later writes or rebuilds can fail. Downgrading to older versions without sparse ANN row-ID support is unsupported. See [Empty vectors and NULL distances](../../table-design/index/vector-index/overview.md#empty-vectors-and-null-distances) for query and sorting limitations.
+
+#### `ann_index_build_min_segment_rows`
+
+* Type: int64
+* Default value: 0
+* Dynamically configurable: Yes
+* Description: Minimum non-empty vector count for building a segment's ANN index. Must be at least `0`. The effective threshold is the greater of this value and the algorithm's minimum training sample count. `0` adds no extra threshold and does not disable algorithm training requirements. Since 4.2.1, a segment with data rows but only empty arrays persists an empty index without this threshold. See [ANN Index Management](../../table-design/index/vector-index/index-management.md#empty-vectors-and-segment-indexes).
+
 ### Query
+
+#### `enable_task_executor_in_internal_table`
+
+* Type: bool
+* Description: Controls whether scans of internal tables use the task executor. Since version 4.2.0, scans use a thread pool by default. Restart the BE after changing this setting.
+* Default value: false (true in 4.1.5)
+
+#### `enable_task_executor_in_external_table`
+
+* Type: bool
+* Description: Controls whether scans of external tables use the task executor. Since version 4.2.0, scans use a thread pool by default. Restart the BE after changing this setting.
+* Default value: false (true in 4.1.5)
+
+#### `lookup_connection_cache_block_pool_size`
+
+* Type: int32
+* Description: Added in 4.2.0. Number of reusable result blocks retained per point lookup connection cache entry. Valid values range from `1` to `32`. For wide tables or many concurrent connections, start with the default to limit memory use. Supports dynamic configuration.
+* Default value: 1
+
+#### `ignore_not_found_file_in_external_table`
+
+* Type: bool
+* Description: Whether external table readers can skip missing files. Supports dynamic configuration. Since version 4.1.5, this setting never permits missing data or delete files in committed Iceberg snapshots: a query fails even when it is `true`, to avoid silently returning an incomplete snapshot.
+* Default value: true
+
+#### `parquet_metadata_size_limit`
+
+* Type: int64
+* Description: Supported since version 4.1.5. Maximum serialized file footer metadata size, in bytes, for the native Parquet V2 reader. Must be greater than `0`. Exceeding it returns `Parquet v2 footer size ... exceeds metadata limit ...`. Supports dynamic configuration. Increase it within your memory budget for valid files with large footers.
+* Default value: 268435456 (256 MiB)
 
 #### `fragment_mgr_asynic_work_pool_queue_size`
 
@@ -390,6 +451,24 @@ The maximum size of a (received) message of the thrift server, in bytes. If the 
 * Default value: 1024
 
 ### compaction
+
+#### `enable_compaction_task_tracker`
+
+* Type: bool
+* Description: Supported since versions 4.0.6 and 4.1.1. Controls whether the BE tracks compaction tasks. See [be_compaction_tasks](../system-tables/information_schema/be_compaction_tasks.md). Supports dynamic configuration.
+* Default value: true
+
+#### `compaction_task_tracker_max_records`
+
+* Type: int32
+* Description: Supported since versions 4.0.6 and 4.1.1. Number of completed compaction tasks each BE retains. A nonpositive value stops the BE from recording new history. This limit does not apply to active tasks. Supports dynamic configuration.
+* Default value: 10000
+
+#### `compaction_promotion_version_count`
+
+* Type: int64
+* Description: Applies only to Unique Key tables with Merge-on-Write enabled. Sets the version span at which cumulative compaction output is promoted to the base level. Since 4.2.0, the version span alone no longer triggers promotion by default. Supports dynamic configuration.
+* Default value: 9223372036854775807 (1000 before 4.2.0)
 
 #### `disable_auto_compaction`
 
@@ -652,7 +731,40 @@ BaseCompaction:546859:
 * Description: The time interval in seconds between triggers for cold data compaction. A shorter interval means compaction on cold data will be considered more frequently, potentially leading to faster cleanup but higher resource consumption.
 * Default value: 1800 (seconds)
 
+#### `enable_compaction_pause_on_high_memory`
+
+* Type: bool
+* Description: Whether to pause compaction tasks when process memory usage is high. Supports dynamic modification.
+  - When enabled, the BE pauses compaction while memory is under pressure, prioritizing queries and loads.
+  - However, pausing compaction makes tablets with a high compaction score even harder to merge, which reinforces the metadata and memory backlog it was meant to relieve. **Starting from version 4.0.8, the default value changed from `true` to `false`**, so compaction is no longer paused because of high memory by default.
+  - Set it back to `true` to keep the old behavior.
+* Default value: false (was true before 4.0.8)
+
 ### Load
+
+#### `request_cdc_client_timeout_ms`
+
+* Type: int32
+* Description: CDC client request timeout in milliseconds. Supports dynamic configuration. Version 4.1.5 raises the default from `60000` to `120000` to allow slower CDC requests.
+* Default value: 120000 (60000 before 4.1.5)
+
+#### `enable_table_memtable_flush_backpressure`
+
+* Type: bool
+* Description: Added in version 4.1.4. Whether to block new writes to a table when too many of its MemTables on this BE are still waiting to be flushed. Used together with the FE configuration `enable_adaptive_random_bucket_load` to keep MemTables from piling up and inflating memory during adaptive random bucket loads.
+* Default value: true
+
+#### `table_memtable_flush_pending_count_limit`
+
+* Type: int32
+* Description: Added in version 4.1.4. The maximum number of MemTables of a single table that may be waiting to be flushed on this BE. Once the limit is exceeded, new writes are blocked until it drops below the limit. It only takes effect when `enable_table_memtable_flush_backpressure = true`.
+* Default value: 10
+
+#### `group_commit_max_wal_num_per_table`
+
+* Type: int32
+* Description: Added in version 4.1.4. The maximum number of Group Commit WAL files that may exist for a single table; `0` means no limit. When WAL replay keeps failing so that WALs accumulate beyond this limit, `async_mode` Group Commit loads for that table are rejected with an `EXCEEDED_LIMIT` error whose message looks like `Too many group commit async WALs for table ...`. The limit prevents WALs from growing without bound and filling up the disk.
+* Default value: 10
 
 #### `enable_stream_load_record`
 
@@ -774,10 +886,18 @@ BaseCompaction:546859:
 #### `streaming_load_max_mb`
 
 * Type: int64
-* Description: Used to limit the maximum amount of csv data allowed in one Stream load.
+* Description: Limits the maximum request body size for a single Stream Load. JSON loads without `read_json_by_line=true` are also subject to `streaming_load_json_max_mb`.
   - Stream Load is generally suitable for loading data less than a few GB, not suitable for loading too large data.
-* Default value: 10240 (MB)
+* Default value: 102400 (MB)
 * Dynamically modifiable: Yes
+
+This is the source-code default; the effective value depends on the deployment configuration. Users with ADMIN_PRIV can run `SHOW BACKEND CONFIG LIKE 'streaming_load_max_mb';` to check the effective value on each BE. This parameter can be changed dynamically without restarting the BE. For managed cloud services, use the configuration mechanism provided by the service or contact the administrator to confirm or adjust the value.
+
+**Version history:**
+
+- In the 3.x series, the default for `streaming_load_max_mb` increased from 10240 MB (10 GB) to 102400 MB (100 GB) in Doris 3.0.2. Doris 3.0.0 and 3.0.1 use the 10 GB default.
+- In the 2.1 series, the same change took effect in 2.1.7.
+- Doris 4.x and dev retain the 100 GB default. The effective value depends on your deployment configuration.
 
 #### `streaming_load_json_max_mb`
 
@@ -796,6 +916,15 @@ BaseCompaction:546859:
 
 * Description: If we load data to a table which enabled auto partition. the interval of `olap_table_sink_send_interval_microseconds` is too slow. In that case the real interval will multiply this factor.
 * Default value: 0.001
+
+#### `enable_group_commit_streamload_be_forward`
+
+* Type: bool
+* Description: Whether to enable Stream Load BE forwarding for Group Commit in compute-storage decoupled mode. Added in version 4.0.8 in the Doris 4.0 series and in version 4.1.4 in the 4.1 series. Supports dynamic modification.
+  - This capability solves the problem where a load balancer randomly spreads Group Commit requests for the same table across different BEs, preventing effective batching: once enabled, the BE forwards the request to a single target BE.
+  - **Starting from version 4.0.8, the BE endpoint `/api/{db}/{table}/_stream_load_forward` is gated by this configuration: when it is `false`, requests to that endpoint return `403 Forbidden` with `Stream load forward is disabled`; when it is `true`, requests to that endpoint must also pass authentication and require the global `LOAD` privilege.**
+  - Deployments that rely on this forwarding must set the configuration to `true` on both FE and BE (see the FE configuration of the same name in [FE Configuration](./fe-config)).
+* Default value: false
 
 ### Thread
 
@@ -978,6 +1107,66 @@ BaseCompaction:546859:
 * Default：5
 
 ### Storage
+
+#### `s3_client_http_scheme`
+
+* Type: string
+* Description: Since 4.2.0, the BE uses HTTPS by default for S3 endpoints without a scheme. Valid values are `http` and `https`. An explicit endpoint scheme takes precedence. Restart the BE after changing this setting.
+* Default value: `https` (`http` before 4.2.0)
+
+#### `enable_kuromoji_analyzer`
+
+* Type: bool
+* Description: Supported since versions 4.1.6 and 4.2.0. Enables the [Kuromoji Japanese analyzer](../../table-design/index/inverted-index/overview.md#kuromoji). Enable this setting on every BE that writes data, builds indexes, or runs queries using Kuromoji. Each BE must be able to load the dictionary from `${inverted_index_dict_path}/kuromoji`. Supports dynamic configuration.
+* Default value: false
+
+#### `enable_gram_index_regexp`
+
+* Type: bool
+* Description: Supported since version 4.2.0. Controls whether Doris tries to use a [Gram index (Experimental)](../../table-design/index/inverted-index/gram-index.md) to filter candidate rows for constant `LIKE` and `REGEXP` patterns. When disabled, Doris still evaluates the original expression. Supports dynamic configuration.
+* Default value: true
+
+#### `gram_index_max_candidate_ratio_bp`
+
+* Type: int32
+* Description: Supported since version 4.2.0. When a segment lacks a filtering budget based on term distribution, Doris skips Gram filtering if the fraction of candidate rows exceeds this threshold. Specify a nonnegative number of basis points. The default of 15 means 0.15%. Set to 0 to disable this check. Supports dynamic configuration.
+* Default value: 15
+
+#### `gram_index_candidate_ratio_min_rows`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Minimum number of rows in a segment for the Gram candidate ratio check to apply. Specify a nonnegative integer. Set to 0 to apply the check regardless of segment size. Supports dynamic configuration.
+* Default value: 65536
+
+#### `enable_gram_index_adaptive_density`
+
+* Type: bool
+* Description: Supported since version 4.2.0. Estimates the density for a sparse Gram index from a sample of each segment during index construction. If disabled or if the sample is too small, Doris uses the tokenizer's `density` setting. This option has no effect in dense mode. Supports dynamic configuration.
+* Default value: true
+
+#### `gram_index_min_literal_bytes`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Target minimum literal length in bytes when estimating Gram density. Specify a positive integer. Doris uses the larger of this value and the tokenizer's `max_gram`. Supports dynamic configuration.
+* Default value: 12
+
+#### `gram_index_density_coverage_permille`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Target fraction of windows covered when estimating Gram density, in parts per thousand. Valid values range from 1 to 1000. The default of 950 means 95% coverage. Supports dynamic configuration.
+* Default value: 950
+
+#### `gram_index_density_sample_bytes`
+
+* Type: int64
+* Description: Supported since version 4.2.0. Number of bytes to sample per segment when estimating sparse Gram index density. Specify a nonnegative integer. The sample size includes per-row overhead. Supports dynamic configuration.
+* Default value: 4194304
+
+#### `inverted_index_skip_norms_for_variant`
+
+* Type: bool
+* Description: Supported since version 4.1.5. Supports dynamic configuration. Set to `true` to save storage by omitting norms by default for tokenized inverted indexes on VARIANT paths. In 4.1.5, `true` overrides even an explicit `"norms" = "true"`. Since versions 4.1.6 and 4.2.0, an explicit `norms` index property takes precedence. The BE setting applies only if you omit that property. Setting `"norms" = "false"` always omits norms. Ordinary column indexes are unaffected. BM25 `score()` calculations that depend on norms fail on tokenized indexes without them. See [Relevance Scoring](../../table-design/index/inverted-index/scoring.md).
+* Default value: false
 
 #### `default_num_rows_per_column_file_block`
 
@@ -1243,6 +1432,12 @@ Indicates how many tablets failed to load in the data directory. At the same tim
 
 ### Others
 
+#### `enable_arrow_input_validation`
+
+* Type: bool
+* Description: Added in version 4.1.4. Whether to validate the Arrow input buffers before converting Arrow data into Doris internal columns. Enabling it prevents malformed Arrow data from crashing the BE, at the cost of a small amount of extra validation overhead.
+* Default value: true
+
 #### `report_tablet_interval_seconds`
 
 * Description: The interval time for the agent to report the olap table to the FE
@@ -1344,6 +1539,48 @@ Indicates how many tablets failed to load in the data directory. At the same tim
 
 ### Compute and Storage Disaggregated Mode
 
+#### `warm_up_rowset_state_gc_grace_period_seconds`
+
+* Type: int64
+* Description: Supported since versions 4.1.6 and 4.2.0. Supports dynamic configuration. Sets the minimum number of seconds from the start of a Rowset warmup before the BE can remove its status record. Background cleanup removes only completed records for Rowsets absent from local metadata. Retaining recent records prevents duplicate warmups when warmup precedes metadata synchronization. This setting does not change cached file expiration.
+* Default value: 3600
+
+#### `file_cache_background_lru_dump_tail_record_num`
+
+* Type: int64
+* Description: Since version 4.2.0, the BE no longer dumps the tail of the File Cache LRU queue by default. Set a positive value to specify how many records to save from the tail. Supports dynamic configuration.
+* Default value: 0 (5000000 before 4.2.0)
+
+#### `enable_cloud_make_rs_visible_on_be`
+
+* Type: bool
+* Description: Controls whether the BE processes tasks that make committed rowsets visible. Enabled by default since version 4.2.0. Check the FE setting `enable_notify_be_after_load_txn_commit` as well. Supports dynamic configuration.
+* Default value: true (false before 4.2.0)
+
+#### `cloud_mow_sync_rowsets_when_load_txn_begin`
+
+* Type: bool
+* Description: Controls whether the BE synchronizes rowsets when a load transaction starts for a Merge-on-Write table. Disabled by default since version 4.2.0. Supports dynamic configuration.
+* Default value: false (true before 4.2.0)
+
+#### `enable_cloud_single_rowset_compaction`
+
+* Type: bool
+* Description: Added in version 4.2.0. Allows the `size_based` policy to [compact a single rowset in groups](../trouble-shooting/compaction.md#compacting-a-single-rowset-in-groups-in-compute-storage-decoupled-mode) when its segments overlap. Supports dynamic configuration.
+* Default value: false
+
+#### `cloud_single_rowset_compaction_min_segments`
+
+* Type: int32
+* Description: Added in version 4.2.0. Minimum number of overlapping segments in a rowset for grouped compaction. For a rowset that has already been grouped, the BE counts groups instead of segments. Supports dynamic configuration.
+* Default value: 512
+
+#### `cloud_single_rowset_compaction_segment_group_size`
+
+* Type: int32
+* Description: Added in version 4.2.0. Maximum number of segments per group when compacting a single rowset. If the rowset already has groups, this limit counts existing groups. Grouping requires a value greater than 1. Supports dynamic configuration.
+* Default value: 64
+
 #### `deploy_mode`
 
 * Default: ""
@@ -1358,14 +1595,231 @@ Default: ""
 
 #### `enable_file_cache`
 
-Default: true for cloud mode, false for non-cloud mode.
-* Description: Whether to use file cache.
+Default: true (enabled by default since version 4.1.5; previously false; always on in compute-storage decoupled mode).
+
+* Description: Whether to use file cache. Changes require a BE restart. The session variable `enable_file_cache` must also be enabled. Version 4.1.5 changes both the BE configuration and the session variable defaults to `true`; check existing explicit configuration and persisted global variables separately.
+
+#### `enable_ms_rpc_host_level_rate_limit_dry_run`
+
+* Type: bool
+* Description: Supported since version 4.1.5. Supports dynamic configuration. Evaluates host-level rate limiting for BE-to-Meta-Service RPCs without waiting. It is independent of `enable_ms_rpc_host_level_rate_limit`: evaluation runs even if that setting is `false`; when both are `true`, dry-run takes precedence. To enforce rate limiting, enable `enable_ms_rpc_host_level_rate_limit` and disable this setting.
+* Default value: true
+
+#### `enable_ms_backpressure_handling_dry_run`
+
+* Type: bool
+* Description: Supported since version 4.1.5. Supports dynamic configuration. Evaluates table-level adaptive rate limiting triggered by Meta Service `MS_BUSY` responses without waiting. It is independent of `enable_ms_backpressure_handling`; when both are `true`, dry-run takes precedence. To enforce table-level rate limiting, enable `enable_ms_backpressure_handling` and disable this setting.
+* Default value: true
+
+#### `cache_peer_read_failure_threshold`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Supports dynamic configuration. Number of consecutive connection or RPC failures for a peer address that opens its circuit breaker. The effective minimum is `1`. This address-level state is shared by peer reads for different tablets, to avoid repeatedly connecting to an unreachable node.
+* Default value: 3
+
+#### `cache_peer_read_circuit_open_seconds`
+
+* Type: int32
+* Description: Supported since version 4.2.0. Supports dynamic configuration. Time in seconds during which an open peer circuit breaker rejects reads to that address. Negative values are treated as `0`. After this period, one recovery probe is allowed.
+* Default value: 30
+
+#### `delete_bitmap_store_v2_max_bytes_in_fdb`
+
+* Type: int64
+* Description: Maximum serialized size, in bytes, of a Delete Bitmap V2 stored directly in FDB in compute-storage decoupled mode. Supports dynamic configuration. Values above a nonnegative threshold are stored in an object storage file instead; a negative value disables this size-based spill. Version 4.1.5 raises the default from `1024` to `89000`, leaving room for extra message fields within a 90000-byte chunk.
+* Default value: 89000 (1024 before 4.1.5)
+
+#### `enable_remove_agg_pre_rowsets_delete_bitmap_by_keys`
+
+* Type: bool
+* Description: Supported since version 4.1.5. Supports dynamic configuration. When replacing aggregated historical Delete Bitmaps in compute-storage decoupled mode, deletes the records for the end version by key. Set to `false` to use range deletion. This only changes how the existing cleanup deletes records; it does not enable an additional cleanup task.
+* Default value: true
+
+#### `enable_remove_pre_rowsets_delete_bitmap_by_keys`
+
+* Type: bool
+* Description: Supported since version 4.1.5. Supports dynamic configuration. When cleaning up historical Delete Bitmaps within an aggregated range in compute-storage decoupled mode, deletes records by key from the start version (inclusive) to the end version (exclusive). Set to `false` to use range deletion. Existing cleanup switches and prerequisites still apply.
+* Default value: true
 
 #### `file_cache_path`
 
 Default: [{"path":"${DORIS_HOME}/file_cache"}]
 * Description: The disk paths and other parameters used for file cache, represented as an array, with one entry for each disk. The `path` specifies the disk path, and `total_size` limits the size of the cache; -1 or 0 will use the entire disk space.
 * format: [{"path":"/path/to/file_cache","total_size":21474836480,{"path":"/path/to/file_cache2","total_size":21474836480}]
+
+#### `enable_async_file_cache_write`
+
+* Type: bool
+* Description: Added in version 4.1.4. Whether to write the file cache asynchronously. When enabled, writing remote data back into the file cache is handed to a background thread pool instead of blocking the read path, which lowers cold-read latency.
+* Default value: false
+
+#### `async_file_cache_write_workers_per_disk`
+
+* Type: int32
+* Description: Added in version 4.1.4. The number of write threads used per cache disk when the file cache is written asynchronously. It only takes effect when `enable_async_file_cache_write = true`.
+* Default value: 16
+
+#### `async_file_cache_write_max_pending_bytes`
+
+* Type: int64
+* Description: Added in version 4.1.4. The maximum total size, in bytes, of data pending an asynchronous file cache write. Write-back requests beyond this limit are dropped, which does not affect query correctness but means the data is not cached. In 4.1.5 and 4.2.0, `-1` selects the larger of 1 GiB and 1% of the BE memory limit. An explicit limit must be positive. The limit covers both queued and running tasks and is divided equally among the cache instances that initialized successfully.
+* Default value: -1
+
+#### `enable_file_cache_write_from_s3_file_writer`
+
+* Type: bool
+* Description: Added in version 4.1.4. Whether to also write data into the local file cache while writing to object storage, so that freshly written data can be read from the cache directly.
+* Default value: true
+
+#### `enable_file_cache_write_index_file_only`
+
+* Type: bool
+* Description: Added in version 4.1.4. Whether to write only index files into the file cache. Enabling it keeps indexes resident in the cache first when cache space is limited.
+* Default value: false
+
+#### `enable_cache_read_from_peer`
+
+* Type: bool
+* Description: Master switch for peer cache read. When on, a local File Cache miss first tries to read the block from the File Cache of another BE (in the same compute group or another one) and falls back to object storage only if no BE has it. Same-group and cross-group peer reads are controlled together by this switch; cross-group reads cannot be turned off separately. Cross-group peer read is supported since version 4.2.0, which also removed the configuration item `cache_read_from_peer_expired_seconds`. See [Peer Cache Read](../../compute-storage-decoupled/file-cache/file-cache-peer-read).
+* Default value: false (enable explicitly when needed)
+
+#### `enable_peer_s3_race`
+
+* Type: bool
+* Description: Added in version 4.2.0. Whether a peer read races the object storage read, with the first result winning. When off, reads are sequential: peer candidates are tried one by one, and object storage is read only after all of them fail.
+* Default value: true
+
+#### `peer_race_hedge_delay_ms`
+
+* Type: int32
+* Description: Added in version 4.2.0. Head start given to the peer read during a race, in milliseconds. If the peer answers within it, the object storage read is not sent; `0` starts both reads at the same time.
+* Default value: 20
+
+#### `max_concurrent_peer_races`
+
+* Type: int32
+* Description: Added in version 4.2.0. Maximum number of concurrent peer-versus-object-storage races on one BE. Misses beyond this limit are read sequentially.
+* Default value: 64
+
+#### `peer_cache_fill_compute_group_id`
+
+* Type: string
+* Description: Added in version 4.2.0. Set on the BE that issues the read. ID of the compute group responsible for cross-group fills (the `compute_group_id` in the `Tag` column of `SHOW BACKENDS`, not the compute group name). When the chosen peer candidate belongs to this compute group, the request asks it to fetch the block from object storage and write it into its own File Cache if it does not have it. Empty means fills are not used.
+* Default value: ""
+
+#### `enable_peer_server_cache_fill`
+
+* Type: bool
+* Description: Added in version 4.2.0. Set on the BE that serves the cache. Whether to accept peer read requests that carry the fill flag. When off, blocks that are not cached locally are reported as not found and the requesting BE falls back to object storage.
+* Default value: true
+
+#### `peer_server_cache_fill_timeout_ms`
+
+* Type: int32
+* Description: Added in version 4.2.0. Maximum wait for one fill on the serving side, in milliseconds. On timeout the requesting BE falls back to object storage.
+* Default value: 6000
+
+#### `max_concurrent_peer_server_fills`
+
+* Type: int32
+* Description: Added in version 4.2.0. Maximum number of concurrent fills on the serving side. Fill requests beyond the limit are rejected and the requesting BE falls back to object storage.
+* Default value: 32
+
+#### `peer_rpc_failure_eviction_threshold`
+
+* Type: int32
+* Description: Added in version 4.2.0. A peer candidate is removed from the candidate list after this many consecutive RPC failures.
+* Default value: 3
+
+#### `peer_all_miss_cooldown_threshold`
+
+* Type: int32
+* Description: Added in version 4.2.0. Number of consecutive reads in which every peer candidate missed before the tablet enters a cooldown, during which reads go straight to object storage.
+* Default value: 5
+
+#### `peer_all_miss_cooldown_duration_s`
+
+* Type: int64
+* Description: Added in version 4.2.0. Length of the peer read cooldown, in seconds.
+* Default value: 300
+
+#### `peer_candidate_expiry_s`
+
+* Type: int64
+* Description: Added in version 4.2.0. Expiry of peer candidate entries, in seconds, measured from the last use. Expired entries are cleared from memory and fetched from FE again on the next miss.
+* Default value: 3600
+
+#### `peer_candidate_cleanup_interval_s`
+
+* Type: int64
+* Description: Added in version 4.2.0. Interval of the background job that clears expired peer candidates, in seconds.
+* Default value: 3600
+
+#### `peer_fetch_queue_timeout_ms`
+
+* Type: int32
+* Description: Added in version 4.2.0. Maximum time a peer read request may wait in the processing queue on the serving side, in milliseconds. Requests that wait longer are rejected so that the requesting BE falls back to object storage quickly.
+* Default value: 100
+
+#### `brpc_peer_fetch_pool_threads`
+
+* Type: int32
+* Description: Added in version 4.2.0. Size of the thread pool that handles peer read requests on the serving side, isolated from the thread pool of heavy RPCs such as loads. `-1` means `max(64, 2 × CPU cores)`. Not dynamically modifiable.
+* Default value: -1
+
+#### `brpc_peer_fetch_pool_max_queue_size`
+
+* Type: int32
+* Description: Added in version 4.2.0. Queue length of the peer read thread pool on the serving side. `-1` means `max(4096, 128 × CPU cores)`. Not dynamically modifiable.
+* Default value: -1
+
+#### `min_peer_race_s3_thread_num` / `max_peer_race_s3_thread_num`
+
+* Type: int32
+* Description: Added in version 4.2.0. Minimum / maximum number of threads in the pool that performs the object storage read on the requesting side during a peer-versus-object-storage race. Not dynamically modifiable.
+* Default value: 0 / 32
+
+#### `s3_get_requests_per_second_per_core` / `s3_put_requests_per_second_per_core`
+
+* Type: int64
+* Description: Added in version 4.1.4. The QPS limit for object storage GET / PUT requests, computed per CPU core. A negative value disables this mode and falls back to the legacy absolute token configuration; `0` means the QPS is not limited.
+* Default value: -1
+
+#### `s3_get_requests_per_second_max` / `s3_put_requests_per_second_max`
+
+* Type: int64
+* Description: Added in version 4.1.4. The hard upper bound on the GET / PUT QPS derived from the number of CPU cores. A value less than or equal to `0` means no upper bound.
+* Default value: 0
+
+#### `s3_get_bytes_per_second_per_core` / `s3_put_bytes_per_second_per_core`
+
+* Type: int64
+* Description: Added in version 4.1.4. The bandwidth limit for object storage GET / PUT, computed per CPU core (bytes per second per core). A value less than or equal to `0` means the bandwidth is not limited.
+* Default value: -1
+
+#### `s3_get_bytes_per_second_max` / `s3_put_bytes_per_second_max`
+
+* Type: int64
+* Description: Added in version 4.1.4. The hard upper bound, in bytes per second, on the GET / PUT bandwidth derived from the number of CPU cores. A value less than or equal to `0` means no upper bound.
+* Default value: 0
+
+#### `s3_rate_limiter_cpu_cores_override`
+
+* Type: int32
+* Description: Added in version 4.1.4. The number of CPU cores used to derive the rate limits above. A value less than or equal to `0` means the number of cores on the machine is detected automatically.
+* Default value: 0
+
+#### `s3_rate_limiter_log_interval`
+
+* Type: int64
+* Description: Added in version 4.1.4. The minimum interval, in milliseconds, between log entries printed when object storage rate limiting is triggered.
+* Default value: 1000
+
+#### `file_cache_mem_storage_shard_num`
+
+* Type: int32
+* Description: Added in version 4.1.4. The number of shards of the file cache memory storage, used to reduce lock contention under concurrent access.
+* Default value: 1024
 
 #### `time_series_max_tablet_version_num`
 

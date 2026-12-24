@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/metastores/iceberg-jdbc",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/metastores/iceberg-jdbc.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/metastores/iceberg-jdbc.md",
+    "sourceCommit": "a00ecb74bfde68f1858ff1b06a45b7025289e048",
+    "sourceHash": "46331dc866700127760c1b6a4f9ddcd4b001b139336de5fe5ddbce2ff2a26e61",
+    "sourceTechnicalHash": "58b4b5bdf72c46f02fe3cd41bd54c5ba8a6590fb2b55b1c6184e0924f23b50ff",
+    "targetHash": "e4c68d1cae651034ff3668f712ac6890b7b797948e338598164d361e659ba583",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-20T05:28:05.698Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "46331dc866700127760c1b6a4f9ddcd4b001b139336de5fe5ddbce2ff2a26e61",
+      "targetHash": "e4c68d1cae651034ff3668f712ac6890b7b797948e338598164d361e659ba583",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

@@ -79,13 +79,13 @@ Doris 中存在默认 Compute Group 机制：新增 BE 节点未指定归属时�
 **绑定到指定 Compute Group：**
 
 ```sql
-CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
 **不指定 Compute Group（仅适用于存算一体模式，绑定到默认 Resource Group）：**
 
 ```sql
-CREATE WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='1024');
+CREATE WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='10%');
 ```
 
 ### 删除 Workload Group
@@ -107,13 +107,13 @@ DROP WORKLOAD GROUP group_a;
 **修改指定 Compute Group 中的 Workload Group 属性：**
 
 ```sql
-ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a FOR compute_group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
 **不指定 Compute Group（仅适用于存算一体模式，修改默认 Resource Group 中的 Workload Group）：**
 
 ```sql
-ALTER WORKLOAD GROUP group_a PROPERTIES ('cpu_share'='2048');
+ALTER WORKLOAD GROUP group_a PROPERTIES ('min_cpu_percent'='20%');
 ```
 
 :::note

@@ -37,6 +37,10 @@ This is an experimental feature, supported since version 4.1.0.
 >
 > 4. If `iceberg.jdbc.driver_url` is specified, `iceberg.jdbc.driver_class` must also be specified.
 
+Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris skips unsupported view checks when accessing an Iceberg JDBC catalog with schema version `V0`. You can read tables without migrating to `V1`. The `V0` schema cannot store Iceberg views.
+
+Since 4.1.5, creating or altering a Catalog validates JDBC driver locations consistently. A value without a URI scheme must be a file name matching `[A-Za-z0-9._-]+.jar`; use `file:///...` for an absolute path. The URL-decoded path must not contain a `..` parent-directory segment. Existing secure driver-path and URL allowlist restrictions still apply.
+
 ## Example Configurations
 
 ### PostgreSQL as Metadata Storage

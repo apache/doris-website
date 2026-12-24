@@ -91,7 +91,7 @@ Doris 支持以下密码策略，可以帮助用户更好的进行密码管理�
 
 ### 基于 LDAP 的认证方案
 
-请参阅[基于 LDAP 的认证方案](./ldap.md)。
+请参阅[基于 LDAP 的认证方案](./authentication/ldap.md)。
 
 ## 鉴权
 
@@ -111,9 +111,9 @@ Doris 支持以下密码策略，可以帮助用户更好的进行密码管理�
 - 设置用户属性：[SET PROPERTY](../../sql-manual/sql-statements/account-management/SET-PROPERTY)
 - 查看用户属性：[SHOW PROPERTY](../../sql-manual/sql-statements/account-management/SHOW-PROPERTY)
 - 修改密码：[SET PASSWORD](../../sql-manual/sql-statements/account-management/SET-PASSWORD)
-- 查看支持的所有权限项：[SHOW PRIVILEGES]
-- 查看行权限策略 [SHOW ROW POLICY]
-- 创建行权限策略 [CREATE ROW POLICY]
+- 查看支持的所有权限项：[SHOW PRIVILEGES](../../sql-manual/sql-statements/account-management/SHOW-PRIVILEGES)
+- 查看行权限策略：[SHOW ROW POLICY](../../sql-manual/sql-statements/data-governance/SHOW-ROW-POLICY)
+- 创建行权限策略：[CREATE ROW POLICY](../../sql-manual/sql-statements/data-governance/CREATE-ROW-POLICY)
 
 ### 权限类型
 
@@ -219,7 +219,7 @@ Doris 目前支持以下几种权限
 
 例如，管理员可以选择将信用卡号、身份证号等敏感字段的部分或全部数字替换为星号 `*` 或其他字符，或者将真实姓名替换为假名。
 
-从 2.1.2 版本开始，支持通过 Apache Ranger 的 Data Masking 来为某些列设置脱敏策略，目前仅支持通过 [Apache Ranger](./ranger.md) 来设置。
+从 2.1.2 版本开始，支持通过 Apache Ranger 的 Data Masking 来为某些列设置脱敏策略，目前仅支持通过 [Apache Ranger](./authorization/ranger.md) 来设置。
 
 ### Doris 内置的鉴权方案
 
@@ -264,7 +264,7 @@ userN 通过 role3 拥有了 priv1 的权限，通过 roleN 拥有了 priv2 和 
 
 ### 基于 Apache Ranger 的鉴权方案
 
-请参阅[基于 Apache Ranger 的鉴权方案](./ranger.md)
+请参阅[基于 Apache Ranger 的鉴权方案](./authorization/ranger.md)
 
 ## 常见问题
 

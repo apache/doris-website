@@ -119,6 +119,8 @@ Before submitting a Streaming Job, logical replication (`wal_level=logical`) mus
 - [Amazon Aurora PostgreSQL Setup Guide](../import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md)
 - See [Continuous Load Overview](../import-way/streaming-job/continuous-load-overview.md) for notes and required permissions of each mode.
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the PostgreSQL source.
+
 ### Operation Example: Auto Table Creation Sync
 
 Auto Table Creation Sync uses the `FROM POSTGRES ... TO DATABASE ...` syntax. The target is a Doris database, and the downstream tables are automatically created on first sync.
@@ -154,8 +156,8 @@ FROM POSTGRES (
     "jdbc_url"       = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url"     = "postgresql-42.5.1.jar",
     "driver_class"   = "org.postgresql.Driver",
-    "user"           = "postgres",
-    "password"       = "postgres",
+    "user"           = "<sync-user>",
+    "password"       = "<sync-password>",
     "database"       = "postgres",
     "schema"         = "public",
     "include_tables" = "students",
@@ -226,8 +228,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url"     = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url"   = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user"         = "postgres",
-    "password"     = "postgres",
+    "user"         = "<sync-user>",
+    "password"     = "<sync-password>",
     "database"     = "postgres",
     "schema"       = "public",
     "table"        = "students",

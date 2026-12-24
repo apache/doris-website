@@ -2,13 +2,13 @@
 {
     "title": "FILE",
     "language": "zh-CN",
-    "description": "File 表函数（table-valued-function,tvf）是对 S3、HDFS 和 LOCAL 等表函数的封装，提供了一个统一的接口来访问不同存储系统上的文件内容。"
+    "description": "通过 FILE 表值函数访问 S3 和 HDFS 等存储系统中的文件。"
 }
 ---
 
 ## 描述
 
-File 表函数（table-valued-function,tvf）是对 [S3](./s3.md)、[HDFS](./hdfs.md) 和 [LOCAL](local.md) 等表函数的封装，提供了一个统一的接口来访问不同存储系统上的文件内容。
+File 表函数（table-valued-function,tvf）是对 [S3](./s3.md) 和 [HDFS](./hdfs.md) 等表函数的封装，提供了一个统一的接口来访问不同存储系统上的文件内容。
 
 该函数自 3.1.0 版本支持。
 
@@ -83,14 +83,7 @@ select * from file(
 
 ### 访问本地存储
 
-```sql
-select * from file(
-    "fs.local.support" = "true",
-    "file_path" = "student.csv",
-    "backend_id" = "10003",
-    "format" = "csv"
-);
-```
+自 4.1.6 / 4.2.0 起，`"fs.local.support" = "true"` 选中的本地访问路径也会触发 `LOCAL TVF is disabled.`。请按上面的 S3 或 HDFS 示例迁移文件并替换连接参数。参见 [LOCAL 迁移说明](./local.md)。
 
 ### 使用 desc function 查看表结构
 
@@ -104,4 +97,4 @@ desc function file(
     "s3.region" = "region",
     "format" = "csv"
 );
-``` 
+```

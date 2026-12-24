@@ -52,7 +52,7 @@ Label 通常被设置为 `业务逻辑+时间` 的格式。如 `my_business1_202
 
 #### StreamLoad 2PC
 
-[StreamLoad 2PC](#stream-load)，主要用于支持 Flink 写入 Doris 时的 EOS 语义。
+[StreamLoad 2PC](#stream-load-2pc)，主要用于支持 Flink 写入 Doris 时的 EOS 语义。
 
 ## 显式事务操作
 
@@ -380,9 +380,6 @@ mysql> SELECT * FROM dt3;
 * 当从 `BEGIN` 开始的导入耗时超出 Doris 配置的 timeout 时，会导致事务回滚，导入失败。目前 timeout 使用的是 Session 变量 `insert_timeout` 和 `query_timeout` 的最大值
 
 * 当使用 JDBC 连接 Doris 进行事务操作时，请在 JDBC URL 中添加 `useLocalSessionState=true`，否则可能会遇到错误 `This is in a transaction, only insert, update, delete, commit, rollback is acceptable.`
-
-* 存算分离模式下，事务写不支持 Merge-on-Write 表，否则会遇到报错 `Transaction load is not supported for merge on write unique keys table in cloud mode`
-
 
 ## Stream Load 2PC
 

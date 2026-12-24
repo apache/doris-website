@@ -3,10 +3,14 @@
 
 # Production
 /build
+/output/pdf/
+/tmp/pdfs/
 
 # Generated files
 .docusaurus
 .cache-loader
+.i18n-build/
+/.doris-build-*/
 /src/generated/key-features.ts
 
 # Misc

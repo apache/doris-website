@@ -71,6 +71,8 @@ PROPERTIES (
 
 更多云厂商示例及参数说明，请参阅 [CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT)。
 
+自 4.2.0 起，GCS 还支持 [GCP IAM](../lakehouse/storages/gcs.md#gcp-iam)。创建 Vault 时指定 `provider=GCP`，选择 `DEFAULT` 或 `COMPUTE_ENGINE` 后省略上例的访问密钥。Storage Vault 不支持匿名访问。详见[创建示例](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT.md)。
+
 ## 查看 Storage Vault
 
 <!-- 知识类型: 操作步骤 -->
@@ -176,6 +178,8 @@ PROPERTIES (
 | `s3.access_key` | 访问密钥 ID |
 | `s3.secret_key` | 访问密钥 Secret |
 | `use_path_style` | 是否使用路径样式访问 |
+| `gs.credential_provider_type` | 自 4.2.0 起，GCP Vault 可选择 `DEFAULT` 或 `COMPUTE_ENGINE` |
+| `gs.impersonation_service_account` | 自 4.2.0 起，GCP Vault 可指定要模拟的服务账号邮箱。设为空字符串可取消模拟 |
 
 **HDFS Storage Vault** 禁止修改的属性：
 

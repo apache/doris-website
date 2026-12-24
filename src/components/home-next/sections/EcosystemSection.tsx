@@ -1,3 +1,4 @@
+import { translate } from '@docusaurus/Translate';
 import React, {
     JSX,
     MutableRefObject,
@@ -6,6 +7,7 @@ import React, {
     useRef,
     useState,
 } from 'react';
+import Link from '@docusaurus/Link';
 import './EcosystemSection.scss';
 
 type EcosystemSide = 'left' | 'right';
@@ -33,6 +35,8 @@ interface TiltState {
     ry: number;
 }
 
+const DATA_INTEGRATION_DOC_LINK = '/docs/dev/connection-integration/data-integration/intro';
+
 interface EcosystemBlockProps {
     data: EcosystemGroup;
     side: EcosystemSide;
@@ -42,7 +46,7 @@ interface EcosystemBlockProps {
 const SOURCES: EcosystemGroup[] = [
     {
         id: 'db',
-        title: 'Database',
+        title: translate({ id: "homepage.ecosystem.001", message: "Database" }),
         tag: 'OLTP / CDC',
         logos: [
             {
@@ -59,7 +63,7 @@ const SOURCES: EcosystemGroup[] = [
     },
     {
         id: 'stream',
-        title: 'Datastream',
+        title: translate({ id: "homepage.ecosystem.003", message: "Datastream" }),
         tag: 'Pub/Sub',
         logos: [
             {
@@ -76,8 +80,8 @@ const SOURCES: EcosystemGroup[] = [
     },
     {
         id: 'lake',
-        title: 'Datalake',
-        tag: 'Open Tables',
+        title: translate({ id: "homepage.ecosystem.005", message: "Datalake" }),
+        tag: translate({ id: "homepage.ecosystem.006", message: "Open Tables" }),
         logos: [
             {
                 name: 'Iceberg',
@@ -101,8 +105,8 @@ const SOURCES: EcosystemGroup[] = [
 const CONSUMERS: EcosystemGroup[] = [
     {
         id: 'bi',
-        title: 'BI & Visualization',
-        tag: 'Dashboards',
+        title: translate({ id: "homepage.ecosystem.007", message: "BI & Visualization" }),
+        tag: translate({ id: "homepage.ecosystem.008", message: "Dashboards" }),
         logos: [
             {
                 name: 'Superset',
@@ -118,11 +122,11 @@ const CONSUMERS: EcosystemGroup[] = [
     },
     {
         id: 'ai',
-        title: 'AI & Analytics',
-        tag: 'LLM / Agents',
+        title: translate({ id: "homepage.ecosystem.009", message: "AI & Analytics" }),
+        tag: translate({ id: "homepage.ecosystem.010", message: "LLM / Agents" }),
         logos: [
             {
-                name: 'AI Agents',
+                name: translate({ id: 'homepage.ecosystem.aiAgents', message: 'AI Agents' }),
                 logoSrc: '/images/ecomsystem-log/ai-agent.svg',
                 className: 'ecosystem-next__logo--ai-agents',
             },
@@ -135,8 +139,8 @@ const CONSUMERS: EcosystemGroup[] = [
     },
     {
         id: 'obs',
-        title: 'Observability',
-        tag: 'Monitoring',
+        title: translate({ id: "homepage.ecosystem.011", message: "Observability" }),
+        tag: translate({ id: "homepage.ecosystem.012", message: "Monitoring" }),
         logos: [
             {
                 name: 'Grafana',
@@ -156,21 +160,19 @@ function EcosystemHeader({ showCoverage = false }: { showCoverage?: boolean }): 
     return (
         <div className="ecosystem-next__header">
             <div className="ecosystem-next__header-left">
-                <div className="ecosystem-next__eyebrow">Ecosystem</div>
+                <div className="ecosystem-next__eyebrow">{translate({ id: "homepage.ecosystem.013", message: "Ecosystem" })}</div>
                 <h2 className="ecosystem-next__headline" id="ecosystem-next-title">
-                    <span>At the Heart of the</span>
-                    <span className="ecosystem-next__headline-accent">Modern Data Stack.</span>
+                    <span>{translate({ id: "homepage.ecosystem.014", message: "At the Heart of the" })}</span>
+                    <span className="ecosystem-next__headline-accent">{translate({ id: "homepage.ecosystem.015", message: "Modern Data Stack." })}</span>
                 </h2>
             </div>
             {showCoverage ? (
-                <div className="ecosystem-next__header-right" aria-label="Connector coverage summary">
+                <div className="ecosystem-next__header-right" aria-label={translate({ id: "homepage.ecosystem.016", message: "Connector coverage summary" })}>
                     <div className="ecosystem-next__coverage-text">
                         <span className="ecosystem-next__coverage-line ecosystem-next__coverage-line--lead">
-                            50+ Connectors
-                        </span>
+                            {translate({ id: "homepage.ecosystem.017", message: "50+ Connectors" })}</span>
                         <span className="ecosystem-next__coverage-line ecosystem-next__coverage-line--subtle">
-                            Databases, streaming, lakehouse, BI, AI, and observability.
-                        </span>
+                            {translate({ id: "homepage.ecosystem.018", message: "Databases, streaming, lakehouse, BI, AI, and observability." })}</span>
                     </div>
                 </div>
             ) : null}
@@ -205,6 +207,8 @@ function EcosystemBlock({ data, side, refMap }: EcosystemBlockProps): JSX.Elemen
                                     src={logo.logoSrc}
                                     alt=""
                                     aria-hidden="true"
+                                    loading="lazy"
+                                    decoding="async"
                                     draggable={false}
                                 />
                             </span>
@@ -504,12 +508,17 @@ function CompactConnector(): JSX.Element {
 function CompactEcosystem(): JSX.Element {
     return (
         <section
+            id="home-next-ecosystem"
             className="ecosystem-next ecosystem-next--compact"
             aria-labelledby="ecosystem-next-title"
         >
             <EcosystemHeader />
-            <div className="ecosystem-next__compact-card">
-                <CompactTier label="Upstream — Sources" num="01" groups={SOURCES} />
+            <Link
+                className="ecosystem-next__graphic-link ecosystem-next__compact-card"
+                to={DATA_INTEGRATION_DOC_LINK}
+                aria-label={translate({ id: "homepage.ecosystem.019", message: "View Apache Doris data integration documentation" })}
+            >
+                <CompactTier label={translate({ id: "homepage.ecosystem.020", message: "Upstream — Sources" })} num="01" groups={SOURCES} />
                 <CompactConnector />
                 <div className="ecosystem-next__compact-engine">
                     <div className="ecosystem-next__doris">
@@ -518,14 +527,16 @@ function CompactEcosystem(): JSX.Element {
                                 className="ecosystem-next__doris-logo"
                                 src="/images/logo-doris.svg"
                                 alt="Apache Doris"
+                                loading="lazy"
+                                decoding="async"
                                 draggable={false}
                             />
                         </div>
                     </div>
                 </div>
                 <CompactConnector />
-                <CompactTier label="Downstream — Consumers" num="03" groups={CONSUMERS} />
-            </div>
+                <CompactTier label={translate({ id: "homepage.ecosystem.022", message: "Downstream — Consumers" })} num="03" groups={CONSUMERS} />
+            </Link>
         </section>
     );
 }
@@ -544,54 +555,59 @@ export function EcosystemSection(): JSX.Element {
     }
 
     return (
-        <section className="ecosystem-next" aria-labelledby="ecosystem-next-title">
+        <section id="home-next-ecosystem" className="ecosystem-next" aria-labelledby="ecosystem-next-title">
             <div className="home-next-container">
                 <EcosystemHeader showCoverage />
 
                 <div className="ecosystem-next__stage">
-                    <div className="ecosystem-next__card" ref={cardRef}>
-                        <div className="ecosystem-next__panel" ref={panelRef}>
-                            <FlowLines paths={paths} />
+                    <div className="ecosystem-next__card-shell" ref={cardRef}>
+                        <Link
+                            className="ecosystem-next__graphic-link ecosystem-next__card"
+                            to={DATA_INTEGRATION_DOC_LINK}
+                            aria-label={translate({ id: "homepage.ecosystem.019", message: "View Apache Doris data integration documentation" })}
+                        >
+                            <div className="ecosystem-next__panel" ref={panelRef}>
+                                <FlowLines paths={paths} />
 
-                            <div className="ecosystem-next__grid">
-                                <div className="ecosystem-next__col ecosystem-next__col--sources">
-                                    <div className="ecosystem-next__col-head">
-                                        <span className="ecosystem-next__col-num">01</span>
-                                        Upstream - Sources
+                                <div className="ecosystem-next__grid">
+                                    <div className="ecosystem-next__col ecosystem-next__col--sources">
+                                        <div className="ecosystem-next__col-head">
+                                            <span className="ecosystem-next__col-num">01</span>
+                                            {translate({ id: "homepage.ecosystem.023", message: "Upstream - Sources" })}</div>
+                                        {SOURCES.map(source => (
+                                            <EcosystemBlock key={source.id} data={source} side="left" refMap={blockRefs} />
+                                        ))}
                                     </div>
-                                    {SOURCES.map(source => (
-                                        <EcosystemBlock key={source.id} data={source} side="left" refMap={blockRefs} />
-                                    ))}
-                                </div>
 
-                                <div className="ecosystem-next__col ecosystem-next__col--center">
-                                    <div className="ecosystem-next__col-head ecosystem-next__col-head--center">
-                                        <span className="ecosystem-next__col-num">02</span>
-                                        The Engine
-                                    </div>
-                                    <div className="ecosystem-next__doris" ref={dorisRef}>
-                                        <div className="ecosystem-next__doris-core">
-                                            <img
-                                                className="ecosystem-next__doris-logo"
-                                                src="/images/logo-doris.svg"
-                                                alt="Apache Doris"
-                                                draggable={false}
-                                            />
+                                    <div className="ecosystem-next__col ecosystem-next__col--center">
+                                        <div className="ecosystem-next__col-head ecosystem-next__col-head--center">
+                                            <span className="ecosystem-next__col-num">02</span>
+                                            {translate({ id: "homepage.ecosystem.024", message: "The Engine" })}</div>
+                                        <div className="ecosystem-next__doris" ref={dorisRef}>
+                                            <div className="ecosystem-next__doris-core">
+                                                <img
+                                                    className="ecosystem-next__doris-logo"
+                                                    src="/images/logo-doris.svg"
+                                                    alt="Apache Doris"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    draggable={false}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="ecosystem-next__col ecosystem-next__col--consumers">
-                                    <div className="ecosystem-next__col-head ecosystem-next__col-head--right">
-                                        <span className="ecosystem-next__col-num">03</span>
-                                        Downstream - Consumers
+                                    <div className="ecosystem-next__col ecosystem-next__col--consumers">
+                                        <div className="ecosystem-next__col-head ecosystem-next__col-head--right">
+                                            <span className="ecosystem-next__col-num">03</span>
+                                            {translate({ id: "homepage.ecosystem.025", message: "Downstream - Consumers" })}</div>
+                                        {CONSUMERS.map(consumer => (
+                                            <EcosystemBlock key={consumer.id} data={consumer} side="right" refMap={blockRefs} />
+                                        ))}
                                     </div>
-                                    {CONSUMERS.map(consumer => (
-                                        <EcosystemBlock key={consumer.id} data={consumer} side="right" refMap={blockRefs} />
-                                    ))}
                                 </div>
                             </div>
-                        </div>
+                        </Link>
                     </div>
                 </div>
             </div>

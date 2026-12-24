@@ -23,7 +23,7 @@
 <!-- 适用场景: 高速读取 Doris 数据 / Python/Java 接入 / BI 工具集成 / 故障排查 -->
 
 :::caution 实验特性
-本文所述的 Arrow Flight SQL 高速数据传输能力目前为**实验特性**，使用过程中如遇到问题，欢迎通过邮件组或 [GitHub Issue](https://github.com/apache/doris/issues) 反馈。
+本文所述的 Arrow Flight SQL 高速数据传输能力目前为**实验特性**。不建议在生产环境中使用。使用过程中如遇到问题，欢迎通过邮件组或 [GitHub Issue](https://github.com/apache/doris/issues/65615) 反馈。
 :::
 
 自 Doris 2.1 版本起，基于 Arrow Flight SQL 协议实现了高速数据传输链路，支持多种语言使用 SQL 从 Doris 高速读取大批量数据。相比 MySQL Client 或 JDBC/ODBC 驱动方案，部分场景性能提升数十倍至百倍。Arrow Flight SQL 还提供通用 JDBC 驱动，可与同样遵循该协议的数据库无缝交互。
@@ -71,6 +71,41 @@ Doris 中查询结果以列存格式的 Block 组织。在 2.1 之前的版本�
 | ---- | ---------------- | ------------------------------------- |
 | FE   | `fe/log/fe.log`  | `Arrow Flight SQL service is started` |
 | BE   | `be/log/be.INFO` | `Arrow Flight Service bind to host`   |
+
+## 认证与元数据可见性
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，已[绑定认证集成](../sql-manual/sql-statements/account-management/CREATE-USER.md)的账号不能使用 Flight SQL 本地密码认证。请在切换账号认证方式前核对客户端的登录方式。
+
+在 4.1.6 和当前开发版本中，`GetCatalogs` 只返回当前账号有权查看的 Catalog，并按名称排序。客户端应按名称选择 Catalog，避免依赖第一项是 `internal`。4.2.0 仍将 `internal` 列在首位，不能根据列表判断账号是否有权访问其中的数据。
+
+## 预处理查询的参数绑定
+
+自 4.1.5 起，Arrow Flight SQL 支持为预处理查询绑定一行标量参数。4.2.0 继续支持此用法。每次执行前须为全部 `?` 占位符提供值，允许绑定 `NULL`。可重复执行同一个预处理查询，每次绑定新的一行。
+
+以下片段使用已连接的 JDBC `Connection conn`。第一次返回 `42`，第二次返回 SQL `NULL`。
+
+```java
+try (PreparedStatement stmt = conn.prepareStatement("SELECT CAST(? AS INT) AS value_int")) {
+    stmt.setInt(1, 42);
+    try (ResultSet rows = stmt.executeQuery()) {
+        if (rows.next()) System.out.println(rows.getInt(1));
+    }
+    stmt.setNull(1, java.sql.Types.INTEGER);
+    try (ResultSet rows = stmt.executeQuery()) {
+        if (rows.next()) System.out.println(rows.getObject(1));
+    }
+}
+```
+
+支持布尔、带符号整数、有限浮点数、十进制数、字符串、日期和时间戳等标量。不支持一次绑定多行、字典编码或复杂类型参数。在当前开发版本中，Arrow Flight SQL 连接不支持将查询转发到 Master FE。遇到此限制时，请直接连接 Master FE。
+
+## 4.1.5 起的类型映射与资源释放
+
+自 4.1.5 版本起，嵌套 ARRAY / MAP / STRUCT 的 Arrow Schema 保留子字段逻辑类型信息及 NULL 属性。`DATETIME` 使用无时区 Timestamp，`TIMESTAMPTZ` 使用带时区注解的 Timestamp，采用会话时区（`Z` 规范化为 `UTC`）；两者不能按同一种时区语义解析。超出支持范围的时间戳会报错，不会截断或回绕后继续返回。
+
+读取期间提前关闭结果流会取消相应查询并释放资源，客户端应正确关闭 Reader / Statement。对于需要延迟保留 Coordinator 的外表批量扫描，FE 配置 [`arrow_flight_deferred_query_idle_timeout_second`](../admin-manual/config/fe-config.md#arrow_flight_deferred_query_idle_timeout_second) 默认 `3600` 秒，实际期限不短于查询执行超时，释放 Coordinator 不会关闭会话。
+
+自 4.1.5 版本起，Arrow Flight 查询明确不复用 MySQL 协议 SQL 结果缓存，也不使用 MySQL 点查询短路路径，仍可正常执行查询。
 
 ## Python 使用方式
 
@@ -523,6 +558,24 @@ try (
 }
 ```
 
+## 类型映射说明
+
+<!-- 知识类型: 行为说明 -->
+<!-- 适用场景: 客户端解析 Arrow 结果 -->
+
+:::caution 版本行为变更（4.1.4）
+
+自 4.1.4 版本起，Arrow Flight SQL 返回的 `DATETIME` / `DATETIMEV2` 是**不带时区**（timezone-naive）的 Arrow Timestamp；`TIMESTAMPTZ` 仍然返回带时区的 Timestamp。
+
+4.1.4 之前 `DATETIME` 会被标记为带时区，客户端在本地时区解析时会产生额外的时区偏移。升级后请按"无时区的本地时间"语义解析 `DATETIME` 列。
+
+同一版本还修正了以下类型元数据：
+
+- `GetTables` 元数据接口中 `DATEV2` 的 Arrow 类型由 `Date(MILLISECOND)` 修正为 `Date(DAY)`；
+- `ARRAY` / `MAP` / `STRUCT` 的元数据会返回真实的子字段类型，而不是占位类型。
+
+:::
+
 ## 与第三方组件集成
 
 <!-- 知识类型: 集成方案 -->
@@ -668,19 +721,17 @@ arrow_flight_sql_proxy_port={nginx port}
 
 KylinV10 SP2 和 SP3 的 Linux 内核版本最高仅 `4.19.90-24.4.v2101.ky10.aarch64`，无法继续升级，只能在 KylinV10 上重新编译 Doris BE。如果使用新版本 `ldb_toolchain` 编译后问题仍存在，可尝试使用低版本 `ldb_toolchain v0.17` 编译。如果你的 ARM 环境无法连外网，华为云提供 ARM + KylinV10，阿里云提供 x86 + KylinV10。
 
-### 4. Prepared Statement 传递参数报错
+<a id="5-如何修改-jdbcarrow-flight-sql-每次读取的批次大小"></a>
 
-**Q：** Prepared Statement 传递参数（如 `select * from xxx where id=?`）时报错 `parameter ordinal 1 out of range`。
-
-**A：** 目前 `jdbc:arrow-flight-sql` 和 Java ADBC/JDBC Driver 不支持 Prepared Statement 传递参数。这是 Arrow Flight SQL 的一个 BUG，详见 [GitHub Issue](https://github.com/apache/arrow/issues/40118)。
-
-### 5. 如何修改 `jdbc:arrow-flight-sql` 每次读取的批次大小
+### 4. 如何修改 `jdbc:arrow-flight-sql` 每次读取的批次大小
 
 **Q：** 在某些场景下需要修改批次大小以提升性能。
 
 **A：** 通过修改 `org.apache.arrow.adbc.driver.jdbc.JdbcArrowReader` 文件中 `makeJdbcConfig` 方法的 `setTargetBatchSize`（默认 `1024`），然后将修改后的文件保存到本地同名路径目录下，从而覆盖原文件生效。
 
-### 6. ADBC v0.10 不支持并行读取
+<a id="6-adbc-v010-不支持并行读取"></a>
+
+### 5. ADBC v0.10 不支持并行读取
 
 **Q：** ADBC v0.10 中 JDBC 和 Java ADBC/JDBC Driver 是否支持并行读取？
 
@@ -695,25 +746,33 @@ for (FlightEndpoint endpoint : endpoints) { ... }
 
 此外，ADBC v0.10 默认的 `AdbcStatement` 实际是 `JdbcStatement`，`executeQuery` 后将行存格式的 JDBC `ResultSet` 又重新转为 Arrow 列存格式。预期 ADBC 1.0.0 时 Java ADBC 将功能完善，详见 [GitHub Issue](https://github.com/apache/arrow-adbc/issues/1490)。
 
-### 7. 在 URL 中指定 database name
+<a id="7-在-url-中指定-database-name"></a>
+
+### 6. 在 URL 中指定 database name
 
 **Q：** 是否可以在 URL 中指定 database name？
 
 **A：** 截止 Arrow v15.0，Arrow JDBC Connector 不支持在 URL 中指定 database name，例如 `jdbc:arrow-flight-sql://{FE_HOST}:{fe.conf:arrow_flight_sql_port}/test?useServerPrepStmts=false` 中指定连接 `test` database 无效，只能手动执行 SQL `use database`。Arrow v18.0 已支持 URL 指定 database name，但实测仍存在 BUG。
 
-### 8. Python ADBC 打印 `Cannot disable autocommit` 警告
+<a id="8-python-adbc-打印-cannot-disable-autocommit-警告"></a>
+
+### 7. Python ADBC 打印 `Cannot disable autocommit` 警告
 
 **Q：** 完整警告为 `Warning: Cannot disable autocommit; conn will not be DB-API 2.0 compliant`。
 
 **A：** 使用 Python 时可忽略此警告，这是 Python ADBC Client 的问题，不会影响查询。
 
-### 9. Python 报错 `grpc: received message larger than max`
+<a id="9-python-报错-grpc-received-message-larger-than-max"></a>
+
+### 8. Python 报错 `grpc: received message larger than max`
 
 **Q：** 完整报错为 `grpc: received message larger than max (20748753 vs. 16777216)`。
 
 **A：** 参考 [Python: grpc: received message larger than max #2078](https://github.com/apache/arrow-adbc/issues/2078)，在 Database Option 中增加 `adbc_driver_flightsql.DatabaseOptions.WITH_MAX_MSG_SIZE.value`。
 
-### 10. 报错 `invalid bearer token`
+<a id="10-报错-invalid-bearer-token"></a>
+
+### 9. 报错 `invalid bearer token`
 
 **Q：** 客户端报错 `invalid bearer token`。
 
@@ -745,13 +804,17 @@ ADBC Client 与 Arrow Flight Server 之间的连接本质上是长连接，需�
 
 Arrow Flight SQL 常用来取代使用 JDBC 的场景，但 JDBC 连接会在查询结束后立即释放，因此使用 Arrow Flight SQL 时 Doris 默认的连接数限制偏小，经常导致连接数超过 `arrow_flight_token_cache_size` 后将仍被使用的连接淘汰。
 
-### 11. JDBC 或 Java 读取 Datetime 类型返回时间戳
+<a id="11-jdbc-或-java-读取-datetime-类型返回时间戳"></a>
+
+### 10. JDBC 或 Java 读取 Datetime 类型返回时间戳
 
 **Q：** 使用 JDBC 或 Java 连接 Arrow Flight SQL 读取 Datetime 类型时，返回的是时间戳（如 `1740993808`），而非格式化时间（如 `2025-03-03 17:23:28Z`）。
 
 **A：** JDBC 或 Java 连接 Arrow Flight SQL 读取 Datetime 类型需要自行转换时间戳，参考 [Add java parsing datetime type in arrow flight sql sample #48578](https://github.com/apache/doris/pull/48578)。Python Arrow Flight SQL 读取 Datetime 类型返回 `2025-03-03 17:23:28Z`，而 JDBC 或 Java 返回 `1740993808`。
 
-### 12. JDBC 或 Java JDBC Client 读取 Array 嵌套类型报错
+<a id="12-jdbc-或-java-jdbc-client-读取-array-嵌套类型报错"></a>
+
+### 11. JDBC 或 Java JDBC Client 读取 Array 嵌套类型报错
 
 **Q：** 完整报错为 `Configuration does not provide a mapping for array column 2`。
 

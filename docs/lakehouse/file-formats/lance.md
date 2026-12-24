@@ -2,97 +2,69 @@
 {
     "title": "Lance | File Formats",
     "language": "en",
-    "description": "This document introduces the support for reading Lance file formats in Doris.",
+    "description": "This document introduces Apache Doris support for reading the Lance file format.",
     "sidebar_label": "Lance"
 }
 ---
 
 # Lance
 
-:::tip
-Lance format support is an **experimental feature** available since Apache Doris **5.0.0**.
+:::note
+Lance Catalog has been available since 4.1.4. File TVFs and Catalogs support different query operations.
 :::
 
-[Lance](https://docs.lancedb.com/lance) is a modern columnar data format designed for AI/ML workloads, with native support for vector search, multimodal data (images, embeddings), and fast random access.
+[Lance](https://docs.lancedb.com/lance) is a columnar data format designed for analytics and AI workloads. Doris can read Lance datasets through a Lance Catalog or through the `s3()` table-valued function (TVF).
 
-Doris supports reading Lance format files through Table Valued Functions (TVF).
+For Lance type mappings, see [Doris Data Type Mapping](../catalogs/lance-catalog/doris-type-mapping.md).
 
 ## Supported Features
 
 | Feature | Support |
-|---------|---------|
-| Reading data via Table Valued Function (`s3`, `local`) | Yes |
-| Automatic schema inference | Yes |
-| Column projection | Yes |
-| `WHERE` filter, `LIMIT`, `COUNT(*)`, aggregation | Yes |
-| Multi-fragment datasets | Yes |
-| Reading from Catalog | Not supported |
-| Writing data (Outfile/Export/INSERT INTO TVF) | Not supported |
-| Vector ANN search / Full-text search pushdown | Not supported |
-| Doris Data Cache integration | Not supported |
+|---|---|
+| Lance Catalog | Supports Filesystem Catalog and REST Catalog |
+| File TVFs | Supports `s3()` |
+| Schema inference and column pruning | Supported |
+| Parallel Fragment scans | Supported by Catalog queries and S3 TVFs |
+| Predicate pushdown | Supports compatible scalar predicates |
+| Vector search | Supports Lance vector indexes and Flat Search through `vector_search()` |
+| Writing to Lance | Not supported |
+| Time Travel | Lance Catalog supports reads by version, time, tag, or branch. `s3()` reads only the current version. |
+| Full-Text Search | `full_text_search()` queries existing Lance FTS indexes on Catalog tables and returns `_score`. |
+| Historical snapshot search | Since 4.1.5, `vector_search()` and `full_text_search()` can both search historical snapshots. |
+| Hybrid Search | Not supported |
 
-## Dataset Layout
+For Catalog configuration, predicate pushdown, vector search, and full-text search details, see [Lance Catalog](../catalogs/lance-catalog.mdx).
 
-A Lance dataset is a **directory** with the following typical structure:
+## Query a Lance Dataset with a File TVF
 
-```
-my_dataset.lance/
-├── _transactions/
-├── _versions/
-└── data/
-    ├── fragment-0.lance
-    ├── fragment-1.lance
-    └── ...
-```
+Set `uri` to the **root directory of one Lance dataset**. Paths to individual files such as `data/*.lance` are invalid.
 
-When querying via TVF, the `uri` / `file_path` should match one or more `.lance` data files inside the `data/` subdirectory of the dataset. Each scan range reads exactly one fragment, and Doris automatically resolves the dataset root from the matched path. To read an entire multi-fragment dataset, use a glob such as `data/*.lance` so that every fragment file is assigned to its own scan range. In practice, real Lance datasets use UUID-named fragment files, so globbing is the natural way to reference them.
-
-## Usage Examples
-
-### Read from S3
+The following example reads a Lance dataset from S3-compatible object storage:
 
 ```sql
-SELECT * FROM s3(
-    "uri" = "s3://bucket/path/to/my_dataset.lance/data/*.lance",
-    "format" = "lance",
-    "s3.access_key" = "ak",
-    "s3.secret_key" = "sk",
+SELECT user_id, name
+FROM s3(
+    "uri" = "s3://my-bucket/lance/user_profiles.lance",
+    "s3.endpoint" = "http://127.0.0.1:9000",
+    "s3.access_key" = "admin",
+    "s3.secret_key" = "password",
     "s3.region" = "us-east-1",
-    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com"
-) ORDER BY id LIMIT 10;
-```
-
-### Read from Local Disk
-
-```sql
--- Get backend_id via: SHOW BACKENDS;
-SELECT * FROM local(
-    "file_path" = "data/my_dataset.lance/data/*.lance",
-    "backend_id" = "<backend_id>",
+    "use_path_style" = "true",
     "format" = "lance"
-) ORDER BY id LIMIT 10;
+)
+WHERE user_id > 100;
 ```
 
-### Aggregation over a Multi-Fragment Dataset
-
-```sql
-SELECT count(*), min(id), max(id) FROM s3(
-    "uri" = "s3://bucket/path/to/large.lance/data/*.lance",
-    "format" = "lance",
-    "s3.access_key" = "ak",
-    "s3.secret_key" = "sk",
-    "s3.region" = "us-east-1",
-    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com"
-);
-```
+Doris disables the [LOCAL TVF](../../sql-manual/sql-functions/table-valued-functions/local.md) starting in 4.1.6 and 4.2.0. To keep querying a dataset stored on a BE through a file TVF, upload the entire dataset to object storage.
 
 ## Limitations
 
-- **TVF only**: Only the `s3` and `local` TVFs are supported. `CREATE CATALOG` is not supported yet.
-- **No data cache**: Lance reads bypass Doris's `BlockFileCache`; S3 reads are not cached on the local disk.
-- **No predicate / vector pushdown**: `WHERE` filters, vector search, and full-text search are not pushed down to the Lance reader.
-- **Read-only**: Writing Lance files via `OUTFILE`, `EXPORT`, or `INSERT INTO` TVF is not supported.
+- Lance file TVFs are read-only. For dev-version Catalog UUID schema creation and its ALTER restrictions, see [Lance Catalog](../catalogs/lance-catalog.mdx#uuid-table-creation); this does not enable data writes through a file TVF.
+- Only `s3()` supports the Lance format. HDFS, HTTP, and other file TVFs do not support it.
+- One TVF path can represent only one Lance dataset, and `path_partition_keys` is not supported.
+- `s3()` reads the current version of the dataset. To reproduce earlier search results, [select a historical snapshot through Lance Catalog](../catalogs/lance-catalog.mdx#search-a-historical-version-or-branch).
 
 ## References
 
+- [Lance Catalog](../catalogs/lance-catalog.mdx)
 - [Lance Format Documentation](https://docs.lancedb.com/lance)

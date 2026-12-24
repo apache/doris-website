@@ -2,7 +2,7 @@
 {
     "title": "MAP | Semi Structured",
     "language": "zh-CN",
-    "description": "````SQL SELECT MAP('Alice', 21, 'Bob', 23);",
+    "description": "介绍 MAP 的键值类型、嵌套限制、构造语法和元素访问方式。",
     "sidebar_label": "MAP"
 }
 ---
@@ -11,21 +11,26 @@
 
 ## 类型描述
 
-- `MAP<key_type, value_type>`类型用于表示键值对集合的复合类型,每个键（key）唯一地对应一个值（value）。
-  - `key_type` 表征键的类型，支持的类型为`BOOLEAN, TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL, DATE, DATETIME,TIMESTAMPTZ, CHAR, VARCHAR, STRING，IPTV4, IPV6`，key值是Nullable的，不支持指定NOT NULL。
-- `value_type` 表征值的类型，支持 `BOOLEAN, TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL, DATE, DATETIME,TIMESTAMPTZ, CHAR, VARCHAR, STRING，IPV4, IPV6, ARRAY, MAP, STRUCT`，值是 Nullable 的，不支持指定 NOT NULL。
+- `MAP<key_type, value_type>` 表示一组键值对。
+- `key_type` 表示键的类型，支持 `BOOLEAN`、`TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT`、`FLOAT`、`DOUBLE`、`DECIMAL`、`DATE`、`DATETIME`、`TIMESTAMP_NS`、`TIMESTAMPTZ`、`CHAR`、`VARCHAR`、`STRING`、`IPV4`、`IPV6` 和 `UUID` 等基本类型。键可为 `NULL`，不能指定 `NOT NULL`。
+- `value_type` 表示值的类型，除上述基本类型外，还支持 `ARRAY`、`MAP` 和 `STRUCT`。值可为 `NULL`，不能指定 `NOT NULL`。
 
 ### 语法
 `MAP<K, V>`
   
 ## 类型约束
+
+自 4.2.0 起，MAP 的键必须为基本类型，不能使用 `ARRAY`、`MAP` 或 `STRUCT`。如需保留多个字段，可将它们放入值一侧的 `STRUCT`，并选择单一标识符作为键。
+
+自 4.2.0 起，键和值还可使用 [UUID](../uuid.md) 和 [TIMESTAMP_NS](../date-time/TIMESTAMP-NS.md)。
+
 - `MAP<key_type, value_type>`类型允许的最大嵌套深度是9。
 - `MAP<key_type, value_type>` 的**Key可以是 NULL，并且允许相同的Key（NULL和NULL也被认为是相同的Key）**。
 - `MAP<key_type, value_type>` 类型之间的转换取决于`key_type`之间以及`value_type`之间是否能转换，`MAP<key_type, value_type>`类型不能转成其他类型。
   - 例如: `MAP<INT,INT>`可以转换为`MAP<BIGINT,BIGINT>`，因为`INT`和`BIGINT`可以转换。
   - 字符串类型可以转换成`MAP<key_type, value_type>`类型（通过解析的形式，解析失败返回 NULL）。
 - `MAP<key_type, value_type>` 类型在`AGGREGATE`表模型中只支持`REPLACE`和`REPLACE_IF_NOT_NULL`，**在任何表模型中都无法作为`Key`列，无法作为分区分桶列**。
-- `MAP<key_type, value_type>`类型的列不支持比较或者算数运算，**不支持`ORDER BY`和`GROUP BY`操作，不支持作为`JOIN KEY`，不支持在`DELETE`语句中使用**。
+- `MAP<key_type, value_type>`类型的列不支持比较或者算数运算，包括`IN`和`NOT IN`，**不支持`ORDER BY`和`GROUP BY`操作，不支持作为`JOIN KEY`，不支持在`DELETE`语句中使用**。
 - `MAP<key_type, value_type>`类型的列不支持建立任何索引。
 
 ## 类型构造

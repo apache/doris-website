@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "d8597b83871ee4a064d51eeedd8400f5fd1f9cb337768d22262fbfb77b37d504",
+    "sourceTechnicalHash": "2e134bb8105aa521a7e4d666a42f2e0277a80a90cd60fa90897a0bc883a9a6bc",
+    "targetHash": "d7df0debb2ed8cbd2ecd46107f772cf0a24e3a723acb0a6b7cb4d6951a8cb5db",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T14:25:18.903Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "d8597b83871ee4a064d51eeedd8400f5fd1f9cb337768d22262fbfb77b37d504",
+      "targetHash": "d7df0debb2ed8cbd2ecd46107f772cf0a24e3a723acb0a6b7cb4d6951a8cb5db",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
+        "blob": "f5891f261160e570f0663047b22be9d8770fbd59"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
+        "blob": "e92bb3896a1c25ad1bb17d6b11329ee2c9285b31"
+      }
+    }
+  }
+}

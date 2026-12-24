@@ -1,0 +1,436 @@
+---
+{
+    "title": "監視メトリクス",
+    "language": "ja",
+    "description": "Doris の FE と BE の監視メトリクスを網羅したリファレンス。プロセス、JVM、マシンのメトリクスを扱い、クラスタの健全性監視とアラート設定に役立つ P0 優先度を示します。"
+}
+---
+
+# 監視メトリクス {#monitoring-metrics}
+
+<!-- Knowledge type: Configuration parameters / Parameter reference -->
+<!-- Applicable scenarios: Cluster health monitoring / Alert configuration / Performance troubleshooting -->
+
+Doris の FE と BE のプロセスには監視メトリクスが組み込まれており、デフォルトで Prometheus 互換形式で公開されます。このドキュメントでは、観測可能なメトリクスを体系的に一覧化し、優先度（Priority）を示します。Prometheus + Grafana と連携した後、監視とアラートの仕組みをすばやく構築できます。
+
+## 適用シナリオ {#applicable-scenarios}
+
+| シナリオ | 目的 |
+| --- | --- |
+| クラスタの健全性監視 | P0 メトリクスを使って FE/BE ノードの異常をすばやく検出する |
+| アラート設定 | QPS、エラー率、Compaction Score などのメトリクスにしきい値ベースのアラートを設定する |
+| パフォーマンスのトラブルシューティング | クエリのレイテンシ、スレッドプールのキュー滞留、メモリ使用量のメトリクスからボトルネックを特定する |
+| 容量計画 | ディスク使用量、tablet 数、接続数からクラスタの負荷を評価する |
+| 障害の振り返り | マシンのメトリクス（CPU、IO、ネットワーク）とプロセスのメトリクスを組み合わせて障害の根本原因を分析する |
+
+## メトリクスの分類 {#metric-categories}
+
+Doris の監視メトリクスは、観測対象によって次のカテゴリに分かれます。
+
+1. **プロセス監視**：クエリ数、トランザクション数、Compaction の状態など、Doris プロセス自体の実行時メトリクスを示します。
+2. **ノード監視**：CPU、メモリ、IO、ネットワークなど、Doris プロセスが稼働するマシンのリソースメトリクスを示します。
+
+## 監視メトリクスの取得 {#retrieving-monitoring-metrics}
+
+### Prometheus 互換形式（デフォルト） {#prometheus-compatible-format-default}
+
+FE または BE ノードの HTTP ポートに直接アクセスします。
+
+```shell
+curl http://fe_host:http_port/metrics
+curl http://be_host:webserver_port/metrics
+```
+
+応答例：
+
+```text
+doris_fe_cache_added{type="partition"} 0
+doris_fe_cache_added{type="sql"} 0
+doris_fe_cache_hit{type="partition"} 0
+doris_fe_cache_hit{type="sql"} 0
+doris_fe_connection_total 2
+```
+
+### JSON 形式 {#json-format}
+
+`type=json` パラメータを使用すると、JSON 形式でメトリクスを取得できます。
+
+```shell
+curl http://fe_host:http_port/metrics?type=json
+curl http://be_host:webserver_port/metrics?type=json
+```
+
+### bvar メトリクス {#bvar-metrics}
+
+BE と Meta Service / Recycler のプロセスは、brpc サービス経由でも bvar メトリクスを公開します。Prometheus 互換形式の出力には `/brpc_metrics` を使用し、名前を指定した診断情報の確認には `/vars` を使用します。
+
+```shell
+curl http://be_host:brpc_port/brpc_metrics
+curl http://be_host:brpc_port/vars
+curl http://cloud_host:brpc_listen_port/brpc_metrics
+```
+
+これらのエンドポイントは、BE の `brpc_port`（デフォルトは `8060`）または Meta Service / Recycler の `brpc_listen_port`（デフォルトは `5000`）を使用します。前述の FE / BE の HTTP 監視ポートとは異なります。以下の bvar 名は登録された名前をそのまま使用しており、すべてに `doris_be_` プレフィックスが付くわけではありません。
+
+#### バージョンの識別 {#version-identification}
+
+バージョン 4.1.5 以降、BE と Meta Service / Recycler のバージョンメトリクスには、`/brpc_metrics` で次のラベルが含まれます。
+
+| メトリクス | 型 | ラベル | 意味 |
+| --- | --- | --- | --- |
+| `doris_be_version` | Gauge | `version`, `major`, `minor`, `patch`, `hotfix`, `short_hash` | BE のビルドバージョンとコミット識別子 |
+| `doris_cloud_version` | Gauge | 上記と同じ | Meta Service / Recycler のビルドバージョンとコミット識別子 |
+
+各プロセスはバージョンのサンプルをそれぞれ公開します。メトリクス値には既存のバージョンエンコーディングが保持されます。完全なバージョンは `version` ラベル、コミット識別子は `short_hash` ラベルで確認してください。`doris_cloud_version` だけでは、そのプロセスが Meta Service、Recycler、またはその両方として動作しているかは区別できません。ロールを識別するには、スクレイプ対象のラベルを追加してください。
+
+プロセスの `bvar_max_dump_multi_dimension_metric_num` 設定により、多次元 bvar サンプルの数が制限されます。デフォルト値は `5000` で、`0` に設定するとバージョンメトリクスなどのサンプルが無効になります。BE はバージョン 4.1.5 以降でこの設定に対応しており、変更を反映するには再起動が必要です。[BE の設定](../config/be-config.md#bvar_max_dump_multi_dimension_metric_num)を参照してください。
+
+## 監視の優先度とベストプラクティス {#monitoring-priority-and-best-practices}
+
+<!-- Knowledge type: Best practices -->
+
+- 各メトリクス表の最終列は優先度（Priority）です。**P0 が最も重要**で、値が大きいほど重要度は低くなります。まず P0 メトリクスを連携してください。
+- 監視メトリクスの大半は Counter 型（累積値）です。**有用な情報を得るには、一定間隔（たとえば 15 秒ごと）でサンプリングし、単位時間あたりの傾きを計算する必要があります**。
+
+    たとえば、`doris_fe_query_err` の傾きを計算すると、クエリエラー率（秒あたりのエラー数）が得られます。
+
+> より網羅的で有用な監視メトリクスを提供できるよう、この表への追加を歓迎します。
+
+## FE 監視メトリクス {#fe-monitoring-metrics}
+
+<!-- Knowledge type: Configuration parameters -->
+<!-- Applicable scenarios: FE node health monitoring / Metadata sync monitoring / Query performance monitoring -->
+
+### プロセス監視 {#process-monitoring}
+
+| 名前 | ラベル | 単位 | 意味 | 説明 | 優先度 |
+| --- | --- | --- | --- | --- | --- |
+| `doris_fe_cache_added` | {type="partition"} | Num | 新しく追加された Partition Cache の累積数 |  |  |
+|  | {type="sql"} | Num | 新しく追加された SQL Cache の累積数 |  |  |
+| `doris_fe_cache_hit` | {type="partition"} | Num | Partition Cache のヒット数 |  |  |
+|  | {type="sql"} | Num | SQL Cache のヒット数 |  |  |
+| `doris_fe_connection_total` |  | Num | FE の MySQL ポートにおける現在の接続数 | クエリ接続数の監視に使用します。接続数が上限を超えると、新しい接続を受け付けられません | P0 |
+| `doris_fe_counter_hit_sql_block_rule` |  | Num | SQL BLOCK RULE によってブロックされたクエリ数 |  |  |
+| `doris_fe_edit_log_clean` | {type="failed"} | Num | 過去のメタデータログのクリーンアップに失敗した回数 | 失敗は想定されていません。失敗した場合は手動での対応が必要です | P0 |
+|  | {type="success"} | Num | 過去のメタデータログのクリーンアップに成功した回数 |  |  |
+| `doris_fe_edit_log` | {type="accumulated_bytes"} | Bytes | メタデータログの書き込み量の累積値 | 傾きから書き込み速度を求め、メタデータの書き込みに遅延がないか確認します | P0 |
+|  | {type="current_bytes"} | Bytes | メタデータログの現在の値 | editlog のサイズを監視します。サイズが上限を超えた場合は手動での対応が必要です | P0 |
+|  | {type="read"} | Num | メタデータログの読み取り回数 | 傾きからメタデータの読み取り頻度が正常か確認します | P0 |
+|  | {type="write"} | Num | メタデータログの書き込み回数 | 傾きからメタデータの書き込み頻度が正常か確認します | P0 |
+|  | {type="current"} | Num | 現在のメタデータログ数 | editlog の数を監視します。数が上限を超えた場合は手動での対応が必要です | P0 |
+| `doris_fe_editlog_write_latency_ms` |  | Milliseconds | メタデータログの書き込みレイテンシのパーセンタイル統計。たとえば {quantile="0.75"} は 75 パーセンタイルの書き込みレイテンシを示します |  |  |
+| `doris_fe_image_clean` | {type="failed"} | Num | 過去のメタデータイメージファイルのクリーンアップに失敗した回数 | 失敗は想定されていません。失敗した場合は手動での対応が必要です | P0 |
+|  | {type="success"} | Num | 過去のメタデータイメージファイルのクリーンアップに成功した回数 |  |  |
+| `doris_fe_image_push` | {type="failed"} | Num | メタデータイメージファイルを他の FE ノードにプッシュできなかった回数 |  |  |
+|  | {type="success"} | Num | メタデータイメージファイルを他の FE ノードにプッシュできた回数 |  |  |
+| `doris_fe_image_write` | {type="failed"} | Num | メタデータイメージファイルの生成に失敗した回数 | 失敗は想定されていません。失敗した場合は手動での対応が必要です | P0 |
+|  | {type="success"} | Num | メタデータイメージファイルの生成に成功した回数 |  |  |
+| `doris_fe_job` |  | Num | 種類と状態ごとのジョブ数。たとえば {job="load", type="INSERT", state="LOADING"} は、LOADING 状態の INSERT 型データロードジョブの数を示します | 必要に応じて、クラスタ内の種類別ジョブ数を確認します | P0 |
+| `doris_fe_max_journal_id` |  | Num | 現在の FE ノードにおける最大のメタデータログ ID。Master FE では現在書き込まれた最大 ID、Master 以外の FE では現在リプレイ済みのメタデータログの最大 ID です | 複数の FE 間で ID に大きな差がないか確認します。差が大きい場合はメタデータ同期の問題を示します | P0 |
+| `doris_fe_max_tablet_compaction_score` |  | Num | 全 BE ノードにおける Compaction Score の最大値 | 現在のクラスタの最大 Compaction Score が高すぎないか確認します。高い値はクエリや書き込みの遅延につながる可能性があります | P0 |
+| `doris_fe_qps` |  | Num/Sec | 現在の FE における秒あたりのクエリ数（クエリリクエストのみを計上） | QPS | P0 |
+| `doris_fe_query_err` |  | Num | 失敗したクエリの累積数 |  |  |
+| `doris_fe_query_err_rate` |  | Num/Sec | 秒あたりの失敗したクエリ数 | クラスタでクエリエラーが発生していないか確認します | P0 |
+| `doris_fe_query_latency_ms` |  | Milliseconds | クエリリクエストのレイテンシのパーセンタイル統計。たとえば {quantile="0.75"} は 75 パーセンタイルのクエリレイテンシを示します | 各パーセンタイルのクエリレイテンシを詳しく確認します | P0 |
+| `doris_fe_query_latency_ms_db` |  | Milliseconds | DB ごとのクエリリクエストのレイテンシのパーセンタイル統計。たとえば {quantile="0.75",db="test"} は DB test の 75 パーセンタイルのクエリレイテンシを示します | DB ごとに各パーセンタイルのクエリレイテンシを詳しく確認します | P0 |
+| `doris_fe_query_olap_table` |  | Num | 内部テーブル（OlapTable）に対するクエリリクエスト数 |  |  |
+| `doris_fe_query_total` |  | Num | 全クエリリクエストの累積数 |  |  |
+| `doris_fe_report_queue_size` |  | Num | BE からの各種定期報告タスクを FE 側で保持するキューの長さ | Master FE ノードで報告タスクがどの程度滞留しているかを示します。値が大きいほど FE の処理能力が不足しています | P0 |
+| `doris_fe_request_total` |  | Num | MySQL ポートを通じて受信したすべての操作リクエスト（クエリとその他のステートメントを含む） |  |  |
+| `doris_fe_routine_load_error_rows` |  | Num | クラスタ内のすべての Routine Load ジョブにおけるエラー行の合計数 |  |  |
+| `doris_fe_routine_load_receive_bytes` |  | Bytes | Routine Load ジョブが受信したソースメッセージのペイロードの累積バイト数。WHERE フィルタリング前に計測します。WHERE で除外されたデータを含み、テーブルに書き込まれたバイト数を示すものではありません。 |  |  |
+| `doris_fe_routine_load_rows` |  | Num | クラスタ内のすべての Routine Load ジョブが受信したデータ行の合計数 |  |  |
+| `doris_fe_routine_load_get_meta_latency` |  | Milliseconds | クラスタ内のすべての Routine Load ジョブによるメタデータ取得のレイテンシ |  |  |
+| `doris_fe_routine_load_get_meta_count` |  | Num | クラスタ内のすべての Routine Load ジョブによるメタデータ取得操作の回数 |  |  |
+| `doris_fe_routine_load_get_meta_fail_count` |  | Num | クラスタ内のすべての Routine Load ジョブによるメタデータ取得の失敗回数 |  |  |
+| `doris_fe_routine_load_task_execute_time` |  | Milliseconds | クラスタ内のすべての Routine Load タスクの実行時間 |  |  |
+| `doris_fe_routine_load_task_execute_count` |  | Num | クラスタ内のすべての Routine Load タスクの実行回数 |  |  |
+| `doris_fe_routine_load_lag` |  | Milliseconds | クラスタ内のすべての Routine Load ジョブの消費遅延 |  |  |
+| `doris_fe_routine_load_progress` |  | Milliseconds | クラスタ内のすべての Routine Load ジョブの消費進捗 |  |  |
+| `doris_fe_routine_load_abort_task_num` |  | Num | クラスタ内のすべての Routine Load ジョブで失敗したタスクの数 |  |  |
+| `doris_fe_rps` |  | Num | 現在の FE における秒あたりのリクエスト数（クエリとその他の種類のステートメントを含む） | QPS と併用し、クラスタが処理するリクエスト量を確認します | P0 |
+| `doris_fe_scheduled_tablet_num` |  | Num | Master FE ノードがスケジュール中の tablet 数。修復中のレプリカと均衡化中のレプリカを含みます | 現在クラスタ内で移行中の tablet 数を示します。ゼロ以外の値が長時間続く場合、クラスタが不安定であることを示します | P0 |
+| `doris_fe_tablet_max_compaction_score` |  | Num | 各 BE ノードから報告された Compaction Score。たとえば {backend="172.21.0.1:9556"} は "172.21.0.1:9556" の BE が報告した値を示します |  |  |
+| `doris_fe_tablet_num` |  | Num | 各 BE ノードの tablet の合計数。たとえば {backend="172.21.0.1:9556"} は "172.21.0.1:9556" の BE に現在ある tablet 数を示します | tablet の分布が均一か、絶対数が妥当かを確認します | P0 |
+| `doris_fe_tablet_status_count` |  | Num | Master FE ノードの Tablet スケジューラがスケジュールした tablet の累積数 |  |  |
+|  | {type="added"} | Num | Master FE ノードの Tablet スケジューラがスケジュールした tablet の累積数。"added" はスケジュールされた tablet 数を示します |  |  |
+|  | {type="in_sched"} | Num | 上記と同じメトリクス。繰り返しスケジュールされた tablet 数を示します | この値が急増する場合、一部の tablet が長期間不健全な状態にあり、スケジューラによって繰り返しスケジュールされています |  |
+|  | {type="not_ready"} | Num | 上記と同じメトリクス。スケジュールのトリガー条件をまだ満たしていない tablet 数を示します | この値が急増する場合、多数の tablet が不健全でありながらスケジュールできない状態です |  |
+|  | {type="total"} | Num | 上記と同じメトリクス。チェックされた tablet の累積数を示します（必ずしもスケジュールされたとは限りません） |  |  |
+|  | {type="unhealthy"} | Num | 上記と同じメトリクス。チェックされた不健全な tablet の累積数を示します |  |  |
+| `doris_fe_thread_pool` |  | Num | 各種スレッドプールのワーカースレッド数とキュー滞留状況の統計。`active_thread_num` は現在実行中のタスク数、`pool_size` はプール内の総スレッド数、`task_in_queue` は現在キューで待機中のタスク数を示します |  |  |
+|  | {name="agent-task-pool"} | Num | Master FE が BE に Agent Task を送信するために使用するスレッドプール |  |  |
+|  | {name="connect-scheduler-check-timer"} | Num | MySQL のアイドル接続がタイムアウトしたかを確認するスレッドプール |  |  |
+|  | {name="connect-scheduler-pool"} | Num | MySQL 接続リクエストを受信するスレッドプール |  |  |
+|  | {name="mysql-nio-pool"} | Num | NIO MySQL Server がタスクの処理に使用するスレッドプール |  |  |
+|  | {name="export-exporting-job-pool"} | Num | exporting 状態の export ジョブ用スケジュールスレッドプール |  |  |
+|  | {name="export-pending-job-pool"} | Num | pending 状態の export ジョブ用スケジュールスレッドプール |  |  |
+|  | {name="heartbeat-mgr-pool"} | Num | Master FE が各ノードからのハートビートを処理するスレッドプール |  |  |
+|  | {name="loading-load-task-scheduler"} | Num | Master FE が Broker Load ジョブ内の loading タスクをスケジュールするスレッドプール |  |  |
+|  | {name="pending-load-task-scheduler"} | Num | Master FE が Broker Load ジョブ内の pending タスクをスケジュールするスレッドプール |  |  |
+|  | {name="schema-change-pool"} | Num | Master FE がスキーマ変更ジョブをスケジュールするスレッドプール |  |  |
+|  | {name="thrift-server-pool"} | Num | FE 側の ThriftServer のワーカースレッドプール。fe.conf の `rpc_port` に対応し、BE との通信に使用されます |  |  |
+| `doris_fe_txn_counter` |  | Num | 状態ごとのデータロードトランザクションの累積数 | データロードトランザクションの実行状況を確認します | P0 |
+|  | {type="begin"} | Num | 開始されたトランザクション数 |  |  |
+|  | {type="failed"} | Num | 失敗したトランザクション数 |  |  |
+|  | {type="reject"} | Num | 拒否されたトランザクション数（たとえば、現在実行中のトランザクション数がしきい値を超えると、新しいトランザクションは拒否されます） |  |  |
+|  | {type="success"} | Num | 成功したトランザクション数 |  |  |
+| `doris_fe_txn_status` |  | Num | 現在の状態ごとのデータロードトランザクション数。たとえば {type="committed"} は committed 状態のトランザクション数を示します | 状態ごとのデータロードトランザクション数から、滞留の有無を判断します | P0 |
+| `doris_fe_query_instance_num` |  | Num | 特定のユーザーが現在リクエストしている fragment instance の数。たとえば {user="test_u"} はユーザー test_u が現在リクエストしている instance の数を示します | 特定のユーザーがクエリリソースを過剰に消費していないか確認します | P0 |
+| `doris_fe_query_instance_begin` |  | Num | 特定のユーザーがリクエストを開始した fragment instance の数。たとえば {user="test_u"} はユーザー test_u がリクエストを開始した instance の数を示します | 特定のユーザーがクエリを過剰に送信していないか確認します | P0 |
+| `doris_fe_query_rpc_total` |  | Num | 特定の BE に送信した RPC 数。たとえば {be="192.168.10.1"} は IP 192.168.10.1 の BE に送信した RPC 数を示します | 特定の BE に過剰な RPC が送信されていないか確認します |  |
+| `doris_fe_query_rpc_failed` |  | Num | 特定の BE に送信した RPC の失敗数。たとえば {be="192.168.10.1"} は IP 192.168.10.1 の BE に送信して失敗した RPC 数を示します | 特定の BE に RPC の問題がないか確認します |  |
+| `doris_fe_query_rpc_size` |  | Num | 特定の BE の RPC データサイズ。たとえば {be="192.168.10.1"} は IP 192.168.10.1 の BE に送信した RPC データのバイト数を示します | 特定の BE に大きすぎる RPC が送信されていないか確認します |  |
+| `doris_fe_txn_exec_latency_ms` |  | Milliseconds | トランザクション実行時間のパーセンタイル統計。たとえば {quantile="0.75"} は 75 パーセンタイルのトランザクション実行時間を示します | 各パーセンタイルのトランザクション実行時間を詳しく確認します | P0 |
+| `doris_fe_txn_publish_latency_ms` |  | Milliseconds | トランザクションの publish 時間のパーセンタイル統計。たとえば {quantile="0.75"} は 75 パーセンタイルの publish 時間を示します | 各パーセンタイルのトランザクションの publish 時間を詳しく確認します | P0 |
+| `doris_fe_txn_num` |  | Num | 特定の DB で現在実行中のトランザクション数。たとえば {db="test"} は DB test で現在実行中のトランザクション数を示します | 特定の DB に大量のトランザクションが送信されていないか確認します | P0 |
+| `doris_fe_publish_txn_num` |  | Num | 特定の DB で現在 publish 中のトランザクション数。たとえば {db="test"} は DB test で現在 publish 中のトランザクション数を示します | 特定の DB における publish 中のトランザクション数を確認します | P0 |
+| `doris_fe_txn_replica_num` |  | Num | 特定の DB で現在実行中のトランザクションが開いたレプリカ数。たとえば {db="test"} は DB test で現在実行中のトランザクションが開いたレプリカ数を示します | 特定の DB がレプリカを開きすぎていないか確認します。多すぎる場合は他のトランザクションの実行に影響する可能性があります | P0 |
+| `doris_fe_thrift_rpc_total` |  | Num | FE の thrift インターフェースの各メソッドが受信した RPC リクエスト数。たとえば {method="report"} は report メソッドが受信した RPC リクエスト数を示します | 特定の thrift rpc メソッドの負荷を確認します |  |
+| `doris_fe_thrift_rpc_latency_ms` |  | Milliseconds | FE の thrift インターフェースの各メソッドにおける RPC リクエストの処理時間。たとえば {method="report"} は report メソッドの RPC リクエスト処理時間を示します | 特定の thrift rpc メソッドの負荷を確認します |  |
+| `doris_fe_external_schema_cache` | {catalog="hive"} | Num | 特定の External Catalog のスキーマキャッシュにあるエントリ数 |  |  |
+| `doris_fe_hive_meta_cache` | {catalog="hive"} | Num |  |  |  |
+|  | `{type="partition_value"}` | Num | 特定の External Hive Metastore Catalog の partition value キャッシュにあるエントリ数 |  |  |
+|  | `{type="partition"}` | Num | 特定の External Hive Metastore Catalog の partition キャッシュにあるエントリ数 |  |  |
+|  | `{type="file"}` | Num | 特定の External Hive Metastore Catalog の file キャッシュにあるエントリ数 |  |  |
+| `doris_fe_virtual_compute_group_switch_total` | `{virtual_compute_group_id, virtual_compute_group_name, src_compute_group_id, src_compute_group_name, dst_compute_group_id, dst_compute_group_name}` | Num | 仮想コンピュートグループで発生したアクティブ・スタンバイ切り替えの累積数。バージョン 4.0.8 以降でサポートされ、コンピュートとストレージの分離モードでのみ生成されます | 傾きから仮想コンピュートグループが頻繁に切り替わっていないか確認できます。頻繁な切り替えは通常、プライマリコンピュートグループが不安定であることを示します |  |
+
+### JVM 監視 {#jvm-monitoring}
+
+| 名前 | ラベル | 単位 | 意味 | 説明 | 優先度 |
+| --- | --- | --- | --- | --- | --- |
+| `jvm_heap_size_bytes` |  | Bytes | JVM メモリの監視。ラベルには max、used、committed が含まれ、それぞれ最大メモリ、使用中メモリ、コミット済みメモリに対応します | JVM のメモリ使用状況を確認します | P0 |
+| `jvm_non_heap_size_bytes` |  | Bytes | JVM のヒープ外メモリの統計 |  |  |
+| `<GarbageCollector>` |  |  | GC の監視 | GarbageCollector は特定のガベージコレクタを指します | P0 |
+|  | {type="count"} | Num | GC の累積回数 |  |  |
+|  | {type="time"} | Milliseconds | GC 時間の累積値 |  |  |
+| `jvm_old_size_bytes` |  | Bytes | JVM の Old 世代のメモリ統計 |  | P0 |
+| `jvm_thread` |  | Num | JVM のスレッド数の統計 | JVM のスレッド数が妥当か確認します | P0 |
+| `jvm_young_size_bytes` |  | Bytes | JVM の Young 世代のメモリ統計 |  | P0 |
+
+### マシン監視 {#machine-monitoring}
+
+| 名前 | ラベル | 単位 | 意味 | 説明 | 優先度 |
+| --- | --- | --- | --- | --- | --- |
+| `system_meminfo` |  | Bytes | FE ノードのマシンのメモリ監視。`/proc/meminfo` から収集します。`buffers`、`cached`、`memory_available`、`memory_free`、`memory_total` を含みます |  |  |
+| `system_snmp` |  |  | FE ノードのマシンのネットワーク監視。`/proc/net/snmp` から収集します |  |  |
+|  | `{name="tcp_in_errs"}` | Num | tcp パケットの受信エラー数 |  |  |
+|  | `{name="tcp_in_segs"}` | Num | 受信した tcp パケット数 |  |  |
+|  | `{name="tcp_out_segs"}` | Num | 送信した tcp パケット数 |  |  |
+|  | `{name="tcp_retrans_segs"}` | Num | tcp パケットの再送数 |  |  |
+
+## BE 監視メトリクス {#be-monitoring-metrics}
+
+<!-- Knowledge type: Configuration parameters -->
+<!-- Applicable scenarios: BE node health monitoring / Query and write performance monitoring / Compaction monitoring -->
+
+### プロセス監視 {#process-monitoring-1}
+
+| 名前 | ラベル | 単位 | 意味 | 説明 | 優先度 |
+| --- | --- | --- | --- | --- | --- |
+| `doris_be_active_scan_context_count` |  | Num | 外部システムが直接開いている scanner の現在の数 |  |  |
+| `doris_be_add_batch_task_queue_size` |  | Num | データロード中に batch を受信するスレッドプールのキューサイズ | ゼロより大きい場合、データロードタスクの受信側で処理が滞留しています | P0 |
+| `agent_task_queue_size` |  | Num | 各 Agent Task 処理キューの長さ。たとえば `{type="CREATE_TABLE"}` は CREATE_TABLE タスクキューの長さを示します |  |  |
+| `doris_be_brpc_endpoint_stub_count` |  | Num | BE 間の通信に使用する、作成済みの brpc stub の数 |  |  |
+| `doris_be_brpc_function_endpoint_stub_count` |  | Num | Remote RPC との通信に使用する、作成済みの brpc stub の数 |  |  |
+| `doris_be_cache_capacity` |  |  | 特定の LRU Cache の容量 |  |  |
+| `doris_be_cache_usage` |  |  | 特定の LRU Cache の使用量 | メモリ使用量を確認します | P0 |
+| `doris_be_cache_usage_ratio` |  |  | 特定の LRU Cache の使用率 |  |  |
+| `doris_be_cache_lookup_count` |  |  | 特定の LRU Cache の参照回数 |  |  |
+| `doris_be_cache_hit_count` |  |  | 特定の LRU Cache のヒット数 |  |  |
+| `doris_be_cache_hit_ratio` |  |  | 特定の LRU Cache のヒット率 | キャッシュが有効に機能しているか確認します | P0 |
+|  | {name="DataPageCache"} | Num | DataPageCache はデータの Data Page をキャッシュします | データキャッシュであり、クエリ効率に直接影響します | P0 |
+|  | {name="IndexPageCache"} | Num | IndexPageCache はデータの Index Page をキャッシュします | インデックスキャッシュであり、クエリ効率に直接影響します | P0 |
+|  | {name="LastSuccessChannelCache"} | Num | LastSuccessChannelCache はデータロード受信側の LoadChannel をキャッシュします |  |  |
+|  | {name="SegmentCache"} | Num | SegmentCache はインデックス情報など、開かれた Segment をキャッシュします |  |  |
+| `doris_be_chunk_pool_local_core_alloc_count` |  | Num | ChunkAllocator で、バインドされたコアのメモリキューからメモリを割り当てた回数 |  |  |
+| `doris_be_chunk_pool_other_core_alloc_count` |  | Num | ChunkAllocator で、他のコアのメモリキューからメモリを割り当てた回数 |  |  |
+| `doris_be_chunk_pool_reserved_bytes` |  | Bytes | ChunkAllocator に確保されたメモリのサイズ |  |  |
+| `doris_be_chunk_pool_system_alloc_cost_ns` |  | Nanoseconds | SystemAllocator によるメモリ割り当てに費やした累積時間 | 傾きからメモリ割り当てにかかる時間を確認します | P0 |
+| `doris_be_chunk_pool_system_alloc_count` |  | Num | SystemAllocator がメモリを割り当てた回数 |  |  |
+| `doris_be_chunk_pool_system_free_cost_ns` |  | Nanoseconds | SystemAllocator によるメモリ解放に費やした累積時間 | 傾きからメモリ解放にかかる時間を確認します | P0 |
+| `doris_be_chunk_pool_system_free_count` |  | Num | SystemAllocator がメモリを解放した回数 |  |  |
+| `doris_be_compaction_bytes_total` |  | Bytes | Compaction が処理したデータ量の累積値 | Compaction タスクに入力された rowset のディスクサイズを記録します。傾きから Compaction の速度を確認します | P0 |
+|  | {type="base"} | Bytes | Base Compaction の累積データ量 |  |  |
+|  | {type="cumulative"} | Bytes | Cumulative Compaction の累積データ量 |  |  |
+| `doris_be_compaction_deltas_total` |  | Num | Compaction が処理した rowset の累積数 | Compaction タスクに入力された rowset の数を記録します |  |
+|  | {type="base"} | Num | Base Compaction が処理した rowset の累積数 |  |  |
+|  | {type="cumulative"} | Num | Cumulative Compaction が処理した rowset の累積数 |  |  |
+| `doris_be_disks_compaction_num` |  | Num | 特定のデータディレクトリで現在実行中の Compaction タスク数。たとえば `{path="/path1/"}` は `/path1` ディレクトリで現在実行中のタスク数を示します | 各ディスクの Compaction タスク数が妥当か確認します | P0 |
+| `doris_be_disks_compaction_score` |  | Num | 特定のデータディレクトリで現在実行中の Compaction トークン数。たとえば `{path="/path1/"}` は `/path1` ディレクトリで現在実行中のトークン数を示します |  |  |
+| `doris_be_compaction_used_permits` |  | Num | Compaction タスクがすでに使用しているトークン数 | Compaction のリソース消費量を示します |  |
+| `doris_be_compaction_waitting_permits` |  | Num | Compaction トークンを待機している項目数 |  |  |
+| `doris_be_data_stream_receiver_count` |  | Num | 受信側のデータ Receiver の数 | FIXME: このメトリクスはベクトル化エンジンにはありません |  |
+| `doris_be_disks_avail_capacity` |  | Bytes | 特定のデータディレクトリがあるディスクの残り容量。たとえば `{path="/path1/"}` は `/path1` ディレクトリがあるディスクの残り容量を示します |  | P0 |
+| `doris_be_disks_local_used_capacity` |  | Bytes | 特定のデータディレクトリがあるディスクでローカルに使用されている容量 |  |  |
+| `doris_be_disks_remote_used_capacity` |  | Bytes | 特定のデータディレクトリがあるディスクに対応するリモートディレクトリの使用容量 |  |  |
+| `doris_be_disks_state` |  | Boolean | 特定のデータディレクトリのディスク状態。1 は正常、0 は異常を示します |  |  |
+| `doris_be_disks_total_capacity` |  | Bytes | 特定のデータディレクトリがあるディスクの総容量 | `doris_be_disks_avail_capacity` と併用してディスク使用率を計算します | P0 |
+| `doris_be_engine_requests_total` |  | Num | BE 上の各種タスクの実行状態ごとの累積数 |  |  |
+|  | {status="failed",type="xxx"} | Num | xxx 型タスクの累積失敗数 |  |  |
+|  | {status="total",type="xxx"} | Num | xxx 型タスクの累積実行総数 | 必要に応じて各種タスクの失敗数を監視します | P0 |
+|  | `{status="skip",type="report_all_tablets"}` | Num | xxx 型タスクの実行がスキップされた累積回数 |  |  |
+| `doris_be_fragment_endpoint_count` |  | Num | `doris_be_data_stream_receiver_count` と同じ | FIXME: `doris_be_data_stream_receiver_count` と同じ数です。ベクトル化エンジンにもありません |  |
+| `doris_be_fragment_request_duration_us` |  | Microseconds | すべての fragment instance の累積実行時間 | 傾きから instance の実行時間を確認します | P0 |
+| `doris_be_fragment_requests_total` |  | Num | 実行された fragment instance の累積数 |  |  |
+| `doris_be_load_channel_count` |  | Num | 現在開いている load channel の数 | 値が大きいほど、現在実行中のデータロードタスクが多いことを示します | P0 |
+| `doris_be_local_bytes_read_total` |  | Bytes | `LocalFileReader` が読み取ったバイト数 |  | P0 |
+| `doris_be_local_bytes_written_total` |  | Bytes | `LocalFileWriter` が書き込んだバイト数 |  | P0 |
+| `doris_be_local_file_reader_total` |  | Num | 開かれた `LocalFileReader` インスタンスの累積数 |  |  |
+| `doris_be_local_file_open_reading` |  | Num | 現在開いている `LocalFileReader` インスタンスの数 |  |  |
+| `doris_be_local_file_writer_total` |  | Num | 開かれた `LocalFileWriter` インスタンスの累積数 |  |  |
+| `doris_be_mem_consumption` |  | Bytes | 特定のモジュールの現在のメモリ消費量。たとえば {type="compaction"} は Compaction モジュールの現在の総メモリ消費量を示します | 値は同じ type の MemTracker から取得します。FIXME |  |
+| `doris_be_memory_allocated_bytes` |  | Bytes | `/proc/self/status/VmRSS` から取得した BE プロセスの物理メモリサイズ |  | P0 |
+| `doris_be_memory_jemalloc` |  | Bytes | `je_mallctl` から取得した Jemalloc の統計 | 意味については https://jemalloc.net/jemalloc.3.html を参照してください | P0 |
+| `doris_be_memory_pool_bytes_total` |  | Bytes | 現在、すべての MemPool が占めるメモリサイズ。実際のメモリ使用量を表すものではない統計値です |  |  |
+| `doris_be_memtable_flush_duration_us` |  | Microseconds | memtable のディスクへの書き込みに費やした累積時間 | 傾きから書き込みレイテンシを確認します | P0 |
+| `doris_be_memtable_flush_total` |  | Num | ディスクに書き込まれた memtable の累積数 | 傾きからファイル書き込み頻度を計算します | P0 |
+| `doris_be_meta_request_duration` |  | Microseconds | RocksDB 内の meta へのアクセスに費やした累積時間 | 傾きから BE メタデータの読み書きのレイテンシを確認します | P0 |
+|  | {type="read"} | Microseconds | 読み取り時間 |  |  |
+|  | {type="write"} | Microseconds | 書き込み時間 |  |  |
+| `doris_be_meta_request_total` |  | Num | RocksDB 内の meta への累積アクセス回数 | 傾きから BE メタデータへのアクセス頻度を確認します | P0 |
+|  | {type="read"} | Num | 読み取り回数 |  |  |
+|  | {type="write"} | Num | 書き込み回数 |  |  |
+| `doris_be_fragment_instance_count` |  | Num | 現在受信している fragment instance の数 | instance が滞留していないか確認します | P0 |
+| `doris_be_process_fd_num_limit_hard` |  | Num | `/proc/pid/limits` から収集した BE プロセスのファイルハンドル数のハード上限 |  |  |
+| `doris_be_process_fd_num_limit_soft` |  | Num | `/proc/pid/limits` から収集した BE プロセスのファイルハンドル数のソフト上限 |  |  |
+| `doris_be_process_fd_num_used` |  | Num | `/proc/self/fd` のエントリ数から収集した BE プロセスの使用中ファイルハンドル数 |  |  |
+| `doris_be_process_thread_num` |  | Num | `/proc/pid/task` から収集した BE プロセスのスレッド数 |  | P0 |
+| `doris_be_query_cache_memory_total_byte` |  | Bytes | Query Cache が占めるバイト数 |  |  |
+| `doris_be_query_cache_partition_total_count` |  | Num | Partition Cache にある現在のエントリ数 |  |  |
+| `doris_be_query_cache_sql_total_count` |  | Num | SQL Cache にある現在のエントリ数 |  |  |
+| `doris_be_query_scan_bytes` |  | Bytes | 読み取ったデータ量の累積値。Olap テーブルから読み取ったデータのみを計上します |  |  |
+| `doris_be_query_scan_bytes_per_second` |  | Bytes/Sec | `doris_be_query_scan_bytes` から計算した読み取り速度 | クエリ速度を確認します | P0 |
+| `doris_be_query_scan_rows` |  | Num | 読み取った行の累積数。Olap テーブルから読み取ったデータのみを計上します。これは RawRowsRead です（インデックスによってスキップされ、実際には読み取られなかったデータ行も、この値には計上される場合があります） | 傾きからクエリ速度を確認します | P0 |
+| `doris_be_result_block_queue_count` |  | Num | 現在クエリ結果キャッシュにある fragment instance の数 | このキューは外部システムが直接読み取る場合にのみ使用されます。たとえば Spark on Doris は external scan 経由でデータをクエリします |  |
+| `doris_be_result_buffer_block_count` |  | Num | 現在クエリ結果キャッシュにあるクエリの数 | 現在の BE で FE による取得を待っているクエリ結果の数を示します | P0 |
+| `doris_be_routine_load_task_count` |  | Num | 現在実行中の Routine Load タスク数 |  |  |
+| `doris_be_rowset_count_generated_and_in_use` |  | Num | 前回の起動以降に新しく追加され、現在使用中の rowset ID の数 |  |  |
+| `doris_be_s3_bytes_read_total` |  | Num | `S3FileReader` が開かれた累積回数 |  |  |
+| `doris_be_s3_file_open_reading` |  | Num | 現在開いている `S3FileReader` インスタンスの数 |  |  |
+| `doris_be_s3_bytes_read_total` |  | Bytes | `S3FileReader` が読み取った累積バイト数 |  |  |
+| `doris_be_scanner_thread_pool_queue_size` |  | Num | OlapScanner に使用するスレッドプールの現在のキューサイズ | ゼロより大きい値は Scanner の滞留が始まっていることを示します | P0 |
+| `doris_be_segment_read` | `{type="segment_read_total"}` | Num | 読み取った segment の累積数 |  |  |
+| `doris_be_segment_read` | `{type="segment_row_total"}` | Num | segment 全体で読み取った行の累積数 | この値にはインデックスで除外された行も含まれます。読み取った segment の数に各 segment の総行数を掛けた値に相当します |  |
+| `doris_be_send_batch_thread_pool_queue_size` |  | Num | データロード中にデータパケットを送信するスレッドプールのキューサイズ | ゼロより大きい値は滞留を示します | P0 |
+| `doris_be_send_batch_thread_pool_thread_num` |  | Num | データロード中にデータパケットを送信するスレッドプールのスレッド数 |  |  |
+| `doris_be_small_file_cache_count` |  | Num | BE に現在キャッシュされている小さなファイルの数 |  |  |
+| `doris_be_streaming_load_current_processing` |  | Num | 現在実行中の stream load タスク数 | curl コマンドで送信されたタスクのみを含みます |  |
+| `doris_be_streaming_load_duration_ms` |  | Milliseconds | すべての stream load タスクの累積実行時間 |  |  |
+| `doris_be_streaming_load_requests_total` |  | Num | stream load タスクの累積数 | 傾きからタスク送信頻度を確認します | P0 |
+| `doris_be_stream_load_pipe_count` |  | Num | 現在の stream load データパイプ数 | stream load と routine load の両方のタスクを含みます |  |
+| `doris_be_stream_load` | {type="load_rows"} | Num | stream load によって最終的にデータロードされた行の累積数 | stream load と routine load の両方のタスクを含みます | P0 |
+| `doris_be_stream_load` | {type="receive_bytes"} | Bytes | stream load が受信した累積バイト数 | stream load が HTTP 経由で受信したデータと、routine load が Kafka から読み取ったデータを含みます | P0 |
+| `doris_be_tablet_base_max_compaction_score` |  | Num | 現在の Base Compaction Score の最大値 | この値はリアルタイムに変化するため、ピーク値を取り逃がす場合があります。値が高いほど Compaction の滞留が深刻です | P0 |
+| `doris_be_tablet_cumulative_max_compaction_score` |  | Num | すべての Cumulative Compaction 戦略における現在の Compaction Score の最大値 | 戦略全体の最大値として保持されます |  |
+| `doris_be_tablet_version_num_distribution` |  | Num | tablet のバージョン数のヒストグラム | tablet のバージョン数の分布を示します | P0 |
+| `doris_be_thrift_connections_total` |  | Num | 作成された thrift 接続の累積数。たとえば `{name="heartbeat"}` はハートビートサービスへの累積接続数を示します | BE がサーバー側として動作する thrift server の接続数です |  |
+| `doris_be_thrift_current_connections` |  | Num | 現在の thrift 接続数。たとえば `{name="heartbeat"}` はハートビートサービスへの現在の接続数を示します | 上記と同じです |  |
+| `doris_be_thrift_opened_clients` |  | Num | 現在開いている thrift クライアントの数。たとえば `{name="frontend"}` は FE サービスにアクセスするクライアント数を示します |  |  |
+| `doris_be_thrift_used_clients` |  | Num | 現在使用中の thrift クライアントの数。たとえば `{name="frontend"}` は FE サービスへのアクセスに現在使用されているクライアント数を示します |  |  |
+| `doris_be_timeout_canceled_fragment_count` |  | Num | タイムアウトによってキャンセルされた fragment instance の累積数 | この値は重複して記録される場合があります。たとえば、一部の fragment instance が繰り返しキャンセルされる場合があります | P0 |
+| `doris_be_stream_load_txn_request` | {type="begin"} | Num | 開始された stream load トランザクションの累積数 | stream load と routine load の両方のタスクを含みます |  |
+| `doris_be_stream_load_txn_request` | {type="commit"} | Num | 正常にコミットされた stream load トランザクションの累積数 | 上記と同じです |  |
+| `doris_be_stream_load_txn_request` | {type="rollback"} | Num | 失敗した stream load トランザクションの累積数 | 上記と同じです |  |
+| `doris_be_unused_rowsets_count` |  | Num | 現在廃止された rowset の数 | 通常、これらの rowset は定期的に削除されます |  |
+| `doris_be_upload_fail_count` |  | Num | 階層型ストレージ機能で rowset のリモートストレージへのアップロードに失敗した累積回数 |  |  |
+| `doris_be_upload_rowset_count` |  | Num | 階層型ストレージ機能で rowset のリモートストレージへのアップロードに成功した累積回数 |  |  |
+| `doris_be_upload_total_byte` |  | Bytes | 階層型ストレージ機能でリモートストレージへのアップロードに成功した rowset の累積データ量 |  |  |
+| `doris_be_load_bytes` |  | Bytes | tablet sink 経由で送信された累積バイト数 | データロード量を確認します | P0 |
+| `doris_be_load_rows` |  | Num | tablet sink 経由で送信された累積行数 | データロード量を確認します | P0 |
+| `fragment_thread_pool_queue_size` |  | Num | クエリ実行スレッドプールの待機キューの現在の長さ | ゼロより大きい場合、クエリスレッドが使い尽くされ、クエリが滞留しています | P0 |
+| `doris_be_all_rowsets_num` |  | Num | 現在のすべての rowset の総数 |  | P0 |
+| `doris_be_all_segments_num` |  | Num | 現在のすべての segment の総数 |  | P0 |
+| `doris_be_heavy_work_max_threads` |  | Num | brpc heavy スレッドプールのスレッド数 |  | P0 |
+| `doris_be_light_work_max_threads` |  | Num | brpc light スレッドプールのスレッド数 |  | P0 |
+| `doris_be_heavy_work_pool_queue_size` |  | Num | brpc heavy スレッドプールのキューの最大長。超過すると work の送信がブロックされます |  | P0 |
+| `doris_be_light_work_pool_queue_size` |  | Num | brpc light スレッドプールのキューの最大長。超過すると work の送信がブロックされます |  | P0 |
+| `doris_be_heavy_work_active_threads` |  | Num | brpc heavy スレッドプールのアクティブなスレッド数 |  | P0 |
+| `doris_be_light_work_active_threads` |  | Num | brpc light スレッドプールのアクティブなスレッド数 |  | P0 |
+| `routine_load_get_msg_latency` |  | Milliseconds | Routine Load による Kafka メッセージ取得のレイテンシ |  |  |
+| `routine_load_get_msg_count` |  | Num | Routine Load が Kafka メッセージを取得した回数 |  |  |
+| `routine_load_consume_bytes` |  | Bytes | Routine Load が Kafka から消費したデータ量 |  |  |
+| `routine_load_consume_rows` |  | Num | Routine Load が Kafka から消費した行数 |  |  |
+| `doris_be_tablet_size_based_max_compaction_score` |  | Num | Size-based 戦略における現在の Cumulative Compaction Score の最大値 | Gauge。4.1.5 で追加され、統合モードとコンピュートとストレージの分離モードに対応します |  |
+| `doris_be_tablet_time_series_max_compaction_score` |  | Num | Time-series 戦略における現在の Cumulative Compaction Score の最大値 | Gauge。4.1.5 で追加され、統合モードとコンピュートとストレージの分離モードに対応します |  |
+| `doris_be_hdfs_file_open_reading` |  | Num | 現在実際に開いている HDFS ファイルハンドルの数 | Gauge。バージョン 4.1.5 以降、reader オブジェクトではなく共有ファイルハンドルを数えます |  |
+| `doris_be_hdfs_file_reader_total` |  | Num | HDFS ファイルハンドルのオープンに成功した累積回数 | Counter。バージョン 4.1.5 以降、ファイルを一度も開かない reader では増加せず、キャッシュされたハンドルの再利用も重複して計上されません |  |
+
+これらの戦略別 Compaction Score は最大値です。合算したり、Counter のようにレートを計算したりしないでください。チェックがすべて完了した後、対象となる tablet がない戦略の値はゼロにリセットされる場合があります。統合モードのチェックでディスク容量の制限により一部のディレクトリがスキップされた場合、それを理由に以前の観測値が引き下げられることはありません。
+
+### マシン監視 {#machine-monitoring-1}
+
+| 名前 | ラベル | 単位 | 意味 | 説明 | 優先度 |
+| --- | --- | --- | --- | --- | --- |
+| `doris_be_cpu` |  | Num | `/proc/stat` から収集する CPU 関連の監視メトリクス。各論理コアの値を収集します。たとえば `{device="cpu0",mode="nice"}` は cpu0 の nice 値を示します | この値から CPU 使用率を計算できます | P0 |
+| `doris_be_disk_bytes_read` |  | Bytes | ディスク読み取り量の累積値。`/proc/diskstats` から各ディスクの値を収集します。たとえば `{device="vdd"}` は vdd ディスクの値を示します |  |  |
+| `doris_be_disk_bytes_written` |  | Bytes | ディスク書き込み量の累積値。上記と同じ方法で収集します |  |  |
+| `doris_be_disk_io_time_ms` |  | Milliseconds | 上記と同じ方法で収集します | この値から IO Util を計算できます | P0 |
+| `doris_be_disk_io_time_weighted` |  | Milliseconds | 上記と同じ方法で収集します |  |  |
+| `doris_be_disk_reads_completed` |  | Num | 上記と同じ方法で収集します |  |  |
+| `doris_be_disk_read_time_ms` |  | Milliseconds | 上記と同じ方法で収集します |  |  |
+| `doris_be_disk_writes_completed` |  | Num | 上記と同じ方法で収集します |  |  |
+| `doris_be_disk_write_time_ms` |  | Milliseconds | 上記と同じ方法で収集します |  |  |
+| `doris_be_fd_num_limit` |  | Num | `/proc/sys/fs/file-nr` から収集したシステムのファイルハンドル数の上限 |  |  |
+| `doris_be_fd_num_used` |  | Num | `/proc/sys/fs/file-nr` から収集したシステムの使用中ファイルハンドル数 |  |  |
+| `doris_be_file_created_total` |  | Num | ローカルファイルが作成された累積回数 | `local_file_writer` を呼び出し、最終的に閉じられたすべてのファイルを計上します |  |
+| `doris_be_load_average` |  | Num | マシンの Load Avg 監視メトリクス。たとえば {mode="15_minutes"} は 15 分間の Load Avg を示します | マシン全体の負荷を確認します | P0 |
+| `doris_be_max_disk_io_util_percent` |  | Percentage | 計算された、全ディスクの IO UTIL の最大値 |  | P0 |
+| `doris_be_max_network_receive_bytes_rate` |  | Bytes/Sec | 計算された、全ネットワークインターフェースの受信速度の最大値 |  | P0 |
+| `doris_be_max_network_send_bytes_rate` |  | Bytes/Sec | 計算された、全ネットワークインターフェースの送信速度の最大値 |  | P0 |
+| `doris_be_memory_pgpgin` |  | Bytes | システムがディスクからメモリページへ書き込んだデータ量 |  |  |
+| `doris_be_memory_pgpgout` |  | Bytes | システムがメモリページからディスクへ書き込んだデータ量 |  |  |
+| `doris_be_memory_pswpin` |  | Bytes | システムがディスクからメモリへスワップインしたデータ量 | 通常は swap を無効にするため、この値は 0 になるはずです |  |
+| `doris_be_memory_pswpout` |  | Bytes | システムがメモリからディスクへスワップアウトしたデータ量 | 通常は swap を無効にするため、この値は 0 になるはずです |  |
+| `doris_be_network_receive_bytes` |  | Bytes | 各ネットワークインターフェースが受信した累積バイト数。`/proc/net/dev` から収集します |  |  |
+| `doris_be_network_receive_packets` |  | Num | 各ネットワークインターフェースが受信した累積パケット数。`/proc/net/dev` から収集します |  |  |
+| `doris_be_network_send_bytes` |  | Bytes | 各ネットワークインターフェースが送信した累積バイト数。`/proc/net/dev` から収集します |  |  |
+| `doris_be_network_send_packets` |  | Num | 各ネットワークインターフェースが送信した累積パケット数。`/proc/net/dev` から収集します |  |  |
+| `doris_be_proc` | `{mode="ctxt_switch"}` | Num | CPU コンテキストスイッチの累積回数。`/proc/stat` から収集します | 異常なコンテキストスイッチがないか確認します | P0 |
+| `doris_be_proc` | `{mode="interrupt"}` | Num | CPU 割り込みの累積回数。`/proc/stat` から収集します |  |  |
+| `doris_be_proc` | `{mode="procs_blocked"}` | Num | システム内で現在ブロックされているプロセス数（たとえば IO 待ち）。`/proc/stat` から収集します |  |  |
+| `doris_be_proc` | `{mode="procs_running"}` | Num | システム内で現在実行中のプロセス数。`/proc/stat` から収集します |  |  |
+| `doris_be_snmp_tcp_in_errs` |  | Num | tcp パケットの受信エラー数。`/proc/net/snmp` から収集します | 再送やパケット損失などのネットワークエラーを確認します。他の snmp メトリクスと併用してください | P0 |
+| `doris_be_snmp_tcp_in_segs` |  | Num | 受信した tcp パケット数。`/proc/net/snmp` から収集します |  |  |
+| `doris_be_snmp_tcp_out_segs` |  | Num | 送信した tcp パケット数。`/proc/net/snmp` から収集します |  |  |
+| `doris_be_snmp_tcp_retrans_segs` |  | Num | tcp パケットの再送数。`/proc/net/snmp` から収集します |  |  |
+
+## bvar 診断メトリクス {#bvar-diagnostic-metrics}
+
+以下のメトリクスはバージョン 4.1.5 以降でサポートされ、前述の brpc ポートを使用します。Counter はプロセス起動時からの累積値で、Gauge は現在の値を示します。
+
+| 名前またはプレフィックス | プロセス | 型 | 意味 |
+| --- | --- | --- | --- |
+| `sync_tablets_meta_num` | コンピュートとストレージの分離モードの BE | Counter | バックグラウンドで tablet メタデータの同期を試みた累積回数。呼び出し前に計上され、成功した呼び出し数を示すものではありません |
+| `sync_tablets_rowsets_num` | コンピュートとストレージの分離モードの BE | Counter | バックグラウンドで tablet の rowset の同期を試みた累積回数。呼び出し前に計上され、成功した呼び出し数を示すものではありません |
+| `vertical_compaction_active_segment_contexts` | BE | Gauge | vertical Compaction が現在保持しているアクティブな Segment コンテキストの数 |
+| `hdfs_get_path_info` | BE | レイテンシ統計、マイクロ秒 | HDFS ファイルのメタデータアクセスを診断するための、`hdfsGetPathInfo` のレイテンシメトリクスのプレフィックス |
+| `ms_repair_tablet_index` | Meta Service | Counter | トランザクションのコミット時に、欠落している `db_id` を追加するため修復された過去の Tablet Index レコードの累積数。コミット成功後にのみ計上されます |
+| `file_cache_ttl_mgr_ttl_info_map_size`（キャッシュパスのプレフィックス付き） | BE | Gauge | キャッシュブロック数ではなく、現在メモリ内で追跡している tablet TTL 情報エントリの数 |
+
+キャッシュパスのプレフィックスと退避メトリクスについては、[File Cache の監視](../../compute-storage-decoupled/file-cache/file-cache.md#cache-space-and-hit-rate-metrics)を参照してください。vertical Compaction の終了時に、BE の INFO ログのフィールド `vertical_compaction_active_segment_contexts_peak` に、そのタスクのコンテキスト数のピーク値が記録されます。これはログフィールドであり、別のプロセスレベルの Gauge ではありません。
+
+## よくある質問 {#faq}
+
+<!-- Knowledge type: Troubleshooting -->
+<!-- Applicable scenarios: Monitoring metric integration and interpretation -->
+
+### Q: 監視エンドポイントが 404 を返します。どうすればよいですか？ {#q-the-monitoring-endpoint-returns-404-what-should-i-do}
+
+FE の `http_port` または BE の `webserver_port` にアクセスしていることを確認し、`fe.conf` / `be.conf` に設定された実際のポート番号を確認してください。
+
+### Q: Counter メトリクスは増えるだけで減りません。正常ですか？ {#q-counter-metrics-only-increase-and-never-decrease-is-this-normal}
+
+正常です。Counter は累積値を表します。瞬間的なレートを得るには、一定間隔でサンプリングして傾きを計算する必要があります（たとえば PromQL の `rate()` を使用します）。
+
+### Q: 複数の FE 間で `doris_fe_max_journal_id` の差が大きすぎます。どうすればよいですか？ {#q-the-gap-of-doris_fe_max_journal_id-between-multiple-fes-is-too-large-what-should-i-do}
+
+メタデータ同期の遅延を示します。Master FE に対する Follower / Observer FE のネットワーク接続とリプレイ速度を確認してください。
+
+### Q: Compaction Score が高いままです。どう調査すればよいですか？ {#q-compaction-score-remains-too-high-how-do-i-troubleshoot}
+
+`doris_be_tablet_base_max_compaction_score` と `doris_be_tablet_cumulative_max_compaction_score` を重点的に確認し、ディスク IO と Compaction タスク数を組み合わせてボトルネックを特定してください。
+
+### Q: クエリやデータロードが滞留しています。どう調査すればよいですか？ {#q-queries-or-loads-are-accumulating-how-do-i-troubleshoot}
+
+`fragment_thread_pool_queue_size`、`doris_be_scanner_thread_pool_queue_size`、`doris_be_send_batch_thread_pool_queue_size` など、スレッドプールのキュー滞留を示すメトリクスを確認してください。

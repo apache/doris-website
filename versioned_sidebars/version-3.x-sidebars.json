@@ -549,7 +549,14 @@
                           "items": [
                             "observability/dogstack/overview",
                             "observability/dogstack/quickstart",
-                            "observability/dogstack/deployment",
+                            {
+                              "type": "category",
+                              "label": "Deployment",
+                              "items": [
+                                "observability/dogstack/docker",
+                                "observability/dogstack/kubernetes"
+                              ]
+                            },
                             "observability/dogstack/search",
                             "observability/dogstack/trace",
                             "observability/dogstack/dashboard",
@@ -625,6 +632,7 @@
                                     "items": [
                                         "admin-manual/auth/authorization/internal",
                                         "admin-manual/auth/authorization/ranger",
+                                        "admin-manual/auth/authorization/ranger-hive",
                                         "admin-manual/auth/authorization/data"
                                     ]
                                 }
@@ -717,18 +725,6 @@
                                 "admin-manual/data-admin/backup-restore/overview",
                                 "admin-manual/data-admin/backup-restore/backup",
                                 "admin-manual/data-admin/backup-restore/restore"
-                            ]
-                        },
-                        {
-                            "type": "category",
-                            "label": "Cross Cluster Replication",
-                            "items": [
-                                "admin-manual/data-admin/ccr/overview",
-                                "admin-manual/data-admin/ccr/quickstart",
-                                "admin-manual/data-admin/ccr/manual",
-                                "admin-manual/data-admin/ccr/feature",
-                                "admin-manual/data-admin/ccr/config",
-                                "admin-manual/data-admin/ccr/performance"
                             ]
                         },
                         "admin-manual/data-admin/recyclebin"
@@ -949,6 +945,7 @@
                                 "admin-manual/open-api/be-http/reset-rpc-channel",
                                 "admin-manual/open-api/be-http/compaction-status",
                                 "admin-manual/open-api/be-http/compaction-run",
+                                "admin-manual/open-api/be-http/compaction-score",
                                 "admin-manual/open-api/be-http/meta",
                                 "admin-manual/open-api/be-http/snapshot",
                                 "admin-manual/open-api/be-http/check-tablet-segment",
@@ -1116,14 +1113,14 @@
                                             "label": "VARIANT",
                                             "link": {
                                                 "type": "doc",
-                                                "id": "sql-manual/basic-element/sql-data-types/semi-structured/variant-workload-guide"
+                                                "id": "sql-manual/basic-element/sql-data-types/semi-structured/VARIANT"
                                             },
                                             "collapsed": false,
                                             "items": [
                                                 {
                                                     "type": "doc",
-                                                    "id": "sql-manual/basic-element/sql-data-types/semi-structured/VARIANT",
-                                                    "label": "VARIANT Reference"
+                                                    "id": "sql-manual/basic-element/sql-data-types/semi-structured/variant-workload-guide",
+                                                    "label": "VARIANT Internal"
                                                 }
                                             ]
                                         }
@@ -1256,15 +1253,10 @@
                                         "sql-manual/sql-functions/scalar-functions/string-functions/concat",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/concat-ws",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/count_substrings",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/cut-to-first-significant-subdomain",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/digital-masking",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/domain",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/domain-without-www",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/elt",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/ends-with",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/extract-url-parameter",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/find-in-set",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/first-significant-subdomain",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/from-base64",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/hex",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/initcap",
@@ -1283,9 +1275,6 @@
                                         "sql-manual/sql-functions/scalar-functions/string-functions/multi-search-all-positions",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/ngram-search",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/overlay",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/parse-url",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/printf",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/protocol",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/quote",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/random_bytes",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/regexp",
@@ -1313,18 +1302,32 @@
                                         "sql-manual/sql-functions/scalar-functions/string-functions/substring-index",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/to-base64",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/tokenize",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/top-level-domain",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/translate",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/trim",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/trim-in",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/ucase",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/unhex",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/url-decode",
-                                        "sql-manual/sql-functions/scalar-functions/string-functions/url-encode",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/uuid",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/xpath-string",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/week-ceil",
                                         "sql-manual/sql-functions/scalar-functions/string-functions/week-floor"
+                                    ]
+                                },
+                                {
+                                    "type": "category",
+                                    "label": "URL Functions",
+                                    "items": [
+                                        "sql-manual/sql-functions/scalar-functions/url-functions/overview",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/cut-to-first-significant-subdomain",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/domain",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/domain-without-www",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/extract-url-parameter",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/first-significant-subdomain",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/parse-url",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/protocol",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/top-level-domain",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/url-decode",
+                                        "sql-manual/sql-functions/scalar-functions/string-functions/url-encode"
                                     ]
                                 },
                                 {
@@ -1338,6 +1341,9 @@
                                         "sql-manual/sql-functions/scalar-functions/date-time-functions/date-add",
                                         "sql-manual/sql-functions/scalar-functions/date-time-functions/date-ceil",
                                         "sql-manual/sql-functions/scalar-functions/date-time-functions/date-floor",
+                                        "sql-manual/sql-functions/scalar-functions/date-time-functions/quarter-ceil",
+                                        "sql-manual/sql-functions/scalar-functions/date-time-functions/quarter-floor",
+                                        "sql-manual/sql-functions/scalar-functions/date-time-functions/quarters-diff",
                                         "sql-manual/sql-functions/scalar-functions/date-time-functions/date-format",
                                         "sql-manual/sql-functions/scalar-functions/date-time-functions/date-sub",
                                         "sql-manual/sql-functions/scalar-functions/date-time-functions/date-trunc",
@@ -1997,8 +2003,7 @@
                                         "sql-manual/sql-statements/session/queries/CLEAN-ALL-PROFILE",
                                         "sql-manual/sql-statements/session/queries/SHOW-QUERY-STATS",
                                         "sql-manual/sql-statements/session/queries/CLEAN-ALL-QUERY-STATS",
-                                        "sql-manual/sql-statements/session/queries/PLAN-REPLAYER-DUMP",
-                                        "sql-manual/sql-statements/session/queries/PLAN-REPLAYER-PLAY"
+                                        "sql-manual/sql-statements/session/queries/PLAN-REPLAYER-DUMP"
                                     ]
                                 },
                                 {

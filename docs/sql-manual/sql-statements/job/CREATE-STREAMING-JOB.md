@@ -2,7 +2,7 @@
 {
     "title": "CREATE STREAMING JOB",
     "language": "en",
-    "description": "Doris Streaming Job is a continuous import task based on the Job approach. After the Job is submitted, Doris continuously runs the import job, querying TVF or upstream data sources in real time and writing the data into Doris tables."
+    "description": "Use CREATE STREAMING JOB to continuously ingest data from TVFs or synchronize MySQL and PostgreSQL tables into Doris."
 }
 ---
 
@@ -23,12 +23,12 @@ For detailed usage, see [Continuous Load](../../../data-operate/import/import-wa
 
 ```SQL
 CREATE JOB <job_name>
-ON STREAMING
 [ PROPERTIES (
     <job_property>
     [ , ... ]
     )
 ]
+ON STREAMING
 [ COMMENT <comment> ]
 DO <Insert_Command> 
 ```
@@ -37,12 +37,12 @@ DO <Insert_Command>
 
 ```SQL
 CREATE JOB <job_name>
-ON STREAMING
 [ PROPERTIES (
     <job_property>
     [ , ... ]
     )
 ]
+ON STREAMING
 [ COMMENT <comment> ]
 FROM <sourceType> (
     <source_property>
@@ -63,45 +63,61 @@ TO DATABASE <target_db> (
 > The DO clause specifies the operation to be executed when the job is triggered, i.e., an INSERT INTO SELECT FROM TVF statement. Supports [S3 TVF](../../sql-functions/table-valued-functions/s3.md) and [CDC Stream TVF](../../sql-functions/table-valued-functions/cdc-stream.md).
 
 **3. `<sourceType>`** (Multi-table CDC Mode)
-> Supported data source types: currently supports `MYSQL` and `POSTGRES`.
+> Supported source types are `MYSQL`, `POSTGRES`, and `OCEANBASE`. OceanBase requires MySQL compatibility mode.
 
 **4. `<source_property>`** (Multi-table CDC Mode)
 
-| Parameter      | Default | Description                                                  |
-| -------------- | ------- | ------------------------------------------------------------ |
-| jdbc_url       | -       | JDBC connection string (MySQL/PostgreSQL)                    |
-| driver_url     | -       | JDBC driver jar path                                         |
-| driver_class   | -       | JDBC driver class name                                       |
-| user           | -       | Database username                                            |
-| password       | -       | Database password                                            |
-| database       | -       | Database name                                                |
-| schema         | -       | Schema name (PostgreSQL)                                     |
-| include_tables | -       | Tables to synchronize, comma separated. If not specified, all tables will be synchronized by default. |
-| offset         | initial | initial: full + incremental sync, latest: incremental only   |
-| snapshot_split_size | 8096 | Split size (in rows). During full sync, the table is divided into multiple splits. |
-| snapshot_parallelism | 1   | Parallelism during full sync phase, i.e., max splits per task. |
+| Parameter | Applicable sources | Default | Description |
+| --- | --- | --- | --- |
+| `jdbc_url` | MySQL, PostgreSQL | - | Required. JDBC connection string. |
+| `driver_url` | MySQL, PostgreSQL, OceanBase | - | Required. Path to the JDBC driver jar. Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
+| `driver_class` | MySQL, PostgreSQL | - | Required. JDBC driver class name. |
+| `user` | MySQL, PostgreSQL | - | Required. Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| `password` | MySQL, PostgreSQL | - | Required. Password for the same sync account. |
+| `database` | MySQL, PostgreSQL | - | Required. Upstream database name. For PostgreSQL, it must match the database name in the JDBC URL. |
+| `schema` | PostgreSQL | - | Required. PostgreSQL Schema name. |
+| `include_tables` | MySQL, PostgreSQL, OceanBase | - | Comma-separated source table names. Omit this property when creating the job to sync all eligible tables. Since 4.2.0, you can [change the list of tables](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) after an Auto Table Creation Sync job commits an incremental offset and you pause it. |
+| `exclude_tables` | MySQL, PostgreSQL | - | Names of tables not to sync, separated by commas. This parameter takes effect only when `include_tables` is not set. |
+| `table.<table_name>.target_table` | MySQL, PostgreSQL | Source table name | Sets the Doris target table name for a source table. |
+| `table.<table_name>.exclude_columns` | MySQL, PostgreSQL | - | Excludes non-key columns from a source table, separated by commas. |
+| `offset` | MySQL, PostgreSQL | `latest` | Startup offset. Supports `initial`, `snapshot`, `latest`, and exact JSON offsets. MySQL also supports `earliest`. |
+| `snapshot_split_size` | MySQL, PostgreSQL | `40960` (`8096` before 4.1.4) | Full-snapshot split size in rows. Must be a positive integer. |
+| `snapshot_parallelism` | MySQL, PostgreSQL, OceanBase | Automatic (`1` in 4.1.5) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
+| `ssl_mode` | MySQL, PostgreSQL | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |
+| `ssl_rootcert` | MySQL, PostgreSQL | - | CA certificate file in the format `FILE:<file_name>`. Required when `ssl_mode=verify-ca`. |
+| `server_id` | MySQL | Automatically generated | Server ID of the MySQL CDC reader. Supports a single value, such as `5400`, or a closed range, such as `5400-5408`. The range width must be greater than or equal to `snapshot_parallelism`. |
+| `slot_name` | PostgreSQL | `doris_cdc_<job_id>` | Logical replication slot name. A custom slot must be created in advance and managed by the user. |
+| `publication_name` | PostgreSQL | `doris_pub_<job_id>` | Publication name. A custom publication must be created in advance, include all synchronized tables, and be managed by the user. |
+
+> Version note: `table.<table_name>.target_table`, `table.<table_name>.exclude_columns`, `offset=snapshot`, `ssl_mode`, `ssl_rootcert`, `server_id`, `slot_name`, and `publication_name` are supported since version 4.1.0.
+
+If both `include_tables` and `exclude_tables` are set, `include_tables` takes precedence. `slot_name` and `publication_name` can contain only lowercase letters, digits, and underscores, cannot start with a digit, and are limited to 63 characters. For complete source-specific differences, JSON offset formats, and SSL certificate configuration, see [MySQL CDC with Auto Table Creation](../../../data-operate/import/import-way/streaming-job/continuous-load-mysql-database.md) and [PostgreSQL CDC with Auto Table Creation](../../../data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md).
 
 **5. `<target_db>`** (Multi-table CDC Mode)
 > Doris target database name to import into.
 
 **6. `<target_property>`** (Multi-table CDC Mode)
 
-| Parameter                       | Default | Description                                                  |
-| ------------------------------- | ------- | ------------------------------------------------------------ |
-| table.create.properties.*       | -       | Table properties when creating, e.g. replication_num         |
-| load.strict_mode                | -       | Whether to enable strict mode. Disabled by default.          |
-| load.max_filter_ratio           | -       | The maximum allowed filtering ratio within a sampling window. Must be between 0 and 1 (inclusive). The default value is 0, indicating zero tolerance. The sampling window equals max_interval * 10. If, within this window, the ratio of erroneous rows to total rows exceeds max_filter_ratio, the scheduled job will be paused and requires manual intervention to address data quality issues. |
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `table.create.properties.*` | - | Adds table properties when Doris creates a table, for example, `table.create.properties.replication_num`. |
+| `load.strict_mode` | `false` | Whether to enable strict mode for Stream Load writes. Valid values are `true` and `false`. |
+| `load.max_filter_ratio` | `0` | Maximum allowed filter ratio in the sampling window, in the range `[0, 1]`. The sampling window is `max_interval * 10` seconds. The job is paused when the error-row ratio in the window exceeds this value. |
 
 ## Optional Parameters
 
 **1. `<job_property>`**
 
-| Parameter          | Default | Description                                                  |
-| ------------------ | ------- | ------------------------------------------------------------ |
-| session.*          | -       | Supports configuring all session variables in job_properties (TVF Mode only) |
-| s3.max_batch_files | 256     | Triggers an import write when the accumulated file count reaches this value (S3 TVF only) |
-| s3.max_batch_bytes | 10G     | Triggers an import write when the accumulated data size reaches this value (S3 TVF only) |
-| max_interval       | 10s     | Idle scheduling interval when there are no new files or data upstream |
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `max_interval` | `10` | Idle scheduling interval in seconds when no new upstream file or data is available. Must be an integer greater than or equal to 1. |
+| `compute_group` | Current session or user default compute group | Supported only in compute-storage decoupled mode. Specifies the compute group in which the job runs. The user must have the USAGE privilege on the compute group. |
+| `session.<variable_name>` | Default value of the corresponding session variable | Supported only in TVF mode. Sets a valid Doris session variable for the INSERT task. |
+| `s3.max_batch_files` | `256` | Triggers a load when the accumulated file count reaches this value. Used only by S3 TVF. |
+| `s3.max_batch_bytes` | `10737418240` | Triggers a load when the accumulated data size reaches this value. Used only by S3 TVF. The unit is bytes, and the valid range is 104857600 to 10737418240. |
+| `offset` | - | Sets the source starting position when creating an S3 Streaming Job. The initial MySQL/PostgreSQL position must be set in source parameters; only an exact JSON offset can reset CDC progress through `ALTER JOB`. |
+
+For all CDC Stream TVF parameters, including `type`, `table`, and `include_delete_sign`, see [CDC Stream](../../sql-functions/table-valued-functions/cdc-stream.md).
 
 ## Privilege Control
 
@@ -114,6 +130,30 @@ The user executing this SQL command must have at least the following privileges:
 ## Notes
 
 - TASK only retains the latest 100 records.
+
+### PROPERTIES Usage
+
+Use `PROPERTIES` to configure Job runtime parameters, such as changing the scheduling interval or setting session variables:
+
+```sql
+CREATE JOB my_job
+PROPERTIES (
+    "max_interval" = "30",
+    "session.insert_max_filter_ratio" = "0.5"
+)
+ON STREAMING
+DO
+INSERT INTO db1.tbl1
+SELECT * FROM S3(
+    "uri" = "s3://bucket/s3/demo/*.csv",
+    "format" = "csv",
+    "column_separator" = ",",
+    "s3.endpoint" = "https://s3.ap-southeast-1.amazonaws.com",
+    "s3.region" = "ap-southeast-1",
+    "s3.access_key" = "",
+    "s3.secret_key" = ""
+);
+```
 
 ## Examples
 
@@ -131,7 +171,7 @@ The user executing this SQL command must have at least the following privileges:
         "uri" = "s3://bucket/s3/demo/*.csv",
         "format" = "csv",
         "column_separator" = ",",
-        "s3.endpoint" = "s3.ap-southeast-1.amazonaws.com",
+        "s3.endpoint" = "https://s3.ap-southeast-1.amazonaws.com",
         "s3.region" = "ap-southeast-1",
         "s3.access_key" = "",
         "s3.secret_key" = ""
@@ -150,10 +190,11 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "source_db",
-        "table" = "source_table"
+        "table" = "source_table",
+        "offset" = "initial"
     );
     ```
 
@@ -169,11 +210,12 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
-        "table" = "source_table"
+        "table" = "source_table",
+        "offset" = "initial"
     );
     ```
 
@@ -188,8 +230,8 @@ The user executing this SQL command must have at least the following privileges:
             "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
             "driver_url" = "mysql-connector-java-8.0.25.jar",
             "driver_class" = "com.mysql.cj.jdbc.Driver",
-            "user" = "root",
-            "password" = "123456",
+            "user" = "<sync-user>",
+            "password" = "<sync-password>",
             "database" = "test",
             "include_tables" = "user_info,order_info",
             "offset" = "initial"
@@ -208,8 +250,8 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "include_tables" = "test_tbls", 

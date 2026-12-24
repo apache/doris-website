@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/basic-element/sql-data-types/binary-type/VARBINARY",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/basic-element/sql-data-types/binary-type/VARBINARY.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/binary-type/VARBINARY.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "25973ebdb08875d43ea9ceeb7a8a3822ce9a12cad94222ce120da84d66055c77",
+    "sourceTechnicalHash": "7a3f94a7587cc7f4a45dc9e3bca348dbca611c671a6dd2d03de07fcef19908dc",
+    "targetHash": "4e59880a0af59a0c40ef6eb31f41e9885b936adda6d01aad5f22e41a0612c8a6",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T23:18:59.551Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "25973ebdb08875d43ea9ceeb7a8a3822ce9a12cad94222ce120da84d66055c77",
+      "targetHash": "4e59880a0af59a0c40ef6eb31f41e9885b936adda6d01aad5f22e41a0612c8a6",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/basic-element/sql-data-types/binary-type/VARBINARY.md",
+        "blob": "408d47a4107c24e24a7908437832e2282c05962a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/binary-type/VARBINARY.md",
+        "blob": "e48973523e9f3f6a50eb160d88629d56c618195a"
+      }
+    }
+  }
+}

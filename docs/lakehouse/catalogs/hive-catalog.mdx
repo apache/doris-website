@@ -2,7 +2,7 @@
 {
     "title": "Hive Catalog",
     "language": "en",
-    "description": "Hive Catalog in Apache Doris connects to Hive Metastore and compatible services to query and write Hive, Iceberg and Hudi tables across HDFS and object storage, with rich configuration, type mapping, query and write operations support."
+    "description": "Hive Catalog in Apache Doris connects to Hive Metastore and compatible services to query and write Hive, Iceberg, Hudi and Paimon tables across HDFS and object storage, with rich configuration, type mapping, query and write operations support."
 }
 ---
 
@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 By connecting to Hive Metastore or metadata services compatible with Hive Metastore, Doris can automatically retrieve Hive database and table information for data querying.
 
-In addition to Hive, many other systems use Hive Metastore to store metadata. Therefore, through the Hive Catalog, we can access not only Hive tables but also other table formats that use Hive Metastore for metadata storage, such as Iceberg and Hudi.
+In addition to Hive, many other systems use Hive Metastore to store metadata. Therefore, through the Hive Catalog, we can access not only Hive tables but also other table formats that use Hive Metastore for metadata storage, such as Iceberg, Hudi, and Paimon. Paimon tables are supported since 5.0.0; see [Access Paimon Tables](#paimon-tables).
 
 ## Applicable Scenarios
 
@@ -21,7 +21,10 @@ In addition to Hive, many other systems use Hive Metastore to store metadata. Th
 | Data Integration   | Read Hive data and write it to Doris internal tables, or perform ZeroETL operations using the Doris computing engine. |
 | Data Write-back   | Process data from any source supported by Doris and write it back to Hive tables. |
 
-## Configuring Catalog
+{/* Preserve the previous automatic anchor while restoring the anchor used by installation guides. */}
+<span id="configuring-catalog"></span>
+
+## Configuring Catalog {#configure-catalog}
 
 ### Syntax
 
@@ -56,6 +59,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   The MetaStoreProperties section is for entering connection and authentication information for the Metastore metadata service. Refer to the "Supported Metadata Services" section for details.
 
+  Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, when the FE has an SSRF checker enabled, it checks each Metastore endpoint when you create a Hive Metastore catalog or change its connection addresses. Specify literal addresses in `hive.metastore.uris`, `uri`, or `metastore.thrift.uris`. A `${...}` placeholder in any of these properties also causes `ALTER CATALOG` to fail when you update unrelated properties.
+
 * `{StorageProperties}`
 
   The StorageProperties section is for entering connection and authentication information related to the storage system. Refer to the "Supported Storage Systems" section for details.
@@ -72,78 +77,87 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   * `hive.staging_dir`: Used to set the temporary staging root directory for Hive write operations. During the write process, data is first written to this directory and then moved to the final Hive table directory after completion. This path can be either a relative path relative to the Hive table root directory or an absolute path. The default value is `/tmp/.doris_staging`. In some cases, when writing to Hive tables, you may encounter issues where the `/tmp` directory and the table directory belong to different namespaces, causing write failures. In such cases, you can modify this parameter to use a relative path to resolve the issue. This parameter is supported since version 4.0.3.
 
+  * `hive.parquet.time-zone`: The compatibility time zone used to restore legacy Parquet `INT96` timestamps when FileScannerV2 reads Hive tables. The default is empty, which preserves the wall-clock fields stored in `INT96` without applying a time zone conversion. Set this property only when the `INT96` files in the Catalog were normalized by the writer with a known time zone. Hudi tables intentionally ignore this property and retain their existing SQL session-time-zone behavior. For details, see [Parquet INT96 Timestamp Compatibility](#timestamp-compatibility).
+
+  * `iceberg.view.dialect-mode`, `iceberg.view.catalog-mapping.<name>`, and `iceberg.view.compatible-dialects` control how Doris reads Iceberg views stored in a Hive Metastore. These properties are available since 5.0.0. Dialect mode defaults to `false`. Set `iceberg.view.dialect-mode` to `true` to run the view's Doris SQL. Traditional Hive views retain their existing query and privilege rules. Hive catalogs backed by Alibaba Cloud DLF cannot enable dialect mode. See [Iceberg view dialect mode](./iceberg-catalog.mdx#view-dialect-mode).
+
 * `{CommonProperties}`
 
   The CommonProperties section is for entering common attributes. Please see the "Common Properties" section in the [Catalog Overview](../catalog-overview.md).
 
 ## Metadata Cache {#meta-cache}
 
-To improve the performance of accessing external data sources, Apache Doris caches Hive metadata. Metadata includes table structure (Schema), partition lists, partition properties, and file lists.
+To improve the performance of accessing external data sources, Apache Doris caches Hive metadata. Metadata includes table objects, partition names, partition objects, column statistics, file listings, and derived partition-pruning structures.
 
 :::tip
 For versions before Doris 4.1.x, metadata caching is mainly controlled globally by FE configuration items. For details, see [Metadata Cache](../meta-cache.md).
-Starting from Doris 4.1.x, Hive Catalog's external metadata cache is configured using the unified `meta.cache.*` keys.
+Starting from Doris 4.1.x, Hive Catalog's external metadata cache is configured using the unified `meta.cache.*` keys. The entries below describe the current version; Doris 4.1.x and 4.2.x use a different set of entries, described in the 4.x version of this page.
 :::
 
-### Cache Property Configuration (4.1.x+) {#meta-cache-unified-model}
+### Cache Property Configuration {#meta-cache-unified-model}
 
-Each engine's cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity}`.
+Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Hive the `<engine>` is `hive`. A Hive Metastore Catalog that contains Iceberg tables also uses the `iceberg` entries described in [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache). Since 5.0.0, Paimon tables in the Catalog use the `paimon` entries; see [Metadata Cache for Paimon Tables](#paimon-tables-cache).
 
 | Property | Example | Meaning |
 |---|---|---|
-| `enable` | `true/false` | Whether to enable this cache module. |
-| `ttl-second` | `600`, `0`, `-1` | `0` means disable cache (takes effect immediately, can be used to see the latest data); `-1` means never expire; other positive integers mean TTL in seconds based on access time. |
-| `capacity` | `10000` | Maximum number of cache entries (by count). `0` means disable. |
+| `enable` | `true/false` | Whether to enable this cache entry. |
+| `ttl-second` | `600`, `0`, `-1` | `0` disables the entry (takes effect immediately, can be used to see the latest data); `-1` means never expire; other positive integers mean TTL in seconds based on access time. |
+| `capacity` | `10000` | Maximum number of cache entries by count. `0` disables the entry. |
+| `max-weight` | `1GB` | Supported since Doris 4.1.4. Optional estimated retained-memory limit of the entry. Must be positive; `0` is rejected. Accepted only by the entries marked below. |
 
-**Effective Logic:** The module cache only takes effect when `enable=true`, `ttl-second != 0`, and `capacity > 0`.
+**Effective Logic:** The entry takes effect when `enable=true`, `ttl-second != 0`, and `capacity > 0`. An FE-wide, Catalog, or entry memory limit additionally governs admission by estimated memory; see [External Metadata Cache Memory Management](../external-meta-cache-memory-management).
 
 ### Cache Modules {#meta-cache-unified-modules}
 
-Hive Catalog includes the following cache modules:
+Hive Catalog includes the following cache entries. All of them accept `max-weight`.
 
-| Module (`<entry>`) | Property Key Prefix | Cached Content and Impact |
-|---|---|---|
-| `schema` | `meta.cache.hive.schema.` | Caches table structure. Impact: Visibility of table column information. If disabled, the latest Schema is pulled for each query. |
-| `partition_values` | `meta.cache.hive.partition_values.` | Caches partition values/names list. Impact: Partition pruning and enumeration. If disabled, new external partitions can be seen in real-time. |
-| `partition` | `meta.cache.hive.partition.` | Caches partition properties (Location, input format, etc.). Impact: Specific metadata of partitions. |
-| `file` | `meta.cache.hive.file.` | Caches file lists. Impact: Reduces remote LIST operation overhead. If disabled, file changes can be seen in real-time. |
+| Entry (`<entry>`) | Property Key Prefix | `ENTRY_NAME` | Cached Content and Impact | Default enable / TTL / capacity |
+|---|---|---|---|---|
+| `table` | `meta.cache.hive.table.` | `hive-table` | Table objects from the Hive Metastore. Impact: reduces Metastore round-trips during planning. | `true` / 86400 s / 10000 |
+| `partition_names` | `meta.cache.hive.partition_names.` | `hive-partition-names` | Partition name lists. Impact: partition enumeration; if disabled, new partitions are visible immediately. | `true` / 86400 s / 10000 |
+| `partition` | `meta.cache.hive.partition.` | `hive-partition` | Partition objects such as location and input format. | `true` / 86400 s / 100000 |
+| `column_stats` | `meta.cache.hive.column_stats.` | `hive-column-stats` | Column statistics from the Hive Metastore. | `true` / 86400 s / 10000 |
+| `file` | `meta.cache.hive.file.` | `hive-file` | File listings. Impact: reduces remote LIST operations; if disabled, file changes are visible immediately. | `true` / 86400 s / 10000 |
+| `partition_view` | `meta.cache.hive.partition_view.` | `hive-partition-view` | Partition-pruning structures derived from partition names. | `true` / 86400 s / 1000 |
+
+The column schema of Hive tables is cached by the shared `default` engine (`meta.cache.default.schema.*`), which every external Catalog uses.
 
 ### Legacy Parameter Mapping and Conversion {#meta-cache-mapping}
 
-In version 4.1.x and later, unified keys are recommended. The following is the mapping between legacy Catalog properties and 4.1.x+ unified keys:
+Unified keys are recommended. The following legacy Catalog properties are still accepted and mapped:
 
-| Legacy Property Key | 4.1.x+ Unified Key | Description |
+| Legacy Property Key | Unified Key | Description |
 |---|---|---|
-| `schema.cache.ttl-second` | `meta.cache.hive.schema.ttl-second` | Expiration time of table structure cache |
-| `partition.cache.ttl-second` | `meta.cache.hive.partition_values.ttl-second` | Expiration time of partition value cache |
-| `file.meta.cache.ttl-second` | `meta.cache.hive.file.ttl-second` | Expiration time of file list cache |
+| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` and `meta.cache.hive.table.ttl-second` | Expiration time of table schema and table object caches |
+| `partition.cache.ttl-second` | `meta.cache.hive.partition_names.ttl-second` | Expiration time of partition name lists |
+| `file.meta.cache.ttl-second` | `meta.cache.hive.file.ttl-second` | Expiration time of file listings |
 
 ### Best Practices {#meta-cache-best-practices}
 
-* **Real-time access to the latest data**: If you want each query to see the latest partition or file changes in the external data source, you can set the corresponding `ttl-second` to `0`.
+* **Real-time access to the latest data**: If you want each query to see the latest partition or file changes in the external data source, set the corresponding `ttl-second` to `0`.
   ```sql
-  -- Disable file list cache to see file changes in real-time
+  -- Disable the file listing cache to see file changes in real time
   ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.file.ttl-second" = "0");
-  -- Disable partition value cache to see new partitions in real-time
-  ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.partition_values.ttl-second" = "0");
+  -- Disable the partition name cache to see new partitions in real time
+  ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.partition_names.ttl-second" = "0");
   ```
-* **Performance optimization**: For scenarios where metadata changes are infrequent, it is recommended to appropriately increase `capacity` and `ttl-second` to reduce access pressure on Hive Metastore and file systems.
+* **Performance optimization**: For scenarios where metadata changes are infrequent, increase `capacity` and `ttl-second` to reduce access pressure on the Hive Metastore and file systems. Use `max-weight` to bound the file listing and partition-pruning caches of very large tables.
 
 :::caution
-**Hive Catalog Note**: Changes to `meta.cache.hive.*` properties **do not support hot-reload**. To ensure new configurations take effect, you must recreate the catalog or restart the FE node.
+A successful Catalog property change drops the affected metadata caches and rebuilds them with the new configuration on the next access. Changing `meta.cache.max-weight` or `schema.cache.ttl-second` drops every cache of the Catalog; changing `meta.cache.<engine>.<entry>.*` drops the caches of that engine. Queries already in progress are not affected.
 :::
 
 ### Observability {#meta-cache-unified-observability}
 
-Cache metrics can be observed through the `information_schema.catalog_meta_cache_statistics` system table:
+Cache metrics can be observed through the `information_schema.catalog_meta_cache_statistics` system table. `ENTRY_NAME` shows the names listed in the table above, and the `default` engine row is the shared table-schema cache:
 
 ```sql
-SELECT catalog_name, engine_name, entry_name,
+SELECT engine_name, entry_name,
        effective_enabled, ttl_second, capacity,
-       estimated_size, hit_rate, load_failure_count, last_error
+       estimated_size, hit_rate, max_weight, estimated_weight
 FROM information_schema.catalog_meta_cache_statistics
-WHERE catalog_name = 'hive_ctl' AND engine_name = 'hive'
-ORDER BY entry_name;
+WHERE catalog_name = 'hive_ctl'
+ORDER BY engine_name, entry_name;
 ```
 
 See the documentation for this system table: [catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md).
@@ -194,6 +208,8 @@ Hive transactional tables are supported from version 3.x onwards. For details, r
 
   * [ORC](../file-formats/orc.md)
 
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+, experimental; reads only)
+
   * [Text/CSV/JSON](../file-formats/text.md)
 
 * Hudi
@@ -208,30 +224,63 @@ Hive transactional tables are supported from version 3.x onwards. For details, r
 
   * [ORC](../file-formats/orc.md)
 
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+, experimental; reads only)
+
+* Paimon (since 5.0.0)
+
+  * Same as the [Paimon Catalog](./paimon-catalog.mdx#supported-data-formats)
+
+See [Avro](../file-formats/avro.md) for the Doris 5.0.0 experimental-feature requirements, supported schema evolution, and Hive timestamp restrictions.
+
+## Parquet INT96 Timestamp Compatibility {#timestamp-compatibility}
+
+Hive tables can contain timestamp files produced by different engines. The physical encoding and writer behavior determine whether a time zone conversion is required. Doris does not infer a writer time zone from a Parquet `INT96` value because `INT96` has no time zone annotation.
+
+Since 4.1.5, `hive.parquet.time-zone` accepts an IANA time zone or a UTC offset from `-12:00` to `+14:00`. `UTC` and `GMT` are accepted; short aliases such as `CST` and `PRC` are rejected. See [Parquet](../file-formats/parquet.md#timestamp-and-date-compatibility).
+
+### Parquet INT96 timestamps
+
+FileScannerV2 handles Parquet timestamps as follows:
+
+| Physical encoding | Default behavior | Effect of `hive.parquet.time-zone` |
+|---|---|---|
+| `INT96` mapped to `DATETIMEV2` | Preserve the date and time fields stored in the file. The SQL session time zone does not shift the value. | Treat the raw `INT96` value as a UTC instant and convert it to the configured compatibility time zone, restoring timestamps that a legacy writer normalized. |
+| `INT64` with a timestamp logical type | Follow the Parquet logical-type semantics. | Not affected. |
+
+For example, suppose the intended local timestamp is `2021-01-01 10:11:00` in `Asia/Shanghai`:
+
+* If the file stores the wall-clock fields directly as `10:11:00`, leave `hive.parquet.time-zone` unset. Doris returns `10:11:00` even when the SQL session uses `Asia/Shanghai`.
+* If a legacy writer normalizes the value to UTC before storing `INT96`, the file may contain `02:11:00`. Set `hive.parquet.time-zone` to `Asia/Shanghai` so that Doris restores `10:11:00`.
+
+Configure the compatibility time zone when creating the Catalog:
+
+```sql
+CREATE CATALOG hive_legacy_int96 PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'hive.parquet.time-zone' = 'Asia/Shanghai'
+);
+```
+
+The value can be an IANA time zone name, such as `Asia/Shanghai`, or a UTC offset from `-12:00` through `+14:00`. An invalid value causes Catalog creation to fail.
+
+:::caution
+`hive.parquet.time-zone` applies to every `INT96` timestamp column mapped to `DATETIMEV2` in Hive tables in the Catalog. It does not affect Iceberg tables in the same Hive Metastore because Iceberg defines its own timestamp semantics. Hudi also intentionally ignores this property: both native base-file scans and JNI merge-on-read scans retain the pre-existing behavior of interpreting their timestamps with the SQL session time zone. Parquet metadata cannot reliably tell Doris which convention an `INT96` writer used. Do not set the property merely to match the SQL session time zone. If one Hive Metastore contains Hive tables with `INT96` files written using different conventions, expose them through separate Catalogs when possible.
+:::
+
+The same property is accepted by file table-valued functions that read Parquet files. The compatibility conversion applies only to Parquet `INT96` decoding in FileScannerV2. FileScannerV1 is intentionally unchanged and can return different results; switching to FileScannerV1 is not a compatibility mechanism for this change. Parquet `INT64` logical timestamps are not affected. When an `INT96` column maps to `TIMESTAMPTZ`, Doris ignores this property and preserves the UTC instant; displaying that value still follows `TIMESTAMPTZ` and session-time-zone semantics.
+
+### Migration recommendations
+
+* Doris writes Parquet `INT64` logical timestamps by default. Set `enable_int96_timestamps = true` only when a legacy reader such as Hive 2 or Hive 3 requires `INT96`.
+* When upgrading to a version with this FileScannerV2 behavior, check existing Hive tables before rollout. A Catalog containing `INT96` files that were normalized by a legacy writer can return a different wall-clock value after the upgrade. Compare representative values and set `hive.parquet.time-zone` to the writer time zone when conversion is required. Hudi requires no migration for this change because it retains its existing session-time-zone behavior.
+* Before setting `hive.parquet.time-zone`, inspect representative files and compare known timestamp values. An unnecessary setting introduces the same kind of offset that it is intended to correct.
+* Keep files with different `INT96` writer conventions in separate Catalogs, or rewrite them to a consistent `INT64` encoding.
+* When Doris explicitly exports `INT96` with `enable_int96_timestamps = true`, it normalizes timestamps using the export session time zone. To read the file back through FileScannerV2, set `hive.parquet.time-zone` to that export session time zone. See [Export Overview](../../data-operate/export/export-overview.md).
+
 ## Column Type Mapping
 
-| Hive Type     | Doris Type    | Comment                                        |
-| ------------- | ------------- | ---------------------------------------------- |
-| boolean       | boolean       |                                                |
-| tinyint       | tinyint       |                                                |
-| smallint      | smallint      |                                                |
-| int           | int           |                                                |
-| bigint        | bigint        |                                                |
-| date          | date          |                                                |
-| timestamp     | datetime(6)   | Mapped to datetime with precision 6            |
-| float         | float         |                                                |
-| double        | double        |                                                |
-| decimal(P, S) | decimal(P, S) | Defaults to decimal(9, 0) if precision not specified |
-| char(N)       | char(N)       |                                                |
-| varchar(N)    | varchar(N)    |                                                |
-| string        | string        |                                                |
-| binary        | string/varbinary  | Controlled by the `enable.mapping.varbinary` property of Catalog (supported since 4.0.2). The default is `false`, which maps to `string`; when `true`, it maps to `varbinary` type.|
-| timestamp with local time zone| datetime/timestamptz | The `enable.mapping.timestamp_tz` property (supported since version 4.0.3) controls the mapping behavior.  By default, it is set to `false`, in which case the type is mapped to `datetime`.  When set to `true`, it is mapped to the `timestamptz` type.     |
-| array         | array         |                                                |
-| map           | map           |                                                |
-| struct        | struct        |                                                |
-| other         | unsupported   |                                                |
-
+See [Hive to Doris Data Type Mapping](hive-catalog/doris-type-mapping.md) for the complete Doris 4.2 mapping table, precision rules, and unsupported types.
 
 ## Examples
 ### Hive Metastore
@@ -502,7 +551,7 @@ Hive transactional tables are supported from version 3.x onwards. For details, r
                 'type' = 'hms',
                 'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
                 's3.region' = 'ap-east-1',
-                's3.endpoint' = 's3.ap-east-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
             );
@@ -727,6 +776,8 @@ You can query Hive partition information using the following two methods:
   +--------------------------------+
   ```
 
+  For Paimon tables, `SHOW PARTITIONS` returns more columns; see [Query Paimon Tables](#paimon-tables-query).
+
 * Using the `table$partitions` Metadata Table
 
   Starting from versions 2.1.7 and 3.0.3, you can query Hive partition information through the `table$partitions` metadata table. This table is essentially relational, with each partition column represented as a column, allowing it to be used in any SELECT statement.
@@ -744,6 +795,14 @@ You can query Hive partition information using the following two methods:
   | 2024-10-11 | shanghai    |
   +------------+-------------+
   ```
+
+:::caution Behavior change (4.1.4)
+
+Starting from version 4.1.4, the default-partition marker `__HIVE_DEFAULT_PARTITION__` used by Hive directory-style partitioning is resolved to a real **NULL** value, instead of being encoded as the string `\N`. At the same time, a literal `\N` that is genuinely stored in a partition path is preserved as data.
+
+Before 4.1.4 the two cases were indistinguishable and both appeared as `\N` in query results. After upgrading, `WHERE <partition_col> IS NULL` correctly matches the Hive default partition.
+
+:::
 
 ### Querying Hive Transactional Tables
 
@@ -768,24 +827,40 @@ You can query Hive Views, but there are some limitations:
 
 * Some functions supported by HiveQL may have the same name as those in Doris but behave differently. This could lead to discrepancies between the results obtained from Hive and Doris. If you encounter such issues, please report them to the community.
 
+* Starting in 5.0.0, enabling `iceberg.view.dialect-mode` lets you run `SHOW CREATE VIEW` on Hive views. Queries still use the view's HiveQL and existing privilege rules. For Iceberg views in the same metastore, see [Read Iceberg views through a Hive catalog](./iceberg-catalog.mdx#view-dialect-mode-hive-catalog).
+
 ### Related Parameters
 
 * Session variables
 
-| Parameter name | Default value | Desciption | Since version |
+| Parameter name | Default value | Description | Since version |
 | ----------| ---- | ---- | --- |
 | `hive_parquet_use_column_names` | `true` | When Doris reads the Parquet data type of the Hive table, it will find the column with the same name from the Parquet file to read the data according to the column name of the Hive table by default. When this variable is `false`, Doris will read data from the Parquet file according to the column order in the Hive table, regardless of the column name. Similar to the `parquet.column.index.access` variable in Hive. This parameter only applies to the top-level column name and is invalid inside the Struct. | 2.1.6+, 3.0.3+ |
 | `hive_orc_use_column_names` | `true` | Similar to `hive_parquet_use_column_names`, it is for the Hive table ORC data type. Similar to the `orc.force.positional.evolution` variable in Hive. | 2.1.6+, 3.0.3+ |
+
+### Tune split generation {#hive-split-settings}
+
+Starting with 4.1.6 in the 4.1 series and 4.2.1 in the 4.2 series, these session variables control split generation and the wait for the first split in a batched Hive scan.
+
+- If listing files in many partitions puts pressure on the storage service, use [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) to limit the number of concurrent split producers per scan. In the development version, the default of `0` uses the smaller of the partition batch count and [external_scan_split_threads](../../admin-manual/config/fe-config.md#external_scan_split_threads) (default `64`). A positive value further limits concurrency. A whole-scan streaming source uses one task.
+- If the first split takes more than 30 seconds to arrive, investigate storage latency before increasing [first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms). Increasing it does not extend the statement timeout.
+
+This example sets a maximum of eight split producers per scan and a wait of up to 60 seconds for the first split. Both settings apply only to the current session.
+
+```sql
+SET split_producer_parallelism = 8;
+SET first_split_wait_timeout_ms = 60000;
+```
 
 ## Write Operations
 
 Data can be written to Hive tables using the INSERT statement. This is supported for Hive tables created by Doris or existing Hive tables with compatible formats.
 
-For partitioned tables, data will automatically be written to the corresponding partition or a new partition will be created based on the data. Currently, specifying a partition for writing is not supported.
+For partitioned tables, data will automatically be written to the corresponding partition or a new partition will be created based on the data. Since 4.1.5, `PARTITION (column = literal)` supports static partitions and mixed static and dynamic partition columns. Exclude static partition columns from the INSERT target column list and SELECT or VALUES output; supply the remaining dynamic partition columns in the input.
 
 ### INSERT INTO
 
-The INSERT operation appends data to the target table. Specifying a partition for writing is currently not supported.
+The INSERT operation appends data to the target table.
 
 ```sql
 INSERT INTO hive_tbl VALUES (val1, val2, val3, val4);
@@ -795,13 +870,45 @@ INSERT INTO hive_tbl(col1, col2) VALUES (val1, val2);
 INSERT INTO hive_tbl(col1, col2, partition_col1, partition_col2) VALUES (1, 2, "beijing", "2023-12-12");
 ```
 
+Since 4.1.5, writes support static partitions or a mix of static and dynamic partitions:
+
+```sql
+-- Full Static Partition
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+VALUES (val1, val2);
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+SELECT col1, col2 FROM source_table;
+
+-- Hybrid Partition Mode: "partition_col1" is static, "partition_col2" comes from SELECT dynamically
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30')
+VALUES (val1, val2, partition_val2);
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30')
+SELECT col1, col2, partition_col2 FROM source_table;
+```
+
 ### INSERT OVERWRITE
 
-INSERT OVERWRITE completely replaces the existing data in the table with new data. Specifying a partition for writing is currently not supported.
+INSERT OVERWRITE completely replaces the existing data in the table with new data.
 
 ```sql
 INSERT OVERWRITE TABLE hive_tbl VALUES (val1, val2, val3, val4);
 INSERT OVERWRITE TABLE hive_ctl.hive_db.hive_tbl(col1, col2) SELECT col1, col2 FROM internal.db1.tbl1;
+```
+
+Since 4.1.5, writes support static partitions or a mix of static and dynamic partitions:
+
+```sql
+-- Full Static Partition
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+VALUES (val1, val2);
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+SELECT col1, col2 FROM source_table;
+
+-- Hybrid Partition Mode: "partition_col1" is static, "partition_col2" comes from SELECT dynamically
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
+VALUES (val1, val2, partition_val2);
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
+SELECT col1, col2, partition_col2 FROM source_table;
 ```
 
 The semantics of INSERT OVERWRITE are consistent with Hive, with the following behaviors:
@@ -810,7 +917,41 @@ The semantics of INSERT OVERWRITE are consistent with Hive, with the following b
 
 * If the target table is non-partitioned and the source table is empty, the target table will be cleared.
 
-* Since specifying a partition for writing is not supported, INSERT OVERWRITE automatically handles the relevant partitions in the target table based on the source table values. If the target table is partitioned, only the affected partitions will be overwritten; unaffected partitions remain unchanged.
+* Since 4.1.5, specifying static partitions for writing is supported, as well as hybrid mode combining static and dynamic partitions. However, even when static partitions are specified, if the source query results are empty, the specified partitions will not be cleared.
+
+**Complete static-partition example (since 4.1.5)**
+
+Configure the Hive Catalog described on this page, prepare the existing `hive_ctl.hive_db` database, and grant permissions to create tables, write, and query. The Catalog used for writes must have `fs.defaultFS` configured. This example combines a static date with dynamic regions, then overwrites one fully specified static partition:
+
+```sql
+CREATE TABLE hive_ctl.hive_db.static_write_demo (
+    id INT,
+    dt STRING,
+    region STRING
+)
+ENGINE=HIVE
+PARTITION BY LIST (dt, region) ()
+PROPERTIES ("file_format" = "parquet");
+
+INSERT INTO hive_ctl.hive_db.static_write_demo PARTITION (dt='2026-10-01')
+VALUES (1, 'beijing'), (2, 'shanghai');
+
+INSERT OVERWRITE TABLE hive_ctl.hive_db.static_write_demo
+PARTITION (dt='2026-10-01', region='beijing') VALUES (3);
+
+SELECT id, dt, region FROM hive_ctl.hive_db.static_write_demo ORDER BY id;
+```
+
+```text
++----+------------+----------+
+| id | dt         | region   |
++----+------------+----------+
+|  2 | 2026-10-01 | shanghai |
+|  3 | 2026-10-01 | beijing  |
++----+------------+----------+
+```
+
+Static partition values must be literals. Do not specify a partition key more than once or repeat a static partition column in the explicit INSERT column list. Static key names are matched case-insensitively; a nonexistent partition column produces an error.
 
 ### CTAS
 
@@ -951,6 +1092,8 @@ For a Hive Database, you must first delete all tables under that Database before
 
   Note that unlike Hive's table creation syntax, when creating a partitioned table in Doris, partition columns must be included in the table schema. Additionally, partition columns must be placed at the end of the schema and maintain the same order.
 
+  The statements above all create Hive tables. Since 5.0.0, specify `ENGINE=paimon` in the statement to create a Paimon table; see [Write and Manage Paimon Tables](#paimon-tables-write).
+
   :::tip
   For Hive clusters where ACID transaction features are enabled by default, tables created by Doris will have the `transactional` property set to `true`. Since Doris only supports certain features of Hive transactional tables, this may lead to issues where Doris cannot read the Hive tables it creates. To avoid this, explicitly set `"transactional" = "false"` in the table properties to create non-transactional Hive tables:
 
@@ -1002,14 +1145,233 @@ For a Hive Database, you must first delete all tables under that Database before
 
 - **Compression Formats**
 
-  - Parquet: snappy (default), zstd, plain (no compression)
-  - ORC: snappy, zlib (default), zstd, plain (no compression)
-  - Text: gzip, deflate, bzip2, zstd, lz4, lzo, snappy, plain (default, no compression)
+  The following codecs apply when selecting compression for table creation and data writes through Doris. `plain` means no compression.
+
+  | Doris version | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x, 4.1.0–4.1.2 | `snappy` (default), `zstd`, `plain` | `snappy`, `zlib` (default), `zstd`, `plain` |
+  | 4.1.3 and later 4.1 releases | `snappy` (default), `zstd`, `plain`, `lz4` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+  | Since 4.2.0 (including dev) | `snappy` (default), `zstd`, `plain`, `lz4`, `gzip` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+
+  Hive Text writes support `gzip`, `bzip2`, `zstd`, `lz4`, `snappy`, and `plain` (default). For compression support when reading existing files, see [Text/CSV/JSON](../file-formats/text.md).
+
+  For tables created through Doris, select the codec with the `compression` property. For writes to existing Hive tables, Doris reads the table properties `parquet.compression`, `orc.compress`, and `text.compression` for the respective file formats.
 
 - **Storage Medium**
 
   - HDFS
   - Object Storage
+
+## Access Paimon Tables {#paimon-tables}
+
+Since 5.0.0, a Hive Catalog can read and write Paimon tables registered in the same Hive Metastore. Doris accesses these tables through the built-in Paimon Connector plugin, so they support the same queries, writes, and schema changes as a [Paimon Catalog](./paimon-catalog.mdx) that uses Hive Metastore. You do not need a separate Paimon Catalog to access them, and Hive, Iceberg, Hudi, and Paimon tables in the same Catalog can be used together in one query.
+
+If Paimon tables and Hive tables share one Hive Metastore, and you want to manage them with one Catalog, one set of storage settings, and one set of privileges, access the Paimon tables directly through the Hive Catalog. If the Paimon tables use another metadata service, such as a file system, REST, JDBC, or Alibaba Cloud DLF, use a Paimon Catalog.
+
+### Prerequisites {#paimon-tables-prerequisites}
+
+* All FE and BE nodes run 5.0.0 or later.
+* The Catalog connects to a Hive Metastore through `hive.metastore.uris`. A Catalog that uses Alibaba Cloud DLF as its only metadata service cannot access Paimon tables, and access reports `Paimon tables in Hive catalogs require a Hive Metastore`.
+* The Paimon Connector plugin ships with Doris in the `plugins/connector/paimon` directory under the FE deployment directory. No separate installation is needed.
+
+Reading Paimon tables requires no additional Catalog properties, and existing Hive Catalogs identify their Paimon tables automatically after the upgrade. Paimon tables use the metadata service, storage, and authentication settings of the Hive Catalog, and are always accessed through the Catalog's Hive Metastore: Doris fixes `paimon.catalog.type` to `hms` and ignores `paimon.metastore`, so these two properties cannot make Paimon tables use another metadata service.
+
+To create Paimon tables or write data, configure `fs.defaultFS` and the other properties that writes require, as described in [Configuring Catalog](#configure-catalog), and make sure that the storage credentials can create, write, rename, and delete files in the table location.
+
+### Identify Paimon Tables {#paimon-tables-identification}
+
+Doris identifies a table in the Hive Metastore as a Paimon table when any of the following is true:
+
+* The table parameter `table_type` is `PAIMON`. Paimon sets this parameter when it creates a table in a Hive Metastore.
+* The table parameter `storage_handler` is `org.apache.paimon.hive.PaimonStorageHandler`, as for tables created in Hive with `STORED BY`.
+* The input format (InputFormat) of the table is `org.apache.paimon.hive.mapred.PaimonInputFormat`.
+
+Tables that match none of these conditions are still identified as Iceberg, Hudi, or Hive tables under the existing rules.
+
+### Quick Start {#paimon-tables-quick-start}
+
+The following example uses the Hive Catalog `hive_ctl` and its existing database `hive_db`. The Catalog has no Paimon-specific properties:
+
+```sql
+CREATE CATALOG hive_ctl PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'fs.defaultFS' = 'hdfs://127.0.0.1:8020'
+);
+
+-- ENGINE=paimon creates a Paimon table
+CREATE TABLE hive_ctl.hive_db.events (
+    id INT,
+    name STRING,
+    region STRING
+) ENGINE=paimon
+PARTITION BY (region) ()
+PROPERTIES ('file.format' = 'parquet');
+
+-- Without ENGINE, the table is a Hive table
+CREATE TABLE hive_ctl.hive_db.labels (
+    id INT,
+    label STRING
+) PROPERTIES ('file_format' = 'parquet');
+
+INSERT INTO hive_ctl.hive_db.events VALUES (1, 'alice', 'east'), (2, 'bob', 'west');
+INSERT INTO hive_ctl.hive_db.labels VALUES (1, 'a'), (2, 'b');
+
+-- Join the Paimon table with the Hive table in one query
+SELECT e.id, e.name, e.region, l.label
+FROM hive_ctl.hive_db.events e
+JOIN hive_ctl.hive_db.labels l ON e.id = l.id
+ORDER BY e.id;
+```
+
+```text
++----+-------+--------+-------+
+| id | name  | region | label |
++----+-------+--------+-------+
+|  1 | alice | east   | a     |
+|  2 | bob   | west   | b     |
++----+-------+--------+-------+
+```
+
+Paimon tables that other engines registered in the Hive Metastore can be queried in the same way, by their three-part names.
+
+### Query Paimon Tables {#paimon-tables-query}
+
+Paimon tables support the same query features as in a Paimon Catalog, including:
+
+| Feature | Syntax | Reference |
+| --- | --- | --- |
+| Time travel | `FOR VERSION AS OF`, `FOR TIME AS OF`, `@options(...)` | [Time Travel](./paimon-catalog.mdx#time-travel) |
+| Incremental query | `@incr(...)` | [Batch Incremental Query](./paimon-catalog.mdx#batch-incremental-query) |
+| Branches and tags | `@branch(...)`, `@tag(...)` | [Branch and Tag](./paimon-catalog.mdx#branch-and-tag) |
+| File metadata columns | `__paimon_file_path`, `__paimon_row_index` | [File Metadata Columns](./paimon-catalog.mdx#file-metadata-columns) |
+| System tables | `tbl$snapshots`, `tbl$schemas`, `tbl$files`, `tbl$partitions`, `tbl$audit_log`, and more | [System Tables](./paimon-catalog.mdx#system-tables) |
+
+Continuing the quick start, the following statements write data once more, list the snapshots, and read the data of the first snapshot:
+
+```sql
+INSERT INTO hive_ctl.hive_db.events VALUES (3, 'carol', 'east');
+
+SELECT snapshot_id, commit_kind FROM hive_ctl.hive_db.events$snapshots ORDER BY snapshot_id;
+```
+
+```text
++-------------+-------------+
+| snapshot_id | commit_kind |
++-------------+-------------+
+|           1 | APPEND      |
+|           2 | APPEND      |
++-------------+-------------+
+```
+
+```sql
+SELECT id, name FROM hive_ctl.hive_db.events FOR VERSION AS OF 1 ORDER BY id;
+```
+
+```text
++----+-------+
+| id | name  |
++----+-------+
+|  1 | alice |
+|  2 | bob   |
++----+-------+
+```
+
+Metadata statements also behave as in a Paimon Catalog:
+
+* `DESC` and `SHOW CREATE TABLE` return the same results as in a Paimon Catalog. `SHOW CREATE TABLE` returns the Paimon table definition, including the table location and the Paimon table properties.
+* `SHOW PARTITIONS` on a Paimon table returns five columns: `Partition`, `PartitionKey`, `RecordCount`, `FileSizeInBytes`, and `FileCount`. They are the partition name (such as `region=east`), the partition column names, the record count, the total size of the data files in bytes, and the number of data files. On a Hive table, the statement still returns only the `Partition` column.
+* The `partition_values()` table function also supports Paimon tables, and returns the partitions of the table snapshot that the query uses. For the supported partition column types and error handling, see [PARTITION_VALUES](../../sql-manual/sql-functions/table-valued-functions/partition-values.md).
+
+### Write and Manage Paimon Tables {#paimon-tables-write}
+
+When you run `CREATE TABLE` in a Hive Catalog, `ENGINE` can be `hive` (default) or `paimon`:
+
+* Without `ENGINE`, or with `ENGINE=hive`, Doris creates a Hive table. See [Creating and Dropping Tables](#creating-and-dropping-tables).
+* With `ENGINE=paimon`, Doris creates a Paimon table in the Hive Metastore. Specify Paimon table options, such as the primary key, buckets, and file format, in `PROPERTIES`, for example `primary-key`, `bucket`, and `file.format`. Paimon tables do not support the Doris `DISTRIBUTED BY` clause; use the `bucket` property to set the number of buckets. Column definitions follow the Paimon Catalog rules, and the Hive table restrictions above, such as the lack of `NOT NULL` support, do not apply to Paimon tables.
+
+After creation, Paimon tables accept the same write and schema change statements as in a Paimon Catalog, including `INSERT INTO`, `INSERT OVERWRITE`, `DELETE`, `UPDATE`, and `MERGE INTO` on primary-key tables, `ALTER TABLE` column changes, and `DROP TABLE`. The restrictions of each statement are also the same as in a Paimon Catalog; see [Write Operations](./paimon-catalog.mdx#write-operations) in the Paimon Catalog documentation.
+
+The following example creates a primary-key table, then updates and deletes rows and adds a column:
+
+```sql
+CREATE TABLE hive_ctl.hive_db.orders (
+    order_id INT NOT NULL,
+    amount INT
+) ENGINE=paimon
+PROPERTIES (
+    'primary-key' = 'order_id',
+    'bucket' = '2'
+);
+
+INSERT INTO hive_ctl.hive_db.orders VALUES (1, 10), (2, 20), (3, 30);
+UPDATE hive_ctl.hive_db.orders SET amount = amount + 1 WHERE order_id = 1;
+DELETE FROM hive_ctl.hive_db.orders WHERE order_id = 2;
+ALTER TABLE hive_ctl.hive_db.orders ADD COLUMN note STRING;
+
+SELECT order_id, amount FROM hive_ctl.hive_db.orders ORDER BY order_id;
+```
+
+```text
++----------+--------+
+| order_id | amount |
++----------+--------+
+|        1 |     11 |
+|        3 |     30 |
++----------+--------+
+```
+
+Note the following:
+
+* When writing to a partitioned Paimon table, partition values are written as ordinary columns of the data. Paimon tables do not accept a partition name list; for example, `INSERT INTO tbl PARTITION (p1) ...` reports `Paimon tables do not support PARTITION name lists`. To overwrite a static partition, see [Insert and Overwrite Data](./paimon-catalog.mdx#insert-and-overwrite-data) in the Paimon Catalog documentation.
+* After a successful write through the Catalog, later queries can read the new data immediately. For when data written by other engines or other Catalogs becomes visible, see [Metadata Cache for Paimon Tables](#paimon-tables-cache).
+* `CREATE DATABASE` and `DROP DATABASE` in a Hive Catalog always operate on Hive Metastore databases. Paimon tables and Hive tables are stored in the same databases.
+
+### Privileges {#paimon-tables-privileges}
+
+Paimon tables use the privileges of the Hive Catalog. No new privilege type is introduced:
+
+* Privileges granted on the Catalog, database, or table apply to Paimon tables in the same way as to Hive tables.
+* Querying a system table, such as `events$snapshots`, requires the `SELECT_PRIV` privilege on its base table `events`.
+
+:::caution
+After upgrading to 5.0.0, wildcard grants such as `hive_ctl.*.*` and `hive_ctl.hive_db.*` also cover the Paimon tables in the Hive Metastore. Review such grants before upgrading, and narrow them if the users should not access Paimon tables through the Hive Catalog.
+:::
+
+### Metadata Cache for Paimon Tables {#paimon-tables-cache}
+
+Paimon tables in a Hive Catalog use the `paimon` cache entries. These entries are configured on the Hive Catalog with the same keys as in a [Paimon Catalog](./paimon-catalog.mdx#meta-cache), and affect only Paimon tables; Hive tables in the same Catalog keep using the `hive` entries.
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `meta.cache.paimon.table.ttl-second` | `86400` | TTL in seconds of the cached latest snapshot of each Paimon table, counted from the last access. Unless `schema.cache.ttl-second` is set explicitly, it is also the TTL of the schema cache of Paimon tables. Setting it to `0` or `-1` disables both caches, even if `schema.cache.ttl-second` is set. Note that `-1` here disables the caches instead of meaning "never expire". |
+| `schema.cache.ttl-second` (unified key `meta.cache.default.schema.ttl-second`) | `86400` | When set explicitly, the schema cache of Paimon tables uses this TTL, except when `meta.cache.paimon.table.ttl-second` is `0` or `-1`. In a Hive Catalog, `schema.cache.ttl-second` also affects the schema and table object caches of Hive tables; see [Legacy Parameter Mapping and Conversion](#meta-cache-mapping). |
+| `meta.cache.paimon.partition_view.enable` / `ttl-second` / `capacity` / `max-weight` | `true` / `86400` / `1000` / unset | Cache of the partition list and partition statistics derived from a Paimon snapshot. `max-weight` is an optional estimated-memory limit. |
+
+`CREATE CATALOG` and `ALTER CATALOG` validate the submitted `meta.cache.paimon.*` properties, and an invalid value fails the statement. Among the `meta.cache.paimon.*` keys, only the `partition_view` entry accepts `max-weight`.
+
+Visibility of new data:
+
+* Within the cache TTL, queries keep reading the cached latest snapshot. Data committed by other engines or other Catalogs becomes visible only after the entry expires or after you run `REFRESH TABLE`. Because the TTL is counted from the last access, a frequently queried table may keep using the cached snapshot, and you need to refresh it manually to read new data. `REFRESH DATABASE` and `REFRESH CATALOG` on the Hive Catalog also refresh the metadata of its Paimon tables.
+* To read the latest snapshot in every query, set `meta.cache.paimon.table.ttl-second` to `0`:
+
+  ```sql
+  ALTER CATALOG hive_ctl SET PROPERTIES ('meta.cache.paimon.table.ttl-second' = '0');
+  ```
+
+### FAQ {#paimon-tables-faq}
+
+1. Querying a Paimon table fails with `Cannot serve paimon-on-HMS tables in catalog '<catalog>': the paimon connector plugin is not available`
+
+    Doris cannot load the Paimon Connector plugin. Check that the `plugins/connector/paimon` directory under the FE deployment directory is complete. After the plugin is restored, the next access loads it again, and you do not need to recreate the Catalog.
+
+2. Accessing a Paimon table fails with `Paimon tables in Hive catalogs require a Hive Metastore`
+
+    The Catalog uses Alibaba Cloud DLF as its only metadata service, so it cannot access Paimon tables. Create a [Paimon Catalog](./paimon-catalog.mdx) for these tables.
+
+3. A query does not return data that another engine has just written
+
+    Doris caches the latest snapshot of Paimon tables. Run `REFRESH TABLE`, or lower `meta.cache.paimon.table.ttl-second`. See [Metadata Cache for Paimon Tables](#paimon-tables-cache).
 
 ## Subscribing to Hive Metastore Events
 
@@ -1175,3 +1537,4 @@ Here are examples of file operations under various scenarios:
 | ------------- | --------------------------------------------- |
 | 2.1.6         | Support for writing back to Hive tables       |
 | 3.0.4         | Support for Hive tables in JsonSerDe format. Support for transactional tables in Hive4. |
+| 5.0.0         | Support for reading, writing, and creating Paimon tables registered in Hive Metastore. |

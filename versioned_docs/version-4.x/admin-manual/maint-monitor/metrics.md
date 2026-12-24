@@ -60,6 +60,31 @@ curl http://fe_host:http_port/metrics?type=json
 curl http://be_host:webserver_port/metrics?type=json
 ```
 
+### bvar Metrics
+
+BE and Meta Service / Recycler processes also export bvar metrics through their brpc services. Use `/brpc_metrics` for Prometheus-compatible output and `/vars` to inspect diagnostics by name:
+
+```shell
+curl http://be_host:brpc_port/brpc_metrics
+curl http://be_host:brpc_port/vars
+curl http://cloud_host:brpc_listen_port/brpc_metrics
+```
+
+These endpoints use the BE `brpc_port` (default `8060`) or Meta Service / Recycler `brpc_listen_port` (default `5000`), which differ from the FE / BE HTTP monitoring ports above. bvar names below follow their registered names and do not all have a `doris_be_` prefix.
+
+#### Version Identification
+
+Since version 4.1.5, BE and Meta Service / Recycler version metrics include the following labels in `/brpc_metrics`:
+
+| Metric | Type | Labels | Meaning |
+| --- | --- | --- | --- |
+| `doris_be_version` | Gauge | `version`, `major`, `minor`, `patch`, `hotfix`, `short_hash` | BE build version and commit identifier |
+| `doris_cloud_version` | Gauge | Same as above | Meta Service / Recycler build version and commit identifier |
+
+Each process exports one version sample. The metric value retains the existing version encoding; read the `version` label for the complete version and `short_hash` for the commit identifier. `doris_cloud_version` does not distinguish whether the process runs Meta Service, Recycler, or both. Add a scrape target label to identify the role.
+
+The process's `bvar_max_dump_multi_dimension_metric_num` setting limits multidimensional bvar samples. It defaults to `5000`; `0` disables samples such as version metrics. BE supports this setting since version 4.1.5, and changes require a restart. See [BE Configuration](../config/be-config.md#bvar_max_dump_multi_dimension_metric_num).
+
 ## Monitoring Priority and Best Practices
 
 <!-- Knowledge type: Best practices -->
@@ -113,7 +138,7 @@ curl http://be_host:webserver_port/metrics?type=json
 | `doris_fe_report_queue_size` |  | Num | Length of the queue on the FE side for various periodic report tasks from BE | This value reflects the degree of blocking of report tasks on the Master FE node. The larger the value, the more limited the FE's processing capacity | P0 |
 | `doris_fe_request_total` |  | Num | All operation requests (including queries and other statements) received through the MySQL port |  |  |
 | `doris_fe_routine_load_error_rows` |  | Num | Total number of error rows across all Routine Load jobs in the cluster |  |  |
-| `doris_fe_routine_load_receive_bytes` |  | Bytes | Total volume of data received by all Routine Load jobs in the cluster |  |  |
+| `doris_fe_routine_load_receive_bytes` |  | Bytes | Cumulative source-message payload bytes received by Routine Load jobs, measured before WHERE filtering. Includes data excluded by WHERE; does not measure bytes written to the table. |  |  |
 | `doris_fe_routine_load_rows` |  | Num | Total number of data rows received by all Routine Load jobs in the cluster |  |  |
 | `doris_fe_routine_load_get_meta_latency` |  | Milliseconds | Latency of metadata retrieval for all Routine Load Jobs in the cluster |  |  |
 | `doris_fe_routine_load_get_meta_count` |  | Num | Number of metadata retrieval operations for all Routine Load Jobs in the cluster |  |  |
@@ -125,6 +150,8 @@ curl http://be_host:webserver_port/metrics?type=json
 | `doris_fe_routine_load_abort_task_num` |  | Num | Number of failed Tasks across all Routine Load Jobs in the cluster |  |  |
 | `doris_fe_rps` |  | Num | Requests per second on the current FE (includes queries and other statement types) | Use together with QPS to see the volume of requests processed by the cluster | P0 |
 | `doris_fe_scheduled_tablet_num` |  | Num | Number of tablets being scheduled by the Master FE node, including replicas being repaired and replicas being balanced | This value reflects the number of tablets currently being migrated in the cluster. A non-zero value over a long period indicates an unstable cluster | P0 |
+| `doris_fe_stats_cache_load_rejected` |  | Count | Cumulative number of statistics cache load requests this FE rejected because the queue was full. Available since 4.1.6 and 4.2.0. | If the count keeps rising, check load latency, request volume, and [stats_fetch_queue_size](../config/fe-config.md#stats_fetch_queue_size). |  |
+| `doris_fe_streaming_job_per_job_lag_messages` | `{job_id, job_name}` | Messages | Latest approximate number of visible SQS messages for [S3 notification ingestion](../../data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md), excluding in-flight messages. Available since 4.1.6 and 4.2.0. | Only the Master FE reports this metric. It omits the metric if the count is unavailable. |  |
 | `doris_fe_tablet_max_compaction_score` |  | Num | Compaction Score reported by each BE node. For example, {backend="172.21.0.1:9556"} indicates the value reported by the BE at "172.21.0.1:9556" |  |  |
 | `doris_fe_tablet_num` |  | Num | Total number of tablets on each BE node. For example, {backend="172.21.0.1:9556"} indicates the current tablet count on the BE at "172.21.0.1:9556" | Check whether tablet distribution is uniform and whether the absolute value is reasonable | P0 |
 | `doris_fe_tablet_status_count` |  | Num | Cumulative count of tablets scheduled by the Tablet scheduler on the Master FE node |  |  |
@@ -168,6 +195,7 @@ curl http://be_host:webserver_port/metrics?type=json
 |  | `{type="partition_value"}` | Num | Number of entries in the partition value cache for a specific External Hive Metastore Catalog |  |  |
 |  | `{type="partition"}` | Num | Number of entries in the partition cache for a specific External Hive Metastore Catalog |  |  |
 |  | `{type="file"}` | Num | Number of entries in the file cache for a specific External Hive Metastore Catalog |  |  |
+| `doris_fe_virtual_compute_group_switch_total` | `{virtual_compute_group_id, virtual_compute_group_name, src_compute_group_id, src_compute_group_name, dst_compute_group_id, dst_compute_group_name}` | Num | Cumulative number of active-standby switches of a virtual compute group. Supported starting from version 4.0.8, only produced in compute-storage decoupled mode | The slope shows whether a virtual compute group switches frequently, which usually means the primary compute group is unstable |  |
 
 ### JVM Monitoring
 
@@ -203,6 +231,7 @@ curl http://be_host:webserver_port/metrics?type=json
 | Name | Label | Unit | Meaning | Description | Priority |
 | --- | --- | --- | --- | --- | --- |
 | `doris_be_active_scan_context_count` |  | Num | Shows the number of scanners currently opened directly by external systems |  |  |
+| `doris_be_ann_index_build_index_threads` |  | Threads | OpenMP threads currently reserved on this BE for ANN index builds. Each call releases its threads on completion. | Since 4.1.6 and 4.2.0, compare this value with the [per-call reservation and total limit](../../table-design/index/vector-index/index-management.md#ann-build-threads) to check whether new calls must wait. |  |
 | `doris_be_add_batch_task_queue_size` |  | Num | Records the queue size of the thread pool that receives batches during load | If greater than 0, there is a backlog on the receiving side of load tasks | P0 |
 | `agent_task_queue_size` |  | Num | Shows the length of each Agent Task processing queue. For example, `{type="CREATE_TABLE"}` indicates the length of the CREATE_TABLE task queue |  |  |
 | `doris_be_brpc_endpoint_stub_count` |  | Num | Number of created brpc stubs used for interaction between BEs |  |  |
@@ -268,7 +297,7 @@ curl http://be_host:webserver_port/metrics?type=json
 | `doris_be_fragment_instance_count` |  | Num | Number of fragment instances currently received | Observe whether instances are accumulating | P0 |
 | `doris_be_process_fd_num_limit_hard` |  | Num | Hard limit on the number of file handles for the BE process. Collected via `/proc/pid/limits` |  |  |
 | `doris_be_process_fd_num_limit_soft` |  | Num | Soft limit on the number of file handles for the BE process. Collected via `/proc/pid/limits` |  |  |
-| `doris_be_process_fd_num_used` |  | Num | Number of file handles used by the BE process. Collected via `/proc/pid/limits` |  |  |
+| `doris_be_process_fd_num_used` |  | Num | Number of file handles used by the BE process. Collected by counting entries in `/proc/self/fd` |  |  |
 | `doris_be_process_thread_num` |  | Num | Number of threads in the BE process. Collected via `/proc/pid/task` |  | P0 |
 | `doris_be_query_cache_memory_total_byte` |  | Bytes | Bytes occupied by the Query Cache |  |  |
 | `doris_be_query_cache_partition_total_count` |  | Num | Current number of entries in the Partition Cache |  |  |
@@ -296,7 +325,7 @@ curl http://be_host:webserver_port/metrics?type=json
 | `doris_be_stream_load` | {type="load_rows"} | Num | Cumulative number of rows finally loaded by stream load | Includes both stream load and routine load tasks | P0 |
 | `doris_be_stream_load` | {type="receive_bytes"} | Bytes | Cumulative number of bytes received by stream load | Includes data received by stream load over HTTP and data read from Kafka by routine load | P0 |
 | `doris_be_tablet_base_max_compaction_score` |  | Num | Current maximum Base Compaction Score | This value changes in real time and may miss peak data. The higher the value, the more severe the Compaction backlog | P0 |
-| `doris_be_tablet_cumulative_max_compaction_score` |  | Num | Same as above. Current maximum Cumulative Compaction Score |  |  |
+| `doris_be_tablet_cumulative_max_compaction_score` |  | Num | Current maximum Compaction Score across all Cumulative Compaction strategies | Retained as the aggregate maximum across strategies |  |
 | `doris_be_tablet_version_num_distribution` |  | Num | Histogram of the number of tablet versions | Reflects the distribution of tablet version counts | P0 |
 | `doris_be_thrift_connections_total` |  | Num | Cumulative number of created thrift connections. For example, `{name="heartbeat"}` indicates the cumulative number of connections to the heartbeat service | This value is for the thrift server in which the BE acts as the server side |  |
 | `doris_be_thrift_current_connections` |  | Num | Current number of thrift connections. For example, `{name="heartbeat"}` indicates the current number of connections to the heartbeat service | Same as above |  |
@@ -325,6 +354,12 @@ curl http://be_host:webserver_port/metrics?type=json
 | `routine_load_get_msg_count` |  | Num | Number of times Routine Load retrieves Kafka messages |  |  |
 | `routine_load_consume_bytes` |  | Bytes | Volume of data consumed from Kafka by Routine Load |  |  |
 | `routine_load_consume_rows` |  | Num | Number of rows consumed from Kafka by Routine Load |  |  |
+| `doris_be_tablet_size_based_max_compaction_score` |  | Num | Current maximum Cumulative Compaction Score for the Size-based strategy | Gauge, added in 4.1.5; supports integrated and compute-storage decoupled modes |  |
+| `doris_be_tablet_time_series_max_compaction_score` |  | Num | Current maximum Cumulative Compaction Score for the Time-series strategy | Gauge, added in 4.1.5; supports integrated and compute-storage decoupled modes |  |
+| `doris_be_hdfs_file_open_reading` |  | Num | Current number of HDFS file handles actually open | Gauge; since version 4.1.5, counts shared file handles rather than reader objects |  |
+| `doris_be_hdfs_file_reader_total` |  | Num | Cumulative number of successful HDFS file handle opens | Counter; since version 4.1.5, readers that never open a file do not increase it, and reusing a cached handle does not count again |  |
+
+The two strategy-specific Compaction Scores are maxima. Do not add them or apply Counter rates to them. After a complete check, a strategy with no eligible tablets can reset to zero. If an integrated-mode check skips some directories because of disk capacity limits, it does not lower the previous observed value on that basis.
 
 ### Machine Monitoring
 
@@ -362,6 +397,21 @@ curl http://be_host:webserver_port/metrics?type=json
 | `doris_be_snmp_tcp_in_segs` |  | Num | Number of tcp packets received. Collected from `/proc/net/snmp` |  |  |
 | `doris_be_snmp_tcp_out_segs` |  | Num | Number of tcp packets sent. Collected from `/proc/net/snmp` |  |  |
 | `doris_be_snmp_tcp_retrans_segs` |  | Num | Number of tcp packet retransmissions. Collected from `/proc/net/snmp` |  |  |
+
+## bvar Diagnostic Metrics
+
+The following metrics are supported since version 4.1.5 and use the brpc ports described above. Counters accumulate from process startup; gauges represent current values.
+
+| Name or prefix | Process | Type | Meaning |
+| --- | --- | --- | --- |
+| `sync_tablets_meta_num` | BE in compute-storage decoupled mode | Counter | Cumulative background attempts to synchronize tablet metadata, counted before the call; does not represent successful calls |
+| `sync_tablets_rowsets_num` | BE in compute-storage decoupled mode | Counter | Cumulative background attempts to synchronize tablet rowsets, counted before the call; does not represent successful calls |
+| `vertical_compaction_active_segment_contexts` | BE | Gauge | Current number of active Segment contexts held by vertical Compaction |
+| `hdfs_get_path_info` | BE | Latency statistics, microseconds | Prefix of the `hdfsGetPathInfo` latency metrics, for diagnosing HDFS file metadata access |
+| `ms_repair_tablet_index` | Meta Service | Counter | Cumulative number of historical Tablet Index records repaired to add missing `db_id` during transaction commit; counted only after a successful commit |
+| `file_cache_ttl_mgr_ttl_info_map_size` (with cache path prefix) | BE | Gauge | Current number of tablet TTL information entries tracked in memory, rather than cache blocks |
+
+See [File Cache Monitoring](../../compute-storage-decoupled/file-cache/file-cache.md#cache-space-and-hit-rate-metrics) for cache path prefixes and eviction metrics. At the end of vertical Compaction, the BE INFO log field `vertical_compaction_active_segment_contexts_peak` records the peak context count for that task. It is a log field, rather than another process-level gauge.
 
 ## FAQ
 

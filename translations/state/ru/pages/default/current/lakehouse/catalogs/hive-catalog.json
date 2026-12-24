@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/hive-catalog",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/hive-catalog.mdx",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/hive-catalog.mdx",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "6997a901e57198e961071a0f65c902bbb82cd604dea76f96e4ba1995a1753251",
+    "sourceTechnicalHash": "e48bc7d7a4d194c3e48c576f0de4d11380ec53efcc8fbe1366ee336954098934",
+    "targetHash": "329c517dc16bc35f7adf4c1e56c8e27d6faf0862b200b25ed472085344249556",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T23:32:37.609Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6997a901e57198e961071a0f65c902bbb82cd604dea76f96e4ba1995a1753251",
+      "targetHash": "329c517dc16bc35f7adf4c1e56c8e27d6faf0862b200b25ed472085344249556",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 508: expected [\"inlineCode\",null,null,\"partition_view\"]; received [\"inlineCode\",null,null,\"max-weight\"]\nprotected node 509: expected [\"inlineCode\",null,null,\"max-weight\"]; received [\"inlineCode\",null,null,\"partition_view\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/hive-catalog.mdx",
+        "blob": "ee9bf46bc6eb5050b5b3161ad029d8905dc34968"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/hive-catalog.mdx",
+        "blob": "ee3b59c71d83d99e74fb6a7ff4891b055c46d813"
+      }
+    }
+  }
+}

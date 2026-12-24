@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/variant-functions/try-parse-to-variant",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "65cf096e82e4df8a1500662fc550a52cd5ab220c647c9170e251c1a2b86094f2",
+    "sourceTechnicalHash": "21c599bbb17653e77c9974a7f28eef3f002af767a8361a9f431a8e2089df9d02",
+    "targetHash": "a5654bdc5040050301da10ce2460951fd3507988b6cc17c4acfe970f27b7fc70",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T14:32:37.868Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "65cf096e82e4df8a1500662fc550a52cd5ab220c647c9170e251c1a2b86094f2",
+      "targetHash": "a5654bdc5040050301da10ce2460951fd3507988b6cc17c4acfe970f27b7fc70",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 27: expected [\"inlineCode\",null,null,\"NULL\"]; received [\"inlineCode\",null,null,\"variant_throw_exeception_on_invalid_json\"]\nprotected node 28: expected [\"inlineCode\",null,null,\"variant_throw_exeception_on_invalid_json\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"true\"]; received [\"inlineCode\",null,null,\"NULL\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md",
+        "blob": "78b0bc1cc9a65460b86f151246f894eeb1958ede"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md",
+        "blob": "3afacf61e6669b9a06098c06156207eafde2d24b"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "admin-manual/workload-management/concurrency-control-and-queuing",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+    "sourceTechnicalHash": "d0f2752d0daa8d3a65ca1d88575b51c31ed197ba05c16bc90d0b3d946bae3f35",
+    "targetHash": "320e9bd78f924536e33f1af470c05ba3e943c01406ccca9b31ec938ab870093e",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T15:31:43.483Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+      "targetHash": "320e9bd78f924536e33f1af470c05ba3e943c01406ccca9b31ec938ab870093e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"1\",\"1\",\"1\",\"10\",\"20\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"3\",\"3\",\"3\",\"3000\"]; received [\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"20\",\"2147483647\",\"2147483647\",\"2147483647\",\"2147483647\",\"3\",\"3\",\"3\",\"3000\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 절차 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: High-concurrency query throttling / OOM prevention / System resource management -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 동시 쿼리 실행 제한 / OOM 방지 / 시스템 리소스 관리 -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "a96341a735263a85e90de8d67f1d7281983e1433"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "fe3b940d40e6b42c9886adca39d9fc28dbf815c0"
+      }
+    }
+  }
+}

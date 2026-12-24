@@ -68,6 +68,10 @@ Segment compaction 有以下特点：
 
 ## 单副本 compaction
 
+:::caution 已废弃
+单副本 compaction 功能已废弃，并自 Doris 4.1.2 版本起移除。原因是其对端副本的选择存在数据正确性风险：拉取 compaction 结果的副本需要基于周期性刷新的副本信息来选择拉取的对象和版本，而各副本的版本推进又相互独立，这一选择可能基于过期的集群状态做出，从而引发难以察觉的数据不一致。不建议开启该功能。`enable_single_replica_compaction` 属性在 Doris 4.x 中已被删除。
+:::
+
 默认情况下，多个副本的 compaction 是独立进行的，每个副本在都需要消耗 CPU 和 IO 资源。开启单副本 compaction 后，在一个副本进行 compaction 后，其他几个副本拉取 compaction 后的文件，因此 CPU 资源只需要消耗 1 次，节省了 N - 1 倍 CPU 消耗（N 是副本数）。
 
 单副本 compaction 在表的 PROPERTIES 中通过参数 `enable_single_replica_compaction` 指定，默认为 false 不开启，设置为 true 开启。
@@ -111,3 +115,35 @@ compaction 并发线程数在 BE 的配置文件中配置，包括下面几个�
 - `max_cumu_compaction_threads`：cumulative compaction 的线程数，默认是 -1，表示每块盘 1 个线程
 - `max_single_replica_compaction_threads`：单副本 compaction 拉取数据文件的线程数，默认是 10
 
+## MOW 大 Tablet 的 Compaction 内存开销 {#mow-compaction-memory}
+
+Unique Key 模型的写时合并（Merge-on-Write，MOW）表在执行 Compaction 时，需要在内存中维护行号转换映射（rowid conversion map），将输入 Rowset 中的行位置对应到输出 Rowset 中的新位置，以便更新 delete bitmap。对于行数较多的 Tablet，尤其是包含大量历史数据的 Base Compaction，这部分内存可能很大，导致 Compaction 因内存不足而失败。
+
+### 内存如何随行数增长
+
+该映射为参与合并的输入 Segment 中的每一条物理行预分配一个槽位，记录目标 Segment 的位置和目标行号。每个槽位包含两个 32 位整数，主体约占 8 字节，因此可以按以下公式估算：
+
+```text
+映射主体内存 ≈ 本次参与合并的输入物理行数之和 × 8 字节
+```
+
+输入物理行数包括尚未通过 Compaction 清理的历史版本。即使某条旧行已被标记删除、最终不会写入输出 Rowset，预分配的槽位仍然占用内存，因此不能直接用查询返回的有效行数来估算。该映射会保留到 Compaction 任务结束，不会随着每个读取批次的完成而释放。
+
+这只是映射主体的估算值，实际 Compaction 还需要容器、读取缓冲、写入缓冲和索引等内存。Tablet 的压缩后数据大小与物理行数没有固定比例，窄表或压缩率较高的表，即使磁盘体积不大，也可能产生较大的映射。
+
+### 计算示例
+
+假设某个 MOW Tablet 的 Base Rowset 包含 10 亿条物理行，本次 Base Compaction 还需要合并包含 1 亿条物理行的增量 Rowset。即使这 1 亿条增量全部更新已有 Key，最终只输出 10 亿条有效记录，映射仍需要按输入的 11 亿条物理行分配：
+
+```text
+本次输入物理行数 = 10 亿 + 1 亿 = 11 亿
+映射主体内存 ≈ 11 亿 × 8 字节 = 8.8 × 10^9 字节 ≈ 8.2 GiB
+```
+
+如果同一 BE 同时运行 4 个输入规模相同的 Compaction 任务，仅这些映射的主体就约占 32.8 GiB，尚未包含其他 Compaction 内存及查询、导入等任务的内存。以上为计算示例，实际占用取决于各任务的输入规模和并发情况。
+
+### 排查和处理建议
+
+- 建表或新增分区时，除压缩后数据大小外，还应根据预计行数合理设置分区、分桶，并选择分布均匀的分桶键，避免单个 Tablet 积累过多行。参见[数据分桶](../../table-design/data-partitioning/data-bucketing.md)。已有分区的分桶数不能直接修改，处理已有超大 Tablet 时需评估重建表并迁移数据的方案。
+- 内存紧张时，可适当降低 Base Compaction 并发，为单个任务保留更多可用内存。降低并发只能减少同一 BE 上多个任务叠加的内存峰值，不能减小单个任务的映射；如果单个映射本身已超过可用内存，仅降低并发仍可能失败。
+- Vertical Compaction、较小的 `compaction_batch_size` 或较少的 `vertical_compaction_num_columns_per_group` 可以降低读取和列组处理的内存，但不能减少完整行号映射的大小。`compaction_memory_bytes_limit` 用于估算读取批次大小，并非行号映射或整个 Compaction 任务的内存硬上限。

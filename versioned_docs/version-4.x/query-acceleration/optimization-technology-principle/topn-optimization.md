@@ -1,9 +1,9 @@
 ---
 {
-    "title": "TOPN Query Optimization: ORDER BY LIMIT Acceleration Principles and Configuration",
+    "title": "TOPN Query Optimization for ORDER BY LIMIT in Doris 4.x",
     "language": "en",
-    "description": "How does Doris accelerate ORDER BY LIMIT queries? This article explains TOPN optimization principles, applicable limitations, session parameters, and execution plan inspection methods.",
-    "keywords": ["Doris TOPN optimization", "ORDER BY LIMIT acceleration", "topn_opt_limit_threshold", "two-phase read", "RuntimePredicate", "Zonemap filtering"]
+    "description": "Tune dynamic filters, key-prefix reads, and global lazy materialization for ORDER BY LIMIT in Doris. Verify each optimization with EXPLAIN and Query Profile.",
+    "keywords": ["Doris TOPN optimization", "ORDER BY LIMIT acceleration", "topn_opt_limit_threshold", "topn_lazy_materialization_threshold", "enable_topn_lazy_mat_phase2_no_write_file_cache", "two-phase read", "File Cache", "RuntimePredicate", "Zonemap filtering"]
 }
 ---
 
@@ -17,9 +17,9 @@ TOPN query optimization is Doris's automatic acceleration capability for `ORDER 
 ## Pre-Reading Checklist
 
 - [ ] My SQL has the form `SELECT ... FROM t WHERE ... ORDER BY c1, c2 ... LIMIT n`
-- [ ] The table type is a Duplicate table or a Unique MOW table (not MOR)
-- [ ] `n` is small (less than `topn_opt_limit_threshold`, default 1024)
-- [ ] You want to verify whether the optimization is in effect via EXPLAIN and Profile
+- [ ] I know the table's key model and storage sort order
+- [ ] I know the query's `LIMIT`, `OFFSET`, and which columns it needs only for output
+- [ ] I can inspect `EXPLAIN VERBOSE` and the Query Profile
 
 ## Typical SQL Pattern
 
@@ -36,87 +36,231 @@ SELECT * FROM tablex WHERE xxx ORDER BY c1, c2 ... LIMIT n
 
 | No. | Optimization | Principle | Key Benefit |
 | :--- | :--- | :--- | :--- |
-| Optimization 1 | Dynamic range filtering (RuntimePredicate) | During sorting, dynamically build range conditions on the sort columns (such as `c1 >= 10000`) and push them down to the scan | Use the Zonemap index to filter out large amounts of data, even entire files |
-| Optimization 2 | Key-prefix short-circuit read | When the sort fields `c1, c2` are exactly a prefix of the table key, only read the first or last n rows of the data file | Significantly reduces disk reads |
-| Optimization 3 | Two-phase lazy materialization | The first phase reads only the sort columns to complete sorting and obtain row numbers; the second phase reads the other columns | Significantly reduces the number of columns that need to be read and sorted |
+| Optimization 1 | Dynamic range filtering (RuntimePredicate) | Use the current TopN boundary to discard rows that cannot enter the result | A filter pushed to storage can skip blocks using ZoneMaps |
+| Optimization 2 | Key-prefix short-circuit reads | Read in storage order or reverse order and stop once the scan has enough candidates | Scan fewer rows |
+| Optimization 3 | Global lazy materialization (two-phase read) | Read row IDs and the columns needed for sorting, filtering, and version merging first. Fetch the remaining columns by row ID after TopN | Read fewer columns initially and carry less data through the sort |
 
 <!-- Knowledge type: limitation -->
 <!-- Applicable scenarios: determining whether the current query can benefit from TOPN optimization -->
 
 ## Applicable Limitations
 
-1. **Table type limitation**: Only Duplicate tables and Unique MOW tables are supported. Using this optimization on a Unique MOR table may produce incorrect results.
-2. **n value limitation**: When `n` is too large, the memory consumption of the optimization rises significantly. The optimization is not enabled when `n` exceeds the session variable `topn_opt_limit_threshold`.
+Doris evaluates these optimizations independently for internal tables. One query can use several of them.
+
+1. **Dynamic range filtering** depends on the first sort expression, the estimated scan row count, and the plan. A Unique Key table with merge-on-read (MoR) can also use a dynamic filter. When a scan merges versions, it evaluates the TopN filter on a value column after the merge.
+2. **Key-prefix short-circuit reads** require the sort columns to match a prefix of the storage sort order, all in the same direction. Storage can stop early for Duplicate Key tables and Unique Key tables with merge-on-write (MoW). MoR must merge versions before selecting rows, so storage cannot simply take the first or last few rows of each segment.
+3. **Global lazy materialization** requires a scan of the base index and at least one column that Doris can fetch after TopN. Aggregate Key tables are ineligible. Since 4.1.5, Doris checks that `light_schema_change` is enabled. MoR keeps the key columns needed for merging in phase 1 and can defer value columns used only for output.
 
 <!-- Knowledge type: configuration -->
 <!-- Applicable scenarios: tuning or disabling TOPN optimization -->
 
 ## Configuration Parameters
 
-The following three parameters are all session variables. You can set them for a single SQL statement or globally.
+The following session variables control different parts of the plan.
 
 | Parameter | Default | Effect | Tuning Suggestion |
 | :--- | :--- | :--- | :--- |
-| `topn_opt_limit_threshold` | 1024 | TOPN optimization is enabled only when LIMIT n is less than this value | Set to `0` to disable the entire TOPN optimization |
-| `enable_two_phase_read_opt` | true | Whether to enable Optimization 3 (two-phase lazy materialization) | Set to `false` to disable Optimization 3 alone |
-| `topn_filter_ratio` | 0.5 | Ratio threshold of LIMIT n to total table data | When the LIMIT count exceeds half of the table data, the filter is no longer generated |
+| `topn_filter_ratio` | 0.5 | With statistics available, dynamic filtering requires `LIMIT + OFFSET` to be less than this ratio times the estimated scan row count (at least 1) | Set to `0` to disable dynamic filtering when statistics are available |
+| `topn_opt_limit_threshold` | 1024 | Key-prefix pushdown requires the local sort node's limit to be positive and at most this threshold | Set to `0` to disable this pushdown. Global lazy materialization and dynamic filtering can still apply |
+| `topn_lazy_materialization_threshold` | 1024 | Global lazy materialization requires a positive threshold and a limit on the target physical TopN node no greater than the threshold | Set to `0` or a negative value to disable global lazy materialization for ordinary internal table scans |
+| `enable_topn_lazy_mat_phase2_no_write_file_cache` | false | In storage-compute separation mode, controls whether phase 2 of lazy materialization for Doris internal tables skips cache writeback on a File Cache miss | Enable it only when phase-2 reads have low reuse and are likely to pollute the cache |
+
+In 4.0 and 4.1, `enable_two_phase_read_opt` controls only the legacy two-phase read. After you disable global lazy materialization, eligible Duplicate Key and Unique Key MoW queries can still show `OPT TWO PHASE`. From 4.2 onward, the legacy switch no longer controls TopN reads.
+
+With `LIMIT 4 OFFSET 2`, a local TopN can request 6 rows while the merge node returns 4. If both thresholds are 4, the local limit exceeds the key-prefix pushdown threshold, but the plan can still fetch deferred columns after the merge.
 
 <!-- Knowledge type: operation -->
 <!-- Applicable scenarios: verifying whether TOPN optimization is enabled -->
 
 ## Check Whether TOPN Optimization Is Enabled
 
-**Purpose**: Use the execution plan to determine which optimization points are enabled for the current SQL.
+Use `EXPLAIN VERBOSE` to see what the FE planned. Use the Query Profile to check how much data the BEs read.
 
-**Command**:
+- `TOPN OPT` indicates a planned dynamic filter. The number of rows it filters depends on the data distribution and when the filter becomes available.
+- `SORT LIMIT` under `VOlapScanNode` means the FE requested a limit on a key-ordered scan. The BE also checks whether it must merge versions, among other conditions. Check `RowsRead` across scan instances.
+- `VMaterializeNode` indicates global lazy materialization. Its `column_descs_lists` lists the columns fetched in phase 2.
 
-```sql
-EXPLAIN <your_sql>;
-```
-
-**Description**: Look for the following markers in the Query Plan:
-
-- `TOPN OPT`: **Optimization 1** (dynamic range filtering) is enabled
-- `SORT LIMIT` under `VOlapScanNode`: **Optimization 2** (key-prefix short-circuit read) is enabled
-- `OPT TWO PHASE`: **Optimization 3** (two-phase lazy materialization) is enabled
-
-**Example**:
+In an empty test database, create a MoR table and insert ten rows. The second insert changes `s` from 100 to 0 for key `(1, 1)`. Run `ANALYZE TABLE` to give the optimizer a row count estimate. The top four rows by descending `s` should now have IDs 2, 3, 4, and 5, in that order.
 
 ```sql
-  1:VTOP-N(137)
-  |  order by: @timestamp18 DESC
-  |  TOPN OPT
-  |  OPT TWO PHASE
-  |  offset: 0
-  |  limit: 10
-  |  distribute expr lists: applicationName5
-  |
-  0:VOlapScanNode(106)
-     TABLE: log_db.log_core_all_no_index(log_core_all_no_index), PREAGGREGATION: ON
-     SORT INFO:
-          @timestamp18
-     SORT LIMIT: 10
-     TOPN OPT:1
-     PREDICATES: ZYCFC-TRACE-ID4 like '%flowId-1720055220933%'
-     partitions=1/8 (p20240704), tablets=250/250, tabletList=1727094,1727096,1727098 ...
-     cardinality=345472780, avgRowSize=0.0, numNodes=1
-     pushAggOp=NONE
+CREATE TABLE ver_mor (
+    id INT NOT NULL,
+    k2 INT NOT NULL,
+    s INT,
+    a VARCHAR(40),
+    b VARCHAR(40)
+)
+UNIQUE KEY(id, k2)
+DISTRIBUTED BY HASH(id) BUCKETS 3
+PROPERTIES (
+    "replication_num" = "1",
+    "light_schema_change" = "true",
+    "enable_unique_key_merge_on_write" = "false"
+);
+
+INSERT INTO ver_mor VALUES
+    (1, 1, 100, 'old', 'x'), (2, 1, 90, 'a', 'x'), (3, 1, 80, 'b', 'x'),
+    (4, 1, 70, 'c', 'x'), (5, 1, 60, 'd', 'x'), (6, 1, 50, 'e', 'x'),
+    (7, 1, 40, 'f', 'x'), (8, 1, 30, 'g', 'x'), (9, 1, 20, 'h', 'x'),
+    (10, 1, 10, 'i', 'x');
+
+INSERT INTO ver_mor VALUES (1, 1, 0, 'new', 'x');
+ANALYZE TABLE ver_mor WITH SYNC;
+
+EXPLAIN VERBOSE
+SELECT id, k2, s, a, b
+FROM ver_mor
+ORDER BY s DESC NULLS LAST, id
+LIMIT 4;
 ```
+
+This example plan shows which columns Doris reads in each phase. Node IDs and the presence of `TOPN OPT` can vary.
+
+```text
+3:VMaterializeNode
+|  column_descs_lists[[`a` varchar(40) NULL, `b` varchar(40) NULL]]
+2:VMERGING-EXCHANGE
+1:VTOP-N(50)
+0:VOlapScanNode(35)
+   TOPN OPT:1
+   final projections: id[#0], k2[#1], s[#2], __DORIS_GLOBAL_ROWID_COL__ver_mor[#7]
+```
+
+Phase 1 reads `id`, `k2`, `s`, and the row ID. The scan needs `k2` to merge versions even though the query does not sort by it. After the global TopN selects four rows, phase 2 fetches `a` and `b` for just those rows. On a MoW table with the same schema, Doris can also defer `k2` until phase 2.
+
+<!-- Knowledge type: configuration + operation + troubleshooting -->
+<!-- Applicable scenarios: controlling File Cache writes during TOPN lazy materialization phase 2 in clusters with storage-compute separation -->
+
+## Control File Cache Writes During Lazy Materialization Phase 2
+
+In a cluster with storage-compute separation, phase 2 of TOPN lazy materialization reads the remaining columns by the row IDs selected in phase 1. When a small number of result rows are scattered across many Segments, the cache blocks populated by these sparse reads may see little reuse and displace hot data. In this case, enable `enable_topn_lazy_mat_phase2_no_write_file_cache` so that phase 2 reads cache misses directly from remote storage without writing them back to File Cache.
+
+This variable does not change query results. It changes only how phase 2 handles File Cache misses:
+
+| Setting | Phase-2 Read Behavior |
+| :--- | :--- |
+| `false` (default) | Uses the regular read-through and writeback policy: on a cache miss, Doris reads remote data and writes the data to File Cache |
+| `true` | Reads local cache only when cache blocks in the `DOWNLOADED` state fully cover the current read range. If any part is uncached or still downloading, Doris reads the entire current range from remote storage without creating or writing cache blocks |
+
+Before enabling this variable, note the following boundaries:
+
+- It takes effect only in storage-compute separation mode and controls only phase 2 of TOPN lazy materialization for Doris internal tables. It currently does not control phase-2 reads for external tables.
+- It supports Doris internal tables both with and without row store enabled.
+- It neither removes existing cache entries nor changes cache writes made by phase 1, other queries, or other operators. The query's total File Cache writes may therefore still be greater than zero.
+- It has no additional effect when File Cache is disabled or when the execution plan does not contain a `MaterializeNode`.
+
+### Basic Usage
+
+The following example requires a cluster with storage-compute separation, File Cache enabled on the BEs, and a user that can create and drop tables and insert and query data in the target database. First, create a Duplicate Key internal table:
+
+```sql
+DROP TABLE IF EXISTS topn_file_cache_demo;
+
+CREATE TABLE topn_file_cache_demo (
+    id BIGINT NOT NULL,
+    event_time DATETIME NOT NULL,
+    payload VARCHAR(128) NOT NULL
+)
+ENGINE=OLAP
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES (
+    "replication_num" = "1",
+    "light_schema_change" = "true"
+);
+
+INSERT INTO topn_file_cache_demo VALUES
+    (1, '2026-01-01 10:00:00', 'alpha'),
+    (2, '2026-01-02 10:00:00', 'beta'),
+    (3, '2026-01-03 10:00:00', 'gamma');
+```
+
+Enable Profile and the phase-2 no-write policy, inspect the execution plan, and run the query:
+
+```sql
+SET enable_profile = true;
+SET profile_level = 2;
+SET enable_sql_cache = false;
+SET enable_query_cache = false;
+SET enable_topn_lazy_mat_phase2_no_write_file_cache = true;
+
+EXPLAIN SELECT id, payload
+FROM topn_file_cache_demo
+ORDER BY event_time DESC
+LIMIT 2;
+
+SELECT id, payload
+FROM topn_file_cache_demo
+ORDER BY event_time DESC
+LIMIT 2;
+```
+
+The execution plan should contain a `MaterializeNode`. The query returns the following result regardless of whether the variable is enabled:
+
+```text
++----+---------+
+| id | payload |
++----+---------+
+|  3 | gamma   |
+|  2 | beta    |
++----+---------+
+2 rows in set
+```
+
+To restore the default cache writeback behavior, run:
+
+```sql
+SET enable_topn_lazy_mat_phase2_no_write_file_cache = false;
+```
+
+### Verify the Cache Policy in Profile
+
+After setting `profile_level` to `2`, inspect the following phase-2-specific metrics under the execution operator corresponding to `MaterializeNode` in Query Profile:
+
+| Dimension | Aggregate Metrics | Meaning |
+| :--- | :--- | :--- |
+| Read scale | `TopNLazyMaterializationSecondPhaseRowsRead`, `TopNLazyMaterializationSecondPhaseSegmentsRead` | Number of rows read and Segments accessed in phase 2 |
+| Local cache reads | `TopNLazyMaterializationSecondPhaseLocalIOCount`, `TopNLazyMaterializationSecondPhaseLocalIOBytes`, `TopNLazyMaterializationSecondPhaseLocalIOTime` | Count, bytes, and time of reads from File Cache |
+| Remote reads | `TopNLazyMaterializationSecondPhaseRemoteIOCount`, `TopNLazyMaterializationSecondPhaseRemoteIOBytes`, `TopNLazyMaterializationSecondPhaseRemoteIOTime` | Count, bytes, and time of reads from remote storage |
+| Cache bypass | `TopNLazyMaterializationSecondPhaseSkipCacheIOCount` | Number of remote reads that were not written to File Cache |
+| Cache writes | `TopNLazyMaterializationSecondPhaseWriteCacheBytes`, `TopNLazyMaterializationSecondPhaseWriteCacheIOTime` | Bytes written to File Cache and time spent writing them |
+
+When the no-write policy is enabled, use the following patterns to verify its behavior:
+
+| Cache State | Expected Metric Pattern |
+| :--- | :--- |
+| The current read range is not fully cached | `RemoteIOCount`, `RemoteIOBytes`, and `SkipCacheIOCount` are greater than 0, while `WriteCacheBytes` is 0 |
+| The current read range is fully covered by downloaded cache blocks | `LocalIOCount` and `LocalIOBytes` are greater than 0, while `RemoteIOCount`, `RemoteIOBytes`, and `WriteCacheBytes` are 0 |
+
+Profile also provides per-BE metrics. `TopNLazyMaterializationSecondPhasePerBackend` lists the BEs. The other metric names add `PerBackend` after `SecondPhase`, for example, `TopNLazyMaterializationSecondPhasePerBackendRowsRead` and `TopNLazyMaterializationSecondPhasePerBackendWriteCacheBytes`. Array elements correspond to the BE list by index and accumulate data from multiple phase-2 fetches within the same query.
+
+:::note
+`TopNLazyMaterializationSecondPhaseWriteCacheBytes` covers only phase 2 of lazy materialization. If general File Cache metrics still report writes, first determine whether they come from phase 1 or another operator. For information about obtaining a Profile, see [Query Profile Analysis](../query-profile.md).
+:::
 
 <!-- Knowledge type: operation -->
 <!-- Applicable scenarios: evaluating the actual benefit of TOPN optimization -->
 
 ## Check the Execution Effect of TOPN Optimization
 
-**Purpose**: Confirm the actual filtering effect of TOPN optimization by comparing execution time and Profile metrics.
+Run the MoR query above in a separate session. Vary only the global lazy materialization threshold.
 
-**Steps**:
+```sql
+SET enable_profile = true;
+SET profile_level = 2;
+SET enable_sql_cache = false;
+SET enable_query_cache = false;
 
-1. Set `topn_opt_limit_threshold` to `0` to disable the optimization, and record the execution time.
-2. Restore the default value to enable the optimization, record the execution time, and compare.
-3. Search for `RuntimePredicate` in the Query Profile and pay attention to the key metrics in the table below.
+SET topn_lazy_materialization_threshold = 0;
+SELECT id, k2, s, a, b FROM ver_mor ORDER BY s DESC NULLS LAST, id LIMIT 4;
 
-**Key Metrics**:
+SET topn_lazy_materialization_threshold = 1024;
+SELECT id, k2, s, a, b FROM ver_mor ORDER BY s DESC NULLS LAST, id LIMIT 4;
+```
+
+Compare the results, elapsed time, and bytes scanned. With a threshold of `0`, the plan should omit `VMaterializeNode`. After restoring `1024`, look for that node and check `TopNLazyMaterializationSecondPhaseRowsRead` where available. In one run, the three scan instances reported `RowsRead` values of 3, 3, and 4. Phase 1 read 10 rows in total and phase 2 fetched only 4. Scan counts can vary with data distribution and filtering.
+
+To test dynamic filtering separately when statistics are available, keep other settings fixed and compare `topn_filter_ratio` values of `0` and `0.5`. Check `TOPN OPT` in the plan and the following Profile metrics.
 
 | Metric | Meaning | Expected Trend |
 | :--- | :--- | :--- |
@@ -128,7 +272,7 @@ EXPLAIN <your_sql>;
 
 **Profile Example**:
 
-```sql
+```text
     SegmentIterator:
           -  BitmapIndexFilterTimer:  46.54us
           -  BlockConditionsFilteredBloomFilterTime:  10.352us
@@ -193,28 +337,40 @@ EXPLAIN <your_sql>;
 
 **Q1: `TOPN OPT` is not present in EXPLAIN. What might be the reasons?**
 
-- LIMIT n is greater than `topn_opt_limit_threshold` (default 1024).
-- The ratio of LIMIT n to the total number of rows in the table exceeds `topn_filter_ratio` (default 0.5).
-- The table is a Unique MOR table, which cannot use this optimization.
+Check whether the first sort expression supports dynamic filtering and whether the filter can reach the scan. With statistics available, Doris skips the filter when `LIMIT + OFFSET` reaches or exceeds the estimated scan row count multiplied by `topn_filter_ratio`.
 
-**Q2: The SQL becomes slower after the optimization is enabled. Why?**
+**Q2: Why did the query slow down?**
 
-- Check whether `n` is too large, causing increased memory overhead. You can lower `topn_opt_limit_threshold` appropriately.
-- Confirm the filtering effect via `RowsZonemapRuntimePredicateFiltered` in the Profile. If the filtered row count is 0, the optimization brings no benefit.
+Compare scan rows, sort time, and phase-2 fetch costs. If the selected rows span many segments, scattered reads can outweigh the savings from reading fewer columns in phase 1.
 
-**Q3: How can I disable only Optimization 3 (two-phase read) while keeping Optimizations 1 and 2?**
+**Q3: How can I disable global lazy materialization for ordinary internal table scans in isolation?**
 
-Set `enable_two_phase_read_opt = false`.
+Run `SET topn_lazy_materialization_threshold = 0;` and keep `topn_opt_limit_threshold` and `topn_filter_ratio` unchanged. For Duplicate Key or Unique Key MoW tables on 4.0 and 4.1, also run `SET enable_two_phase_read_opt = false;` before both tests to prevent a fallback to the legacy read path.
 
-**Q4: An ORDER BY LIMIT query on a MOR table returns incorrect results. Why?**
+**Q4: Why does a MoR scan read more than four rows when the plan shows `SORT LIMIT 4`?**
 
-Confirm that TOPN optimization is not enabled on the MOR table. For MOR tables, use the MOW model or avoid triggering this optimization path.
+MoR merges versions of each key. Each scan instance selects local candidates, so the total number of rows read can exceed the global `LIMIT`. Even if phase 1 scans the whole table, phase 2 can still fetch columns for just the four selected rows.
+
+**Q5: Why does the query still write to File Cache after I enable the phase-2 no-write policy?**
+
+The policy controls only phase 2 of TOPN lazy materialization for Doris internal tables. Phase 1, other operators, and external-table reads may still write to File Cache. Use `TopNLazyMaterializationSecondPhaseWriteCacheBytes` to determine whether phase 2 performed cache writes instead of relying on the query's total write volume.
+
+### Can I raise the 1024 threshold for larger LIMIT queries? {#larger-topn-limits}
+
+Yes. Both thresholds default to 1024. For a query with `LIMIT 5000`, raise `topn_lazy_materialization_threshold` to test global lazy materialization. To test key-prefix pushdown, adjust `topn_opt_limit_threshold` separately. This example raises only the global lazy materialization threshold.
+
+```sql
+SET topn_lazy_materialization_threshold = 10000;
+```
+
+Compare plans, latency, peak memory, and phase-2 reads under representative concurrency. Fetching more rows can increase remote I/O in a compute-storage decoupled cluster. Restore the default with `SET topn_lazy_materialization_threshold = 1024;` after the test.
 
 ## Quick Reference for Related Parameters
 
 | Desired Effect | Setting |
 | :--- | :--- |
-| Completely disable TOPN optimization | `SET topn_opt_limit_threshold = 0;` |
-| Disable only two-phase lazy materialization | `SET enable_two_phase_read_opt = false;` |
-| Relax the LIMIT upper bound to cover more queries | Increase `topn_opt_limit_threshold` appropriately |
-| Adjust the ratio threshold for generating the filter | Modify `topn_filter_ratio` |
+| Disable key-prefix sort pushdown | `SET topn_opt_limit_threshold = 0;` |
+| Disable global lazy materialization for ordinary internal table scans | `SET topn_lazy_materialization_threshold = 0;` |
+| Adjust the dynamic filter ratio | Change `topn_filter_ratio` |
+| Do not write phase-2 cache misses back to File Cache | `SET enable_topn_lazy_mat_phase2_no_write_file_cache = true;` |
+| Restore the default phase-2 cache writeback behavior | `SET enable_topn_lazy_mat_phase2_no_write_file_cache = false;` |

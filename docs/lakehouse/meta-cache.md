@@ -19,6 +19,8 @@ This article details the types, strategies, and related parameter configurations
 
 For **data cache**, refer to the [data cache documentation](./data-cache.md).
 
+For memory limits of external metadata caches, refer to [External Metadata Cache Memory Management](./external-meta-cache-memory-management).
+
 ## Cache Strategies
 
 Most caches have the following three strategy indicators:
@@ -207,7 +209,7 @@ Used to cache the file list information under a single partition of a Hive table
 ### Hudi Table Partitions
 
 Legacy summary of Hudi partition metadata caching.
-Current Hudi cache entries in Doris 4.1.x+ also include `fs_view` and `meta_client`; see [Hudi Catalog](./catalogs/hudi-catalog.md#meta-cache-unified).
+Current Hudi cache entries in Doris 4.1.x+ also include `fs_view` and `meta_client`; see [Hudi Catalog](./catalogs/hudi-catalog.md#meta-cache-unified-modules).
 
 This cache, each Hudi Catalog has one.
 
@@ -230,7 +232,7 @@ This cache, each Hudi Catalog has one.
 ### Iceberg Table Information
 
 Legacy summary of Iceberg table metadata caching. The table object is loaded and constructed through the Iceberg API.
-For Doris 4.1.x+, the current observable cache entries are documented in [Iceberg Catalog](./catalogs/iceberg-catalog.mdx#meta-cache-unified).
+For Doris 4.1.x+, the current observable cache entries are documented in [Iceberg Catalog](./catalogs/iceberg-catalog.mdx#meta-cache-unified-modules).
 
 This cache, each Iceberg Catalog has one.
 

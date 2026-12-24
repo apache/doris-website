@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/cluster-management/compute-management/DROP-RESOURCE",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/cluster-management/compute-management/DROP-RESOURCE.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/cluster-management/compute-management/DROP-RESOURCE.md",
+    "sourceCommit": "b260cd3d3f68f6e64faf12da4415e0df977e571a",
+    "sourceHash": "6e2930f9348e2d5d9c042fabb581acc083e3c203ea3f56eb4b475de61a4669da",
+    "sourceTechnicalHash": "774871b609c397467cf7d0ae26c27b868c694027d6b7cfd13d47dd8daf5d805b",
+    "targetHash": "0facc4f8f351b7af008320a7c636d36ae81555f51064f4b649465f6a657933e0",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-25T04:47:07.455Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6e2930f9348e2d5d9c042fabb581acc083e3c203ea3f56eb4b475de61a4669da",
+      "targetHash": "0facc4f8f351b7af008320a7c636d36ae81555f51064f4b649465f6a657933e0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

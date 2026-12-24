@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "key-features/load-transaction",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/key-features/load-transaction.mdx",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/key-features/load-transaction.mdx",
+    "sourceCommit": "fe9ae60e37c3fbfd2aa15819a6db04c140a96c02",
+    "sourceHash": "8c21786c3e63c05e675f946208bb336cddbaaa33af25423cd8e168828be424bf",
+    "sourceTechnicalHash": "46ad6af05e7e430f36a653b754db1c77778ef7e032896af0598c6d1c5f3ec2fb",
+    "targetHash": "764253d9634ec9d61dafd30a95610e821bc2fb02a14ed15a7454cefb47dad8cc",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-23T22:29:39.100Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "7b5601c86d1ce2a2bfc3c2290bc2854fc642599a92c4101c161a5d5628e41d26",
+      "previousTargetHash": "56761eafdd31a6b72b9c50866132424c12795b186e9a8b4840dc8f097131710d",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 85,
+        "ratio": 0.011764705882352941
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "8c21786c3e63c05e675f946208bb336cddbaaa33af25423cd8e168828be424bf",
+      "targetHash": "764253d9634ec9d61dafd30a95610e821bc2fb02a14ed15a7454cefb47dad8cc",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

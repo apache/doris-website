@@ -157,6 +157,8 @@ SELECT * FROM lineitem;
 
 When the data in partition `t1` of the base table `lineitem` changes, the corresponding partition refresh of the materialized view is triggered automatically.
 
+Starting with 4.1.6 in the 4.1 series, Doris combines change notifications from an upstream asynchronous materialized view while it is refreshing. Once the last active upstream refresh task finishes, Doris triggers the downstream `ON COMMIT` refresh. If the upstream view writes in batches, the downstream view may refresh fewer times than the number of batches written.
+
 :::caution Caution
 If the base table data changes frequently, this trigger method is not recommended, because refresh tasks will be built frequently and consume excessive resources.
 :::
@@ -525,6 +527,8 @@ Note the following:
 ---
 
 ## 2. Query Materialized Views
+
+Since 4.1.5, historical snapshot and Time Travel queries on external tables are excluded from transparent rewrites using current materialized view data, so the query reads the requested snapshot. This restriction does not affect rewrites of queries on current data.
 
 <!-- Knowledge type: Operations manual -->
 <!-- Applicable scenarios: Use materialized views to accelerate queries -->

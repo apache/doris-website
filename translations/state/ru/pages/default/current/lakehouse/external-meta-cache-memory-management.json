@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/external-meta-cache-memory-management",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/external-meta-cache-memory-management.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/external-meta-cache-memory-management.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "e73980dd7a06864815878e55be3a1e53d6ee6dc9389aaa5cae92f14adf1b1988",
+    "sourceTechnicalHash": "bdebafaf8523ab2aaf868f8f38a8274969358c46ae5265c93955c3684d64bf6a",
+    "targetHash": "d7d96b4813d82ccda8b2f761398b186e571904ef74c460e1699812db036904bd",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T23:40:41.626Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e73980dd7a06864815878e55be3a1e53d6ee6dc9389aaa5cae92f14adf1b1988",
+      "targetHash": "d7d96b4813d82ccda8b2f761398b186e571904ef74c460e1699812db036904bd",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"external_meta_cache_max_weight\"]; received [\"inlineCode\",null,null,\"10%\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"10%\"]; received [\"inlineCode\",null,null,\"12.5%\"]\nprotected node 30: expected [\"inlineCode\",null,null,\"12.5%\"]; received [\"inlineCode\",null,null,\"external_meta_cache_max_weight\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/external-meta-cache-memory-management.md",
+        "blob": "eb913c7853d3b7ba52deb0a322b929182558573f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/external-meta-cache-memory-management.md",
+        "blob": "7c45be1e8d140f7713508d69a81c69966cc9c3a4"
+      }
+    }
+  }
+}

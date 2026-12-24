@@ -2,41 +2,46 @@
 {
     "title": "REGEXP_REPLACE_ONE",
     "language": "en",
-    "description": "The REGEXP_REPLACE_ONE function is a powerful tool designed to perform regular expression matching on a given string."
+    "description": "REGEXP_REPLACE_ONE replaces the first match of a regular expression with a specified string."
 }
 ---
 
 ## Description
 
-The `REGEXP_REPLACE_ONE` function is a powerful tool designed to perform regular expression matching on a given string. It allows you to find and replace the first occurrence of a specific pattern within the string. 
+`REGEXP_REPLACE_ONE` replaces the first match of `pattern` in `str` with `repl`.
 
-When working with text data, you often need to manipulate strings based on certain rules. Regular expressions provide a flexible and efficient way to define these rules. This function takes a string (`str`), a regular expression pattern (`pattern`), and a replacement string (`repl`). It then searches for the first part of the `str` that matches the `pattern` and substitutes it with the `repl`.
-
-It should be noted that when handling character set matching, Utf-8 standard character classes should be used. This ensures that functions can correctly identify and process various characters from different languages.
-
-If the `pattern` is not allowed regexp regular,throw error;
-
-Support character match classes : https://github.com/google/re2/wiki/Syntax
+Invalid constant patterns raise an error. In the 4.1 series starting with 4.1.6, a query also fails if a pattern read from a column cannot be compiled. In 4.1.5 and 4.2.0, such a column value returns `NULL` for that row.
 
 ## Syntax
 
 ```sql
-REGEXP_REPLACE_ONE(<str>, <pattern>, <repl>)
+REGEXP_REPLACE_ONE(<str>, <pattern>, <repl> [, <options>])
 ```
 
 ## Parameters
 
 | Parameter | Description |
-| -- | -- |
-| `<str>` | This parameter is of type string. It represents the string on which the regular expression matching will be performed. This is the target string that you want to modify.|
-| `<pattern>` | This parameter is also of type string. It is a regular expression pattern. The function will search for the first occurrence of this pattern within the <str> string.|
-| `<repl>` | This is a string parameter as well. It contains the string that will replace the first part of <str> that matches the <pattern>.|
+| --- | --- |
+| `<str>` | Input string of type VARCHAR or STRING. |
+| `<pattern>` | Regular expression string in [RE2 syntax](https://github.com/google/re2/wiki/Syntax). |
+| `<repl>` | Replacement string. Use `\1`, `\2`, and so on to reference capture groups. Write these as `'\\1'`, `'\\2'`, and so on in SQL string literals. |
+| `<options>` | Optional string constant. Version 4.1.6 requires a string literal. Version 4.2.0 also accepts constant expressions. By default, Doris applies standard escape handling to replacement text. Use `'IGNORE_INVALID_ESCAPE'` to ignore invalid escapes in the replacement. It does not suppress errors in the regular expression. |
 
 ## Return Value
 
-The function returns the result string after the replacement operation. The return type is Varchar. If no part of the <str> matches the <pattern>, the original <str> will be returned.
+Returns a `VARCHAR` or `STRING`. If there is no match, the original string is returned. If `str`, `pattern`, or `repl` is `NULL`, the result is `NULL`.
 
 ## Example
+
+Use the fourth argument to handle an invalid escape in the replacement string.
+
+```sql
+SELECT REGEXP_REPLACE_ONE('abc', 'b', '\\}', 'IGNORE_INVALID_ESCAPE');
+```
+
+```text
+a}c
+```
 
 Replace the first space with a hyphen
  Explanation: In this example, the input string <str> is 'a b c', the regular expression pattern <pattern> is a single space ' ', and the replacement string <repl> is a hyphen '-'. The function searches for the first occurrence of a space in the string 'a b c' and replaces it with a hyphen. So the output is 'a-b c'.

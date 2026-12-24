@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "admin-manual/cluster-management/fqdn",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/admin-manual/cluster-management/fqdn.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/admin-manual/cluster-management/fqdn.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "c320f4d1456f559bc4129e7bc2307b4dbe516c546fb7cf1cc1351191b4f93346",
+    "sourceTechnicalHash": "946daac77ca0193865f22f78ec46d812368a098dfa2d340e33d474f28802b33e",
+    "targetHash": "7d729fd323da17614945ec12217ce7659ed864bccd900eeb504c2184ab6b5822",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T23:37:01.261Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c320f4d1456f559bc4129e7bc2307b4dbe516c546fb7cf1cc1351191b4f93346",
+      "targetHash": "7d729fd323da17614945ec12217ce7659ed864bccd900eeb504c2184ab6b5822",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/admin-manual/cluster-management/fqdn.md",
+        "blob": "0a6013c85a5cebd0dee35caf0315c3a463939a36"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/admin-manual/cluster-management/fqdn.md",
+        "blob": "c8373f2ba72525e8121602c0f9c4bb884cf46b70"
+      }
+    }
+  }
+}

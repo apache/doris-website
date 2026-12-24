@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "maintenancePolicy": "source-revisions-v1",
+  "locales": {
+    "ja": {
+      "sourceLocale": "en",
+      "sourceOverrides": [],
+      "languageName": "Japanese",
+      "scriptPattern": "[\\u3040-\\u30ff\\u3400-\\u9fff]",
+      "searchContextLabels": {
+        "docs/dev": "Dev ドキュメント",
+        "docs/4.x": "4.x ドキュメント",
+        "community": "コミュニティ",
+        "course": "コース",
+        "releases": "リリースノート"
+      }
+    },
+    "ko": {
+      "sourceLocale": "en",
+      "sourceOverrides": [],
+      "languageName": "Korean",
+      "scriptPattern": "[\\u1100-\\u11ff\\u3130-\\u318f\\uac00-\\ud7af]",
+      "searchContextLabels": {
+        "docs/dev": "Dev 문서",
+        "docs/4.x": "4.x 문서",
+        "community": "커뮤니티",
+        "course": "강좌",
+        "releases": "릴리스 노트"
+      }
+    },
+    "ru": {
+      "sourceLocale": "en",
+      "sourceOverrides": [],
+      "languageName": "Russian",
+      "scriptPattern": "[\\u0400-\\u04ff]",
+      "searchContextLabels": {
+        "docs/dev": "Документация Dev",
+        "docs/4.x": "Документация 4.x",
+        "community": "Сообщество",
+        "course": "Курсы",
+        "releases": "Примечания к выпуску"
+      }
+    }
+  }
+}

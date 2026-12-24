@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/system-tables/overview",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/system-tables/overview.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+    "sourceTechnicalHash": "4e9e646bb3b4b1e117a253f83f8381a02ceb0a094d4aa00099504c9d5e977840",
+    "targetHash": "be5041658375da09e3aebef696e598a87d948ca3eecb027c14562416b8e3b4ae",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T14:05:13.137Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+      "targetHash": "be5041658375da09e3aebef696e598a87d948ca3eecb027c14562416b8e3b4ae",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/overview.md",
+        "blob": "4a67789127e7c7e4c90baeea862d0d0c1b5e0d60"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
+        "blob": "d7b7a869cd71a2557bcf387ae83c11b8f2e9985f"
+      }
+    }
+  }
+}

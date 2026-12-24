@@ -18,22 +18,24 @@ Records the configuration information of Workload Groups.
 
 ## Table Information
 
-| Column Name                    | Type         | Description                                                  |
-| ------------------------------ | ------------ | ------------------------------------------------------------ |
-| ID                             | bigint       | ID of the Workload Group                                     |
-| NAME                           | varchar(256) | Name of the Workload Group                                   |
-| CPU_SHARE                      | bigint       | Soft limit weight for CPU of the Workload Group              |
-| MEMORY_LIMIT                   | varchar(256) | Memory limit for the Workload Group                          |
-| ENABLE_MEMORY_OVERCOMMIT       | varchar(256) | Whether to enable soft limit for memory of the Workload Group |
-| MAX_CONCURRENCY                | bigint       | Maximum concurrency for the Workload Group                   |
-| MAX_QUEUE_SIZE                 | bigint       | Maximum queue size for the Workload Group                    |
-| QUEUE_TIMEOUT                  | bigint       | Queue timeout for the Workload Group                         |
-| CPU_HARD_LIMIT                 | varchar(256) | Hard limit size for CPU of the Workload Group                |
-| SCAN_THREAD_NUM                | bigint       | Number of threads for local scan                             |
-| MAX_REMOTE_SCAN_THREAD_NUM     | bigint       | Maximum number of threads in the remote scan thread pool     |
-| MIN_REMOTE_SCAN_THREAD_NUM     | bigint       | Minimum number of threads in the remote scan thread pool     |
-| SPILL_THRESHOLD_LOW_WATERMARK  | varchar(256) | Low watermark for disk spill of the Workload Group           |
-| SPILL_THRESHOLD_HIGH_WATERMARK | varchar(256) | High watermark for disk spill of the Workload Group          |
-| TAG                            | varchar(256) | Tag for the Workload Group                                   |
-| READ_BYTES_PER_SECOND          | bigint       | Bytes scanned per second for local reads                     |
-| REMOTE_READ_BYTES_PER_SECOND   | bigint       | Bytes scanned per second for remote reads                    |
+| Column Name | Type | Description |
+| --- | --- | --- |
+| ID | bigint | ID of the Workload Group |
+| NAME | varchar(256) | Name of the Workload Group |
+| MIN_CPU_PERCENT | varchar(256) | Minimum guaranteed CPU percentage |
+| MAX_CPU_PERCENT | varchar(256) | Maximum CPU percentage |
+| MIN_MEMORY_PERCENT | varchar(256) | Minimum guaranteed memory percentage |
+| MAX_MEMORY_PERCENT | varchar(256) | Maximum memory percentage |
+| MAX_CONCURRENCY | bigint | Maximum query concurrency per FE |
+| MAX_QUEUE_SIZE | bigint | Maximum queue length per FE |
+| QUEUE_TIMEOUT | bigint | Queue timeout in milliseconds |
+| SCAN_THREAD_NUM | bigint | Number of local scan threads |
+| MAX_REMOTE_SCAN_THREAD_NUM | bigint | Maximum number of remote scan threads |
+| MIN_REMOTE_SCAN_THREAD_NUM | bigint | Minimum number of remote scan threads |
+| MEMORY_LOW_WATERMARK | varchar(256) | Low memory watermark as a percentage of the group memory limit |
+| MEMORY_HIGH_WATERMARK | varchar(256) | High memory watermark as a percentage of the group memory limit |
+| COMPUTE_GROUP | varchar(256) | Compute group; the resource group (Tag) in storage-compute coupled mode |
+| READ_BYTES_PER_SECOND | bigint | Local read rate limit in bytes/second; -1 means unlimited |
+| REMOTE_READ_BYTES_PER_SECOND | bigint | Remote read rate limit in bytes/second; -1 means unlimited |
+
+This table records configuration information and does not include `slot_memory_policy`, `running_query_num`, or `waiting_query_num`. Use [SHOW WORKLOAD GROUPS](../../../sql-manual/sql-statements/cluster-management/compute-management/SHOW-WORKLOAD-GROUPS) to view those fields.

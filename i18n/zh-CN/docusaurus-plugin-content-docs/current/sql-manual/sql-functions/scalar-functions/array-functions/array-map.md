@@ -30,9 +30,10 @@ array_map(lambda, ARRAY<T> arr1, [ARRAY<T> arr2, ...])
 **T 支持的类型：**
 - 数值类型：TINYINT、SMALLINT、INT、BIGINT、LARGEINT、FLOAT、DOUBLE、DECIMAL
 - 字符串类型：CHAR、VARCHAR、STRING
-- 日期时间类型：DATE、DATETIME、DATEV2、DATETIMEV2
+- 日期时间类型：DATE、DATETIME、DATEV2、DATETIMEV2、TIMESTAMP_NS
 - 布尔类型：BOOLEAN
 - IP 类型：IPV4、IPV6
+- UUID：[UUID](../../../basic-element/sql-data-types/uuid.md)
 - 复杂类型：ARRAY、MAP、STRUCT
 
 ### 返回值
@@ -70,6 +71,20 @@ SELECT array_map(x -> round(x), [1.1, 2.7, 3.3, 4.9, 5.5]);
 +--------------------------------------------------+
 | [1, 3, 3, 5, 6]                                 |
 +--------------------------------------------------+
+```
+
+将数组中的每个整数转换为字符串，同时展示输入数组和转换结果：
+```sql
+SELECT
+    [1, 2, 3, 4, 5] AS c_array1,
+    array_map(x -> CAST(x AS STRING), [1, 2, 3, 4, 5]) AS mapped_array;
+```
+```text
++-----------------+---------------------------+
+| c_array1        | mapped_array              |
++-----------------+---------------------------+
+| [1, 2, 3, 4, 5] | ["1", "2", "3", "4", "5"] |
++-----------------+---------------------------+
 ```
 
 对字符串数组中的每个元素进行长度计算：

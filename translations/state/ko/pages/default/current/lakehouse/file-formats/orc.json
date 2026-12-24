@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/file-formats/orc",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/file-formats/orc.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/file-formats/orc.md",
+    "sourceCommit": "e3308dcaf8a63cccb98bd71edd1edb12eb046c94",
+    "sourceHash": "132f2888ebd4aeb8dbe26cc5f5f168c786bc387bf4b4936ba0954a2bb1f51e12",
+    "sourceTechnicalHash": "34b2816e29b7516c8e600a24a0a405282f8f753ee8d301beb2f37d2a1df0c8ae",
+    "targetHash": "fe51b531f2c24fd84e87701375f4ead5ea9c18d463f11e7f27a114ec703d9668",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-23T07:10:24.348Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "132f2888ebd4aeb8dbe26cc5f5f168c786bc387bf4b4936ba0954a2bb1f51e12",
+      "targetHash": "fe51b531f2c24fd84e87701375f4ead5ea9c18d463f11e7f27a114ec703d9668",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0\",\"0.4\",\"1\",\"16\",\"2\",\"2.1\",\"2.1\",\"2.1.6\",\"2.1.8\",\"2.1.8\",\"2.1.8\",\"3.0\",\"3.0\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.1.0\",\"3.1.0\",\"4\",\"4.1.3\",\"4.1.5\",\"4.1.5\",\"8\",\"8\",\"8\"]; received [\"0\",\"0\",\"0\",\"0.4\",\"1\",\"16\",\"2\",\"2.1\",\"2.1\",\"2.1.6\",\"2.1.8\",\"2.1.8\",\"2.1.8\",\"3.0\",\"3.0\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.1.0\",\"3.1.0\",\"4\",\"4.1.3\",\"4.1.5\",\"4.1.5\",\"8\",\"8\",\"8\"]\nprotected node 18: expected [\"inlineCode\",null,null,\"BINARY\"]; received [\"inlineCode\",null,null,\"doris.logical_type=uuid\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"doris.logical_type=uuid\"]; received [\"inlineCode\",null,null,\"BINARY\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0\",\"0.4\",\"1\",\"16\",\"2\",\"2.1\",\"2.1\",\"2.1.6\",\"2.1.8\",\"2.1.8\",\"2.1.8\",\"3.0\",\"3.0\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.1.0\",\"3.1.0\",\"4\",\"4.1.3\",\"4.1.5\",\"4.1.5\",\"8\",\"8\",\"8\"]; received [\"0\",\"0\",\"0\",\"0.4\",\"1\",\"16\",\"2\",\"2.1\",\"2.1\",\"2.1.6\",\"2.1.8\",\"2.1.8\",\"2.1.8\",\"3.0\",\"3.0\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.0.3\",\"3.1.0\",\"3.1.0\",\"4\",\"4.1.3\",\"4.1.5\",\"4.1.5\",\"8\",\"8\",\"8\"]\nprotected node 18: expected [\"inlineCode\",null,null,\"BINARY\"]; received [\"inlineCode\",null,null,\"doris.logical_type=uuid\"]\nprotected node 19: expected [\"inlineCode\",null,null,\"doris.logical_type=uuid\"]; received [\"inlineCode\",null,null,\"BINARY\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/orc.md",
+        "blob": "90e77a4f827346f748b79719f51f89c231788dca"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/orc.md",
+        "blob": "ad776127d6a73d1cf8458fa429c55ce2c538db2c"
+      }
+    }
+  }
+}

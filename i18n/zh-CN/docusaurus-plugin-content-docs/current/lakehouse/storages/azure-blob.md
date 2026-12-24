@@ -19,6 +19,8 @@
 
 **Azure Blob 存储目前不支持 ARM 架构。**
 
+在 4.1.6 中，若访问存储时报 `BE is not compiled with azure support`，请检查参与访问的 BE 安装包是否包含 Azure 支持。自行编译时，请使用 `DISABLE_BUILD_AZURE=OFF` 构建 BE。
+
 ## 配置 BE 端 HTTPS CA 证书
 
 自 Doris 3.1.5 和 4.0.5 起，当 Doris BE 通过 HTTPS 访问 Azure Blob Storage 时，可以在 `be.conf` 中显式配置 `ca_cert_file_paths`。
@@ -30,6 +32,18 @@
 - BE 节点上的默认 CA 文件路径无效，或 Doris 进程没有该 CA 文件的读取权限。
 - 环境中使用了自签名证书、私有 CA，或者会重签 TLS 流量的企业代理或网关。
 - 访问 Azure Blob Storage 时出现 `Problem with the SSL CA cert` 或 `curl 77: Problem with the SSL CA cert (path? access rights?)` 等错误。
+
+> **对于不支持 `ca_cert_file_paths` 的版本：** `ca_cert_file_paths` 参数自 Doris 3.1.5 和 4.0.5 起可用。如果你使用的是更早的版本并遇到 SSL CA 证书错误，需要确保系统 CA 证书已正确安装，并且 CA 证书包位于 `/etc/ssl/certs/ca-certificates.crt`：
+>
+> - **RHEL / CentOS / RockyLinux：**
+>   ```bash
+>   yum install -y ca-certificates
+>   update-ca-trust
+>   ln -s /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt /etc/ssl/certs/ca-certificates.crt
+>   ```
+> - **Debian / Ubuntu：** `apt-get install -y ca-certificates`
+>
+> 然后重启所有 BE 节点。更多证书相关问题，请参阅 [数据湖 FAQ - 证书问题](../../faq/lakehouse-faq.md#证书问题)。
 
 示例：
 

@@ -1,0 +1,116 @@
+---
+title: データコンパクション
+description: 汎用 OLAP や追記専用の時系列ワークロードに合わせたポリシーでデータをバックグラウンドでマージし、高頻度のデータロードでも Doris の処理性能を維持します。
+keywords:
+  - コンパクション
+  - 累積コンパクション
+  - ベースコンパクション
+  - 時系列コンパクション
+  - Rowset のマージ
+  - Apache Doris のストレージ保守
+slug: /key-features/data-compaction
+image: /images/next/key-features/data-compaction.jpg
+last_update:
+  date: 2026-05-10
+  author: Apache Doris
+featureCard:
+  tags:
+    - storage
+    - performance
+---
+
+> **要約** Apache Doris では、データロードのたびに変更不可の新しい Rowset が生成されます。コンパクションはこれらの Rowset をバックグラウンドでマージし、クエリが数百ものバージョンをたどる必要をなくします。`size_based` と `time_series` の二つのポリシーに加え、[垂直コンパクション](./vertical-compaction)とセグメントコンパクションを使って、書き込み増幅と読み取り増幅のバランスをテーブルごとに調整できます。
+
+![Apache Doris のデータコンパクション。汎用 OLAP や追記専用の時系列ワークロードに合わせたポリシーでデータをバックグラウンドでマージし、高頻度のデータロードでも Doris の処理性能を維持します。](/images/next/key-features/data-compaction.jpg)
+## Apache Doris のコンパクションを使う理由 {#why}
+
+Apache Doris のコンパクションは、書き込みのたびに生成される変更不可の Rowset をマージします。これにより、高頻度でデータをロードしてもクエリ性能を維持し、バージョンの蓄積によるデータロードエラー `-235` を防ぎます。Apache Doris は LSM ツリーと同様の方式でデータを格納します。書き込み時に既存のファイルを直接更新することはなく、書き込まれたデータは新しい Rowset になります。マージされるまで、タブレット内の Rowset は増え続けます。[Stream Load](./stream-load) や [Group Commit](./group-commit) のような高頻度のデータ取り込み経路では、特に増加が速くなります。コンパクションがないと、次の問題が起こります。
+
+- タブレットのバージョン数が `max_tablet_version_num`（デフォルトは 500）を超えると、データロードがエラー -235 で失敗します。Doris のユーザーメーリングリストで報告される本番障害の中でも、特によく見られるものの一つです。
+- クエリを実行するたびに、タブレット内のすべての Rowset をその場でマージする必要があります。Rowset が 5 個から 50 個に増えると、一か所を調べるだけで済むような検索でも、五十か所を調べるような負荷がかかります。
+- 削除済みの行はトゥームストーンとして残り、小さなファイルではメタデータが格納データよりも多くの容量を占めます。
+
+Apache Doris のコンパクションは、これら三つの問題をバックグラウンドで解消します。用意されているポリシーは、データ取り込みが遅くなるほど CPU を消費せずにマージを進めるためのものです。
+
+## Apache Doris のコンパクションとは {#what}
+
+Apache Doris のコンパクションはタブレット単位で動作します。対象となる Rowset の範囲を選び、行をマージして削除を反映し、元の Rowset を置き換える一つの Rowset を書き出します。バックエンド（BE）はタブレットごとにコンパクションの必要度をスコア化し、優先度の高いタブレットからスレッドプールで処理します。
+
+**主な用語**
+
+- **`Rowset`**：一回のデータロードで生成される変更不可のファイル群です。各 Rowset にはバージョンが割り当てられ、クエリは読み取り時に複数の Rowset をマージします。
+- **`Cumulative compaction`**：短時間で完了し、頻繁に実行される累積コンパクションです。累積ポイントより上にある新しい小規模な Rowset をマージします。
+- **`Base compaction`**：処理に時間がかかり、実行頻度が低いベースコンパクションです。累積ポイントより下にあるすべての Rowset を、一つのベース Rowset にまとめます。
+- **`Compaction score`**：クエリがタブレットの読み取り時にたどるマージ経路のおおよその数です。スコアが高いほど、コンパクションの優先度も高くなります。
+- **`Compaction policy`**：テーブルごとに `size_based`（デフォルト）または `time_series` を選びます。どの Rowset をいつマージするかは、このポリシーで決まります。
+- **`Vertical compaction`**：列数の多いテーブルで、列をグループに分けてマージする垂直コンパクションです。行単位でマージする場合に比べ、メモリ使用量を約 10 分の一に抑えます。
+
+## Apache Doris のコンパクションの仕組み {#how}
+
+Apache Doris は、バージョンの蓄積状況に応じてタブレットごとにスコアを付けます。適用中のポリシーに従って Rowset を選び、BE のスレッドプールでマージします。実行中のクエリは、マージ中も元のファイルを読み取れます。
+
+1. **各タブレットのスコアを計算する。** BE は、累積ポイントより上にある Rowset の数に基づき、タブレットごとのコンパクションスコアを随時更新します。スコアの高いタブレットから処理をスケジュールします。
+2. **対象の Rowset を選ぶ。** 適用中のポリシーが対象範囲を決めます。`size_based` は二のべき乗で区切ったサイズ帯ごとに Rowset をグループ化します。`time_series` は、パーティション内の Rowset の合計サイズ、ファイル数、経過時間のいずれかがしきい値に達した時点で、対象をまとめてマージします。
+3. **マージして書き出す。** タスクは対象の Rowset から行を読み取り、重複を除き、保留中の削除を反映して、結果を新しい Rowset に書き出します。列数の多いテーブルでは、垂直コンパクションで列をグループ単位で処理し、メモリ使用量を抑えます。
+4. **ベースコンパクションの対象にする。** 累積コンパクションで生成された Rowset のサイズが `compaction_promotion_size_mbytes`（デフォルトは 1 GB）を超えると、次回のベースコンパクションの対象になります。
+5. **置き換えて後片付けする。** タブレットのメタデータ上で、マージ元の Rowset を出力先の Rowset に置き換えます。古いファイルは実行中のクエリが読み取っている可能性があるため、一定の猶予期間を設けてから削除します。
+
+## クイックスタート {#quick-start}
+
+```sql
+CREATE TABLE access_log (
+  ts DATETIME, user_id BIGINT, url VARCHAR(512)
+)
+DUPLICATE KEY(ts, user_id)
+PARTITION BY RANGE(ts) (
+  PARTITION p202605 VALUES LESS THAN ("2026-06-01")
+)
+DISTRIBUTED BY HASH(user_id) BUCKETS 4
+PROPERTIES (
+  "compaction_policy" = "time_series",
+  "time_series_compaction_goal_size_mbytes" = "1024",
+  "time_series_compaction_file_count_threshold" = "2000",
+  "time_series_compaction_time_threshold_seconds" = "3600"
+);
+
+ADMIN COMPACT TABLE access_log PARTITION (p202605) WHERE TYPE = "cumulative";
+```
+
+**実行結果**
+
+```
+Query OK, 0 rows affected
+```
+
+この例では、時系列ポリシーを使うパーティション分割されたログテーブルを作成します。小さな Rowset は、合計サイズが 1 GB を超えるか、ファイル数が 2000 に達するか、一時間が経過するとマージされます。`ADMIN COMPACT` 文は、アクティブなパーティションで累積コンパクションを手動実行します。ベンチマークやデータロード後のクリーンアップに使用できます。進捗は `SELECT * FROM information_schema.doris_be_compaction_tasks WHERE TABLE_ID = ...` で確認できます。
+
+## Apache Doris のコンパクションを使う場面 {#when}
+
+Apache Doris では、デフォルトですべてのテーブルに対してコンパクションが実行されます。運用時には、どのポリシーを選び、どのような場合にデフォルト設定を変更するかを判断します。
+
+**適しているケース**
+
+- データロードの頻度が高いテーブル全般。デフォルト設定で動作するため、ワークロードに応じてポリシーを切り替えるかどうかを判断します。
+- 追記専用のログやメトリクス。`time_series` では、各 Rowset のコンパクションが一回で済み、サイズ階層をまたぐ再マージが省かれるため、書き込み増幅を抑えられます。
+- 数十列以上あるような、列数の多いテーブル。大規模なマージでメモリ使用量が急増しないよう、`enable_vertical_compaction = true` を維持します。
+
+**適していないケース**
+
+- コンパクションの負荷テストを目的に、一行ずつ高頻度で挿入すること。この方法自体が、検証対象であるバージョンの蓄積を引き起こします。データロードには [Group Commit](../data-operate/import/load-best-practices/group-commit-manual) を使用してください。
+- CPU 使用量を抑えるために、本番環境で自動コンパクションを無効にすること。タブレットのバージョンが気付かないうちに蓄積し、やがてデータロードがエラー -235 で失敗します。スレッド数（`max_cumu_compaction_threads`、`max_base_compaction_threads`）を調整してください。
+- 主キーで行を更新または削除するワークロードに `time_series` を適用すること。このポリシーは追記専用のワークロードを前提としています。更新頻度の高い Unique Key テーブルには `size_based` を使用してください。
+- バケット分割の問題をコンパクションで解決しようとすること。特定のタブレットに負荷が集中してバージョン数が高止まりする場合は、バケット数を増やして負荷を分散します。コンパクションスレッドを増やしても、負荷の偏りは残ります。
+
+## パフォーマンスの目安 {#performance}
+
+- **垂直コンパクション**：行単位のコンパクションに比べてメモリ使用量は約 1/10 で、列数の多いテーブルでは処理が約 15% 高速になります。出典は [Doris のコンパクションチューニングガイド](../admin-manual/trouble-shooting/compaction)です。
+- **コンパクションのスループット**：デフォルト設定では、タスクあたり毎秒約 300,000 行を処理し、データロードが続いている間も累積コンパクションスコアは 50 前後に保たれます。出典は [3 分でわかるデータコンパクション](https://doris.apache.org/blog/Understanding-Data-Compaction-in-3-Minutes/)です。
+
+## 関連資料 {#further-reading}
+
+- [垂直コンパクション](./vertical-compaction)：列をグループ単位でマージし、コンパクション時のメモリ使用量を約 10 分の一に抑え、列数の多いテーブルのマージを約 15% 高速化します。
+- [コンパクションの原理、種類、スケジューリング](../admin-manual/trouble-shooting/compaction-principles)
+- [コンパクションのチューニング（垂直、セグメント、単一レプリカ、時系列）](../admin-manual/trouble-shooting/compaction)
+- [`ADMIN COMPACT TABLE` の構文リファレンス](../sql-manual/sql-statements/table-and-view/data-and-status-management/COMPACT-TABLE)
+- [3 分でわかるデータコンパクション（ブログ）](https://doris.apache.org/blog/Understanding-Data-Compaction-in-3-Minutes/)
+- [Unique Key](./unique-key)：Rowset ごとの削除ビットマップで削除対象としてマークされた行を、コンパクションで物理的に削除するテーブルモデルです。

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/open-api/be-http/compaction-status",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/open-api/be-http/compaction-status.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/open-api/be-http/compaction-status.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "b9d301490a784200ef87c0f7c687b78a22fac3b15cbcb33b879d6498e161e5b4",
+    "sourceTechnicalHash": "5c7b8540f11037a633fd1b0108a0fc8bc81f947d0054aabeb4c1f615917e9ac8",
+    "targetHash": "8e987a5281ed958326138bddca53b2ca88feefd73c3f22007a2221406c243152",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T18:44:07.452Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "b9d301490a784200ef87c0f7c687b78a22fac3b15cbcb33b879d6498e161e5b4",
+      "targetHash": "8e987a5281ed958326138bddca53b2ca88feefd73c3f22007a2221406c243152",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/open-api/be-http/compaction-status.md",
+        "blob": "e55d88183541beac9fe9de76c05f15c7516e4eaa"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/open-api/be-http/compaction-status.md",
+        "blob": "36aa1a75350d8b6bd896e455165477089225e5cb"
+      }
+    }
+  }
+}

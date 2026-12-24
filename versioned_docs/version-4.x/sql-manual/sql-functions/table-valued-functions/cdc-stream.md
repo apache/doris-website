@@ -23,8 +23,8 @@ cdc_stream(
     "jdbc_url" = "<jdbc_url>",
     "driver_url" = "<driver_url>",
     "driver_class" = "<driver_class>",
-    "user" = "<user>",
-    "password" = "<password>",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "<database>",
     "table" = "<table>"
     [, "<optional_property_key>" = "<optional_property_value>" [, ...] ]
@@ -39,8 +39,8 @@ cdc_stream(
 | `jdbc_url`     | JDBC connection string, e.g. `jdbc:mysql://127.0.0.1:3306` or `jdbc:postgresql://127.0.0.1:5432/postgres` |
 | `driver_url`   | JDBC driver jar path                                         |
 | `driver_class` | JDBC driver class name. `com.mysql.cj.jdbc.Driver` for MySQL, `org.postgresql.Driver` for PostgreSQL |
-| `user`         | Database username                                            |
-| `password`     | Database password                                            |
+| `user`         | Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| `password`     | Password for the same sync account.                          |
 | `database`     | Database name                                                |
 | `table`        | Table name to synchronize                                    |
 
@@ -49,8 +49,8 @@ cdc_stream(
 | Parameter              | Default | Description                                                  |
 |------------------------|---------|--------------------------------------------------------------|
 | `schema`               | -       | Schema name, required for PostgreSQL                         |
-| `offset`               | initial | `initial`: full + incremental sync; `latest`: incremental only |
-| `snapshot_split_size`  | 8096    | Split size (in rows). During full sync, the table is divided into multiple splits |
+| `offset`               | latest  | `latest`: incremental only; `initial`: full + incremental; also supports `snapshot`, `earliest` (MySQL only), or a JSON binlog/LSN position |
+| `snapshot_split_size`  | 40960 (8096 before 4.1.4)    | Split size (in rows). During full sync, the table is divided into multiple splits |
 | `snapshot_parallelism` | 1       | Parallelism during full sync phase, i.e., max splits per task |
 
 ## Notes
@@ -59,6 +59,8 @@ cdc_stream(
 2. When using the MySQL type, Binlog must be enabled on MySQL (`binlog_format=ROW`).
 3. When using the PostgreSQL type, logical replication must be enabled (`wal_level=logical`).
 4. Supports exactly-once semantics.
+
+Since 4.1.5, when used with a Streaming Job, CDC operations check Doris privileges as the job creator, and failed tasks do not use the ordinary automatic task retry path. See [Continuous Load Identity and Failure Handling](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#cdc-task-identity-and-failure-handling).
 
 ## Examples
 
@@ -74,8 +76,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "initial"
@@ -94,8 +96,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
       "driver_url" = "postgresql-42.5.1.jar",
       "driver_class" = "org.postgresql.Driver",
-      "user" = "postgres",
-      "password" = "postgres",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "postgres",
       "schema" = "public",
       "table" = "source_table",
@@ -115,8 +117,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "latest"
@@ -136,8 +138,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "initial"

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/aggregate-functions/bitmap-union-int",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/aggregate-functions/bitmap-union-int.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/aggregate-functions/bitmap-union-int.md",
+    "sourceCommit": "f8f3bcc26a30a6de16c701f2d8fe68e14f4660f7",
+    "sourceHash": "de904c589a289f94c7f58ffb12980f2beb530802c18bc28f89edfa6b3615810f",
+    "sourceTechnicalHash": "026ec146b754671f89187f8d8eef756e066ea5480743f7d8c1a7380648dc6ac3",
+    "targetHash": "ec15ce9a1e142ca3337610291f4f41b4081020c1b6ad1d442b1c3631d1ee303e",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-16T07:10:45.505Z",
+    "glossaryVersion": "1"
+  }
+}

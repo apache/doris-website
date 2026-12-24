@@ -158,6 +158,8 @@ ORDER BY total_amount DESC;
 
 ## 字典表定义
 
+自 4.1.5 版本起，创建字典会检查目标字典对象的 `CREATE` 权限，以及源表的 `SELECT` 权限；删除字典需要目标字典对象的 `DROP` 权限。源表属于外部 Catalog 时，同样检查该 Catalog 下源表的权限。
+
 <!-- 知识类型: 配置参数 / 操作步骤 -->
 
 ### 基本语法
@@ -248,6 +250,8 @@ PROPERTIES('data_lifetime' = '600');
 - 字典的所有列都可以是 Nullable 列，但 Key 列不应当实际出现 null 值。如果出现，行为取决于[属性](#属性)当中的 `skip_null_key`。
 
 ## 使用与管理
+
+自 4.2.0 起，`SHOW DICTIONARIES` 只列出当前用户可见的字典。`EXPLAIN DICTIONARY` 也检查目标字典的可见性，`REFRESH DICTIONARY` 要求目标字典的 `LOAD` 权限和源列的 `SELECT` 权限。以上检查针对 internal Catalog 下的字典对象，不能仅凭源表的读取权限刷新字典。
 
 ### 导入（刷新）数据
 

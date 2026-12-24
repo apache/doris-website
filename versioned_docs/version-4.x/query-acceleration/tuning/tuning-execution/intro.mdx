@@ -2,7 +2,7 @@
 {
     "title": "Execution Tuning",
     "language": "en",
-    "description": "Apache Doris execution tuning navigation: parallelism adjustment, RuntimeFilter wait time, data skew handling, and Hint-based CBO rule control."
+    "description": "Explore execution tuning in Apache Doris, including parallelism, RuntimeFilter wait time, data skew, and migration from legacy CBO hints."
 }
 ---
 
@@ -36,8 +36,8 @@ Execution tuning addresses performance bottlenecks exposed at runtime: improper 
 
 <div className="cards-grid">
 <GettingStartedCard
-    title="Controlling CBO Rules with Hints"
-    description="When adaptive optimization is not enough, use the `USE_CBO_RULE` Hint to explicitly enable cost-based rewrite rules such as aggregate pushdown."
+    title="Migrating from Legacy CBO Hints"
+    description="Since 4.2.0, Doris no longer recognizes USE_CBO_RULE or NO_USE_CBO_RULE. Review migration steps and usage in earlier versions."
     link="../tuning-plan/controlling-hints-with-cbo-rule"
 />
 </div>

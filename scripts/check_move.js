@@ -4,14 +4,18 @@
  */
 
 
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { sourceForLocalized } = require("./i18n/paths.cjs");
+const { managedLocales } = require("./i18n/state.cjs");
+const translationLocales = new Set(managedLocales(path.resolve(__dirname, "..")));
 
-const commitHash = process.argv[2];
+const baseRef = process.argv[2] === '--base' ? process.argv[3] : null;
+const commitHash = baseRef ? null : process.argv[2];
 
-if (!commitHash) {
-  console.error("❌ Please provide the commit hash, such as: node check-dead-links.js <commit-hash>");
+if (require.main === module && (!commitHash && !baseRef || commitHash === '--base')) {
+  console.error("Provide a commit hash, or --base <merge-base> to check the complete PR diff.");
   process.exit(1);
 }
 
@@ -19,27 +23,13 @@ const linkRegex = /\[.*?\]\((.*?)\)/g;
 let hasBrokenLinks = false;
 
 // Get the modified or newly added .md/.mdx files in the commit
-function getModifiedMarkdownFiles(commit) {
-  const output = execSync(
-    `git show --name-status --diff-filter=AM ${commit} -- '*.md' '*.mdx'`,
-    { encoding: "utf-8", maxBuffer: 100 * 1024 * 1024 }
-  );
-  const lines = output.split("\n");
-  console.log('lines',lines);
-
-  const files = [];
-
-  for (const line of lines) {
-    const parts = line.trim().split(/\s+/);
-    if (parts.length === 2) {
-      const [status, filePath] = parts;
-      if ((status === "A" || status === "M") && (filePath.endsWith(".md") || filePath.endsWith(".mdx"))) {
-        files.push(filePath);
-      }
-    }
-  }
-
-  return files;
+function getModifiedMarkdownFiles(commit, base) {
+  const selection = base ? ['diff', '--name-only', '--diff-filter=AMR', '-z', base, 'HEAD']
+    : ['show', '--format=', '--name-only', '--diff-filter=AMR', '-z', commit];
+  return execFileSync('git', [...selection, '--', '*.md', '*.mdx'],
+    {encoding: 'utf8', maxBuffer: 100 * 1024 * 1024}).split('\0')
+    // Frozen sources are retained for redirects/PDFs and are not site pages.
+    .filter(file => file && !file.startsWith('archived_docs/'));
 }
 
 // Checks if the link points to an existing local file
@@ -50,6 +40,18 @@ function isLocalLink(link) {
          !link.startsWith("#") &&
          !path.isAbsolute(link)&&
          !/.*@.*\..*/.test(link);
+}
+
+function existingLocalTarget(filePath, rawLink) {
+  const candidates = [path.resolve(path.dirname(filePath), rawLink)];
+  // Managed docs locales serve English when a translation is absent. Resolve
+  // relative links from that same plugin/version; keep the EN/ZH gate unchanged.
+  if (filePath.startsWith("i18n/") && translationLocales.has(filePath.split("/")[1])) {
+    const source = sourceForLocalized(filePath);
+    if (source) candidates.push(path.resolve(path.dirname(source), rawLink));
+  }
+  return candidates.some(candidate => [candidate, `${candidate}.md`, `${candidate}.mdx`]
+    .some(file => fs.existsSync(file)));
 }
 
 // Strip Markdown code regions so the link scanner ignores their contents.
@@ -95,25 +97,116 @@ function removeCodeBlocks(content) {
   return result;
 }
 
+function findEsmStatementEnd(content, start) {
+  let depth = 0;
+  let quote = null;
+  let escaping = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = start; i < content.length; i++) {
+    const ch = content[i];
+    const next = content[i + 1];
+
+    if (quote) {
+      if (escaping) {
+        escaping = false;
+      } else if (ch === "\\") {
+        escaping = true;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (inLineComment) {
+      if (ch === "\n") {
+        inLineComment = false;
+      }
+      continue;
+    }
+
+    if (inBlockComment) {
+      if (ch === "*" && next === "/") {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+
+    if (ch === "/" && next === "/") {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+
+    if (ch === "/" && next === "*") {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+
+    if (ch === "\"" || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+
+    if (ch === "{" || ch === "[" || ch === "(") {
+      depth++;
+      continue;
+    }
+
+    if (ch === "}" || ch === "]" || ch === ")") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+
+    if (ch === ";" && depth === 0) {
+      return i + 1;
+    }
+  }
+
+  return content.length;
+}
+
+function removeMdxEsmBlocks(content) {
+  const esmStartRegex = /^[ \t]*(?:import(?:\s|["'{*])|export\s+(?:const|let|var|function|class|default|\{|\*))/;
+  let result = "";
+  let cursor = 0;
+  let index = 0;
+
+  while (index < content.length) {
+    const lineEnd = content.indexOf("\n", index);
+    const end = lineEnd === -1 ? content.length : lineEnd;
+    const line = content.slice(index, end);
+
+    if (esmStartRegex.test(line)) {
+      const statementEnd = findEsmStatementEnd(content, index);
+      result += content.slice(cursor, index);
+      result += content.slice(index, statementEnd).replace(/[^\n]/g, "");
+      cursor = statementEnd;
+      index = statementEnd;
+      continue;
+    }
+
+    index = lineEnd === -1 ? content.length : lineEnd + 1;
+  }
+
+  return result + content.slice(cursor);
+}
 
 // Check links in files
 function checkFileLinks(filePath) {
   const content = fs.readFileSync(filePath, "utf-8");
-  const dir = path.dirname(filePath);
 
-  const cleanedContent = removeCodeBlocks(content); 
+  const cleanedContent = removeMdxEsmBlocks(removeCodeBlocks(content));
   const matches = [...cleanedContent.matchAll(linkRegex)];
   for (const match of matches) {
     const rawLink = match[1].split("#")[0]; // Remove anchor point
     if (!isLocalLink(rawLink)) continue;
     console.log('rawLink',rawLink);
     
-    let fullPath = path.resolve(dir, rawLink);
-    if (!fs.existsSync(fullPath)) {
-      // Try adding a .md/.mdx suffix and try again
-      if (fs.existsSync(fullPath + ".md")) continue;
-      if (fs.existsSync(fullPath + ".mdx")) continue;
-
+    if (!existingLocalTarget(filePath, rawLink)) {
       console.error(`❌ ${filePath}: Broken link -> ${rawLink}`);
       hasBrokenLinks = true;
     }
@@ -122,7 +215,7 @@ function checkFileLinks(filePath) {
 
 // Main function
 function main() {
-  const files = getModifiedMarkdownFiles(commitHash);
+  const files = getModifiedMarkdownFiles(commitHash, baseRef);
   if (files.length === 0) {
     console.log("✅ Unmodified Markdown files");
     return;
@@ -143,4 +236,5 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) main();
+module.exports = { existingLocalTarget };

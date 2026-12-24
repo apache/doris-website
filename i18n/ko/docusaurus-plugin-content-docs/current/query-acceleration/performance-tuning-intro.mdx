@@ -1,0 +1,127 @@
+---
+{
+    "title": "성능 및 튜닝",
+    "language": "ko",
+    "description": "Apache Doris의 성능 및 튜닝 안내입니다. 튜닝 방법론, 쿼리 및 데이터 적재 성능, 최적화 기술의 원리, 벤치마크를 다룹니다."
+}
+---
+
+import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
+
+Apache Doris의 적응형 옵티마이저와 Pipeline 실행 엔진 덕분에 대부분의 워크로드는 기본 설정으로 실행할 수 있습니다. 운영 환경에서는 대개 체계적인 성능 튜닝이 필요합니다. 먼저 튜닝 방법론에 따라 병목을 찾은 다음, 쿼리 또는 데이터 적재의 구체적인 시나리오에 맞춰 최적화합니다. 실행 계획을 해석하기 어렵다면 최적화 기술의 원리를 참고해 해당 계획에 적용된 메커니즘을 파악할 수 있습니다.
+
+## 튜닝 방법론 {#tuning-methodology}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="성능 튜닝 개요"
+    description="전체 튜닝 절차와 Doris가 제공하는 진단 및 분석 도구를 살펴보고, 성능 문제를 체계적으로 찾는 방법을 알아봅니다."
+    link="performance-tuning-overview/tuning-overview"
+/>
+</div>
+
+## 쿼리 성능 {#query-performance}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="스키마 및 인덱스 최적화"
+    description="테이블 모델, 파티셔닝과 버킷팅, 키 컬럼 설계, 인덱스 선택(접두사 인덱스, BloomFilter, NGram, 역인덱스)이 쿼리 성능의 상한을 결정합니다."
+    link="tuning/tuning-plan/schema-and-index-optimization"
+/>
+
+<GettingStartedCard
+    title="구체화된 뷰"
+    description="동기 또는 비동기 구체화된 뷰로 결과를 미리 계산합니다. 투명한 쿼리 재작성을 통해 기존 SQL을 수정하지 않고도 실행 속도를 높일 수 있습니다."
+    link="materialized-view/intro"
+/>
+
+<GettingStartedCard
+    title="조인 최적화"
+    description="Colocation Join으로 Shuffle을 제거합니다. 옵티마이저가 최적의 계획을 선택하지 못한 경우 Distribute와 Leading Hint를 사용해 조인 계획을 수동으로 조정합니다."
+    link="join-optimization-intro"
+/>
+
+<GettingStartedCard
+    title="캐시를 활용한 가속"
+    description="SQL Cache, Condition Cache, 외부 테이블 파일 캐시를 함께 사용해 쿼리를 반복 실행할 때 결과, 필터 계산 결과, 원격 데이터를 재사용합니다."
+    link="caching-intro"
+/>
+
+<GettingStartedCard
+    title="실행 튜닝"
+    description="Profile에 나타난 실행 시점의 병목을 바탕으로 병렬도, RuntimeFilter 대기 시간, 데이터 편중, CBO 규칙을 조정합니다."
+    link="tuning/tuning-execution/intro"
+/>
+
+<GettingStartedCard
+    title="높은 동시성과 포인트 쿼리"
+    description="행 기반 저장과 단락 실행을 사용해 Unique Key 테이블의 기본 키 쿼리를 높은 QPS로 처리합니다. 차원 테이블 조인 대신 딕셔너리 테이블을 사용해 KV 쿼리 속도를 높입니다."
+    link="high-concurrency-intro"
+/>
+
+<GettingStartedCard
+    title="고유 값 개수 집계"
+    description="BITMAP으로 중복을 정확히 제거할 수 있습니다. HLL로 UV를 근사 계산하는 방법은 1%-2%의 오차가 허용될 때 사용할 수 있으며, 메모리와 스토리지 오버헤드를 크게 줄여 줍니다."
+    link="distinct-counts/intro"
+/>
+
+<GettingStartedCard
+    title="쿼리 프로파일"
+    description="Profile에서 Scan, Exchange, Join, 집계 등 연산자별 소요 시간의 분포를 분석해 쿼리에서 가장 느린 단계를 빠르게 찾습니다."
+    link="query-profile"
+/>
+</div>
+
+## 데이터 적재 성능 {#ingestion-performance}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="DML 튜닝"
+    description="INSERT, UPDATE, DELETE의 실행 계획을 대상으로 쓰기 병렬도, 배치 크기, 실행 경로를 조정해 안정적인 데이터 적재 성능을 확보합니다."
+    link="tuning/tuning-plan/dml-tuning-plan"
+/>
+</div>
+
+## 최적화 기술의 원리 {#optimization-technology-principles}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="쿼리 옵티마이저"
+    description="Nereids 옵티마이저가 규칙을 적용해 쿼리를 재작성하는 방식과 비용 모델을 소개합니다. 규칙 기반 등가 변환과 비용 기반 조인 열거(Join Enumeration)를 다룹니다."
+    link="optimization-technology-principle/query-optimizer"
+/>
+
+<GettingStartedCard
+    title="Pipeline 실행 엔진"
+    description="Pipeline 모델, 스케줄링 메커니즘, Morsel-Driven 병렬 실행을 소개합니다. 이러한 요소는 Doris 실행 계층의 기반입니다."
+    link="optimization-technology-principle/pipeline-execution-engine"
+/>
+
+<GettingStartedCard
+    title="런타임 필터"
+    description="RuntimeFilter를 조인의 빌드 측에서 생성한 뒤 프로브 측으로 푸시다운해 관련 없는 데이터를 건너뛰는 실행 메커니즘을 소개합니다."
+    link="optimization-technology-principle/runtime-filter"
+/>
+
+<GettingStartedCard
+    title="TopN 최적화"
+    description="ORDER BY ... LIMIT을 사용하는 경우에 적용되는 단락 실행과 부분 정렬 최적화를 소개합니다. 이러한 방식으로 대부분의 데이터를 건너뛰고 TopN 결과를 빠르게 반환합니다."
+    link="optimization-technology-principle/topn-optimization"
+/>
+
+<GettingStartedCard
+    title="통계 정보"
+    description="테이블 및 컬럼 통계와 히스토그램 등의 통계 정보를 수집하고 활용하는 방법을 소개합니다. 비용 기반 쿼리 옵티마이저는 이 정보를 바탕으로 실행 계획을 선택합니다."
+    link="optimization-technology-principle/statistics"
+/>
+</div>
+
+## 벤치마크 {#benchmarks}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="SQL 분석 벤치마크"
+    description="SSB, TPC-H, TPC-DS 결과를 비교하고 각 쿼리의 실행 시간을 확인합니다."
+    link="/why-doris/benchmarks/"
+/>
+</div>

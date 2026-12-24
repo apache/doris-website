@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "table-design/index/inverted-index/search-function",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/table-design/index/inverted-index/search-function.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/search-function.md",
+    "sourceCommit": "8e67abf21c68f906197d311b397b7e39f92e619e",
+    "sourceHash": "0e6f4db3e7d07b7ed8d0a991e420f509f50e38c247cdab575f79b6a97fcf9476",
+    "sourceTechnicalHash": "54527891668dbd47558457d19f74e9569b5ff45a6e26d11f0409f831d2258c1a",
+    "targetHash": "17bd275feb121c3419c4317ff8c9f21f4294ae021f1f03c03d46b23b71c93e56",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-19T17:15:13.773Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "0e6f4db3e7d07b7ed8d0a991e420f509f50e38c247cdab575f79b6a97fcf9476",
+      "targetHash": "17bd275feb121c3419c4317ff8c9f21f4294ae021f1f03c03d46b23b71c93e56",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]; received [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"2\",\"3\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"5\",\"6\",\"7\",\"8\",\"9\"]\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Function reference / Procedure -->\"]; received [\"html\",null,null,\"<!-- ナレッジの種類: 関数リファレンス / 手順 -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Use cases: Full-text search / Inverted index query / DSL expression authoring -->\"]; received [\"html\",null,null,\"<!-- ユースケース: 全文検索 / 転置インデックスのクエリ / DSL 式の作成 -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]; received [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]; received [\"1\",\"1\",\"10\",\"11\",\"12\",\"2\",\"2\",\"2\",\"3\",\"4\",\"4.0\",\"4.1.0\",\"4.2\",\"5\",\"6\",\"7\",\"8\",\"9\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/inverted-index/search-function.md",
+        "blob": "3b1d64fda29ced0555baca0f7db1f820f4dc1678"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/search-function.md",
+        "blob": "a4351292ebbda171c010c8ecde2aa57188a08a06"
+      }
+    }
+  }
+}

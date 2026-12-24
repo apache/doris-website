@@ -231,7 +231,7 @@ CREATE TABLE <table_name> LIKE <source_table>
 
 **<distribute_cols> 和 <bucket_count>**
 
-> 分桶列和分桶数。明细模型的分桶列可以是任意的列，聚合模型和主键模型的分桶列必须和 key 列保持一致。分桶数是任意的正整数。有关分桶的详细信息，请参阅[手动分桶](../../../../table-design/data-partitioning/data-bucketing#手动设置分桶数)和[自动分桶](../../../../table-design/data-partitioning/data-bucketing#自动设置分桶数)章节。
+> 分桶列和分桶数。明细模型的分桶列可以是任意的列，聚合模型和主键模型的分桶列必须和 key 列保持一致。分桶数是任意的正整数。有关分桶的详细信息，请参阅[手动分桶](../../../../table-design/data-partitioning/data-bucketing#1-手动设置分桶数)和[自动分桶](../../../../table-design/data-partitioning/data-bucketing#2-自动设置分桶数)章节。
 
 ### 列的默认值相关参数
 
@@ -249,9 +249,9 @@ CREATE TABLE <table_name> LIKE <source_table>
 >
 > - NULL：全部类型均可用，用 NULL 作为默认值。
 > - 数值字面量：只能是数值类型时使用。
-> - 字符串字面量：只能是字符串类型时使用。
+> - 字符串字面量：用于字符串列。自 4.2.0 起，UUID 列也支持有效的 UUID 文本默认值。
 > - CURRENT_DATE：只能是 date 类型时使用。用当前日期作为默认值。
-> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]：只能是 datetime 类型时使用。用当前时间作为默认值。<defaultValuePrecision> 可以指定时间精度。
+> - CURRENT_TIMESTAMP [ <defaultValuePrecision> ]：使用当前时间作为 `DATETIME` 或 `TIMESTAMPTZ` 列的默认值。`<defaultValuePrecision>` 指定小数秒精度。自 4.2.0 起，`TIMESTAMP_NS` 列也可使用此默认值，精度最高为 9 位。
 > - PI：只能是 double 类型时使用。用圆周率作为默认值。
 > - E：只能是 double 类型时使用。用数学常数作为默认值。
 > - BITMAP_EMPTY：只能当列是 bitmap 类型时使用。填充空的 bitmap。
@@ -344,6 +344,8 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 
 ### 表属性相关参数
 
+以下属性参考适用于 OLAP 内表，在 `PROPERTIES ("name" = "value", ...)` 中以字符串形式设置属性值。除特定功能要求外，属性均为可选项；部署模式限制见各项说明。
+
 **<table_property>**
 
 | 属性名                                        | 作用                                                         |
@@ -351,12 +353,11 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | replication_num                               | 副本数。默认副本数为 3。如果 BE 节点数量小于 3，则需指定副本数小于等于 BE 节点数量。在 0.15 版本后，该属性将自动转换成 `replication_allocation` 属性，如：`"replication_num" = "3"` 会自动转换成 `"replication_allocation" = "tag.location.default:3"`。 |
 | replication_allocation                        | 根据 Tag 设置副本分布情况。该属性可以完全覆盖 `replication_num` 属性的功能。 |
 | min_load_replica_num                          | 设定数据导入成功所需的最小副本数，默认值为 -1。当该属性小于等于 0 时，表示导入数据仍需多数派副本成功。 |
-| is_being_synced                               | 用于标识此表是否是被 CCR 复制而来并且正在被 syncer 同步，默认为 `false`。如果设置为 `true`，`colocate_with`和`storage_policy`属性将被擦除。`dynamic partition`和`auto bucket`功能将会失效。即在`show create table`中显示开启状态，但不会实际生效。当`is_being_synced`被设置为 `false` 时，这些功能将会恢复生效。这个属性仅供 CCR 外围模块使用，在 CCR 同步的过程中不要手动设置。 |
 | storage_medium                                | 声明表数据的初始存储介质                                     |
 | storage_cooldown_time                         | 设定表数据的初始存储介质的到期时间。超过此时间后，会自动降级到第一级别的存储介质上。 |
 | colocate_with                                 | 当需要使用 Colocation Join 功能时，使用这个参数设置 Colocation Group。 |
 | bloom_filter_columns                          | 用户指定需要添加 Bloom Filter 索引的列名称列表。各个列的 Bloom Filter 索引是独立的，并不是组合索引。列如：`"bloom_filter_columns" = "k1, k2, k3"` |
-| compression                                   | Doris 表的默认压缩方式是 LZ4。1.1 版本后，支持将压缩方式指定为 ZSTD 以获得更高的压缩比。 |
+| compression                                   | 自 4.0.3 版本起，Doris 表的默认压缩方式为 ZSTD。在 4.0.3 版本之前，默认压缩方式为 LZ4F。 |
 | function_column.sequence_col                  | 当使用 Unique Key 模型时，可以指定一个 Sequence 列，当 Key 列相同时，将按照 Sequence 列进行 REPLACE(较大值替换较小值，否则无法替换) 。`function_column.sequence_col`用来指定 sequence 列到表中某一列的映射，该列可以为整型和时间类型（DATE、DATETIME），创建后不能更改该列的类型。如果设置了`function_column.sequence_col`, `function_column.sequence_type`将被忽略。 |
 | function_column.sequence_type                 | 当使用 Unique Key 模型时，可以指定一个 Sequence 列，当 Key 列相同时，将按照 Sequence 列进行 REPLACE(较大值替换较小值，否则无法替换) 这里我们仅需指定顺序列的类型，支持时间类型或整型。Doris 会创建一个隐藏的顺序列。 |
 | enable_unique_key_merge_on_write              | Unique 表是否使用 Merge-on-Write 实现。该属性在 2.1 版本之前默认关闭，从 2.1 版本开始默认开启。 |
@@ -373,7 +374,40 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 | group_commit_data_bytes                       | 配置这个表的 Group Commit 攒批数据大小。单位为 bytes，默认值为 134217728，即 128MB。Group Commit 的下刷时机取决于 `group_commit_interval_ms`以及`group_commit_data_bytes` 哪个先到设置的值。 |
 | enable_mow_light_delete                       | 是否在 Unique 表 Mow 上开启 Delete 语句写 Delete predicate。若开启，会提升 Delete 语句的性能，但 Delete 后进行部分列更新可能会出现部分数据错误的情况。若关闭，会降低 Delete 语句的性能来保证正确性。此属性的默认值为 `false`。此属性只能在 Unique Merge-on-Write 表上开启。 |
 | 动态分区相关属性                              | 动态分区相关参考[数据划分 - 动态分区](../../../../table-design/data-partitioning/dynamic-partitioning) |
-| enable_unique_key_skip_bitmap_column | 是否在 Unique Merge-on-Write 表上开启[灵活列更新功能](../../../../data-operate/update/update-of-unique-model.md#灵活部分列更新)。此属性只能在 Unique Merge-on-Write 表上开启。 |
+| enable_unique_key_skip_bitmap_column | 是否在 Unique Merge-on-Write 表上开启[灵活列更新功能](../../../../data-operate/update/partial-column-update.md#灵活列更新)。此属性只能在 Unique Merge-on-Write 表上开启。 |
+#### 其他 OLAP 表属性
+
+| 属性 | 值类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `short_key` | 整数 | 自动计算 | 前缀索引包含的前导排序列数量。必须为正整数且不超过排序列数量；VARCHAR 列只能是所选列中的最后一列。 |
+| `bloom_filter_fpp` | 浮点数 | `0.05` | `bloom_filter_columns` 的误判率，范围为 `[0.0001, 0.05]`，仅在配置 Bloom Filter 列时生效。详见 [Bloom Filter 索引](../../../../table-design/index/bloomfilter.md)。 |
+| `storage_type` | 字符串 | `COLUMN` | 存储组织方式，仅接受 `COLUMN`。如需额外存储行格式副本，使用下方的行存属性。 |
+| `storage_format` | 字符串 | `V2` | Segment 存储格式，可选 `V2`、`V3` 或 `default`（即 `V2`）。`V3` 自 4.1.0 起支持，将列元数据存储在外部。详见[存储格式](../../../../table-design/storage-format.md)。 |
+| `inverted_index_storage_format` | 字符串 | FE 配置 | 倒排索引格式，可选 `V2`、`V3` 或 `default`，自 4.2.0 起还支持 `SNII`。不设置或使用 `default` 时遵循 FE 配置 `inverted_index_storage_format`。自 4.1.5 起不再允许新建 V1 索引。详见[倒排索引](../../../../table-design/index/inverted-index/overview.md)。 |
+| `store_row_column` | 布尔值 | `false` | 额外以行格式存储全部列。要求 `light_schema_change = true`，不支持 Aggregate Key 表。详见[行存](../../../../table-design/row-store.md)。 |
+| `row_store_columns` | 字符串 | 不设置 | 以逗号分隔的已存在列名，例如 `k,v1,v2`。设置后为这些列启用行存，不支持 Aggregate Key 表。详见[行存](../../../../table-design/row-store.md)。 |
+| `row_store_page_size` | 长整数 | `16384` | 行存页大小，单位为字节。必须为正数，向上取整到 4096 字节的整数倍。 |
+| `storage_page_size` | 长整数 | `65536` | 列存数据页大小，单位为字节，范围为 `4096` 至 `10485760`，向上取整到 4096 字节的整数倍。 |
+| `storage_dict_page_size` | 长整数 | `262144` | 字典页大小，单位为字节，范围为 `0` 至 `104857600`，向上取整到 4096 字节的整数倍。 |
+| `storage_policy` | 字符串 | 不设置 | 存算一体表使用的已存在远程存储策略。不支持 Unique Key Merge-on-Write 表，在存算分离模式中被忽略。详见[远程存储](../../../../table-design/tiered-storage/remote-storage.md)。 |
+| `storage_vault_name` | 字符串 | 数据库的 Vault，其次为默认 Vault | 存算分离模式使用的 Storage Vault 名称。Vault 必须已存在，用户须拥有其 `USAGE` 权限。表级配置优先于数据库和默认 Vault。详见[管理 Storage Vault](../../../../compute-storage-decoupled/managing-storage-vault.md)。 |
+| `file_cache_ttl_seconds` | 长整数 | `0` | 存算分离模式下 TTL 缓存的保护时长，单位为秒。`0` 表示使用普通缓存；自 4.1.4 起校验的取值范围为 `0` 至 `4611686018427387903`。此属性不控制数据过期删除。详见[文件缓存](../../../../compute-storage-decoupled/file-cache/file-cache.md)。 |
+| `estimate_partition_size` | 字符串 | 不设置 | 单个分区未压缩数据大小的预估值，例如 `10G`，与 `BUCKETS AUTO` 一起用于确定初始分桶数。详见[数据分桶](../../../../table-design/data-partitioning/data-bucketing.md)。 |
+| `mutable` | 布尔值 | `true` | 分区是否允许导入数据。`false` 将分区设为不可写；表级设置作为各分区的默认值。 |
+| `partition.retention_count` | 整数 | 不设置 | AUTO RANGE PARTITION 表保留的历史分区数量，必须为正整数；当前和未来分区继续保留。自 4.1.4 起不能与已启用的动态分区同时使用。详见[自动分区](../../../../table-design/data-partitioning/auto-partitioning.md)。 |
+| `vertical_compaction_num_columns_per_group` | 整数 | `5` | 垂直 Compaction 每组处理的列数，必须大于等于 `1`。 |
+| `time_series_compaction_empty_rowsets_threshold` | 长整数 | `5` | 优先合并连续空 Rowset 的数量阈值，必须大于等于 `2`，要求 `compaction_policy = time_series`。 |
+| `group_commit_mode` | 字符串 | `off_mode` | 表的默认 Group Commit 模式，可选 `off_mode`、`sync_mode` 或 `async_mode`，自 4.1.0 起支持。请求或会话中的设置优先。详见 [Group Commit](../../../../data-operate/import/load-best-practices/group-commit-manual.md)。 |
+| `binlog.enable` | 布尔值 | `false` | 为表启用 CCR Binlog，FE 还须开启 `enable_feature_binlog`。 |
+| `binlog.ttl_seconds` | 长整数 | `86400` | CCR Binlog 保留时长阈值，单位为秒。 |
+| `binlog.max_bytes` | 长整数 | `9223372036854775807` | CCR Binlog 垃圾回收的大小阈值，单位为字节。 |
+| `binlog.max_history_nums` | 长整数 | `9223372036854775807` | CCR Binlog 垃圾回收的历史记录数量阈值。 |
+| `is_being_synced` | 布尔值 | `false` | 标记 CCR 目标表正在同步。设为 `true` 时跳过该表的动态分区调度，并忽略 Colocate 和存储策略设置，由 CCR 流程管理此属性。 |
+| `partition.inverted_index_storage_format` | 字符串 | 不设置 | 自 4.2.0 起支持：存算分离模式下新建分区的索引格式，可选 `V2`、`V3` 或 `SNII`。须开启 FE 配置 `enable_partition_inverted_index_storage_format_rollout = true`，否则忽略。不转换已有分区。 |
+| `variant_escape_dots_in_keys` | 布尔值 | 随 FE 开关，默认 `false` | 4.2.0 起支持。为 OLAP 表的所有 VARIANT 列保留 JSON 键名中的字面点号。需要 FE 同时开启 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys`。只可在建表时设置，详见[示例及限制](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct)。 |
+
+特定功能的属性另见[动态分区](../../../../table-design/data-partitioning/dynamic-partitioning.md)。索引 `PROPERTIES`、VARIANT 列的 `PROPERTIES` 及异步物化视图属性与上述表属性分开配置。如需设置自动统计信息收集策略，请按照[统计信息](../../../../query-acceleration/optimization-technology-principle/statistics.md)中的说明，通过 `ALTER TABLE` 设置 `auto_analyze_policy`。
+
 ## 权限控制
 
 执行此 SQL 命令的[用户](../../../../admin-manual/auth/security-overview)必须至少具有以下[权限](../../../../admin-manual/auth/authorization/internal)：
@@ -385,6 +419,9 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
 
 ## 注意事项
 
+- 自 4.2.0 起，可使用 [UUID](../../../basic-element/sql-data-types/uuid.md) 和 [TIMESTAMP_NS](../../../basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 作为列类型。UUID 列可使用 `DEFAULT UUID_V4()` 或 `DEFAULT UUID_V7()`，不能作为 RANGE 或 LIST 分区列。
+- 自 4.2.0 起，`CHAR(n)` 和 `VARCHAR(n)` 的默认值按照 UTF-8 字节数校验。多字节文本须按字节预留长度。例如，`VARCHAR(3)` 可容纳一个常用汉字，不能容纳两个。
+
 - 数据库（Database）中不能包含具有相同名称的表（Table），视图（View）。
 - 表名，列名，rollup 名，不能使用[保留关键字（Reserved Keywords）](../../../basic-element/reserved-keywords.md)
 - CREATE TABLE … LIKE：
@@ -392,6 +429,7 @@ rollup 可以创建的同步物化视图功能有限。已不再推荐使用。�
   - 显示指定的 rollup 才会被复制
   - 所有的同步物化视图都不会被复制
 - CREATE TABLE … AS SELECT (CTAS)：
+  - 自 4.1.6 / 4.2.0 起，多个请求并发创建同名内表时，只有成功建表的请求会写入查询结果。如果其他请求已先建好表，带 `IF NOT EXISTS` 的 CTAS 会跳过建表和写入。要向已有表追加数据，请使用 `INSERT INTO ... SELECT`。
   - 如果 SELECT 列表中列名的别名是有效的列，则在 CTAS 语句中不需要列定义；如果省略，列名和数据类型将从基础查询中推断出来：
       
       ```sql

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "admin-manual/trouble-shooting/compaction",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/admin-manual/trouble-shooting/compaction.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/admin-manual/trouble-shooting/compaction.md",
+    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
+    "sourceHash": "826ef04eba975382da32eedb057f880d0897b40dcff4bc33afa857b507d9cb04",
+    "sourceTechnicalHash": "e45add6e503594b1f8004ccba2359d6bc269ef564a7b2aaba48d5ca48c1ec3a8",
+    "targetHash": "be0d1cadc3e9dda89a186a26720adc1002fce6a9a752b77d282dd82d84235777",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-05T05:42:19.352Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "826ef04eba975382da32eedb057f880d0897b40dcff4bc33afa857b507d9cb04",
+      "targetHash": "be0d1cadc3e9dda89a186a26720adc1002fce6a9a752b77d282dd82d84235777",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"10\",\"10\",\"11\",\"15\",\"2\",\"2\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"4\",\"5\",\"8\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1.1\",\"1.2.2\",\"10\",\"10\",\"10\",\"10\",\"100\",\"100\",\"15\",\"2000\",\"238\",\"238\",\"268435456\",\"30\",\"32\",\"32.8\",\"4\",\"5\",\"8\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/admin-manual/trouble-shooting/compaction.md",
+        "blob": "5dfc0e312d02d64c51c7a479f7ea399525c844d6"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/admin-manual/trouble-shooting/compaction.md",
+        "blob": "b435655c7139b4c1d7d8f4b3dee3aa9a1cdbb69d"
+      }
+    }
+  }
+}

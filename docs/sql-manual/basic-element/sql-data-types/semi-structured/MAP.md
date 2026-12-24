@@ -2,7 +2,7 @@
 {
     "title": "MAP | Semi Structured",
     "language": "en",
-    "description": "```SQL SELECT MAP('Alice', 21, 'Bob', 23);",
+    "description": "Learn which key and value types MAP supports, how nesting works, and how to construct a map and access its elements.",
     "sidebar_label": "MAP"
 }
 ---
@@ -11,11 +11,19 @@
 
 ## Type Description
 
-- The `MAP<key_type, value_type>` type is used to represent a composite type of key-value pairs, where each key uniquely corresponds to a value.
-  - `key_type` represents the type of the keys, supporting types such as `BOOLEAN, TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL, DATE, DATETIME, TIMESTAMPTZ, CHAR, VARCHAR, STRING, IPV4, IPV6`. Keys are nullable and cannot be specified as NOT NULL.
-  - `value_type` represents the type of the values, supporting `BOOLEAN, TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL, DATE, DATETIME, TIMESTAMPTZ, CHAR, VARCHAR, STRING, IPV4, IPV6, ARRAY, MAP, STRUCT`. Values are nullable and cannot be specified as NOT NULL.
+- `MAP<key_type, value_type>` represents a collection of key-value pairs.
+- `key_type` specifies the key type. Supported primitive types include `BOOLEAN`, `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT`, `FLOAT`, `DOUBLE`, `DECIMAL`, `DATE`, `DATETIME`, `TIMESTAMP_NS`, `TIMESTAMPTZ`, `CHAR`, `VARCHAR`, `STRING`, `IPV4`, `IPV6`, and `UUID`. Keys can be `NULL` and cannot be declared `NOT NULL`.
+- `value_type` specifies the value type. Values support the primitive types listed above as well as `ARRAY`, `MAP`, and `STRUCT`. Values can be `NULL` and cannot be declared `NOT NULL`.
+
+### Syntax
+
+`MAP<K, V>`
 
 ## Type Constraints
+
+Since 4.2.0, MAP keys must have a primitive type. You cannot use `ARRAY`, `MAP`, or `STRUCT` keys. To keep multiple fields together, store them in a `STRUCT` on the value side and use a single identifier as the key.
+
+Since 4.2.0, both keys and values also support [UUID](../uuid.md) and [TIMESTAMP_NS](../date-time/TIMESTAMP-NS.md).
 
 - The `MAP<key_type, value_type>` type allows a maximum nesting depth of 9.
 - In `MAP<key_type, value_type>`, keys can be NULL, and identical keys are allowed (NULL and NULL are considered the same key).
@@ -23,7 +31,7 @@
   - For example: `MAP<INT, INT>` can be converted to `MAP<BIGINT, BIGINT>` because `INT` and `BIGINT` can be converted.
   - String types can be converted to `MAP<key_type, value_type>` (through parsing, returning NULL if parsing fails).
 - In the `AGGREGATE` table model, `MAP<key_type, value_type>` only supports `REPLACE` and `REPLACE_IF_NOT_NULL`. **In any table model, it cannot be used as a KEY column, nor as a partition or bucket column**.
-- Columns of type `MAP<key_type, value_type>` do not support comparison or arithmetic operations, **do not support `ORDER BY` and `GROUP BY` operations, cannot be used as `JOIN KEY`, and cannot be used in `DELETE` statements**.
+- Columns of type `MAP<key_type, value_type>` do not support comparison or arithmetic operations, including `IN` and `NOT IN`, **do not support `ORDER BY` and `GROUP BY` operations, cannot be used as `JOIN KEY`, and cannot be used in `DELETE` statements**.
 - Columns of type `MAP<key_type, value_type>` do not support creating any indexes.
 
 ## Type Construction
@@ -220,5 +228,4 @@
   | map_varchar_varchar | map<varchar(20),varchar(20)> | Yes  | false | NULL    | NONE  |
   +---------------------+------------------------------+------+-------+---------+-------+
   ```
-
 

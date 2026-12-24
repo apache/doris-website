@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/incremental/table-stream",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/incremental/table-stream.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/incremental/table-stream.md",
+    "sourceCommit": "67589e0c2bf5c0bb50ed71c34b0760e1a293b478",
+    "sourceHash": "0ce9063715fcad866e66f1bd218253766ea8ef38a6af3c5af80627ba8365d631",
+    "sourceTechnicalHash": "7498859f3d9462ec4ecaa9ffc593722ff96dfe9354fb4c122baf8dd69e36adcc",
+    "targetHash": "6144d25c8523569bf21df68fb8b05c57907c410ad0502195b16e3e06b12875e9",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-21T13:30:43.756Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "0ce9063715fcad866e66f1bd218253766ea8ef38a6af3c5af80627ba8365d631",
+      "targetHash": "6144d25c8523569bf21df68fb8b05c57907c410ad0502195b16e3e06b12875e9",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"2\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]; received [\"1\",\"1\",\"2\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"2\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]; received [\"0\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"3\",\"3\",\"3\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"2\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]; received [\"0\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"3\",\"3\",\"3\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"2\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]; received [\"1\",\"1\",\"2\",\"4\",\"5\",\"5\",\"5.0.0\",\"5.0.0\"]"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

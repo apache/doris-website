@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "table-design/index/inverted-index/overview",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/table-design/index/inverted-index/overview.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/overview.md",
+    "sourceCommit": "3385bce4672ec271e2f5bb545314fd18d2ae6ca9",
+    "sourceHash": "de353099ebbb9fb5f8d99889ad8fe6f4c76beb208d347ee2c1b88314a7f2def0",
+    "sourceTechnicalHash": "1141786b39dff90c7ad11aa4d2504f5550c6a62d3a39adbff6acfb49b1016e7c",
+    "targetHash": "b8d00ae3d91f62990b1f76ec401bf666518c026996d8abc662cf4a94e274eb45",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-21T10:10:20.576Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "de353099ebbb9fb5f8d99889ad8fe6f4c76beb208d347ee2c1b88314a7f2def0",
+      "targetHash": "b8d00ae3d91f62990b1f76ec401bf666518c026996d8abc662cf4a94e274eb45",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Feature introduction + Quick start -->\"]; received [\"html\",null,null,\"<!-- Тип материала: обзор функции и краткое руководство -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Keyword search / Phrase matching / RAG hybrid retrieval / Relevance ranking -->\"]; received [\"html\",null,null,\"<!-- Сценарии применения: поиск по ключевым словам / поиск фраз / гибридный поиск для RAG / ранжирование по релевантности -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 54: expected [\"inlineCode\",null,null,\"SHOW BUILD INDEX\"]; received [\"inlineCode\",null,null,\"FINISHED\"]\nprotected node 55: expected [\"inlineCode\",null,null,\"FINISHED\"]; received [\"inlineCode\",null,null,\"SHOW BUILD INDEX\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/inverted-index/overview.md",
+        "blob": "d68b234cb2c1829ace184d9fa67bcf063bb9b6fb"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/overview.md",
+        "blob": "651ec5b96d503ca0844e7f63f7ea77f878dacb09"
+      }
+    }
+  }
+}

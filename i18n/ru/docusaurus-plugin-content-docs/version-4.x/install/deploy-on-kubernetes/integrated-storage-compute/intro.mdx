@@ -1,0 +1,37 @@
+---
+{
+    "title": "Развёртывание кластера с совмещением вычислений и хранения данных",
+    "language": "ru",
+    "description": "Разверните кластер Apache Doris с совмещением вычислений и хранения данных в Kubernetes с помощью Doris Operator. Установите оператор, разверните кластер с 1 FE и 1 BE, проверьте чтение и запись данных. Настройте кластер и способы доступа к нему."
+}
+---
+
+import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
+
+Перед началом выполните [предварительные проверки](../doris-operator/preparation.mdx). При первом развёртывании следуйте инструкциям из раздела 01, а затем из раздела 03. После этого вы сможете читать данные из кластера и записывать их в него. В разделе 02 описано, как настроить кластер, а в разделе 04 — как получить к нему доступ извне кластера Kubernetes.
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="01 Развёртывание Doris Operator"
+    description="На примере Doris Operator 26.0.1 установите CRD и Doris Operator, затем дождитесь готовности контроллера"
+    link="install-doris-operator"
+/>
+
+<GettingStartedCard
+    title="02 Настройка кластера Doris"
+    description="При необходимости настройте образы, количество реплик, ресурсы, параметры запуска, постоянное хранилище, способы доступа и учётные записи администраторов"
+    link="install-config-cluster"
+/>
+
+<GettingStartedCard
+    title="03 Развёртывание кластера Doris"
+    description="Разверните кластер с 1 FE и 1 BE, затем из пода FE создайте таблицу, запишите в неё данные и выполните запрос к ней"
+    link="install-doris-cluster"
+/>
+
+<GettingStartedCard
+    title="04 Доступ к кластеру Doris"
+    description="Подключитесь к кластеру через ClusterIP, NodePort, LoadBalancer или port-forward"
+    link="access-cluster"
+/>
+</div>

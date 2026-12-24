@@ -10,17 +10,41 @@ Doris 提供了对于数据库操作的审计能力，可以记录用户对数�
 
 ## 开启审计日志
 
-通过全局变量 `enable_audit_plugin` 可以随时开启或关闭审计日志插件（默认为关闭状态），如：
+Doris 自 2.1.0 起内置审计日志插件，无需单独安装。全局变量 `enable_audit_plugin` 控制是否将审计日志写入 `__internal_schema.audit_log` 表，其默认值随 Doris 版本而不同：
 
-`set global enable_audit_plugin = true;`
+| Doris 版本 | `enable_audit_plugin` 默认值 |
+| --- | --- |
+| 2.1.x、3.0.x、3.1.0 和 3.1.1 | `false`（关闭） |
+| 3.1.2 及后续 3.1.x 版本 | `true`（开启） |
+| 4.0.0 及后续版本 | `true`（开启） |
 
-开启后，Doris 会将开启后的审计日志写入 `audit_log` 表。
+3.1.2 及后续 3.1.x 版本默认开启审计日志插件；4.0.0 及后续版本也默认开启，即 `enable_audit_plugin` 的默认值为 `true`。
 
-可以随时关闭审计日志插件：
+可以通过以下语句查看当前集群的实际值：
 
-`set global enable_audit_plugin = false;`
+```sql
+SHOW GLOBAL VARIABLES LIKE 'enable_audit_plugin';
+```
 
-关闭后，Doris 将会停止 `audit_log` 表的写入。已写入的审计日志不会变化。
+如果当前值为 `false`，可以随时开启：
+
+```sql
+SET GLOBAL enable_audit_plugin = true;
+```
+
+开启后，Doris 会将后续产生的审计日志写入 `__internal_schema.audit_log` 表。
+
+在 Doris 4.2.0 之前的版本中，或当 `query_audit_always_on` 关闭时，可以停止向审计日志表写入数据：
+
+```sql
+SET GLOBAL enable_audit_plugin = false;
+```
+
+关闭插件后，Doris 将停止向 `__internal_schema.audit_log` 表写入新记录，已写入的记录仍然保留。该变量不控制下文介绍的 `fe.audit.log` 文件。
+
+### 强制开启查询审计
+
+从 Doris 4.2.0 开始，可在每台 FE 的 `fe.conf` 中设置 `query_audit_always_on = true` 并重启各 FE，强制开启 MySQL 查询审计。该配置项默认为 `false`，启用后无法在运行时关闭查询审计。
 
 ## 查看审计日志表
 

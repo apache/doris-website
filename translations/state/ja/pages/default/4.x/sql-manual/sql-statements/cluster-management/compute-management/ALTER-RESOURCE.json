@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "sql-manual/sql-statements/cluster-management/compute-management/ALTER-RESOURCE",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/sql-manual/sql-statements/cluster-management/compute-management/ALTER-RESOURCE.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/cluster-management/compute-management/ALTER-RESOURCE.md",
+    "sourceCommit": "bba406979506208850ce2b3aacee2f93085e355a",
+    "sourceHash": "ccd1541653c84c090804fd2f82a42c05762971f06c76533bce50be6b588e6cbb",
+    "sourceTechnicalHash": "935500781e04a1d7192f1e855d36b13926a200a42d7682beb8acad644b0770d0",
+    "targetHash": "8e0ccc521e6ba8be89d9c994eb830b525b9175782ea2a527eeeb0a722d9a55e3",
+    "reviewStatus": "manual",
+    "ownership": "machine",
+    "translatedAt": "2026-11-02T05:29:42.796Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "ccd1541653c84c090804fd2f82a42c05762971f06c76533bce50be6b588e6cbb",
+      "targetHash": "6e847a3554997a305ac99e0701f92a22ee426a56afbe61eb0b2798b7654644c5",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`, \\n  [ , ... ]\\n);\"]; received [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`,\\n  [ , ... ]\\n);\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`, \\n  [ , ... ]\\n);\"]; received [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`,\\n  [ , ... ]\\n);\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"<value>\"]; received [\"inlineCode\",null,null,\"<key>\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"<key>\"]; received [\"inlineCode\",null,null,\"<value>\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`, \\n  [ , ... ]\\n);\"]; received [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`,\\n  [ , ... ]\\n);\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"<value>\"]; received [\"inlineCode\",null,null,\"<key>\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"<key>\"]; received [\"inlineCode\",null,null,\"<value>\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`, \\n  [ , ... ]\\n);\"]; received [\"code\",\"sql\",null,\"ALTER RESOURCE '<resource_name>'\\nPROPERTIES (\\n  `<property>`,\\n  [ , ... ]\\n);\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/sql-statements/cluster-management/compute-management/ALTER-RESOURCE.md",
+        "blob": "86a2a5ccb70f442b7c21201d003c5c078b978d34"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/cluster-management/compute-management/ALTER-RESOURCE.md",
+        "blob": "42392f083bed9213859eeaf70d69c43b1163c0dd"
+      }
+    }
+  }
+}

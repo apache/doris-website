@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "9063d1be99ff1e996ddab518f0442a2274b5c34ea99c416847e7dc07625ce517",
+    "sourceTechnicalHash": "31a2681837f05c78d70a4d6b025563f4acc2e21931857096dcf5e0adaa26e1cf",
+    "targetHash": "33d00ef2200b1a6c7ae614735509e004c95d154078638eb1da8aa865cebda800",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T21:29:45.815Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "9063d1be99ff1e996ddab518f0442a2274b5c34ea99c416847e7dc07625ce517",
+      "targetHash": "33d00ef2200b1a6c7ae614735509e004c95d154078638eb1da8aa865cebda800",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity.md",
+        "blob": "450be51002f2475cd36c8aa1680469c0d2209d51"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity.md",
+        "blob": "0483f1bf18a418e47b357232ec4ef54b5f9a5a19"
+      }
+    }
+  }
+}

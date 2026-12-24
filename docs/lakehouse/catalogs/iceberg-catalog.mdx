@@ -11,6 +11,8 @@ import TabItem from '@theme/TabItem';
 
 Doris supports accessing Iceberg table data through various metadata services. In addition to reading data, Doris also supports writing to Iceberg tables, including INSERT, INSERT OVERWRITE, UPDATE, DELETE, and MERGE INTO.
 
+Iceberg PME encrypted reads are planned for Doris 5.0.0 through HMS and REST catalogs. This read-only capability has separate KMS, private mutual TLS and deployment prerequisites; the general write and metadata-table capabilities below do not grant encrypted-table support. See [Iceberg Encrypted Reads (PME)](iceberg-catalog/iceberg-encryption.md).
+
 [Quick start with Apache Doris and Apache Iceberg](../best-practices/doris-iceberg.md).
 
 :::tip
@@ -24,6 +26,10 @@ Users can access Iceberg tables using Hive Metastore as metadata through the Hiv
 | Query Acceleration | Use Doris's distributed computing engine to directly access Iceberg data for faster queries.      |
 | Data Integration  | Read Iceberg data and write it to internal Doris tables, or perform ZeroETL operations using the Doris computing engine. |
 | Data Write-back   | Process data from any Doris-supported data source and write it back to Iceberg table storage.       |
+
+:::tip
+To continuously replicate operational databases into Iceberg tables that Doris queries, you can use [OLake Go](https://olake.io/), an open-source EL platform that writes to Apache Iceberg with CDC support. See the [OLake integration guide](../../connection-integration/data-integration/olake.md).
+:::
 
 ## Configuring Catalog
 
@@ -93,78 +99,101 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
         In this case, set this parameter to `false`, and Doris will skip all View-related operations, allowing metadata operations such as `SHOW TABLES` to work normally.
 
+    - `iceberg.view.dialect-mode`
+
+        Supported since 5.0.0. This option defaults to `false` and can be enabled for Iceberg REST or HMS catalogs. When enabled, Doris runs the Doris SQL stored in the Iceberg view and applies the view's saved namespace, declared columns, and invoker privilege checks. See [Iceberg view dialect mode](#view-dialect-mode).
+
+    - `iceberg.view.catalog-mapping.<name>`
+
+        Supported since 5.0.0. In dialect mode, maps a catalog name used in the view SQL or saved as its default catalog to a Doris catalog. No mappings are configured by default. See [Name resolution and catalog mappings](#view-dialect-mode-name-resolution).
+
+    - `iceberg.view.compatible-dialects`
+
+        Supported since 5.0.0. This reserved property has no effect yet. It defaults to `spark`. Each nonempty item in the comma-separated list must be `spark`, case-insensitively.
+
+    - `iceberg.hms.hive-view.enabled`
+
+        Supported since 5.0.0. This option defaults to `false` and can be enabled only for Iceberg HMS catalogs. When enabled, Doris lists and queries traditional Hive views from the Hive Metastore. See [Read traditional Hive views through an Iceberg HMS catalog](#iceberg-hms-hive-views).
+
 * `{CommonProperties}`
 
   The CommonProperties section is for entering general properties. See the [Catalog Overview](../catalog-overview.md) for details on common properties.
 
 ## Metadata Cache {#meta-cache}
 
-To improve the performance of accessing external data sources, Apache Doris caches Iceberg metadata. Metadata includes table structure (Schema), table objects, view objects, and manifest details.
+To improve the performance of accessing external data sources, Apache Doris caches Iceberg metadata. Metadata includes loaded table metadata, partition data, manifests, derived partition projections, the latest snapshot id, and the inferred file format.
 
 :::tip
 For versions before Doris 4.1.x, metadata caching is mainly controlled globally by FE configuration items. For details, see [Metadata Cache](../meta-cache.md).
-Starting from Doris 4.1.x, Iceberg Catalog's external metadata cache is configured using the unified `meta.cache.*` keys.
+Starting from Doris 4.1.x, Iceberg Catalog's external metadata cache is configured using the unified `meta.cache.*` keys. The entries below describe the current version; Doris 4.1.x and 4.2.x use a different set of entries, described in the 4.x version of this page.
 :::
 
-### Cache Property Configuration (4.1.x+) {#meta-cache-unified-model}
+### Cache Property Configuration {#meta-cache-unified-model}
 
-Each engine's cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity}`.
+Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Iceberg the `<engine>` is `iceberg`. `meta.cache.iceberg.table.ttl-second` is the shared TTL knob: it is the default TTL of the `table` and `partition` entries and the TTL of the caches without their own `<entry>` token. A value of `0` disables all of them, so every query reads the latest snapshot live.
 
 | Property | Example | Meaning |
 |---|---|---|
-| `enable` | `true/false` | Whether to enable this cache module. |
-| `ttl-second` | `600`, `0`, `-1` | `0` means disable cache (takes effect immediately, can be used to see the latest data); `-1` means never expire; other positive integers mean TTL in seconds based on access time. |
-| `capacity` | `10000` | Maximum number of cache entries (by count). `0` means disable. |
+| `enable` | `true/false` | Whether to enable this cache entry. |
+| `ttl-second` | `600`, `0`, `-1` | `0` disables the entry (takes effect immediately, can be used to see the latest data); `-1` means never expire; other positive integers mean TTL in seconds based on access time. |
+| `capacity` | `10000` | Maximum number of cache entries by count. `0` disables the entry. |
+| `max-weight` | `1GB` | Supported since Doris 4.1.4. Optional estimated retained-memory limit of the entry. Must be positive; `0` is rejected. Accepted only by the entries marked below. |
 
-**Effective Logic:** The module cache only takes effect when `enable=true`, `ttl-second != 0`, and `capacity > 0`.
+**Effective Logic:** The entry takes effect when `enable=true`, `ttl-second != 0`, and `capacity > 0`. An FE-wide, Catalog, or entry memory limit additionally governs admission by estimated memory; see [External Metadata Cache Memory Management](../external-meta-cache-memory-management).
 
 ### Cache Modules {#meta-cache-unified-modules}
 
-Iceberg Catalog includes the following cache modules:
+The following entries have their own configuration keys and accept `max-weight`:
 
-| Module (`<entry>`) | Property Key Prefix | Cached Content and Impact |
-|---|---|---|
-| `schema` | `meta.cache.iceberg.schema.` | Caches table structure. Impact: Visibility of table column information. If disabled, the latest Schema is pulled for each query. |
-| `table` | `meta.cache.iceberg.table.` | Caches Iceberg table metadata objects. Impact: Reduces Catalog/Metastore round-trips. |
-| `view` | `meta.cache.iceberg.view.` | Caches Iceberg View metadata objects. |
-| `manifest` | `meta.cache.iceberg.manifest.` | Caches manifest details. Impact: Reduces repeated manifest access overhead. Note: This module is disabled by default and must be enabled manually. |
+| Entry (`<entry>`) | Property Key Prefix | `ENTRY_NAME` | Cached Content and Impact | Default enable / TTL / capacity |
+|---|---|---|---|---|
+| `table` | `meta.cache.iceberg.table.` | `iceberg-table` | Loaded Iceberg table metadata. Impact: reduces Catalog round-trips and metadata file reads. | `true` / 86400 s / 1000 |
+| `partition` | `meta.cache.iceberg.partition.` | `iceberg-partition` | Raw partition data of a table snapshot. | `true` / same as `table` / 1000 |
+| `manifest` | `meta.cache.iceberg.manifest.` | `iceberg-manifest` | Parsed manifest contents. Scan planning uses it only when `enable` is `true`; the default is `false`. | `true` for the cache itself, `false` for its use / no expiration / 100000 |
+| `partition_view` | `meta.cache.iceberg.partition_view.` | `iceberg.mvcc-partition-view`, `iceberg.list-partitions-view` | Two derived partition projections that share one entry limit. | `true` / 86400 s / 1000 |
+
+The following caches have no `<entry>` token. They follow the Catalog and FE-wide memory limits and take their TTL from `meta.cache.iceberg.table.ttl-second`: `iceberg-latest-snapshot` (latest snapshot id), `iceberg-format` (inferred file format), `iceberg-comment` (table comments; created only for REST Catalogs with vended credentials), and `iceberg-equality-delete-field-ids`.
+
+The column schema of Iceberg tables is cached by the shared `default` engine (`meta.cache.default.schema.*`).
+
+:::note
+When `iceberg.rest.session` is `user`, the `table`, `partition`, `partition_view`, latest-snapshot, and format caches are not created, because a shared cache would bypass per-user authorization. A REST Catalog with vended credentials does not create the `table` cache either.
+:::
 
 ### Legacy Parameter Mapping and Conversion {#meta-cache-mapping}
 
-In version 4.1.x and later, unified keys are recommended. The following is the mapping between legacy Catalog properties and 4.1.x+ unified keys:
-
-| Legacy Property Key | 4.1.x+ Unified Key | Description |
+| Legacy Property Key | Unified Key | Description |
 |---|---|---|
-| `schema.cache.ttl-second` | `meta.cache.iceberg.schema.ttl-second` | Expiration time of table structure cache |
+| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` | Expiration time of the table schema cache |
 
 ### Best Practices {#meta-cache-best-practices}
 
-* **Real-time access to the latest data**: If you want each query to see the latest snapshots or schema changes for Iceberg tables, you can set the `ttl-second` for `schema` or `table` to `0`.
+* **Real-time access to the latest data**: If you want each query to see the latest snapshot of Iceberg tables, set `meta.cache.iceberg.table.ttl-second` to `0`.
   ```sql
-  -- Disable table object cache to detect snapshot changes
+  -- Disable the table, partition, latest-snapshot, and format caches to read the latest snapshot live
   ALTER CATALOG iceberg_ctl SET PROPERTIES ("meta.cache.iceberg.table.ttl-second" = "0");
   ```
 * **Performance optimization**:
-    * Enabling manifest cache can significantly speed up query planning for large tables:
+    * Enabling the manifest cache can significantly speed up query planning for large tables. Bound its memory with `max-weight` when manifests are large:
       ```sql
       ALTER CATALOG iceberg_ctl SET PROPERTIES (
         "meta.cache.iceberg.manifest.enable" = "true",
-        "meta.cache.iceberg.manifest.ttl-second" = "600"
+        "meta.cache.iceberg.manifest.max-weight" = "1GB"
       );
       ```
-    * Changes via `ALTER CATALOG ... SET PROPERTIES` support hot-reload in Iceberg Catalog.
+    * A successful Catalog property change drops the affected metadata caches and rebuilds them with the new configuration on the next access. Changing `meta.cache.max-weight` or `schema.cache.ttl-second` drops every cache of the Catalog; changing `meta.cache.<engine>.<entry>.*` drops the caches of that engine. Queries already in progress are not affected.
 
 ### Observability {#meta-cache-unified-observability}
 
-Cache metrics can be observed through the `information_schema.catalog_meta_cache_statistics` system table:
+Cache metrics can be observed through the `information_schema.catalog_meta_cache_statistics` system table. `ENTRY_NAME` shows the names listed in the table above, and the `default` engine row is the shared table-schema cache:
 
 ```sql
-SELECT catalog_name, engine_name, entry_name,
+SELECT engine_name, entry_name,
        effective_enabled, ttl_second, capacity,
-       estimated_size, hit_rate, load_failure_count, last_error
+       estimated_size, hit_rate, max_weight, estimated_weight
 FROM information_schema.catalog_meta_cache_statistics
-WHERE catalog_name = 'iceberg_ctl' AND engine_name = 'iceberg'
-ORDER BY entry_name;
+WHERE catalog_name = 'iceberg_ctl'
+ORDER BY engine_name, entry_name;
 ```
 
 See the documentation for this system table: [catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md).
@@ -177,6 +206,16 @@ See the documentation for this system table: [catalog_meta_cache_statistics](../
 | 3.0 | 1.6.1 |
 | 3.1 | 1.9.1 |
 | 4.0 | 1.9.1 |
+| 4.1.4 / 4.1.4.1 | 1.10.1 |
+| 4.1.5+ | 1.11.0 |
+| dev (master) | 1.12.0 |
+
+### Metadata and Read Errors (Since 4.1.5)
+
+- `DESCRIBE`, `SHOW COLUMNS`, and `SHOW CREATE TABLE` preserve the required/optional declarations in the current Iceberg schema. Scans still handle fields missing because of schema evolution; a displayed NOT NULL declaration does not guarantee the field exists in every historical file.
+- The dev version carries row-level write partition metadata as serialized partition data. The 4.1.5 error `Cannot produce Iceberg row IDs with unsupported partition types in spec ...` describes the earlier Row ID representation and does not apply to the current representation.
+- A missing data or delete file referenced by a committed snapshot fails the query, even when `ignore_not_found_file_in_external_table=true`. Restore the missing object or select a valid snapshot whose files are complete.
+- `schema.name-mapping.default` must be a valid Iceberg Name Mapping JSON array. An invalid value fails a data scan instead of falling back to current column names and returning NULL. Fix or remove the property with a writer such as Spark, then refresh the table in Doris. Queries of metadata system tables do not perform this data-scan validation.
 
 ### Supported Iceberg Formats
 
@@ -205,6 +244,8 @@ See the documentation for this system table: [catalog_meta_cache_statistics](../
 | Iceberg Rest Catalog   | ✅          | ✅         | Depends on the service provider | Depends on the service provider | Depends on the service provider      |
 | FileSystem             | ✅          | ✅         | ✅                            | ✅                            | ✅                                   |
 
+The `labels` system table is supported since version 5.0.0 and is available only for Iceberg REST Catalogs. See [labels](#labels) below.
+
 ## Supported Storage Systems
 
 * [HDFS](../storages/hdfs.md)
@@ -216,6 +257,7 @@ See the documentation for this system table: [catalog_meta_cache_statistics](../
 * [Tencent COS](../storages/tencent-cos.md)
 * [Huawei OBS](../storages/huawei-obs.md)
 * [MINIO](../storages/minio.md)
+* [SeaweedFS](../storages/seaweedfs.md)
 
 > Note: The service types and parameters supported by different Doris versions are slightly different. Please refer to the [Examples] section.
 
@@ -224,35 +266,198 @@ See the documentation for this system table: [catalog_meta_cache_statistics](../
 * [Parquet](../file-formats/parquet.md)
 * [ORC](../file-formats/orc.md)
 
+* [Avro](../file-formats/avro.md) (Doris 5.0.0+, experimental; reads only)
+
+Since version 4.1.4, the file format is determined per data file (split), so **a single Iceberg table containing both Parquet and ORC data files can be queried normally**.
+
+Since version 4.1.4, the Iceberg identity partition metadata is delivered with every split, and the path partition keys cover the identity columns of all partition specs of the table. As a result, partition column values are also returned correctly for tables that have gone through **Partition Evolution**.
+
+From Doris 5.0.0, experimental Avro support reads data, equality-delete, and position-delete files, including mixed Parquet/ORC/Avro snapshots. Avro requires the [experimental-feature prerequisites](../file-formats/avro.md); Avro writing is unsupported.
+
 ## Column Type Mapping
 
-| Iceberg Type                           | Doris Type           | Comment                                 |
-| -------------------------------------- | -------------------- | --------------------------------------- |
-| boolean                                | boolean              |                                         |
-| integer                                | int                  |                                         |
-| long                                   | bigint               |                                         |
-| float                                  | float                |                                         |
-| double                                 | double               |                                         |
-| decimal(P, S)                          | decimal(P, S)        |                                         |
-| date                                   | date                 |                                         |
-| timestamp (Timestamp without timezone) | datetime(6)          | Mapped to datetime with precision 6     |
-| timestamptz (Timestamp with timezone)  | datetime(6)/timestamptz(6) | Mapped to datetime with precision 6. The `enable.mapping.timestamp_tz` property (supported since version 4.0.3) controls the mapping behavior. By default, it is set to `false`, in which case the type is mapped to `datetime`. When set to `true`, it is mapped to the `timestamptz` type. |
-| fixed(N)                               | char(N)              |                                         |
-| string                                 | string               |                                         |
-| binary                                 | string/varbinary     | Controlled by the `enable.mapping.varbinary` property of Catalog (supported since 4.0.2). The default is `false`, which maps to `string`; when `true`, it maps to `varbinary` type.|
-| uuid                                   | string/varbinary     | version < 4.0.2 maps to `string` type; version == 4.0.2 maps to `varbinary` type. For version > 4.0.2, it is controlled by the `enable.mapping.varbinary` property in the properties. The default is `false`, which maps to `string`.|
-| struct                                 | struct (supported from version 2.1.3) |                                         |
-| map                                    | map (supported from version 2.1.3)    |                                         |
-| list                                   | array                |                                         |
-| other                                  | UNSUPPORTED          |                                         |
+See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) for read mappings, precision rules, and unsupported types.
 
-> Note:
->
-> Doris currently does not support `Timestamp` types with timezone. All `timestamp` and `timestamptz` will be uniformly mapped to `datetime(N)` type. However, during reading and writing, Doris will correctly handle timezones based on the actual source type. For example, after specifying a timezone with `SET time_zone=<tz>`, it will affect the reading and writing results of `timestamptz` columns.
->
-> You can check whether the source type has timezone information in the Extra column of the `DESCRIBE table_name` statement. If it shows `WITH_TIMEZONE`, it indicates that the source type is a timezone-aware type. (Supported since 3.1.0).
->
-> Supported since version 4.0.3, `timestamptz` (timestamp with time zone) can be mapped to the Doris `timestamptz` type.
+### Nanosecond timestamps and Variant in Iceberg V3
+
+Since 4.2.0, Iceberg `timestamp_ns` without a time zone maps to [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) in both directions. Doris preserves all nine fractional digits, including in nested fields. Use Iceberg format version 3. In 4.2.0, keep `enable_file_scanner_v2=true`. The development version always uses File Scanner V2. Doris does not support `timestamptz_ns` with a time zone. Regular `timestamp` values retain microsecond precision.
+
+Doris reads Variant columns in Iceberg Parquet files using the Variant V2 execution format. You can use these values directly in [grouping, deduplication, and equality joins](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#comparison-grouping-and-ordering). The following restrictions apply.
+
+- Writes to tables containing Variant require `format-version=3`, Parquet data files, and `write.parquet.shred-variants=false`. Doris writes only unshredded Variant values.
+- You can write to both top-level and nested Variant fields in existing tables. When creating a table or adding a Variant column through Doris, you can declare Variant only at the top level. The only supported default is `NULL`.
+- A source `VARIANT` column must use the V2 execution format. In 4.2.0, check the FE setting `enable_variant_v2` before writing from a Doris internal table. The development version always uses V2.
+
+### Creating binary columns {#iceberg-binary-columns}
+
+Starting with Doris 5.0.0, `CREATE TABLE` and `CREATE TABLE AS SELECT` (CTAS) support `VARBINARY` and `VARBINARY(n)` in Iceberg catalogs. Use these types for raw bytes that may contain invalid UTF-8 sequences. Iceberg `STRING` requires valid UTF-8.
+
+Doris maps both types to Iceberg `BINARY` for top-level columns, `ARRAY` elements, `MAP` keys and values, and `STRUCT` fields.
+
+In `VARBINARY(n)`, `n` is a maximum length in bytes. Iceberg `FIXED(n)` requires exactly `n` bytes. Doris therefore creates a variable-length `BINARY` column and discards the declared length. For example, `DESCRIBE` shows `varbinary(2147483647)` for a column declared as `VARBINARY(16)`.
+
+Replace `iceberg_catalog` and `iceberg_db` with an existing Iceberg catalog and database where you can create tables, insert data, and run queries. The example writes non-UTF-8 bytes and a two-byte array element, then uses `HEX` to verify the bytes after CTAS.
+
+```sql
+SWITCH iceberg_catalog;
+USE iceberg_db;
+
+CREATE TABLE binary_columns (
+    id INT,
+    payload VARBINARY,
+    arr ARRAY<VARBINARY(4)>
+);
+
+INSERT INTO binary_columns VALUES (1, X'FFFEF8', [X'FFFE']);
+
+CREATE TABLE binary_ctas AS SELECT id, payload, arr FROM binary_columns;
+
+SELECT id, HEX(payload), HEX(arr[1]) FROM binary_ctas;
+```
+
+```text
+1  FFFEF8  FFFE
+```
+
+`ALTER TABLE ... ADD COLUMN` cannot add a `VARBINARY` column. When changing a comment or another attribute with `MODIFY COLUMN`, specify `VARBINARY` for an existing `BINARY` column or `VARBINARY(n)` for an existing `FIXED(n)` column. This preserves the Iceberg type. You cannot convert another type to `BINARY` this way.
+
+### Spatial types (Iceberg V3) {#iceberg-spatial-types}
+
+:::tip[Supported since]
+Doris 5.0.0 supports spatial columns in Iceberg v3 Parquet tables. Upgrade every FE and BE involved in the query to 5.0.0 or later before querying these columns.
+:::
+
+Doris maps Iceberg `geometry` to `GEOMETRY` and `geography` to `GEOGRAPHY`. A spatial value can be a column, an array element, a map value, or a struct field. These types can be nested. Use a non-spatial type for map keys.
+
+[Query an existing table](#iceberg-spatial-read) · [Write and read a point](#iceberg-spatial-example) · [Spatial functions](#iceberg-spatial-functions) · [SQL and storage limits](#iceberg-spatial-limits)
+
+#### Types and defaults
+
+| Declaration | Default | What Doris stores |
+| --- | --- | --- |
+| `GEOMETRY('<crs>')` | `OGC:CRS84` | Coordinates and their coordinate reference system (CRS). |
+| `GEOGRAPHY('<crs>', '<algorithm>')` | `OGC:CRS84`, `spherical` | Longitude, latitude, and the algorithm that defines the edges. |
+
+The Geography edge algorithms are `spherical`, `vincenty`, `thomas`, `andoyer`, and `karney`. Doris preserves the CRS and algorithm from the schema. A change to the type parameters does not transform coordinates.
+
+#### Query an existing table {#iceberg-spatial-read}
+
+When using a MySQL client, select the spatial column directly to display it as WKT (Well-Known Text), including Z and M coordinates and EMPTY shapes. Replace the catalog, database, table, and column names with your own.
+
+```sql
+SELECT id, geom
+FROM iceberg_catalog.spatial_db.spatial_values
+ORDER BY id
+LIMIT 10;
+```
+
+For the sample table below, the query returns `POINT (1 2)` for `id` 1 and `NULL` for `id` 2.
+
+#### Write and read a point {#iceberg-spatial-example}
+
+Use an existing Iceberg catalog and database where you can create tables, insert data, and run queries. For setup, see [Iceberg REST metastore](../metastores/iceberg-rest.md). Replace `iceberg_catalog` and `spatial_db` with your names.
+
+The example uses the two typed WKB constructors to write the point `(1, 2)`. `ST_AsText` shows the coordinates, and the second row shows how SQL NULL is returned.
+
+```sql
+SWITCH iceberg_catalog;
+USE spatial_db;
+CREATE TABLE spatial_values (id INT, geom GEOMETRY, geog GEOGRAPHY)
+ENGINE=ICEBERG PROPERTIES ('format-version'='3', 'write.format.default'='parquet');
+INSERT INTO spatial_values VALUES
+(1, ST_GeometryFromWKBTyped('0101000000000000000000F03F0000000000000040'),
+    ST_GeogFromWKB('0101000000000000000000F03F0000000000000040')),
+(2, NULL, NULL);
+SELECT id, ST_AsText(geom), ST_AsText(geog) FROM spatial_values ORDER BY id;
+```
+
+```text
+1  POINT (1 2)  POINT (1 2)
+2  NULL         NULL
+```
+
+#### Write nested spatial values
+
+In the same catalog and database, put the values from the first example into an array, a map with a string key, and a struct.
+
+```sql
+CREATE TABLE spatial_nested (
+    id INT, shapes ARRAY<GEOMETRY>, locations MAP<STRING, GEOGRAPHY>,
+    detail STRUCT<shape:GEOMETRY>)
+ENGINE=ICEBERG PROPERTIES ('format-version'='3', 'write.format.default'='parquet');
+INSERT INTO spatial_nested
+SELECT id, array(geom), map('home', geog), named_struct('shape', geom)
+FROM spatial_values;
+SELECT id, size(shapes), ST_AsText(shapes[1]), ST_AsText(locations['home']),
+       ST_AsText(struct_element(detail, 'shape'))
+FROM spatial_nested ORDER BY id;
+```
+
+```text
+1  1  POINT (1 2)  POINT (1 2)  POINT (1 2)
+2  1  NULL         NULL         NULL
+```
+
+Doris preserves the type parameters and original WKB of nested spatial values. A NULL container, an empty container, a NULL value inside a container, and a spatial EMPTY value remain distinct.
+
+#### Check types when writing
+
+**Create a table or add a spatial column.** Use Iceberg V3 and Parquet with `CREATE TABLE` or `ALTER TABLE`. For partitioning, use an ordinary column such as `id`. If a spatial column's CRS refers to a table property through `projjson:`, Doris can read that column but cannot write to it.
+
+**Write an existing spatial value.** Match the target column's type (`GEOMETRY` or `GEOGRAPHY`) and coordinate reference system (CRS). For `GEOGRAPHY`, the edge algorithm must also match. The same checks apply to spatial values in arrays, maps, and structs.
+
+**Create a spatial value from WKB.** Use [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) for default Geometry or [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) for default Geography. Pass raw ISO WKB bytes as `VARBINARY` or hexadecimal WKB as a string. Both functions return `NULL` for invalid WKB or SQL `NULL`. A direct `CAST` from `STRING` or `VARBINARY` to either spatial type fails.
+
+**Write a missing spatial value inside an array, map, or struct.** If the spatial array element, map value, or struct field is optional, Doris accepts an expression it can determine is `NULL` before the write. For example, `named_struct('id', id, 'shape', NULL)` can copy each row's `id` and set its optional `shape` to `NULL`. Other fields and map keys can also be computed per row. Writing `NULL` to a required element, value, or field fails.
+
+This rule applies to `INSERT ... VALUES`, `INSERT ... SELECT`, `UPDATE`, and `MERGE`. If you wrap the array, map, or struct in a `CAST`, the result must keep the target's nesting structure.
+
+#### View values and use spatial functions {#iceberg-spatial-functions}
+
+`ST_AsBinary` returns the original ISO WKB bytes as `VARBINARY`. Doris preserves the seven basic WKB shapes, XY/XYZ/XYM/XYZM, mixed byte orders inside a value, and EMPTY. PostGIS EWKB dimension flags and embedded SRIDs are rejected. For Geography and Geometry with `OGC:CRS84` or `EPSG:4326`, longitude must be in `[-180, 180]` and latitude in `[-90, 90]`. Other Geometry CRS strings are retained as provided.
+
+For XY values, `ST_AsText` and `ST_AsWKT` return WKT, `ST_GeometryType` returns the shape name, and `ST_X` and `ST_Y` return the coordinates of a nonempty point. These functions reject native values with Z or M coordinates. Arrow Flight SQL clients must select `ST_AsBinary(geom)` for WKB or, for XY values, `ST_AsText(geom)` for text.
+
+The distance and relationship functions listed below accept nonempty XY Point, LineString, and Polygon values of the default type `GEOGRAPHY('OGC:CRS84', 'spherical')`.
+
+- [ST_CONTAINS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md#typed-geography), [ST_WITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md#typed-geography), and [ST_TOUCHES](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md#typed-geography) check containment or boundary contact.
+- [ST_EQUALS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md) tests whether two shapes cover the same points. [ST_OVERLAPS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md) tests partial overlap between shapes of the same dimension.
+- [ST_INTERSECTS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-intersects.md) tests whether the shapes have a point in common. [ST_DISJOINT](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-disjoint.md) returns `true` when they have no points in common.
+- [ST_DISTANCE](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md#typed-geography) returns the shortest spherical distance in metres. [ST_DWITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-dwithin.md) tests whether that distance is within a given threshold.
+
+[ST_AZIMUTH](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-azimuth.md) computes a bearing from two points. For inputs meeting the type and shape requirements above, it returns `NULL` if either shape is a line or polygon.
+
+Each spherical polygon ring selects the smaller region, at most a hemisphere, with either ring direction. When coordinates are very close, rounding can make a boundary or distance result uncertain. Affected functions raise an error when they cannot determine the result reliably. Reads, writes, and WKB access still preserve the original bytes.
+
+#### SQL and storage limits {#iceberg-spatial-limits}
+
+- Use ordinary columns for equality joins, grouping, ordering, and window partition keys. Doris rejects spatial keys, including keys with nested spatial values. This also applies to ordered aggregates and queries that sort with `LIMIT`. For example, `ORDER BY id` can return a spatial column, and `FIRST_VALUE(geom) OVER (ORDER BY id)` can return a spatial value.
+- Generic SQL comparisons, array comparisons, and `NULLIF(a, b)` reject spatial operands. A MAP lookup such as `element_at(m, key)` also rejects spatial keys. For supported Geography values, use a spatial predicate. To group or deduplicate by exact WKB bytes, use `hex(ST_AsBinary(geom))`.
+- `DISTINCT`, set operations that compare rows (such as `UNION DISTINCT`, `INTERSECT`, and `EXCEPT`), and aggregate functions that compare or deduplicate spatial values reject spatial inputs. See the table below. `UNION ALL` can return spatial values.
+- Text and JSON casts into types containing spatial values are rejected. Ordinary Variant columns can coexist with spatial columns. A Variant object or array cannot hold a native spatial value.
+- Doris internal tables do not store native spatial columns. Spatial indexes, bounds pruning, and spatial predicate pushdown are unsupported. `ANALYZE TABLE` collects statistics for ordinary columns and skips spatial columns. GeoArrow is unsupported.
+- When reading Parquet directly with the `S3` table-valued function, spatially annotated columns return raw WKB as `VARBINARY`. External table columns declared as BINARY (`VARBINARY` in Doris) can also read valid WKB from these Parquet columns, including nested columns. Unannotated `BYTE_ARRAY` columns follow the ordinary binary mapping.
+
+| Aggregate usage | Rule |
+| --- | --- |
+| `COUNT`, `ANY_VALUE` | Can take spatial values. |
+| Non-DISTINCT `ARRAY_AGG` or `COLLECT_LIST` | Accepts scalar `GEOMETRY` or `GEOGRAPHY` inputs. Containers with spatial values, such as `ARRAY<GEOMETRY>`, are rejected. |
+| `COUNT(DISTINCT ...)`, DISTINCT collection or MAP aggregates, `COLLECT_SET`, `MULTI_DISTINCT_COUNT`, `GROUP_ARRAY_UNION`, and `GROUP_ARRAY_INTERSECT` | Reject spatial inputs, including nested spatial values. |
+| `MIN`, `MAX`, `LEAST`, `GREATEST`, `COUNT_AT_MIN`, `COUNT_AT_MAX`, and `TOPN_ARRAY` | Reject spatial inputs used for comparison. `TOPN_ARRAY` also rejects nested spatial values. |
+| `MIN_BY` and `MAX_BY` | Use an ordinary ordering key such as `id`. `MIN_BY(geom, id)` rejects a scalar spatial result. `MIN_BY(shapes, id)` returns the spatial array from the row with the smallest `id`. Maps and structs containing spatial values can also be returned. `MAX_BY` follows the same rules and selects the largest key. |
+| `MAP_AGG`, `MAP_AGG_V2`, and `COUNT_MAP` | Non-DISTINCT forms can use ordinary keys with spatial values. `MIN_MAP` and `MAX_MAP` reject spatial values, including nested ones. |
+
+The aggregate restrictions also apply to their aggregate-state forms where supported.
+
+### Column Name Case
+
+Doris preserves the original case of column names in an Iceberg table and matches columns case-insensitively when reading. Column names containing uppercase letters or mixed case (for example `UserId` or `ORDER_ID`) can be queried normally.
+
+:::info Version note
+
+Versions in the 4.0 line before 4.0.8 located columns by exact match when reading, so Iceberg and Paimon tables with mixed-case column names could read the wrong column or fail the query. This was fixed in 4.0.8.
+
+:::
 
 ## Namespace Mapping
 
@@ -664,7 +869,7 @@ Support for Nested Namespace needs to be explicitly enabled. For details, please
                 'glue.endpoint' = 'https://glue.ap-northeast-1.amazonaws.com',
                 'glue.access_key' = '<ak>',
                 'glue.secret_key' = '<sk>',
-                's3.endpoint' = 's3.ap-northeast-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-northeast-1.amazonaws.com',
                 's3.region' = 'ap-northeast-1',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
@@ -770,6 +975,25 @@ Support for Nested Namespace needs to be explicitly enabled. For details, please
 
 
 ### Iceberg Rest Catalog
+
+:::caution Behavior Change (4.1.4)
+
+Since version 4.1.4, when `iceberg.rest.signing-name` is set to a managed signing service such as `glue`, `s3tables` or `osstables`, `'iceberg.rest.sigv4-enabled' = 'true'` **must** be set as well. Otherwise, creating the catalog fails with:
+
+```text
+Rest Catalog requires sigv4-enabled set to true when signing-name is <name>
+```
+
+If an existing catalog only sets `signing-name` without enabling `sigv4-enabled`, the validation fails after the upgrade and the property must be added.
+
+When using `osstables`, both `iceberg.rest.signing-region` and `iceberg.rest.sigv4-enabled = 'true'` are required. Otherwise, the following error is reported:
+
+```text
+Rest Catalog requires signing-region and sigv4-enabled set to true when signing-name is osstables
+```
+
+:::
+
 <details>
     <summary>3.1+ Version</summary>
 
@@ -1288,7 +1512,7 @@ This is an experimental feature, supported since version 4.1.0.
                 'iceberg.catalog.type' = 'hadoop',
                 'warehouse' = 's3://selectdb-qa-datalake-test-hk/refactor-test/iceberg-fs-s3-warehouse',
                 's3.region' = 'ap-east-1',
-                's3.endpoint' = 's3.ap-east-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
             );
@@ -1424,6 +1648,36 @@ This is an experimental feature, supported since version 4.1.0.
     </Tabs>
 </details>
 
+### Alibaba Cloud OSS Tables
+
+<details>
+    <summary>4.1.4+ Version</summary>
+    <Tabs>
+        <TabItem value='OSS Tables REST Catalog' label='OSS Tables REST Catalog' default>
+            For complete configuration and usage instructions, see [Alibaba Cloud OSS Tables Integration](../best-practices/doris-aliyun-oss-tables).
+            ```sql
+            CREATE CATALOG oss_tables PROPERTIES (
+                'type' = 'iceberg',
+                'iceberg.catalog.type' = 'rest',
+                'iceberg.rest.uri' = 'https://<region>.oss-tables.aliyuncs.com/iceberg',
+                'warehouse' = 'acs:osstables:<region>:<account_id>:bucket/<table_bucket_name>',
+                'iceberg.rest.sigv4-enabled' = 'true',
+                'iceberg.rest.signing-name' = 'osstables',
+                'iceberg.rest.signing-region' = '<region>',
+                'iceberg.rest.view-enabled' = 'false',
+                'io-impl' = 'org.apache.iceberg.aws.s3.S3FileIO',
+                'oss.endpoint' = 'https://oss-<region>.aliyuncs.com',
+                'oss.region' = '<region>',
+                'oss.access_key' = '<access_key_id>',
+                'oss.secret_key' = '<access_key_secret>',
+                'oss.use_path_style' = 'false',
+                'test_connection' = 'true'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+
 ## Query Operations
 
 ### Basic Query
@@ -1442,19 +1696,76 @@ SELECT * FROM iceberg_tbl LIMIT 10;
 SELECT * FROM iceberg.iceberg_db.iceberg_tbl LIMIT 10;
 ```
 
+### File Metadata Columns
+
+> Supported since version 4.2.0.
+
+Doris exposes two hidden metadata columns for Iceberg data tables. You can use them to locate the physical data file and row that produced each query result.
+
+| Column | Type | Description |
+| --- | --- | --- |
+| `_file` | `STRING NOT NULL` | The original path recorded for the Iceberg data file. |
+| `_pos` | `BIGINT NOT NULL` | The zero-based physical row position within the complete data file. |
+
+Prerequisites: configure an Iceberg Catalog as described in the preceding examples, and create an Iceberg data table that contains an `id` column and uses Parquet, ORC, or Avro files. The following query assumes that `iceberg_tbl` already contains rows with `id` values `1` and `2`:
+
+```sql
+SELECT id, `_file`, `_pos`
+FROM iceberg.iceberg_db.iceberg_tbl
+ORDER BY `_file`, `_pos`;
+```
+
+Example result (the file path depends on the table location):
+
+```text
++----+---------------------------------------+------+
+| id | _file                                 | _pos |
++----+---------------------------------------+------+
+|  1 | s3://bucket/warehouse/db/table/a.orc |    0 |
+|  2 | s3://bucket/warehouse/db/table/a.orc |    1 |
++----+---------------------------------------+------+
+```
+
+The columns do not appear in `SELECT *` or `DESC` by default.
+
+To include hidden columns in `SELECT *` and `DESC`, enable `show_hidden_columns` for the session:
+
+```sql
+SET show_hidden_columns = true;
+```
+
+Relevant session variables:
+
+| Variable | Type | Default | Required | Effect |
+| --- | --- | --- | --- | --- |
+| `show_hidden_columns` | `BOOLEAN` | `false` | No | Includes hidden columns in `SELECT *` and `DESC`. It is not needed when the columns are referenced explicitly. |
+| `enable_file_scanner_v2` | `BOOLEAN` | `true` | No | Must remain enabled when a query references these metadata columns. |
+| `force_jni_scanner` | `BOOLEAN` | `false` | No | Must remain disabled because the JNI reader cannot produce these metadata columns. |
+
+The row position is relative to the complete physical file. Predicate filtering, delete processing, and scan splitting do not renumber the remaining rows. Therefore, the combination of `_file` and `_pos` can locate a physical record within the current table snapshot. Data-file rewrites or compaction can change both values, so they must not be used as a stable logical row ID.
+
+:::caution
+These columns are available only when an Iceberg data table is read through the FileScannerV2 native Parquet, ORC, or Avro reader. Avro also requires the [experimental-feature prerequisites](../file-formats/avro.md). A query that references them fails if `enable_file_scanner_v2` is disabled, `force_jni_scanner` is enabled, or the selected data files cannot use the native Parquet/ORC/Avro reader.
+
+`_file` and `_pos` are reserved names, compared case-insensitively. Do not use them as physical column names in an Iceberg table.
+:::
+
 ### Time Travel
 
 You can read a specific snapshot of an Iceberg table.
 
 By default, read requests will access the latest snapshot version.
 
-You can query a specific snapshot of an Iceberg table using the `iceberg_meta()` table function:
+You can query the snapshots of an Iceberg table using the `$snapshots` system table:
+
+:::caution Behavior Change (4.1.4)
+
+Since version 4.1.4, the `iceberg_meta()` table function has been removed. Use the Iceberg system tables (for example, `iceberg_tbl$snapshots`) to query metadata instead. See the [System Tables](#system-tables) section below.
+
+:::
 
 ```sql
-SELECT * FROM iceberg_meta(
-    'table' = 'iceberg_ctl.iceberg_db.iceberg_tbl',
-    'query_type' = 'snapshots'
-)\G
+SELECT * FROM iceberg_ctl.iceberg_db.iceberg_tbl$snapshots\G
 
 *************************** 1. row ***************************
  committed_at: 2024-11-28 11:07:29
@@ -1481,6 +1792,10 @@ SELECT * FROM iceberg_table FOR TIME AS OF '2023-01-01 00:00:00';
 -- Read data as of a specific snapshot ID
 SELECT * FROM iceberg_table FOR VERSION AS OF 123456789;
 ```
+
+Since 4.1.5, `FOR TIME AS OF` accepts 1 to 9 fractional-second digits after `yyyy-MM-dd HH:mm:ss`, interprets the value in the session time zone, and converts it to milliseconds for snapshot selection. For example, use `FOR TIME AS OF '2024-01-01 12:00:00.123456'`. Snapshot selection has millisecond precision; accepting this syntax does not preserve nanosecond snapshot times.
+
+Doris 4.1.5 also fixes historical snapshot reads after column renaming, deletion, type promotion, and partition evolution. Each file is interpreted using the partition spec active when it was written, rather than only the current spec. Historical queries must not be rewritten to read current materialized views.
 
 ### Branch and Tag
 
@@ -1510,10 +1825,11 @@ For the `FOR VERSION AS OF` syntax, Doris will automatically determine whether t
 
 > Since 3.1.0
 
-Supports querying Iceberg views. View queries work the same way as regular table queries. Please note the following:
+You can query Iceberg views like regular tables.
 
-- Only `hms` type Iceberg Catalog is supported.
-- The view definition SQL must be compatible with Doris SQL dialect, otherwise parsing errors will occur. (Dialect conversion functionality will be provided in future versions).
+- The metadata service must support Iceberg views, as Hive Metastore (`hms`) and Iceberg REST Catalog (`rest`) do. Reading views through REST also requires `iceberg.rest.view-enabled`, which defaults to `true`.
+- By default, Doris runs the SQL for the engine that wrote the view. That SQL must use syntax and functions Doris supports.
+- Starting in 5.0.0, enable `iceberg.view.dialect-mode` to run the view's stored Doris SQL. See [Iceberg view dialect mode](#view-dialect-mode).
 
 ### Iceberg V3 Hidden Columns (Row Lineage)
 
@@ -1544,7 +1860,626 @@ DESC iceberg_tbl;
 **Notes:**
 
 1. The Iceberg table's format version (`format-version`) must be configured as `3` for these row-level parameters to be generated. Querying row lineage columns on V1 and V2 format tables may result in errors.
-2. Hidden columns are maintained by the system. Users are not allowed to explicitly specify or write to the `_row_id` or `_last_updated_sequence_number` columns when using writing statements like `INSERT`.
+2. Hidden columns are maintained by the system. Users are not allowed to explicitly specify or write to the `_row_id` or `_last_updated_sequence_number` columns when using writing statements like `INSERT`. Since version 4.1.4, naming a row lineage column in the column list of an `INSERT` statement on a table with `format-version >= 3` fails directly with: `Cannot specify invisible column '<name>' in INSERT statement`.
+
+### Iceberg V3 Default Values
+
+> Supported since version 4.1.4.
+
+Iceberg V3 defines two kinds of column default values, both of which are supported by Doris:
+
+- `initial-default`: the default value assigned to **existing historical data** when a column is added. When reading an old data file that was written before the column existed, Doris returns this default value instead of NULL. It is supported for both Parquet and ORC, and covers top-level columns, nested subfields inside a `STRUCT`, and complex parent columns that are missing as a whole. It also takes effect during predicate evaluation.
+- `write-default`: the default value filled in for **columns that are not specified** at write time. With `INSERT INTO t (subset of columns) VALUES (...)`, the columns that are not listed are written with the current `write-default` (earlier versions wrote NULL).
+
+**Specifying a default value through DDL:**
+
+```sql
+ALTER TABLE iceberg_tbl ADD COLUMN c1 INT DEFAULT 10;
+```
+
+This statement sets both the Iceberg `write-default` and `initial-default`. It **requires the table's `format-version` to be `3`**; V1 and V2 tables do not support columns with a non-null default value.
+
+**The `DEFAULT()` expression:**
+
+Since version 4.1.4, the `DEFAULT(<column>)` expression is available for referencing a column's default value explicitly in DML. It can be used in `INSERT`, `UPDATE ... SET`, and in each branch of `MERGE INTO`:
+
+```sql
+INSERT INTO iceberg_tbl VALUES (1, DEFAULT(c1));
+
+UPDATE iceberg_tbl SET c1 = DEFAULT(c1) WHERE id = 1;
+
+MERGE INTO iceberg_tbl t USING src s ON t.id = s.id
+WHEN NOT MATCHED THEN INSERT VALUES (s.id, DEFAULT(c1));
+```
+
+Semantics:
+
+- For an Iceberg target table, `DEFAULT()` is resolved against the Iceberg schema pinned for this write. Referencing a column that is not part of the write target reports `DEFAULT requires a target column reference` or `Cannot find column information for DEFAULT(<col>)`.
+- For a non-Iceberg column, the column's default value is used. If the column has no default value and is NOT NULL or auto-increment, the error is `Column '<name>' has no default value and does not allow NULL or column is auto-increment`. If the column is nullable and has no default value, NULL is used.
+- Other errors: `DEFAULT requires a column reference, but got: <expr>` and `DEFAULT cannot be used on generated column '<name>'`.
+
+:::info Note
+
+The Iceberg `write-default` is a write-side connector concept. It is **not** exposed through `DESCRIBE`, `SHOW CREATE TABLE`, or `information_schema.columns.COLUMN_DEFAULT`.
+
+:::
+
+## Iceberg View Dialect Mode {#view-dialect-mode}
+
+> Since 5.0.0
+
+An Iceberg view can store SQL for multiple query engines. Each SQL statement has a dialect, such as `spark` or `doris`. The [Iceberg view spec](https://iceberg.apache.org/view-spec/) calls these entries representations.
+
+In an Iceberg catalog, Doris normally runs the SQL for the engine that wrote the current view version. If Spark wrote the version, Doris can fail to parse its Spark SQL or return different results when functions have different semantics. Set `iceberg.view.dialect-mode` to `true` to run the view's stored Doris SQL. In this mode, table names resolve in the saved namespace, the result uses the declared columns and types, and Doris checks the caller's privileges on the tables the view reads.
+
+Dialect mode defaults to `false`. A Hive catalog normally uses the SQL copy in the Hive Metastore. See [Read Iceberg views through a Hive catalog](#view-dialect-mode-hive-catalog).
+
+:::caution
+In dialect mode, queries on Iceberg views without Doris SQL fail. For Iceberg views in the Hive Metastore, use `ALTER VIEW` in an Iceberg catalog with dialect mode enabled to [add or replace Doris SQL](#add-doris-sql-to-view).
+:::
+
+### Supported Catalogs {#view-dialect-mode-catalogs}
+
+| Catalog | Scope |
+| --- | --- |
+| Iceberg catalog with `iceberg.catalog.type = rest` | Iceberg views in the REST catalog. |
+| Iceberg catalog with `iceberg.catalog.type = hms` | Iceberg views in the Hive Metastore. |
+| Hive catalog backed by a Hive Metastore | Iceberg views in the Hive Metastore. Traditional Hive views keep their existing query and privilege rules. See [Read Iceberg views through a Hive catalog](#view-dialect-mode-hive-catalog). |
+
+Setting `iceberg.view.dialect-mode` to `true` on other catalog types is rejected by both `CREATE CATALOG` and `ALTER CATALOG`. Examples include Iceberg Hadoop, Glue, DLF, JDBC, and S3 Tables catalogs, and Hive catalogs backed by Alibaba Cloud DLF.
+
+```text
+iceberg.view.dialect-mode=true is supported only by Iceberg REST and HMS catalogs and by Hive catalogs on a Hive Metastore
+```
+
+### Catalog Properties {#view-dialect-mode-properties}
+
+| Property | Default | Supported catalogs | Description |
+| --- | --- | --- | --- |
+| `iceberg.view.dialect-mode` | `false` | See [Supported catalogs](#view-dialect-mode-catalogs). | Enables dialect mode. Accepts `true` or `false`, case-insensitively. Other values cause an error containing `The parameter iceberg.view.dialect-mode is wrong, value is ...`. |
+| `iceberg.view.catalog-mapping.<name>` | Unset | Same as dialect mode. | In dialect mode, maps a case-sensitive catalog name `<name>` used in the view SQL or saved as its default catalog to a Doris catalog. Set one property per source name. Both the source name and target must contain a non-whitespace character. Doris looks up the target at query time, so it can be created after the mapping. See [Name resolution and catalog mappings](#view-dialect-mode-name-resolution). |
+| `iceberg.view.compatible-dialects` | `spark` | Same as dialect mode. | Reserved. Has no effect yet. Accepts a comma-separated list. Doris ignores empty items and surrounding whitespace. The only accepted nonempty item is `spark`, case-insensitively. Any other item causes `iceberg.view.compatible-dialects currently accepts only spark`. |
+| `iceberg.hms.hive-view.enabled` | `false` | Iceberg HMS only. | Lists and reads traditional Hive views in the Hive Metastore. Accepts `true` or `false`, case-insensitively. This property works independently of dialect mode. On other catalogs, setting it to `true` causes `iceberg.hms.hive-view.enabled=true is supported only by Iceberg HMS catalogs`. See [Read traditional Hive views through an Iceberg HMS catalog](#iceberg-hms-hive-views). |
+
+`CREATE CATALOG` and `ALTER CATALOG` validate these optional properties. Changes take effect on subsequent queries. A blank mapping name or value causes an error containing `needs a catalog name after the prefix and a Doris catalog name as its value`.
+
+### Quick Start {#view-dialect-mode-example}
+
+Use an Iceberg REST catalog that supports views. The REST identity needs permission to create a namespace and views. In Doris, use an account that can create and alter catalogs and query the views. Both example views declare a required `int` column named `declared_col`.
+
+- `v_demo` has both `spark` and `doris` SQL. Its current version is 2, with `engine-name` set to `Spark`.
+- `v_spark_only` has only `spark` SQL. Its current version is 1.
+
+| View | Dialect | SQL |
+| --- | --- | --- |
+| `v_demo` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+| `v_demo` | `doris` | `SELECT CAST(42 AS INT) AS doris_value` |
+| `v_spark_only` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+
+To create the sample views, run the following Python 3 script against a test REST catalog where `demo_db` does not yet exist. It assumes a REST endpoint with no authentication or path prefix. Adjust `rest_api` and request credentials for your catalog. The script creates both views, then commits a second version of `v_demo` that adds Doris SQL and records Spark as the writing engine.
+
+```python
+import json
+import time
+from urllib.request import Request, urlopen
+
+rest_api = "http://127.0.0.1:8181/v1"
+namespace = "demo_db"
+views_path = f"/namespaces/{namespace}/views"
+
+
+def post(path, body):
+    request = Request(rest_api + path, json.dumps(body).encode(),
+                      {"Content-Type": "application/json"}, method="POST")
+    with urlopen(request) as response:
+        return json.load(response)
+
+
+def version(version_id, representations):
+    return {"version-id": version_id, "schema-id": 0,
+            "timestamp-ms": int(time.time() * 1000),
+            "summary": {"engine-name": "Spark"}, "default-namespace": [namespace],
+            "representations": representations}
+
+
+post("/namespaces", {"namespace": [namespace], "properties": {}})
+schema = {"type": "struct", "schema-id": 0, "fields": [
+    {"id": 1, "name": "declared_col", "type": "int", "required": True}
+]}
+spark = {"type": "sql", "dialect": "spark", "sql": "SELECT CAST(7 AS INT) AS spark_value"}
+doris = {"type": "sql", "dialect": "doris", "sql": "SELECT CAST(42 AS INT) AS doris_value"}
+demo = post(views_path, {"name": "v_demo", "schema": schema, "view-version": version(1, [spark])})
+post(views_path, {"name": "v_spark_only", "schema": schema, "view-version": version(1, [spark])})
+post(f"{views_path}/v_demo", {
+    "requirements": [{"type": "assert-view-uuid", "uuid": demo["metadata"]["view-uuid"]}],
+    "updates": [
+        {"action": "add-view-version", "view-version": version(2, [spark, doris])},
+        {"action": "set-current-view-version", "view-version-id": -1},
+    ],
+})
+```
+
+In Doris, create two catalogs pointing to the same REST catalog. `iceberg_ctl` uses defaults and `iceberg_view_ctl` enables dialect mode. Replace the `uri` with an address reachable from the FE. Supply any warehouse, authentication, and [storage settings](#supported-storage-systems) your service requires.
+
+```sql
+CREATE CATALOG iceberg_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181'
+);
+
+CREATE CATALOG iceberg_view_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181',
+    'iceberg.view.dialect-mode' = 'true'
+);
+```
+
+Query `v_demo` through `iceberg_ctl`. Doris runs the Spark SQL because this version records `spark` as its writing engine. The result uses the column name declared by the view, `declared_col`.
+
+```sql
+SELECT * FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+
+| declared_col |
++--------------+
+|            7 |
++--------------+
+```
+
+Query the same view through `iceberg_view_ctl`. Doris runs the Doris SQL and returns the column name declared by the view.
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+
+| declared_col |
++--------------+
+|           42 |
++--------------+
+```
+
+`DESC` shows the declared columns through both catalogs.
+
+```sql
+DESC iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+------+------+------+---------+-------+
+| Field        | Type | Null | Key  | Default | Extra |
++--------------+------+------+------+---------+-------+
+| declared_col | int  | No   | true | NULL    |       |
++--------------+------+------+------+---------+-------+
+```
+
+You can query `declared_col` through either catalog even though the two queries use different aliases. When you [write Doris SQL](#add-doris-sql-to-view) with `ALTER VIEW`, the query's output names must match the view's declared column names.
+
+The Spark-only view returns `7` through `iceberg_ctl`. Through `iceberg_view_ctl`, the same view produces the following error.
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_spark_only;
+```
+
+```text
+View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+Use `ALTER CATALOG` to change the setting for subsequent queries.
+
+```sql
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'true');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- Returns 42
+
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'false');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- Returns 7
+```
+
+### Behavior with Dialect Mode Enabled {#view-dialect-mode-behavior}
+
+| Behavior | Disabled (default) | Enabled |
+| --- | --- | --- |
+| SQL execution | SQL for the writing engine. See [SQL selection](#view-dialect-mode-sql-selection). | Runs the stored Doris SQL. Raises an error if the view lacks Doris SQL. |
+| Table names in the view SQL | Doris does not apply catalog mappings. For unqualified table names, see [Name resolution](#view-dialect-mode-name-resolution). | Uses the view's saved namespace and catalog mappings. See [Name resolution and catalog mappings](#view-dialect-mode-name-resolution). |
+| Query result columns | Doris uses the declared column names without checking the result types. | The view's declared columns supply the names and types. See [Declared columns](#view-dialect-mode-columns). |
+| Privileges | Doris checks privileges on the view. | Doris also checks privileges on what the view reads. See [Privilege checks](#view-dialect-mode-privileges). |
+| `SHOW CREATE VIEW` | Returns an error and directs you to `SHOW CREATE TABLE`. | Shows a `CREATE VIEW` statement with the declared column names and the Doris SQL. |
+| `SHOW CREATE TABLE` | Shows a `CREATE VIEW` statement with the SQL selected by the default rule. | Shows the same statement as `SHOW CREATE VIEW`. |
+
+These rules also apply to Doris SQL stored in a dialect-mode view.
+
+- An unqualified user-defined function resolves among global functions created with `CREATE GLOBAL FUNCTION`. To call a database-level function, use `db.func(...)`. Built-in functions work as usual.
+- Doris parses the SQL using the default SQL mode, regardless of the caller's `sql_mode`. For example, `||` means logical OR and a backslash escapes characters in strings. Use `concat()` to concatenate strings.
+- The view body must be a query. Commands such as `INSERT` and `SELECT ... INTO OUTFILE` cause `View ... must contain a query`.
+- A dialect-mode view that reads itself directly or indirectly fails with `Circular external view reference`. Doris detects cycles through catalogs with dialect mode disabled as well. Each catalog has its own cycle identity, so the same underlying view accessed through two catalogs can use each catalog's mappings.
+
+### SQL Selection {#view-dialect-mode-sql-selection}
+
+**Dialect mode disabled**
+
+- Iceberg catalogs use the SQL dialect matching `engine-name` in the current version summary, case-insensitively. When `engine-name` is absent or empty, Doris looks for the `doris` dialect. If there is no match, Doris uses the first SQL statement.
+- Hive catalogs use the SQL copy in the Hive Metastore. Iceberg stores the `hive` SQL there when present and otherwise stores the first SQL statement.
+
+**Dialect mode enabled**
+
+Doris considers representations with type `sql` and looks for the `doris` dialect, case-insensitively. If no Doris SQL is present, the view returns `View <view_name>: no executable SQL representation. Stored dialects: [...], enabled converters: []`. Doris has no dialect converter or fallback in this mode.
+
+Repeated dialect names, compared case-insensitively, cause `duplicate SQL dialect ...`. An empty or whitespace-only dialect name or SQL statement causes `invalid SQL representation with an empty dialect or SQL`. These checks also apply to representations that Doris would not select.
+
+If SQL selection fails, `SELECT`, `SHOW CREATE VIEW`, and `SHOW CREATE TABLE` return an error. `DESC` still shows the declared columns. Use [SHOW VIEW DIALECTS](#view-dialect-mode-show) to see the stored representations and the diagnostic.
+
+### Name Resolution and Catalog Mappings {#view-dialect-mode-name-resolution}
+
+Each Iceberg view version records a namespace (`default-namespace`) and may record a catalog (`default-catalog`). For example, Spark can save the catalog and namespace active when it created the view.
+
+| Table name in the SQL | Catalog | Namespace (database in Doris) |
+| --- | --- | --- |
+| `tbl` | The saved `default-catalog`, or the catalog used to read the view if none is saved. | The saved `default-namespace`. |
+| `db.tbl` | Same as for `tbl`. | `db`. |
+| `ctl.db.tbl` | `ctl`. | `db`. |
+| `ctl.ns1.ns2.tbl` | `ctl`. | The nested namespace `ns1.ns2`. |
+
+Doris resolves the source catalog name in this order.
+
+1. Apply an explicit `iceberg.view.catalog-mapping.<name>` even if the name matches the current Doris catalog or the underlying Iceberg catalog. The target can be the current catalog, another catalog, or `internal`.
+2. Without a mapping, use the current Doris catalog if the name matches either that catalog or its underlying Iceberg catalog.
+3. Require a mapping for any other source name, even if a different Doris catalog already has that name. For example, if the `lakehouse` mapping is missing, Doris reports the following error.
+
+```text
+Missing catalog mapping for lakehouse in view `iceberg_view_ctl`.`sales`.`v_orders`
+```
+
+A bare table name requires a saved namespace. If it is missing, Doris reports `No default namespace in external view ...`.
+
+With dialect mode disabled, Iceberg catalogs do not apply catalog mappings. For a bare table name, Doris uses the saved namespace if `default-catalog` is absent or matches the current Doris catalog name. If Doris cannot resolve that namespace, the query fails. If the saved catalog name differs, Doris uses the database that contains the view. Explicit catalog names resolve directly in Doris.
+
+For example, Spark creates `v_orders` after `USE lakehouse.sales`. The view saves `lakehouse` as its default catalog and `sales` as its default namespace. Its Doris SQL joins an Iceberg table to a Doris internal table.
+
+```sql
+SELECT o.order_id, o.amount, u.level
+FROM orders o
+JOIN doris_dim.dim_db.user_level u ON o.user_id = u.user_id
+```
+
+Configure both mappings on the catalog you query in Doris.
+
+```sql
+ALTER CATALOG iceberg_view_ctl SET PROPERTIES (
+    'iceberg.view.catalog-mapping.lakehouse' = 'iceberg_view_ctl',
+    'iceberg.view.catalog-mapping.doris_dim' = 'internal'
+);
+```
+
+Doris resolves `orders` to `iceberg_view_ctl.sales.orders` and `doris_dim.dim_db.user_level` to `internal.dim_db.user_level`. The source names are the names used by the view.
+
+### Declared Columns {#view-dialect-mode-columns}
+
+With dialect mode enabled, the declared names take precedence over SQL aliases. The SQL must return the same number of columns as the declaration or Doris reports `View <view_name> returns <n> columns, but declares <m>`. Each result type must match the declared type or widen to it. Doris casts a column that widens to its declared type.
+
+For example, `sales.v_order_count` declares `cnt` as Iceberg `int` but runs `SELECT COUNT(*) AS cnt FROM orders`. `COUNT(*)` returns `BIGINT`, which causes the following error.
+
+```text
+View `iceberg_view_ctl`.`sales`.`v_order_count`: column cnt returns BIGINT, which does not widen to its declared type INT
+```
+
+Doris applies the [Iceberg-to-Doris type mapping](iceberg-catalog/doris-type-mapping.md) to the declaration before checking the result.
+
+| SQL result type | Can widen to |
+| --- | --- |
+| Any type | The same type. |
+| `NULL` | Any type. |
+| `CHAR`, `VARCHAR` | `STRING` or a `VARCHAR` with at least the original length. |
+| `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, `LARGEINT` | A wider integer type or a `DECIMAL` with enough integer digits. For example, `INT` can widen to `DECIMAL(10, 0)` or `DECIMAL(12, 2)`. |
+| `DECIMAL(p1, s1)` | `DECIMAL(p2, s2)` where `s2 >= s1` and `p2 - s2 >= p1 - s1`. |
+| `FLOAT` | `DOUBLE`. |
+| `DATE` | `DATETIME`. |
+| `DATETIME(s1)` | `DATETIME(s2)` where `s2 >= s1`. |
+| `TIMESTAMPTZ(s1)` | `TIMESTAMPTZ(s2)` where `s2 >= s1`. |
+| `ARRAY`, `MAP` | The same container with element, key, and value types widened according to this table. |
+| `STRUCT` | A struct with the same number of fields and the same field names, case-insensitively. Field types follow the same rules. A nullable field cannot become required. |
+
+- A string literal or `VARCHAR` result can widen to Iceberg `string`.
+- An integer literal such as `42` can widen to Iceberg `int`.
+- A `DATETIME` result can widen to Iceberg `timestamp`.
+- For `COUNT(*)`, declare the column as Iceberg `long` or use `CAST(COUNT(*) AS INT)` if the result fits.
+- `SUM` of a `DECIMAL(10, 2)` column returns `DECIMAL(38, 2)`. If the view declares `decimal(20, 2)`, cast the result explicitly with `CAST(SUM(amount) AS DECIMAL(20, 2)) AS total`.
+
+### Privilege Checks {#view-dialect-mode-privileges}
+
+By default, Doris checks the caller's privileges on the view. For a dialect-mode Iceberg view, Doris also checks the caller's privileges on the columns read from every table or view in its SQL, including in CTEs and subqueries.
+
+In the [mapping example](#view-dialect-mode-name-resolution), granting `user1` only the view privilege is insufficient.
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.v_orders TO user1;
+```
+
+Grant access to the two tables it reads.
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.orders TO user1;
+GRANT SELECT_PRIV ON internal.dim_db.user_level TO user1;
+```
+
+If the SQL reads an internal view, a traditional Hive view, or an external view in a catalog with dialect mode disabled, the privilege check stops at that nested view. If the Iceberg view's `security` property is `definer`, querying it in dialect mode fails with `External view <view_name> requires definer rights`.
+
+### Inspect a View's SQL {#view-dialect-mode-show}
+
+**SHOW VIEW DIALECTS**
+
+[SHOW VIEW DIALECTS](../../sql-manual/sql-statements/table-and-view/view/SHOW-VIEW-DIALECTS.md) lists stored representations and marks the selected SQL. In dialect mode, there is a row for each stored representation. With dialect mode disabled, the result shows only the selected SQL.
+
+For `v_demo` with dialect mode disabled:
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| View   | Kind   | Version | Dialect | Selected | Sql                                  | Diagnostic |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| v_demo | LEGACY |         | spark   | true     | SELECT CAST(7 AS INT) AS spark_value |            |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+```
+
+With dialect mode enabled, the `doris` row is selected.
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| View   | Kind         | Version | Dialect | Selected | Sql                                   | Diagnostic |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| v_demo | ICEBERG_VIEW | 2       | spark   | false    | SELECT CAST(7 AS INT) AS spark_value  |            |
+| v_demo | ICEBERG_VIEW | 2       | doris   | true     | SELECT CAST(42 AS INT) AS doris_value |            |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+```
+
+For a view with only Spark SQL, `Diagnostic` explains why there is no selected row.
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_spark_only\G
+```
+
+```text
+*************************** 1. row ***************************
+      View: v_spark_only
+      Kind: ICEBERG_VIEW
+   Version: 1
+   Dialect: spark
+  Selected: false
+       Sql: SELECT CAST(7 AS INT) AS spark_value
+Diagnostic: View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+**SHOW CREATE VIEW and SHOW CREATE TABLE**
+
+In dialect mode, both commands produce the same `CREATE VIEW` statement with the declared column names and the selected SQL.
+
+```sql
+SHOW CREATE VIEW iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| View   | Create View                                                                    | character_set_client | collation_connection |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| v_demo | CREATE VIEW `v_demo` (`declared_col`) AS SELECT CAST(42 AS INT) AS doris_value | utf8mb4              | utf8mb4_0900_bin     |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+```
+
+With dialect mode disabled, use `SHOW CREATE TABLE` to see the stored definition Doris uses.
+
+```sql
+SHOW CREATE TABLE iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------+
+| Table  | Create Table                                                 |
++--------+--------------------------------------------------------------+
+| v_demo | CREATE VIEW `v_demo` AS SELECT CAST(7 AS INT) AS spark_value |
++--------+--------------------------------------------------------------+
+```
+
+If both commands fail in dialect mode because the view lacks Doris SQL, use `SHOW VIEW DIALECTS` to inspect the stored SQL.
+
+### Add or Replace Doris SQL in a View {#add-doris-sql-to-view}
+
+Starting in 5.0.0, you can use [ALTER VIEW](../../sql-manual/sql-statements/table-and-view/view/ALTER-VIEW.md) in Doris to add or replace the Doris SQL in an existing Iceberg view. Use `ADD DIALECT` if the current version has no Doris SQL and `MODIFY DIALECT` if it already has Doris SQL. Both clauses preserve the SQL for other dialects, the declared columns, the default catalog and namespace, and the view properties.
+
+#### Requirements for ALTER VIEW
+
+- Use an Iceberg catalog backed by the Hive Metastore (HMS) with `iceberg.catalog.type = hms` and `iceberg.view.dialect-mode = true`. Hive catalogs and Iceberg REST catalogs support reads in dialect mode but do not support these two clauses. If you read an Iceberg view through a Hive catalog, use an Iceberg catalog connected to the same HMS to modify it.
+- Keep Iceberg's metastore lock enabled. The `iceberg.engine.hive.lock-enabled` setting defaults to `true`. Doris rejects writes if the catalog's Hive configuration sets it to `false`. Check the `hive-site.xml` file specified by `hive.conf.resources` if you use one.
+- Traditional Hive views and Iceberg views with the property `security = definer` are unsupported.
+- You need `ALTER_PRIV` on the target view and `SELECT_PRIV` on the tables and views the query reads. The catalog credentials must allow Doris to update the view in HMS and write metadata files to storage.
+
+#### Share an Order Summary View Between Spark and Doris
+
+In this example, you create an Iceberg view in Spark that totals orders by customer, then add Doris SQL to it. Run the example in a test environment.
+
+**1. Create the table and view in Spark**
+
+Enable the Iceberg SQL extensions in Spark and configure a `SparkCatalog` named `spark_cat` of type `hive` that supports Iceberg views. Run the following Spark SQL with an account that can create namespaces, tables, and views and insert data.
+
+```sql
+CREATE NAMESPACE IF NOT EXISTS spark_cat.demo_db;
+USE spark_cat.demo_db;
+
+CREATE TABLE orders (customer_id BIGINT, amount DECIMAL(10, 2)) USING iceberg;
+INSERT INTO orders VALUES (1, 10.50), (1, 4.50), (2, 3.00);
+
+CREATE VIEW v_order_totals AS
+SELECT customer_id, SUM(amount) AS total_amount
+FROM orders
+GROUP BY customer_id;
+```
+
+**2. Create an Iceberg catalog in Doris that connects to the same HMS**
+
+This example uses HDFS without Kerberos. Replace the HMS address and HDFS username and adjust the [storage settings](#supported-storage-systems) for your environment. You need `CREATE_PRIV` to create the catalog and `SELECT_PRIV` on the view itself to verify the query results.
+
+```sql
+CREATE CATALOG iceberg_hms PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'hms',
+    'hive.metastore.uris' = 'thrift://hms.example.com:9083',
+    'hadoop.username' = 'doris',
+    'iceberg.view.dialect-mode' = 'true',
+    'iceberg.view.catalog-mapping.spark_cat' = 'iceberg_hms'
+);
+```
+
+**3. Check the stored SQL and declared columns**
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+DESC iceberg_hms.demo_db.v_order_totals;
+```
+
+`SHOW VIEW DIALECTS` returns one row with `Kind = ICEBERG_VIEW`, `Dialect = spark`, and `Selected = false`. The `Diagnostic` column reports `no executable SQL representation`. `DESC` shows two declared columns, `customer_id BIGINT` and `total_amount DECIMAL(20, 2)`.
+
+**4. Add Doris SQL and verify the results**
+
+In Doris, `SUM` on a `DECIMAL(10, 2)` column returns `DECIMAL(38, 2)` by default. This exceeds the precision declared for `total_amount`. Once you confirm that the totals fit in the declared range, use `CAST` to convert the result and `AS` to give the column its declared name.
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+ADD DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM orders
+GROUP BY customer_id;
+
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+When storing and running the query, Doris resolves `orders` in the saved namespace `demo_db`. If the view records `spark_cat` as its default catalog, the [catalog mapping](#view-dialect-mode-name-resolution) above maps it to `iceberg_hms`. If the view has no saved default catalog, Doris uses the catalog that contains the view, `iceberg_hms`. In both cases, the query reads `iceberg_hms.demo_db.orders`.
+
+`SHOW VIEW DIALECTS` now returns two rows, `spark` and `doris`. Only the `doris` row has `Selected = true`. The query returns the following totals.
+
+```text
++-------------+--------------+
+| customer_id | total_amount |
++-------------+--------------+
+|           1 |        15.00 |
+|           2 |         3.00 |
++-------------+--------------+
+```
+
+**5. Replace the Doris SQL**
+
+To specify the database name explicitly, replace the Doris query with `MODIFY DIALECT`. The Spark SQL stays unchanged and the query returns the same totals.
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+MODIFY DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM demo_db.orders
+GROUP BY customer_id;
+
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+#### Validation and Version Changes
+
+- Before writing the SQL, Doris parses the query in the default SQL mode and checks the referenced objects, privileges, and [result columns](#view-dialect-mode-columns). When reading existing SQL, Doris uses the view's declared column names. When writing SQL, it also checks that each output name matches the declared name at that position, ignoring case. Validation does not execute the query or compare results across dialects. Query the view after the change to verify the results.
+- Doris stores the query as written and updates the current version of the view when the change commits. If the SQL text is identical to the stored text, `MODIFY DIALECT` writes nothing. If you restore a previous definition, Iceberg may reuse an earlier version ID.
+- If the view changes between validation and commit, Doris rejects the commit. Check the latest definition before retrying. If Doris reports `Cannot tell whether the new version of view ... was committed`, use `SHOW VIEW DIALECTS` to check `Version` and `Sql` before deciding whether to retry.
+
+:::caution Effects on other catalogs
+Doris records `engine-name = doris` in the view version it writes. Under the [default selection rules](#view-dialect-mode-sql-selection), even an Iceberg catalog with dialect mode disabled selects Doris SQL for this version, but it does not apply catalog mappings. A Hive catalog with dialect mode disabled still reads the SQL copy in HMS. In this example, the view has no `hive` dialect and Spark SQL remains first, so the copy still contains Spark SQL.
+:::
+
+#### Add Doris SQL with an External Tool
+
+For an Iceberg REST catalog, use the REST API to commit a new version with `add-view-version` or use the Iceberg Java API. The following Java example adds Doris SQL to `v_spark_only` from the [REST example](#view-dialect-mode-example) and preserves its Spark SQL.
+
+```java
+import org.apache.iceberg.catalog.TableIdentifier;
+import org.apache.iceberg.catalog.ViewCatalog;
+import org.apache.iceberg.view.ReplaceViewVersion;
+import org.apache.iceberg.view.SQLViewRepresentation;
+import org.apache.iceberg.view.View;
+import org.apache.iceberg.view.ViewRepresentation;
+import org.apache.iceberg.view.ViewVersion;
+
+// catalog is an initialized ViewCatalog, such as RESTCatalog or HiveCatalog
+static void addDorisSql(ViewCatalog catalog) {
+    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_spark_only"));
+    ViewVersion current = view.currentVersion();
+
+    ReplaceViewVersion replace = view.replaceVersion()
+            .withSchema(view.schema())
+            .withDefaultNamespace(current.defaultNamespace())
+            .withDefaultCatalog(current.defaultCatalog());
+    // Keep the SQL for existing dialects.
+    for (ViewRepresentation representation : current.representations()) {
+        if (representation instanceof SQLViewRepresentation) {
+            SQLViewRepresentation sql = (SQLViewRepresentation) representation;
+            replace = replace.withQuery(sql.dialect(), sql.sql());
+        }
+    }
+    // Add the Doris SQL.
+    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS declared_col").commit();
+}
+```
+
+Use the dialect name `doris` once per version. The SQL must be a query that follows the [name resolution](#view-dialect-mode-name-resolution), [function and SQL mode](#view-dialect-mode-behavior), and [declared column](#view-dialect-mode-columns) rules.
+
+Iceberg defaults `replace.drop-dialect.allowed` to `false`, so a replacement must preserve every existing dialect. Once a view has Doris SQL, a Spark `CREATE OR REPLACE VIEW` that submits only Spark SQL fails by default. If you allow dropping dialects, submitting only Spark SQL removes the Doris SQL. Queries in dialect mode then fail until the Doris SQL is restored. Update the Doris SQL whenever the view definition changes.
+
+If the replacing tool omits `engine-name` from the new version summary, an Iceberg catalog in default mode also selects Doris SQL under its [default selection rules](#view-dialect-mode-sql-selection). The catalog still uses its default name resolution, column handling, and privilege checks.
+
+### Read Iceberg Views Through a Hive Catalog {#view-dialect-mode-hive-catalog}
+
+A Hive catalog can read Iceberg views in the Hive Metastore using `iceberg.view.dialect-mode`, `iceberg.view.catalog-mapping.<name>`, and `iceberg.view.compatible-dialects`. The same dialect-mode rules apply.
+
+| Behavior | Disabled (default) | Enabled |
+| --- | --- | --- |
+| SQL execution | The Hive Metastore copy, which contains the `hive` SQL when present and otherwise the first SQL statement. | The stored Doris SQL. |
+| Query result columns | Columns recorded in the Hive Metastore. | Columns declared by the Iceberg view. |
+| `DROP VIEW` | Removes the Hive Metastore entry and leaves the view's metadata file in storage. | Drops the view through Iceberg and deletes its current metadata file. |
+
+Traditional Hive views still resolve their HiveQL in their own catalog and database. Doris checks privileges on the Hive view itself. If the Hive view reads an Iceberg view, that Iceberg view follows the mode of its own catalog. In dialect mode, `SHOW CREATE VIEW` also works for traditional Hive views.
+
+Hive catalogs already read traditional Hive views. Setting `iceberg.hms.hive-view.enabled` to `true` is accepted only by Iceberg HMS catalogs.
+
+### Read Traditional Hive Views Through an Iceberg HMS Catalog {#iceberg-hms-hive-views}
+
+An Iceberg HMS catalog normally exposes Iceberg tables and views. Set `iceberg.hms.hive-view.enabled` to `true` to list traditional Hive views in `SHOW TABLES` and query them. This setting works independently of dialect mode.
+
+- Doris runs the stored HiveQL and resolves table names in the Iceberg HMS catalog. A Hive view over Iceberg tables or views can run there. For a view over a Hive table, the query reports `Table [...] does not exist`. Query it through a Hive catalog.
+- `DROP VIEW` reports `DROP VIEW from an Iceberg catalog requires a standard Iceberg view. Use a Hive catalog for traditional Hive views.`.
+- Doris checks the caller's privileges on the Hive view itself.
+
+If you enable dialect mode alone, querying a traditional Hive view reports `Traditional Hive view <db>.<view> requires iceberg.hms.hive-view.enabled=true or a Hive catalog`.
+
+### Limitations {#view-dialect-mode-limitations}
+
+- Column and `*` qualifiers cannot use catalog mappings. Column references with more than three parts, such as `ctl.db.tbl.col`, are unsupported. Give the table an alias in `FROM` or `JOIN` and use `alias.col` or `alias.*`.
+- If you configure `external_catalog.name` and the view's saved namespace ends in that external catalog level, use an explicit database name visible to Doris, such as `db.tbl`. Doris cannot resolve a bare table name through that saved namespace.
+- A view in a catalog with dialect mode disabled cannot read a dialect-mode view that itself reads a Doris internal table. Doris reports `Cannot read table ... from an external view: it was not collected before the statement took its read locks. ...`. The same error can occur when a `SET_VAR(sql_mode=...)` hint changes how a stored definition parses or when a row policy subquery reads an internal table that was not collected before planning.
+- With the default `enable_strict_cast=false`, a required Iceberg `timestamp` field inside a `STRUCT` can fail to cast from `DATETIME(0)` when Doris widens the precision. A non-null `DATETIME(6)` source column matches the declared field without a precision change.
+- Queries that read a view in dialect mode bypass SQL Cache.
+- FE versions before 5.0.0 ignore these properties. During a rolling upgrade or downgrade, the same query can return different results on different FEs. Upgrade all FEs to 5.0.0 before enabling dialect mode.
+
+### When to Enable Dialect Mode {#view-dialect-mode-best-practices}
+
+- Enable dialect mode when views written by another engine fail to parse or return unexpected results in Doris and you can maintain their Doris SQL.
+- To try the mode on existing views, create a second catalog pointing to the same metadata service as in the [quick start](#view-dialect-mode-example). Use `SHOW VIEW DIALECTS` to confirm that each view has Doris SQL before querying it.
+- If Doris reports `Missing catalog mapping for ...`, configure `iceberg.view.catalog-mapping.<name>` for that name and check that the target catalog is available.
+- Confirm that users who query the Iceberg views have privileges on the tables those views read.
+- Update the Doris SQL when another engine changes the view definition.
 
 ## System Tables
 
@@ -1566,7 +2501,17 @@ SELECT * FROM iceberg_table$history;
 
 > The `all_manifests` system table is supported starting from version 4.0.4.
 >
-> The `position_deletes` system table is not yet supported and is planned to be supported in future versions.
+> The `position_deletes` system table is supported starting from version 4.1.4.
+>
+> The `labels` system table is supported starting from version 5.0.0 and is available only for Iceberg REST Catalogs.
+
+:::caution Behavior Change (4.1.4)
+
+Since version 4.1.4, Iceberg system tables are queried through the native execution path, and the `iceberg_meta()` table function has been **removed**. Use the `<table>$<system_table_name>` system table syntax instead. See [ICEBERG_META](../../sql-manual/sql-functions/table-valued-functions/iceberg-meta.md).
+
+The access syntax and the returned results of the system tables themselves are unchanged. In addition, system tables now support `SHOW CREATE TABLE`.
+
+:::
 
 ### entries
 
@@ -1652,6 +2597,86 @@ Result:
 | 2025-06-12 22:29:39.922000 | 4890031351138056789 | 1851184769713369003 |                   1 |
 +----------------------------+---------------------+---------------------+---------------------+
 ```
+
+### labels
+
+> This feature is supported starting from version 5.0.0
+
+Shows the table-level (`object`) and field-level (`field`) labels that a REST Catalog provides for an Iceberg table, with one row per label key-value pair. Use it to inspect information such as table ownership and field data classifications.
+
+This system table is available only when `iceberg.catalog.type` is `rest`. No additional Doris configuration is required. The REST Catalog service returns labels when loading the table; create and modify labels through the service provider. These labels describe tables or fields and are distinct from the snapshot Tags shown in [refs](#refs).
+
+**Fields:**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `scope` | `TEXT` | Label scope: `object` for a table-level label or `field` for a field-level label. |
+| `field_id` | `INT` | Iceberg field ID. `NULL` for table-level labels. |
+| `field_name` | `TEXT` | Field name resolved against the current table schema. Nested fields use the full path, such as `address.city`. `NULL` for table-level labels or when the field ID does not exist in the current schema. |
+| `key` | `TEXT` | Label key. Since `key` is a reserved word in Doris, enclose it in backticks when explicitly referencing this column in SQL. |
+| `value` | `TEXT` | Label value. |
+
+**Query examples:**
+
+The following examples assume that you have configured the `iceberg_ctl` catalog as described in [Iceberg REST Catalog](#iceberg-rest-catalog), that the table `iceberg_db.iceberg_tbl` exists, and that the current user has permission to query it. The REST Catalog service has configured and returns these labels:
+
+- Table-level label: `owner=team-a`.
+- Label on the `email` field (field ID `2`): `classification=pii`.
+- Label on the nested field `address.city` (field ID `5`): `classification=location`.
+
+Query all labels, ordered by scope, field ID, and label key:
+
+```sql
+SELECT * FROM iceberg_ctl.iceberg_db.iceberg_tbl$labels
+ORDER BY scope, field_id, `key`;
+```
+
+Result:
+
+```text
++--------+----------+--------------+----------------+----------+
+| scope  | field_id | field_name   | key            | value    |
++--------+----------+--------------+----------------+----------+
+| field  |        2 | email        | classification | pii      |
+| field  |        5 | address.city | classification | location |
+| object |     NULL | NULL         | owner          | team-a   |
++--------+----------+--------------+----------------+----------+
+```
+
+Find fields classified as `pii`:
+
+```sql
+SELECT field_name, `key`, value
+FROM iceberg_ctl.iceberg_db.iceberg_tbl$labels
+WHERE scope = 'field' AND `key` = 'classification' AND value = 'pii';
+```
+
+Result:
+
+```text
++------------+----------------+-------+
+| field_name | key            | value |
++------------+----------------+-------+
+| email      | classification | pii   |
++------------+----------------+-------+
+```
+
+**Caching and refresh:**
+
+Labels are cached with the table metadata and follow the `meta.cache.iceberg.table.ttl-second` setting. After changing labels on the service, refresh the base table before querying `$labels` to retrieve the updated labels:
+
+```sql
+REFRESH TABLE iceberg_ctl.iceberg_db.iceberg_tbl;
+```
+
+After the refresh, the next `$labels` query reloads the table and reads the labels returned by the service. Set `meta.cache.iceberg.table.ttl-second` to `0` to disable the table metadata cache and reload labels for each query. See [Metadata Cache](#meta-cache) for cache settings.
+
+**Notes:**
+
+- If the REST Catalog service returns no labels, the query result is empty. A table without any snapshots can still return labels if the service provides them. `COUNT(*)` counts label key-value pairs, rather than data rows in the base table.
+- Labels are not versioned with snapshots. Using `FOR VERSION AS OF` on `$labels` does not retrieve historical labels: the query still returns labels from the current table load, and field names are resolved against the current schema.
+- Field labels are associated with field IDs. After a field is renamed, `field_name` shows its new name. If a field is dropped and the service still returns its labels, `field_id` is retained and `field_name` is `NULL`.
+- Non-REST Catalogs do not support `$labels`; querying it returns an `Unknown sys table` error. REST Catalogs that require server-side scan planning also do not support this system table.
 
 ### manifests
 
@@ -1794,7 +2819,28 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE
 
-The INSERT OVERWRITE operation completely replaces the existing data in the table with new data.
+:::caution Full-table overwrite by default since 4.2.0
+
+Before 4.2.0, `INSERT OVERWRITE` on a partitioned table without a `PARTITION` clause replaced only the partitions in the input. Since 4.2.0, the [iceberg_partition_overwrite_mode](../../sql-manual/basic-element/session-variables.md#iceberg_partition_overwrite_mode) session variable defaults to `static`, which replaces the entire table. Before upgrading, review scheduled jobs that write only some partitions, especially jobs that can return an empty result.
+
+:::
+
+| Statement | Data replaced | Effect of empty input |
+| --- | --- | --- |
+| Partitioned table, no `PARTITION` clause, `static` | Entire table, including data written under older partition specs | Clears the table |
+| Partitioned table, no `PARTITION` clause, `dynamic` | Only partitions present in the input | Leaves existing partitions unchanged |
+| Explicit static partition values | Data matching the partition condition, regardless of the session variable | Deletes matching data |
+| Unpartitioned table | Entire table | Clears the table |
+
+Suppose `daily_sales` is partitioned by `dt`. To replace only the dates in the staging table `sales_delta`, set the mode in the same session as the write.
+
+```sql
+SET iceberg_partition_overwrite_mode = 'dynamic';
+INSERT OVERWRITE TABLE daily_sales SELECT * FROM sales_delta;
+SET iceberg_partition_overwrite_mode = 'static';
+```
+
+The column order and types must match in both tables. If the staging table contains data for one day, all other dates are preserved. The following examples also omit `PARTITION`.
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES (val1, val2, val3, val4);
@@ -1827,6 +2873,8 @@ You can create an Iceberg table and write data using the `CTAS` (Create Table As
 ```sql
 CREATE TABLE iceberg_ctas AS SELECT * FROM other_table;
 ```
+
+Since Doris 5.0.0, CTAS maps `VARBINARY` query results to Iceberg `BINARY`. See [Creating binary columns](#iceberg-binary-columns).
 
 CTAS supports specifying file formats, partitioning, and other properties:
 
@@ -2036,6 +3084,7 @@ Where `<source>` can be a subquery or another table.
 3. In concurrent writing scenarios, Iceberg provides an optimistic concurrency control mechanism. When write conflicts occur, the operation may throw a transaction conflict exception.
 4. The `UPDATE` operation, both independently and within `MERGE INTO`, supports using expressions and functions, such as `age = age * 2 + 1` or `name = concat(name, '-modified')`.
 5. These operations apply to both partitioned and non-partitioned tables.
+6. **Since version 4.1.4**, `MERGE INTO` validates the match relationship between the source and the target table: when the same target row is matched by multiple source rows, the statement fails with `multiple source rows matched the same target row` instead of producing a non-deterministic result. If a one-to-many match is expected, deduplicate on the source side first.
 
 ### Related Parameters
 
@@ -2161,7 +3210,7 @@ For an Iceberg Database, you must first drop all tables under the database befor
 
 * **Dropping Tables**
 
-  You can drop an Iceberg table using the `DROP TABLE` statement. Dropping a table will also remove its data, including partition data.
+  You can drop an Iceberg table using the `DROP TABLE` statement. By default, dropping a table also requests deletion of its data, including partition data. For Iceberg REST catalogs, starting with 4.1.6 in the 4.1 series and with 4.2.0, set `iceberg.rest.drop-with-purge-enabled` to `false` to unregister the table while retaining its data and metadata files. See the [Iceberg REST catalog parameters](../metastores/iceberg-rest.md).
 
   For example:
 
@@ -2171,7 +3220,7 @@ For an Iceberg Database, you must first drop all tables under the database befor
 
 * **Column Type Mapping**
 
-  Refer to the [Column Type Mapping](#) section.
+  See [Iceberg to Doris Data Type Mapping](iceberg-catalog/doris-type-mapping.md) and [Creating binary columns](#iceberg-binary-columns).
 
 * **Partitioning**
 
@@ -2207,9 +3256,15 @@ For an Iceberg Database, you must first drop all tables under the database befor
 
 * **Compression Formats**
 
-    * Parquet: snappy, zstd (default), plain (no compression).
+  The following codecs apply when selecting compression for table creation and data writes through Doris. `plain` means no compression.
 
-    * ORC: snappy, zlib (default), zstd, plain (no compression).
+  | Doris version | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x, 4.1.0–4.1.2 | `snappy`, `zstd` (default), `plain` | `snappy`, `zlib` (default), `zstd`, `plain` |
+  | 4.1.3 and later 4.1 releases | `snappy`, `zstd` (default), `plain`, `lz4` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+  | Since 4.2.0 (including dev) | `snappy`, `zstd` (default), `plain`, `lz4`, `gzip` | `snappy`, `zlib` (default), `zstd`, `plain`, `lz4` |
+
+  Select the codec for the corresponding file format with the Iceberg table property `write.parquet.compression-codec` or `write.orc.compression-codec`, including in `PROPERTIES` when creating a table. Doris also recognizes the legacy `compression-codec` property, which takes precedence over these format-specific properties.
 
 * **Storage Medium**
 
@@ -2225,15 +3280,21 @@ Supported schema change operations include:
 
 * **Rename Column**
 
-    Use the `RENAME COLUMN` clause to rename columns. Renaming columns within nested types is not supported.
+    Use the `RENAME COLUMN` clause to rename columns. Since version 4.1.4, renaming columns within nested types is supported, and the `TO` keyword is optional.
 
     ```sql
     ALTER TABLE iceberg_table RENAME COLUMN old_col_name TO new_col_name;
+
+    -- Supported since 4.1.4: TO can be omitted
+    ALTER TABLE iceberg_table RENAME COLUMN old_col_name new_col_name;
+
+    -- Supported since 4.1.4: rename a nested field
+    ALTER TABLE iceberg_table RENAME COLUMN s.old_field TO new_field;
     ```
 
 * **Add a Column**
 
-    Use `ADD COLUMN` to add a new column. Adding new columns to nested types is not supported.
+    Use `ADD COLUMN` to add a new column. Since version 4.1.4, adding a new column to a nested type (STRUCT) is supported through a dotted path (for example, `s.new_field`); a newly added nested field must be nullable.
 
     When adding a new column, you can specify nullable attributes, default values, comments, and column position.
 
@@ -2259,10 +3320,13 @@ Supported schema change operations include:
 
 * **Drop Column**
 
-    Use `DROP COLUMN` to drop columns. Dropping columns within nested types is not supported.
+    Use `DROP COLUMN` to drop columns. Since version 4.1.4, dropping a column within a nested type is supported through a dotted path.
 
     ```sql
     ALTER TABLE iceberg_table DROP COLUMN col_name;
+
+    -- Supported since 4.1.4: drop a nested field
+    ALTER TABLE iceberg_table DROP COLUMN s.field_name;
     ```
 
 * **Modify Column**
@@ -2325,6 +3389,26 @@ Supported schema change operations include:
     ```sql
     ALTER TABLE iceberg_table ORDER BY (col_name1, col_name2, ...);
     ```
+
+#### Nested Column Schema Change (4.1.4+)
+
+Since version 4.1.4, `ADD COLUMN`, `DROP COLUMN`, `MODIFY COLUMN` and `RENAME COLUMN` all accept a dotted path (for example, `a.b.c`) to operate on a nested field directly. This capability applies **only to Iceberg tables**; using it on any other table type reports: `Nested column path is only supported for Iceberg tables: ...`.
+
+Common limitations and errors:
+
+| Error message | Description |
+| --- | --- |
+| `New nested field '<path>' must be nullable` | A newly added nested field must be nullable |
+| `Rollup is not supported for Iceberg column operations` | The Rollup clause is not supported |
+| `PROPERTIES are not supported for Iceberg column operations` | The PROPERTIES clause is not supported |
+| `KEY is not supported for Iceberg ADD/MODIFY COLUMN` | The KEY keyword is not supported |
+| `Generated columns are not supported for Iceberg ADD/MODIFY COLUMN` | Generated columns are not supported |
+| `Modifying default values is not supported for Iceberg columns` | Modifying the default value of an existing column is not supported |
+| `ON UPDATE is not supported for Iceberg ADD COLUMN` | The ON UPDATE clause is not supported |
+| `Modify column type from complex to primitive is not supported` | Changing a complex type to a primitive type is not supported |
+| `Cannot change MAP key type from ...` / `Cannot <op> MAP key nested column` | Changing the MAP key type, or performing a nested column operation on a MAP key, is not supported |
+| `Iceberg does not support comments on collection element or value fields` | Comments on collection element or MAP value fields are not supported |
+| `Multiple Iceberg ALTER clauses are not supported when a statement ...` | When nested columns are involved, a statement may contain only one ALTER clause |
 
 ### Partition Evolution
 
@@ -2760,7 +3844,7 @@ EXECUTE rewrite_data_files (
 1. The `rewrite_data_files` operation reads and rewrites data files, which incurs additional I/O and computing overhead. Please allocate cluster resources appropriately.
 2. Before execution, you can use SQL from the [View Data File Distribution](#view-data-file-distribution) section to evaluate whether rewriting is necessary
 3. WHERE conditions can be used to limit the partitions or data range for rewriting. This condition filters out files that don't contain data matching the WHERE condition, reducing the number of files and amount of data to rewrite
-4. Before execution, you can use SQL from the [Rewrite File Selection Logic](#rewrite-file-selection-logic) section to calculate which files will be rewritten
+4. Before execution, you can use SQL from the [Rewrite File Selection Logic](#rewrite_data_files-file-selection-strategy) section to calculate which files will be rewritten
 
 ### rewrite_manifests
 

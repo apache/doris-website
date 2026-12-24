@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/data-source/google-cloud-storage",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/data-source/google-cloud-storage.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/data-source/google-cloud-storage.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "266c62aaffbb797129a1cdd023cf446f7455134d0afc863395218c36c97fa021",
+    "sourceTechnicalHash": "2d9a9f0578d4091cf5bad90569da1f353ec106766b5c41846017ffc8d3098287",
+    "targetHash": "b01626c2fa0bd4fe336c9504bea592f33fc895601e06972cc854985bc06c2260",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T23:34:44.921Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "266c62aaffbb797129a1cdd023cf446f7455134d0afc863395218c36c97fa021",
+      "targetHash": "b01626c2fa0bd4fe336c9504bea592f33fc895601e06972cc854985bc06c2260",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/data-source/google-cloud-storage.md",
+        "blob": "49822fbbb4e8e54abeb5bbdfd518d1c40cf28137"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/data-source/google-cloud-storage.md",
+        "blob": "3c0344aaf2e1a3dcd7553f60e5be67d0a38d18e4"
+      }
+    }
+  }
+}

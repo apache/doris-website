@@ -274,6 +274,8 @@ In storage-compute separation mode, you can specify the Compute Group as follows
     -H "compute_group:cluster1"
     ```
 
+    When both `compute_group` and `cloud_cluster` are set, `compute_group` takes precedence.
+
 2. Specify the Compute Group in the user properties bound to the Stream Load. If both the user property and the HTTP Header specify a Compute Group, the one specified in the Header takes precedence.
 
     ```text
@@ -282,6 +284,24 @@ In storage-compute separation mode, you can specify the Compute Group as follows
 
 3. If neither the user properties nor the HTTP Header specifies a Compute Group, one is selected from the Compute Groups that the user bound to the Stream Load has access to. If the user has no accessible Compute Group, the import fails.
 
+:::info Version note (4.0.8 / 4.1.4)
+
+Doris 4.0.8 and later in the 4.0 series, and Doris 4.1.4 and later in the 4.1 series, fix an inconsistency between Compute Group routing and the execution plan for Stream Load in compute-storage decoupled mode:
+
+- The `compute_group` header takes precedence over `cloud_cluster`. Previously FE only recognized `cloud_cluster`.
+- When building the execution plan, the compute group of the **BE that actually receives the request** is used, so the plan no longer lands on a compute group different from where it executes.
+- This path also validates the load account's access to the target compute group, whether the compute group exists, and its status. As a result, if the load account has no access to the compute group actually serving the request, the load fails with a privilege error after the upgrade and the account needs the corresponding grant.
+
+:::
+
+:::info Version note (4.1.4)
+
+Starting from version 4.1.4, the Stream Load endpoints on BE (`PUT /api/{db}/{table}/_stream_load`, `PUT /api/_http_stream`, and `PUT /api/{db}/_stream_load_2pc`) no longer perform a global `LOAD` privilege pre-check. Authorization is handled uniformly on FE, against the database and table actually being written.
+
+As a result, an account that only holds database- or table-level `LOAD_PRIV` (without the global `LOAD` privilege) can now run Stream Load as well as 2PC commit / abort.
+
+:::
+
 **Storage-compute integrated mode**
 
 In storage-compute integrated mode, only the user properties bound to the Stream Load can be used to specify the Compute Group. If no Compute Group is specified in the user properties, the Compute Group named `default` is selected.
@@ -289,6 +309,10 @@ In storage-compute integrated mode, only the user properties bound to the Stream
 ```text
 set property for user1 'resource_tags.location'='group_1';
 ```
+
+### Group Commit privilege checks
+
+Since 4.1.6 / 4.2.0, when you explicitly enable Group Commit for a standard Stream Load request, the FE validates the request before forwarding it or planning the load. Group Commit still requires authentication. If you use a username and password, you need the `LOAD` privilege on the target table.
 
 ## Reference
 
@@ -327,10 +351,20 @@ Description: The default timeout for Stream Load. The timeout for an import task
 
 | Item                  | Description    |
 | --------------------- | -------------- |
-| Default value         | 10240 (MB)     |
+| Default value         | 102400 (MB)    |
 | Dynamic configuration | Yes            |
 
-Description: The maximum import size for Stream Load. If the user's source file exceeds this value, adjust the BE parameter `streaming_load_max_mb`.
+Description: The maximum request body size for Stream Load. The source-code default is 102400 MB (100 GB); the effective limit depends on the BE configuration in your deployment. JSON loads that do not use `read_json_by_line=true` are also subject to `streaming_load_json_max_mb`.
+
+If a request exceeds the effective limit, split the data into smaller batches or ask the administrator to adjust the configuration.
+
+For managed cloud services, use the configuration mechanism provided by the service or contact its administrator; direct access to BE hosts is not required.
+
+**Version history:**
+
+- In the 3.x series, the default for `streaming_load_max_mb` increased from 10240 MB (10 GB) to 102400 MB (100 GB) in Doris 3.0.2. Doris 3.0.0 and 3.0.1 use the 10 GB default.
+- In the 2.1 series, the same change took effect in 2.1.7.
+- Doris 4.x and dev retain the 100 GB default. The effective value depends on your deployment configuration.
 
 #### Header parameters
 
@@ -362,14 +396,14 @@ Import parameters can be passed through the HTTP Header. The parameters are desc
 | send_batch_parallelism          | Integer. Sets the parallelism for sending batch data. If the value of the parallelism exceeds the BE configuration `max_send_batch_parallelism_per_job`, the BE acting as the coordinator uses the value of `max_send_batch_parallelism_per_job`. |
 | hidden_columns                  | Specifies the hidden columns included in the import data. Effective when `Columns` is not included in the Header. Multiple hidden columns are separated by commas. The system imports the data using the data specified by the user. In the example below, the last column in the import data is `__DORIS_SEQUENCE_COL__`. `hidden_columns: __DORIS_DELETE_SIGN__,__DORIS_SEQUENCE_COL__` |
 | load_to_single_tablet           | Boolean. When set to true, supports loading the data of a single task into only one tablet of the corresponding partition. The default value is false. This parameter can be set only when loading data into an OLAP table with random bucketing. |
-| compress_type                   | Specifies the compression format of the file. Currently, only CSV file compression is supported. The supported compression formats are gz, lzo, bz2, lz4, lzop, and deflate. |
+| compress_type                   | Specifies the compression format of the input file. CSV supports gz, lzo, bz2, lz4, lzop, deflate, and other formats. Since 4.1.3, you can use `compress_type: zstd` for ZSTD-compressed CSV and line-delimited JSON. |
 | trim_double_quotes              | Boolean. The default value is false. When set to true, trims the outermost double quotes of every field in the CSV file. |
 | skip_lines                      | Integer. The default value is 0. Skips the first several lines of the CSV file. This parameter is invalid when `format` is set to `csv_with_names` or `csv_with_names_and_types`. |
 | comment                         | String. The default value is empty. Adds extra information to the task. |
 | enclose                         | Specifies the enclosing character. When the CSV data fields contain line or column separators, you can specify a single-byte character as the enclosing character to prevent unintended truncation. For example, with the column separator `,` and the enclosing character `'`, given the data `"a,'b,c'"`, then `b,c` is parsed as one field. Note: when `enclose` is set to `"`, `trim_double_quotes` must be set to true. |
 | escape                          | Specifies the escape character. Used to escape characters in fields that are the same as the enclosing character. For example, with the data `"a,'b,'c'"` and the enclosing character `'`, to parse `b,'c` as one field, specify a single-byte escape character such as `\\` and modify the data to `"a,'b,\\'c'"`. |
 | memtable_on_sink_node           | Whether to enable MemTable forward when importing data. The default is false. |
-| unique_key_update_mode          | The update mode on a Unique table. Currently effective only for Merge-On-Write Unique tables. Three types are supported: `UPSERT`, `UPDATE_FIXED_COLUMNS`, and `UPDATE_FLEXIBLE_COLUMNS`. `UPSERT`: imports data with upsert semantics. `UPDATE_FIXED_COLUMNS`: imports data using [partial column update](../../../data-operate/update/partial-column-update.md#column-update-on-the-primary-key-model). `UPDATE_FLEXIBLE_COLUMNS`: imports data using [flexible partial column update](../../../data-operate/update/partial-column-update.md#flexible-partial-column-update). |
+| unique_key_update_mode          | The update mode on a Unique table. Currently effective only for Merge-On-Write Unique tables. Three types are supported: `UPSERT`, `UPDATE_FIXED_COLUMNS`, and `UPDATE_FLEXIBLE_COLUMNS`. `UPSERT`: imports data with upsert semantics. `UPDATE_FIXED_COLUMNS`: imports data using [partial column update](../../../data-operate/update/partial-column-update.md#column-update-on-the-unique-key-model). `UPDATE_FLEXIBLE_COLUMNS`: imports data using [flexible partial column update](../../../data-operate/update/partial-column-update.md#flexible-column-update). |
 | partial_update_new_key_behavior | The way newly inserted rows are handled when performing partial column updates or flexible column updates on a Unique table. Two types are available: `APPEND` and `ERROR`.<br/>- `APPEND`: allows new rows to be inserted.<br/>- `ERROR`: import fails and reports an error when inserting a new row. |
 
 ### Import return value
@@ -421,6 +455,29 @@ The return result parameters are described in the following table:
 | ErrorURL               | If there are data quality issues, view the specific error rows by visiting this URL. |
 
 You can use `ErrorURL` to view import data that failed because of poor data quality. Use the command `curl "<ErrorURL>"` to view the error data information directly.
+
+### Load ZSTD-compressed files
+
+Since 4.1.3, you can send ZSTD-compressed data directly. Prepare a table and a load account as described in the quick start. This example assumes that `events.csv.zst` decompresses to comma-separated data in the same column order as the target table. Set the FE host, HTTP port, credentials, database, and table in the environment variables used below.
+
+```bash
+curl --location-trusted -u "$DORIS_USER:$DORIS_PASSWORD" \
+  -H "Expect: 100-continue" -H "format: csv" -H "column_separator: ," \
+  -H "compress_type: zstd" -T events.csv.zst \
+  "http://$FE_HOST:$FE_HTTP_PORT/api/$DB/$TABLE/_stream_load"
+```
+
+A successful load returns `Success` in the `Status` field. Compare `NumberLoadedRows` with the number of rows in the file. If the input contains one JSON object per line, replace the CSV format and separator headers with `format: json` and `read_json_by_line: true`. Keep the compression header.
+
+### Reference an encryption key in a column mapping
+
+Since 4.1.3, both Stream Load and Routine Load support `KEY db_name.key_name` in `AES_ENCRYPT` to reference an existing ENCRYPTKEY. Suppose the source fields are an ID, a name, and the data to encrypt, in that order. If the target column `encrypted_data` is a string and your account can use `demo.load_key`, use the following Stream Load header.
+
+```text
+columns: id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key))
+```
+
+The temporary column `tmp_data` holds the source field. The target column stores the ciphertext as Base64 text.
 
 ## Import examples
 
@@ -1058,7 +1115,7 @@ Doris supports rich column transformation and filtering operations in import sta
 
 ### Enable strict mode for import
 
-The `strict_mode` property is used to set whether the import task runs in strict mode. This property affects the results of column mapping, transformation, and filtering. For more about strict mode, see the [Strict mode](../handling-messy-data#strict-mode) documentation.
+The `strict_mode` property is used to set whether the import task runs in strict mode. This property affects the results of column mapping, transformation, and filtering. For more about strict mode, see the [Strict mode](../handling-messy-data#strict-mode-strict_mode) documentation.
 
 ### Perform partial column update or flexible partial column update during import
 

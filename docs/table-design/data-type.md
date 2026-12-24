@@ -29,6 +29,7 @@ The list of data types supported by Apache Doris is as follows:
 | --------------------- | ---------------- | ------------------------------------------------------------------------------------------ |  
 | [DATE](../sql-manual/basic-element/sql-data-types/date-time/DATE)         | 4               | Date type. The current value range is ['0000-01-01', '9999-12-31'], and the default print format is 'yyyy-MM-dd'.         |  
 | [DATETIME](../sql-manual/basic-element/sql-data-types/date-time/DATETIME) | 8               | Date and time type. Format: DATETIME([P]). The optional parameter P represents the time precision, with a value range of [0, 6], meaning up to 6 decimal digits (microseconds) are supported. The default value when not set is 0.<br />The value range is ['0000-01-01 00:00:00[.000000]', '9999-12-31 23:59:59[.999999]']. The print format is 'yyyy-MM-dd HH:mm:ss.SSSSSS'. |
+| [TIMESTAMP_NS](../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS) | 8 | Time-zone-naive date and time type with fixed nanosecond precision. The range is ['1677-09-21 00:12:43.145224192', '2262-04-11 23:47:16.854775807']. The print format is 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS'. |
 
 ### [String Types](../sql-manual/basic-element/sql-data-types/data-type-overview#string-types)
 
@@ -47,7 +48,7 @@ The list of data types supported by Apache Doris is as follows:
 | [JSON](../sql-manual/basic-element/sql-data-types/semi-structured/JSON)           | Variable     | Binary JSON type. It is stored in binary JSON format, and JSON internal fields are accessed via JSON functions. The length limit and configuration method are the same as for String. |
 | [VARIANT](../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT)        | Variable     | Dynamically variable data type, designed for semi-structured data such as JSON. It can store any JSON, automatically splitting fields in the JSON into sub-columns for storage to improve storage efficiency and query analysis performance. The length limit and configuration method are the same as for String. The Variant type can only be used in Value columns, not in Key columns or partition/bucketing columns.|
 
-### [Aggregate Types](../sql-manual/basic-element/sql-data-types/data-type-overview#aggregate-types)
+### [Aggregate Types](../sql-manual/basic-element/sql-data-types/data-type-overview#aggregation-types)
 
 | Type Name      | Storage Size (Bytes) | Description                                                  |
 | -------------- | --------- | ------------------------------------------------------------ |
@@ -61,5 +62,11 @@ The list of data types supported by Apache Doris is as follows:
 | -------------- | --------- | ------------------------------------------------------------ |
 | [IPv4](../sql-manual/basic-element/sql-data-types/ip/IPV4)            |   4 bytes  |  Stores an IPv4 address as 4 bytes of binary data, used together with the `ipv4_*` family of functions.         |
 | [IPv6](../sql-manual/basic-element/sql-data-types/ip/IPV6)            |   16 bytes  |  Stores an IPv6 address as 16 bytes of binary data, used together with the `ipv6_*` family of functions.      |
+
+### [UUID](../sql-manual/basic-element/sql-data-types/uuid.md)
+
+| Type Name | Storage Size (Bytes) | Description |
+| --- | --- | --- |
+| [UUID](../sql-manual/basic-element/sql-data-types/uuid.md) | 16 | Native 128-bit identifier, displayed as lowercase canonical text. |
 
 You can also view all data types supported by Apache Doris through the `SHOW DATA TYPES;` statement.

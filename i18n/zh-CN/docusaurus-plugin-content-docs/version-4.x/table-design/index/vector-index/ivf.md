@@ -47,7 +47,7 @@ under the License.
 
 - IVF 索引是什么？为什么能加速向量检索？
 - 在 Apache Doris 中如何创建、构建、删除 IVF 索引？
-- 如何选择 `nlist`、`nprobe` 等关键参数以平衡召回率与性能？
+- 如何选择 `ivf_cluster_rows`、`nlist` 和探测参数，平衡召回率与性能？
 - 哪些因素会影响召回率？如何避免性能衰减？
 
 ## 快速导航
@@ -128,8 +128,7 @@ CREATE TABLE sift_1M (
   INDEX ann_index (embedding) USING ANN PROPERTIES(
       "index_type"="ivf",
       "metric_type"="l2_distance",
-      "dim"="128",
-      "nlist"="1024"
+      "dim"="128"
   )
 ) ENGINE=OLAP
 DUPLICATE KEY(id) COMMENT "OLAP"
@@ -293,7 +292,7 @@ print(result)
 
 本节讨论第 1 与第 3 项。向量量化将在其他文档中介绍。
 
-### 索引超参数：nlist 与 nprobe
+### 索引与查询参数
 
 IVF 在索引构建与查询阶段分别使用关键参数：
 
@@ -309,10 +308,16 @@ IVF 在索引构建与查询阶段分别使用关键参数：
 
 | 参数 | 作用 | 影响 | Doris 默认值 |
 | --- | --- | --- | --- |
-| `nlist` | 聚类（倒排列表）数量 | 越大粒度越细，搜索更快但聚类成本上升、邻居更易分散到不同聚类 | 1024 |
-| `nprobe` | 查询时探测的聚类数量 | 越大召回率越高、延迟越大；越小越快但容易漏召 | 64 |
+| `ivf_cluster_rows` | 每个 Segment 中每个倒排列表的目标非空向量数 | Doris 按 `max(1, round(非空向量数 / ivf_cluster_rows))` 计算列表数，并受 BE 配置 `ann_index_ivf_max_nlist` 限制。取值为 1 至 65536，不能与 `nlist` 同时设置。 | 未设置 `nlist` 时为 `384` |
+| `nlist` | 每个 Segment 固定的倒排列表数 | 可选，用于替代 `ivf_cluster_rows`；固定数量可能不适合大小不同的 Segment。 | 自适应模式下不设置 |
+| `ivf_nprobe` | 查询时探测的绝对列表数 | 正整数会覆盖 `ivf_nprobe_ratio`；`-1` 启用按比例探测。 | `-1` |
+| `ivf_nprobe_ratio` | `ivf_nprobe = -1` 时每个 Segment 探测的列表比例 | 实际探测 `max(1, ceil(比例 * 当前 Segment 的列表数))` 个列表。取值为 0 至 1；比例为 0 时仍探测一个列表。 | `0.05` |
 
-**SIFT_1M 数据集实测结果**：
+例如，某个 Segment 有 100,000 个非空向量，默认 `ivf_cluster_rows=384` 会得到约 260 个列表；默认 5% 的比例会探测其中 13 个。`ann_index_ivf_max_nlist` 默认值为 65536，可在 BE 上动态修改。它只限制由 `ivf_cluster_rows` 推导出的列表数，不限制显式设置的 `nlist`。
+
+如需固定探测数量，可执行 `SET ivf_nprobe = 64;`。恢复按比例探测时执行 `SET ivf_nprobe = -1;`，并可通过 `SET ivf_nprobe_ratio = 0.1;` 调整比例。探测更多列表可能提高召回率，但会增加延迟，应结合实际数据验证。
+
+**SIFT_1M 数据集在显式固定 `nlist` 和 `ivf_nprobe` 时的实测结果**（表中值是基准测试参数，并非当前默认值）：
 
 | nlist | nprobe | recall@100 |
 | --- | --- | --- |
@@ -356,13 +361,13 @@ Doris 内表的数据按以下层次组织：
 
 向量索引与倒排索引一样，作用于 Segment 粒度。Segment 大小由 BE 配置项 `write_buffer_size` 与 `vertical_compaction_max_segment_size` 决定。导入或 Compaction 过程中，当 memtable 累计到一定大小后会下刷为一个 Segment 文件，并为该 Segment 构建向量索引（多个索引列对应多个索引）。
 
-每个 IVF 索引参数组合可有效覆盖的数据规模有限，**当 Segment 行数超过阈值时召回率会下降**。
+显式固定 `nlist` 时，较大的 Segment 在相同探测数量下可能降低召回率。默认的 `ivf_cluster_rows` 会按每个 Segment 的大小计算列表数，包括 Compaction 重建的 Segment；按比例探测也会使用该 Segment 的实际列表数。召回率仍受数据分布、训练质量和探测比例影响。
 
 > 提示：通过 `SHOW TABLETS FROM <table>` 查看表的 Compaction 状态，点开对应 URL 可看到 Segment 数量。
 
 ### Compaction 对召回率的影响
 
-Compaction 会合并多个小 Segment 为更大的 Segment，使原先适配较小数据规模的索引参数失效，从而降低召回率。
+Compaction 会将小 Segment 合并成更大的 Segment。针对小 Segment 调优的固定 `nlist` 和探测数量可能需要重新调整；自适应列表数和按比例探测会随重建后的 Segment 大小变化。
 
 **最佳实践**：在 `BUILD INDEX` 之前先触发一次 FULL COMPACTION，在充分合并后的 Segment 上构建索引可以：
 
@@ -434,13 +439,13 @@ NUM_PER_BATCH=1000000 python3 -m vectordbbench doris --host 127.0.0.1 --port 903
 IVF 适合内存充足、需要平衡构建成本与查询延迟的大规模场景；HNSW 在查询延迟上更具优势但内存占用更高。详见 [HNSW 文档](./hnsw.md)。
 
 **Q2：为什么 `BUILD INDEX` 之后召回率仍然不高？**
-常见原因包括：`nprobe` 设置过小、Segment 过大导致索引覆盖不足、未在 BUILD 前执行 FULL COMPACTION。请参见 [召回率优化](#召回率优化)。
+常见原因包括：探测的列表过少、固定 `nlist` 与 Segment 大小不匹配，或 BUILD 前未执行 FULL COMPACTION。请参见 [召回率优化](#召回率优化)。
 
 **Q3：高并发查询前为什么要执行冷查询？**
 IVF 索引必须全部加载进内存才能加速。冷查询的目的是预热，将索引从磁盘加载到内存，避免在线查询首次命中时性能衰减。
 
-**Q4：`nlist` 默认值 1024 是否需要调整？**
-Doris 默认 `nlist=1024`、`nprobe=64`，适用于大多数中等规模数据集。建议结合实际数据量与召回率要求按 [超参数选择实践](#超参数选择实践) 调整。
+**Q4：默认的列表数和探测数量如何确定？**
+未设置 `nlist` 时，Doris 默认使用 `ivf_cluster_rows=384`，由每个 Segment 自行计算列表数。`ivf_nprobe=-1` 和 `ivf_nprobe_ratio=0.05` 默认探测其中 5% 的列表，向上取整且至少探测一个。设置显式 `nlist` 可固定列表数，设置正整数 `ivf_nprobe` 可固定探测数量。请按 [超参数选择实践](#超参数选择实践) 调整召回率和延迟。
 
 **Q5：`DROP INDEX` 后会立即释放内存吗？**
 `DROP INDEX` 会移除索引定义，索引文件随后被清理。调参时建议结合 `CREATE/BUILD INDEX` 流程使用。
@@ -453,7 +458,7 @@ Doris 默认 `nlist=1024`、`nprobe=64`，适用于大多数中等规模数据�
 
 | 现象 | 可能原因 | 解决方案 |
 | --- | --- | --- |
-| 召回率显著低于预期 | `nprobe` 过小 / Segment 过大 / 未做 FULL COMPACTION | 增大 `nprobe`；BUILD 前执行 FULL COMPACTION；调整 `nlist` |
+| 召回率显著低于预期 | 探测列表过少 / 固定 `nlist` 与 Segment 大小不匹配 / 未做 FULL COMPACTION | 增大 `ivf_nprobe_ratio` 或设置正整数 `ivf_nprobe`；BUILD 前执行 FULL COMPACTION；考虑自适应列表数 |
 | 查询首次延迟很高，后续正常 | 索引尚未加载进内存（冷加载） | 高并发前先执行冷查询预热 |
 | BE 内存吃紧、查询性能衰减 | 索引未能完全驻留内存，发生频繁 IO | 扩容 BE 内存；考虑使用量化压缩降低内存占用 |
 | `BUILD INDEX` 长时间未完成 | 异步任务、数据量大 | 通过 `SHOW BUILD INDEX WHERE TableName = "<tbl>"` 查看进度 |

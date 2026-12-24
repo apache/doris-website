@@ -49,7 +49,7 @@ You can also view through the system table in `information_schema`:
 SELECT * FROM information_schema.processlist;
 ```
 
-By default, `processlist` displays session connections from all FE nodes without requiring additional settings.
+Like `SHOW PROCESSLIST`, `processlist` by default displays only the session connections on the FE node that the current session is connected to. Since 3.0.1, after `show_all_fe_connection` is set to `true`, `processlist` also displays session connections from all FE nodes.
 
 ### TRACE ID
 
@@ -150,7 +150,7 @@ The `CONNECTION` keyword can be omitted.
 	- Add Trace ID in the query statement
 
 		```sql
-		SELECT /*+SET_VAR(session_context=trace_id:your_trace_id)*/ * FROM table ...;
+		SELECT /*+SET_VAR(session_context="trace_id:your_trace_id")*/ * FROM table ...;
 		```
 	
 	Afterward, management system can cancel running operations at any time using the Trace ID.

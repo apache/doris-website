@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/insert-into-manual",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/insert-into-manual.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/insert-into-manual.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "b89218e2f6a9fb3d9b71328293ecbb4dc12993125644a040b7fab264b32b54a4",
+    "sourceTechnicalHash": "e95ec6416467deab94dd650ac69d5aed0d40a759dee922e598fe089856f4eeae",
+    "targetHash": "655e1121339791b2668817e1259c7d65b1f26e5bdc8f4decfa30a76c95e8c452",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T23:37:57.260Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "b89218e2f6a9fb3d9b71328293ecbb4dc12993125644a040b7fab264b32b54a4",
+      "targetHash": "655e1121339791b2668817e1259c7d65b1f26e5bdc8f4decfa30a76c95e8c452",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/insert-into-manual.md",
+        "blob": "e9c31a2472d4b8fc7e21aadf1c5dbb99561f5045"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/insert-into-manual.md",
+        "blob": "5e43d6c0cc135e628ec2be58c264676bcea20172"
+      }
+    }
+  }
+}

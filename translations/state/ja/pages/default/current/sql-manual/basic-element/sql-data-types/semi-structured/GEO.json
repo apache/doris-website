@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/basic-element/sql-data-types/semi-structured/GEO",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/basic-element/sql-data-types/semi-structured/GEO.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/semi-structured/GEO.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "ab26263a37df136e34bca25cea77ca05f4399987a1fa305b4ff75b4231d8763f",
+    "sourceTechnicalHash": "ab29800983395cb4366b17a6b5e7ca1a110a3efa9143a069a2cc8daaae125a7e",
+    "targetHash": "cfc63254519d815e5b3f6049c53446587fb29a4133e816cab7adf7cc87fc1b1e",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T05:03:46.761Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "ab26263a37df136e34bca25cea77ca05f4399987a1fa305b4ff75b4231d8763f",
+      "targetHash": "cfc63254519d815e5b3f6049c53446587fb29a4133e816cab7adf7cc87fc1b1e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/basic-element/sql-data-types/semi-structured/GEO.md",
+        "blob": "59323a9503f1918720bb1277b34f3f4984c1ca17"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/semi-structured/GEO.md",
+        "blob": "673d2d3fad164ed104aad808aecba9ea06c906f0"
+      }
+    }
+  }
+}

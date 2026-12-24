@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/iceberg-catalog/doris-type-mapping",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "7fcec798331366d08b8028d1efabf7618f4f3fad633885cef2ef65c07bf0fb19",
+    "sourceTechnicalHash": "0c4bb782e95617a27b3040042c7512d4cb227e9dc3cfdbb6b1d67031cba1be36",
+    "targetHash": "57deb97b32257ad3da86cf0a05f8250dd808d70ff4201eb37c0d683fb6a7eddd",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T23:33:48.947Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "7fcec798331366d08b8028d1efabf7618f4f3fad633885cef2ef65c07bf0fb19",
+      "targetHash": "57deb97b32257ad3da86cf0a05f8250dd808d70ff4201eb37c0d683fb6a7eddd",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
+        "blob": "8833269236a160473d26858866eddfad9e6a0db5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/iceberg-catalog/doris-type-mapping.md",
+        "blob": "0d84792bb1d2ced0c3617b0e9b80761606037f1c"
+      }
+    }
+  }
+}

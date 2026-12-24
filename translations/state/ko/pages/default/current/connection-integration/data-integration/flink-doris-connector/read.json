@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "connection-integration/data-integration/flink-doris-connector/read",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/connection-integration/data-integration/flink-doris-connector/read.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/read.md",
+    "sourceCommit": "f2ec14ebc782052323f56515f6b51b86e9280075",
+    "sourceHash": "fa94af16939db761ebeaea765bae7384208430cd3ed27ca29f64888481796d8d",
+    "sourceTechnicalHash": "4f6d4dd0e1467f1c58768b8d9482398fb089604813065bc9cfe96667c8640082",
+    "targetHash": "dbf52f2816af80cb90bfeec09f7a10ad6bdeab901fd1bfd79fd3479b1d5697a0",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-23T13:41:46.576Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "c07228dabfe1df026978a47fcbc0bfa96219fb951bec8754d4b20099633c488c",
+      "previousTargetHash": "5aebd4baa6d0fb7f0f4b3c75ad2cf61bedf2e063a6f6428c1d5c2c9298e1b12e",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 2,
+        "totalLines": 78,
+        "ratio": 0.02564102564102564
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "fa94af16939db761ebeaea765bae7384208430cd3ed27ca29f64888481796d8d",
+      "targetHash": "dbf52f2816af80cb90bfeec09f7a10ad6bdeab901fd1bfd79fd3479b1d5697a0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

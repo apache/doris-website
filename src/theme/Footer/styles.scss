@@ -1,5 +1,5 @@
 .footer {
-    background-color: #0C1613;
+    background-color: var(--brand-footer);
 
     &-box {
         display: flex;
@@ -44,13 +44,17 @@
         }
 
         .footer__col {
+            flex: 1 0 max-content;
+            width: auto;
+
             & + .footer__col {
-                margin-left: 4rem;
+                margin-left: 0;
             }
         }
 
         .left {
             display: flex;
+            min-width: 0;
 
             @media screen and (max-width: 996px) {
                 flex-direction: column;
@@ -63,6 +67,8 @@
             }
 
             .footer__links {
+                flex: 1;
+                gap: 1.5rem 2rem;
                 margin-left: 3.125rem;
                 margin-bottom: 0;
 
@@ -81,7 +87,7 @@
                     margin-top: 2rem;
 
                     .footer__col {
-                        flex: 1;
+                        flex: 1 0 max-content;
 
                         & + .footer__col {
                             margin-left: 0;
@@ -208,24 +214,5 @@
             width: auto;
             margin: 1rem 1rem 0;
         }
-    }
-}
-
-.docs-footer {
-    height: 3.25rem;
-    background-color: #fff;
-    padding: 1rem 1.5rem;
-    border-top: 1px solid #EDF2FA;
-    .docs-footer-p {
-        text-align: center;
-        color: rgba(29, 29, 29, 0.4);
-        font-family: Inter;
-        font-size: 9px;
-        font-style: normal;
-        font-weight: 400;
-        line-height: 20px;
-    }
-    .docs-footer-p a {
-        text-decoration: underline;
     }
 }

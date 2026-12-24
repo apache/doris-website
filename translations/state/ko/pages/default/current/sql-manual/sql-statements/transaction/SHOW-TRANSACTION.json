@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/transaction/SHOW-TRANSACTION",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "3550dfb686fe46b9d169ad38c4685aef64167c183c876f219321116a044ad131",
+    "sourceTechnicalHash": "b7dadc01fc7749a37bdb43391c2d7c1338c8bf82cf56e56b0b5c191dc5a701d5",
+    "targetHash": "0d72a6807e210d429236d9efc9d4bfccbc7a3571c2e7dd76818389626e930914",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T21:28:23.776Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "3550dfb686fe46b9d169ad38c4685aef64167c183c876f219321116a044ad131",
+      "targetHash": "0d72a6807e210d429236d9efc9d4bfccbc7a3571c2e7dd76818389626e930914",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
+        "blob": "44b839afee47e51eb8e566af7b1a1ef4a27e15d0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/transaction/SHOW-TRANSACTION.md",
+        "blob": "bb3e45743e9899d77ca56c0a171db2163b06d147"
+      }
+    }
+  }
+}

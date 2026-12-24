@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "install/deploy-on-kubernetes/intro",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/install/deploy-on-kubernetes/intro.mdx",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
+    "sourceTechnicalHash": "56f5f24ecf26370f7e990af4a3d6fc458cba4f44fb1e920ad30e62866f6b2312",
+    "targetHash": "0cbc4fd9001e99f0dcb1598f4554512cd4400dc58654f29a26e520dbf34e1fd0",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-12T08:12:49.919Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
+      "targetHash": "0cbc4fd9001e99f0dcb1598f4554512cd4400dc58654f29a26e520dbf34e1fd0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 5: expected [\"inlineCode\",null,null,\"26.0.1\"]; received [\"link\",\"https://github.com/apache/doris-operator/tree/26.0.1\",null]\nprotected node 6: expected [\"link\",\"https://github.com/apache/doris-operator/tree/26.0.1\",null]; received [\"inlineCode\",null,null,\"26.0.1\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/intro.mdx",
+        "blob": "49d46a6a5b26e1716ad057179744f9bf5c1deb75"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
+        "blob": "7e28ddf269a30880838f07b7d901f97e2a9678d8"
+      }
+    }
+  }
+}

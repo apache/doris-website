@@ -32,11 +32,24 @@
 
 自 4.0.2 版本开始支持缓存预热功能，可以进一步主动利用数据缓存提升查询性能。
 
+## 外部 Split 分散调度
+
+在支持外部 split 分散调度的开发版本中，对同一个远程文件 split 的重复查询可分散到合法候选 BE。当这些查询使单个 BE 饱和，而其他合法候选 BE 仍有可用容量时，可考虑开启此功能。
+
+```sql
+-- 为当前会话开启自动分散。
+SET external_scan_consistent_hash_spread_num = 0;
+```
+
+默认值 `1` 保留原调度。分散调度不根据 BE 实时 CPU 选点，不保证固定吞吐提升倍数，并可能增加缓存副本和预热读取。应使用相同查询、缓存状态和资源对比吞吐。候选数量限制、本地性规则和恢复命令请参阅 [`external_scan_consistent_hash_spread_num`](../../sql-manual/basic-element/session-variables.md#external_scan_consistent_hash_spread_num)。
+
 ## HDFS 读取优化
 
 可参考 [HDFS 文档](../storages/hdfs.md) 中 **HDFS IO 优化** 部分。
 
 ## Split 数量限制
+
+4.2.0 将 `num_partitions_in_batch_mode` 和 `num_files_in_batch_mode` 的默认值从 `1024` 调整为 `1`。这两个阈值控制何时分批获取扫描范围，不限制查询可读取的文件总数。参见[外表扫描会话变量](../../sql-manual/basic-element/session-variables.md#num_partitions_in_batch_mode)。
 
 当查询外部表（Hive、Iceberg、Paimon 等）时，Doris 会将文件拆分成多个 split 进行并行处理。在某些场景下，尤其是存在大量小文件时，可能会生成过多的 split，导致：
 
@@ -61,6 +74,23 @@ SET max_file_split_num = 0;
 ```
 
 当设置了该限制后，Doris 会动态计算最小的 split 大小，以确保 split 数量不超过设定的上限。
+
+## File Scanner V2
+
+> 自 4.1.4 版本开始支持。
+
+File Scanner V2 是外表文件扫描的新执行引擎，覆盖 Parquet、ORC、CSV、JSON 格式，以及 Hive、Iceberg、Paimon、Hudi 等表格式的读取。相比旧版扫描器，它在裁剪能力、并发切分和内存使用上都做了优化。
+
+在 4.2.0 中，会话变量 `enable_file_scanner_v2` 控制是否启用该扫描器，默认为 `true`。当前开发版始终使用 File Scanner V2 扫描文件，设置为 `false` 无法切换回旧扫描器。请保留默认值，以免影响向量检索。
+
+### 数据裁剪行为
+
+File Scanner V2 会**始终执行安全的分区裁剪与表达式 ZoneMap 裁剪**，不再受下列会话变量控制。
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enable_runtime_filter_partition_prune` | `true` | 是否启用 Runtime Filter 分区裁剪。File Scanner V2 始终启用安全的分区裁剪，设置为 `false` 对其无效 |
+| `enable_expr_zonemap_filter` | `true`（4.2.0 之前为 `false`） | 是否启用表达式 ZoneMap 过滤。File Scanner V2 始终启用安全的表达式 ZoneMap 过滤 |
 
 ## Merge IO 优化
 

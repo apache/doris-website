@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/incremental/table-stream-advanced",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/incremental/table-stream-advanced.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/incremental/table-stream-advanced.md",
+    "sourceCommit": "67589e0c2bf5c0bb50ed71c34b0760e1a293b478",
+    "sourceHash": "d4d30e240c8f814dbc018285681e1487e92bd78d97445f99b4e77f7e47881981",
+    "sourceTechnicalHash": "48877b072a4f49f00f3128a337e04a0a7877714b88f31042cad03c38ba0f0ed5",
+    "targetHash": "70a65b895fea5030a7e7f83de99479baf8e1a8d514a6f6c7f7c24fcacf81d423",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-21T13:25:37.639Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "d4d30e240c8f814dbc018285681e1487e92bd78d97445f99b4e77f7e47881981",
+      "targetHash": "70a65b895fea5030a7e7f83de99479baf8e1a8d514a6f6c7f7c24fcacf81d423",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 100: expected [\"inlineCode\",null,null,\"LAG\"]; received [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]\nprotected node 101: expected [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]; received [\"inlineCode\",null,null,\"LAG\"]\nprotected node 102: expected [\"inlineCode\",null,null,\"ENABLED\"]; received [\"inlineCode\",null,null,\"information_schema.table_streams\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"10000\",\"18\",\"18\",\"2\",\"2\",\"2\",\"2\",\"262144\",\"3\",\"3\",\"3600\",\"4\"]; received [\"0\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10000\",\"18\",\"18\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"262144\",\"3\",\"3\",\"3\",\"3600\",\"4\"]\nprotected node 100: expected [\"inlineCode\",null,null,\"LAG\"]; received [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]\nprotected node 101: expected [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]; received [\"inlineCode\",null,null,\"LAG\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 100: expected [\"inlineCode\",null,null,\"LAG\"]; received [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]\nprotected node 101: expected [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]; received [\"inlineCode\",null,null,\"LAG\"]\nprotected node 102: expected [\"inlineCode\",null,null,\"ENABLED\"]; received [\"inlineCode\",null,null,\"information_schema.table_streams\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 100: expected [\"inlineCode\",null,null,\"LAG\"]; received [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]\nprotected node 101: expected [\"inlineCode\",null,null,\"information_schema.table_stream_consumption\"]; received [\"inlineCode\",null,null,\"LAG\"]\nprotected node 102: expected [\"inlineCode\",null,null,\"ENABLED\"]; received [\"inlineCode\",null,null,\"information_schema.table_streams\"]"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

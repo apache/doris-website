@@ -51,7 +51,9 @@
 
 #### 严格短语匹配
 
-要求词项相邻且顺序一致。如需索引加速，请在索引属性中开启 `"support_phrase" = "true"`。
+要求词项相邻且顺序一致。要让分词索引支持短语匹配，请在建索引时设置 `"support_phrase" = "true"`，保存词项位置。
+
+在当前开发版本和 4.1.6 中，新建分词索引和使用自定义 `normalizer` 的索引默认开启 `support_phrase`。不分词的精确匹配索引（含 `parser = "none"`）及仅使用内置 `lowercase` 的索引默认不保存位置。升级不会为旧索引补写位置。检查旧索引时，可用 `SHOW CREATE TABLE` 查看索引属性，未记录 `support_phrase` 的索引按 `false` 处理。
 
 ```sql
 SELECT * FROM table_name WHERE content MATCH_PHRASE 'keyword1 keyword2';
@@ -105,7 +107,7 @@ SELECT * FROM table_name WHERE content MATCH_PHRASE_EDGE 'search engine optim';
 
 ### 正则匹配：MATCH_REGEXP
 
-针对分词后的词项进行正则匹配。
+针对索引中的词项进行正则匹配。自 4.1.6 / 4.2.0 起，使用 [`score()`](./scoring.md) 时，每个命中的 `MATCH_REGEXP` 条件贡献固定分值 `1`，同一行命中多个词项时不重复计分。
 
 ```sql
 SELECT * FROM table_name WHERE content MATCH_REGEXP '^key_word.*';

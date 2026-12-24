@@ -24,7 +24,6 @@
 
 在使用动态分区时，需要遵守以下规则：
 
-* 动态分区与跨集群复制（CCR）同时使用时会失效；
 
 * 动态分区只支持在 DATE/DATETIME 列上进行 Range 类型的分区；
 
@@ -70,12 +69,13 @@ PROPERTIES(
 下例中通过 ALTER TABLE 语句，将非动态分区表修改为动态分区：
 
 ```sql
-CREATE TABLE test_dynamic_partition(
+CREATE TABLE test_partition(
     order_id    BIGINT,
     create_dt   DATE,
     username    VARCHAR(20)
 )
 DUPLICATE KEY(order_id)
+PARTITION BY RANGE(create_dt) ()
 DISTRIBUTED BY HASH(order_id) BUCKETS 10;
 
 ALTER TABLE test_partition SET (
@@ -212,4 +212,3 @@ PROPERTIES (
     "dynamic_partition.reserved_history_periods"="[2020-06-01,2020-06-20],[2020-10-31,2020-11-15]"
 );
 ```
-

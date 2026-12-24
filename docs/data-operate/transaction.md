@@ -52,7 +52,7 @@ A Label is typically set in the format `business logic + time`, such as `my_busi
 
 #### StreamLoad 2PC
 
-[StreamLoad 2PC](#stream-load) is mainly used to support EOS semantics when Flink writes to Doris.
+[StreamLoad 2PC](#stream-load-2pc) is mainly used to support EOS semantics when Flink writes to Doris.
 
 ## Explicit Transaction Operations
 
@@ -380,9 +380,6 @@ mysql> SELECT * FROM dt3;
 * When a load that started from `BEGIN` exceeds the timeout configured in Doris, the transaction is rolled back and the load fails. The current timeout uses the maximum of the Session variables `insert_timeout` and `query_timeout`.
 
 * When using JDBC to connect to Doris for transactional operations, add `useLocalSessionState=true` in the JDBC URL; otherwise the error `This is in a transaction, only insert, update, delete, commit, rollback is acceptable.` may be raised.
-
-* In compute-storage decoupled mode, transactional writes do not support Merge-on-Write tables. Otherwise the error `Transaction load is not supported for merge on write unique keys table in cloud mode` will be raised.
-
 
 ## Stream Load 2PC
 

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "query-acceleration/hints/leading-hint",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/query-acceleration/hints/leading-hint.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/query-acceleration/hints/leading-hint.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "f96fc4d71ac53793f0bf27eca12d58e9eb96cd392106c6f459cf360aa13e78ea",
+    "sourceTechnicalHash": "086a3e325b82ced90ccc7d497cc46ac9b9c3e5383960857ffdb5b8785adfce40",
+    "targetHash": "e4f6d8b13c862b0b291eadf2299b7b8e4f01db678a200282daf3bdd58940b484",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T14:43:24.894Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f96fc4d71ac53793f0bf27eca12d58e9eb96cd392106c6f459cf360aa13e78ea",
+      "targetHash": "e4f6d8b13c862b0b291eadf2299b7b8e4f01db678a200282daf3bdd58940b484",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/query-acceleration/hints/leading-hint.md",
+        "blob": "ee012fb5cab8a51f4c964a41a46051ef12be255f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/query-acceleration/hints/leading-hint.md",
+        "blob": "86c2d4a0fd6e26eb55a3288305d05dad78d3eba6"
+      }
+    }
+  }
+}

@@ -1,3 +1,8 @@
+const { getAssetOrigin } = require('./asset-origin');
+const assetOrigin = JSON.stringify(getAssetOrigin());
+const assetBase = require('../scripts/publish/shared-assets.cjs').enabled() ? '/' : null;
+const assetBaseExpression = assetBase ? JSON.stringify(assetBase) : 'it.baseUrl';
+
 module.exports = {
     ssrTemplate: `<!DOCTYPE html>
 <html <%~ it.htmlAttributes %>>
@@ -13,19 +18,17 @@ module.exports = {
       <%~ metaAttribute %>
     <% }); %>
     <% it.stylesheets.forEach((stylesheet) => { %>
-      <link rel="stylesheet" href="<%= 'https://cdnd.selectdb.com' %><%= it.baseUrl %><%= stylesheet %>" />
+      <link rel="stylesheet" href="<%= ${assetOrigin} %><%= ${assetBaseExpression} %><%= stylesheet %>" />
     <% }); %>
     <% it.scripts.forEach((script) => { %>
-      <link rel="preload" href="<%= 'https://cdnd.selectdb.com' %><%= it.baseUrl %><%= script %>" as="script">
+      <link rel="preload" href="<%= ${assetOrigin} %><%= ${assetBaseExpression} %><%= script %>" as="script">
     <% }); %>
   </head>
   <body <%~ it.bodyAttributes %>>
     <%~ it.preBodyTags %>
-    <div id="__docusaurus">
-      <%~ it.appHtml %>
-    </div>
+    <div id="__docusaurus"><%~ it.appHtml %></div>
     <% it.scripts.forEach((script) => { %>
-      <script src="<%= 'https://cdnd.selectdb.com' %><%= it.baseUrl %><%= script %>"></script>
+      <script src="<%= ${assetOrigin} %><%= ${assetBaseExpression} %><%= script %>"></script>
     <% }); %>
     <%~ it.postBodyTags %>
   </body>

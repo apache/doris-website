@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/data-type-mapping-postgresql",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+    "sourceCommit": "af18139fb593de5bf9970531ca7e6474533b3fe6",
+    "sourceHash": "f2fc70c8969f8b453bf166087d7ab69e34d1c16e5f24ee76dc1575ee24854525",
+    "sourceTechnicalHash": "cd2dac24f57e1d2d59260f28b48129fbbfea3d5c5df00811facd32428e4a43b8",
+    "targetHash": "2ac2cc9b90df114b637597f1b2bb7c04a05812653296582d4f74b6f6cc26e7ba",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-24T08:08:43.776Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f2fc70c8969f8b453bf166087d7ab69e34d1c16e5f24ee76dc1575ee24854525",
+      "targetHash": "2ac2cc9b90df114b637597f1b2bb7c04a05812653296582d4f74b6f6cc26e7ba",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Reference / data type mapping -->\"]; received [\"html\",null,null,\"<!-- Тип материала: справочник / сопоставление типов данных -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+        "blob": "4563abf823f704feb330d92cdacc2c45840c2e7f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-postgresql.md",
+        "blob": "08ba59b314f4aab8b0adb21ee4c7e2d6caa77aa2"
+      }
+    }
+  }
+}

@@ -387,6 +387,10 @@
     "message": "字符串函数",
     "description": "The label for category String Functions in sidebar docs"
   },
+  "sidebar.docs.category.URL Functions": {
+    "message": "URL 函数",
+    "description": "The label for category URL Functions in sidebar docs"
+  },
   "sidebar.docs.category.Date Functions": {
     "message": "时间日期函数",
     "description": "The label for category Date Functions in sidebar docs"
@@ -755,6 +759,10 @@
     "message": "外部表",
     "description": "The label for category Lakehouse.External Table in sidebar docs"
   },
+  "sidebar.docs.category.Deployment": {
+    "message": "部署",
+    "description": "The label for category Deployment in sidebar docs"
+  },
   "sidebar.docs.category.Observability": {
     "message": "可观测性",
     "description": "Observability"
@@ -782,10 +790,6 @@
   "sidebar.get-starting.category.Building lakehouse": {
     "message": "构建 Lakehouse",
     "description": "The label for category Building lakehouse in sidebar docs"
-  },
-  "sidebar.docs.category.Cross Cluster Replication": {
-    "message": "跨集群复制",
-    "description": "The label for category Cross Cluster Replication in sidebar docs"
   },
   "sidebar.docs.category.Tiered Storage": {
     "message": "冷热数据分层",

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "key-features/kafka-cdc-integration",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/key-features/kafka-cdc-integration.mdx",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/key-features/kafka-cdc-integration.mdx",
+    "sourceCommit": "b207a93551a3705652bc261639e3eec7fd738c7a",
+    "sourceHash": "c9643bb04475a89d34350e3dae9b8b4defeb47b573662ad2b557ec632799dc57",
+    "sourceTechnicalHash": "7e7234bd2f1e03cd61c87dd1659e32b3459974fd3c428ea8d4465f8d76b07ecd",
+    "targetHash": "dad28ddcb11ebbf67d5a06d7d2280d6cc960e602d7e6ab34be04b1b1479af791",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-26T18:17:22.881Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "c9643bb04475a89d34350e3dae9b8b4defeb47b573662ad2b557ec632799dc57",
+      "targetHash": "dad28ddcb11ebbf67d5a06d7d2280d6cc960e602d7e6ab34be04b1b1479af791",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\"]; received [\"0\",\"1\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\",\"7\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"PRECOMMITTED\"]; received [\"inlineCode\",null,null,\"txn_operation: commit\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"txn_operation: commit\"]; received [\"inlineCode\",null,null,\"txn_operation: abort\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\"]; received [\"0\",\"1\",\"1\",\"1\",\"1\",\"10\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"2000\",\"2022\",\"24\",\"25\",\"3\",\"30\",\"5\",\"5\",\"60\",\"7\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"PRECOMMITTED\"]; received [\"inlineCode\",null,null,\"txn_operation: commit\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"txn_operation: commit\"]; received [\"inlineCode\",null,null,\"txn_operation: abort\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\"]; received [\"0\",\"1\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\",\"7\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"PRECOMMITTED\"]; received [\"inlineCode\",null,null,\"txn_operation: commit\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"txn_operation: commit\"]; received [\"inlineCode\",null,null,\"txn_operation: abort\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\"]; received [\"0\",\"1\",\"1\",\"100000\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"20\",\"2022\",\"24\",\"25\",\"30\",\"60\",\"7\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"PRECOMMITTED\"]; received [\"inlineCode\",null,null,\"txn_operation: commit\"]\nprotected node 10: expected [\"inlineCode\",null,null,\"txn_operation: commit\"]; received [\"inlineCode\",null,null,\"txn_operation: abort\"]"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

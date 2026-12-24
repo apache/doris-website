@@ -1,710 +1,223 @@
-import React, {
-    CSSProperties,
-    JSX,
-    KeyboardEvent,
-    ReactNode,
-    TouchEvent,
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-} from 'react';
-import Link from '@docusaurus/Link';
-import { LayoutNext } from '@site/src/components/home-next/LayoutNext';
-import './CustomerFacingAnalyticsNext.scss';
+import { translate } from '@docusaurus/Translate';
+import React, { JSX } from 'react';
+import { UseCasePage, UseCasePageContent } from './UseCasePage';
+import { Bolt } from './UseCaseIcons';
+import { CustomerFacingFigure } from './figures/CustomerFacingFigure';
 
-interface BoltIconProps {
-    size?: number | string;
-    color?: string;
-    className?: string;
-}
+const KF = '/docs/dev/key-features';
 
-function BoltIcon({ size = 24, color = '#FFD23F', className }: BoltIconProps): JSX.Element {
-    return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            className={className}
-            aria-hidden="true"
-        >
-            <path
-                d="M13 2L3 14h7l-1 8 11-13h-7l1-7z"
-                fill={color}
-                stroke={color}
-                strokeWidth="0.5"
-                strokeLinejoin="round"
-            />
-        </svg>
-    );
-}
-
-type ShapeKind = 'diamond' | 'circle' | 'ring' | 'cross';
-
-interface ShapeSpec {
-    kind: ShapeKind;
-    style: CSSProperties;
-}
-
-function Shape({ kind, style }: { kind: ShapeKind; style?: CSSProperties }): JSX.Element {
-    return <span className={`shape shape-${kind}`} style={style} aria-hidden="true" />;
-}
-
-function Shapes({ specs }: { specs: ShapeSpec[] }): JSX.Element {
-    return (
-        <>
-            {specs.map((s, i) => (
-                <Shape key={i} kind={s.kind} style={s.style} />
-            ))}
-        </>
-    );
-}
-
-interface FooterItem {
-    label: string;
-    href?: string;
-}
-
-interface CoverFlowItem {
-    id: string;
-    num: string;
-    title: ReactNode;
-    desc: string;
-    footer: {
-        label: string;
-        items: FooterItem[];
-    };
-}
-
-interface CoverFlowProps {
-    items: CoverFlowItem[];
-    footerVariant?: 'scenarios' | 'powered';
-    ariaLabel?: string;
-}
-
-function CoverFlow({
-    items,
-    footerVariant = 'scenarios',
-    ariaLabel,
-}: CoverFlowProps): JSX.Element {
-    const [active, setActive] = useState(0);
-    const total = items.length;
-    const stageRef = useRef<HTMLDivElement | null>(null);
-    const touchStartX = useRef<number | null>(null);
-    const touchStartY = useRef<number | null>(null);
-
-    const go = useCallback(
-        (i: number) => setActive(((i % total) + total) % total),
-        [total]
-    );
-
-    const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'ArrowLeft') go(active - 1);
-        if (e.key === 'ArrowRight') go(active + 1);
-    };
-
-    const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-        touchStartX.current = e.touches[0].clientX;
-        touchStartY.current = e.touches[0].clientY;
-    };
-
-    const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-        if (touchStartX.current === null || touchStartY.current === null) return;
-        const dx = e.changedTouches[0].clientX - touchStartX.current;
-        const dy = e.changedTouches[0].clientY - touchStartY.current;
-        touchStartX.current = null;
-        touchStartY.current = null;
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-            if (dx < 0) go(active + 1);
-            else go(active - 1);
-        }
-    };
-
-    const footerClass = footerVariant === 'powered' ? 'cap-powered' : 'cf-scenarios';
-    const footerLabelClass =
-        footerVariant === 'powered' ? 'cap-powered-label' : 'cf-scenarios-label';
-
-    return (
-        <div
-            className="cover-flow-wrap"
-            onKeyDown={onKey}
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
-            aria-label={ariaLabel}
-        >
-            <div className="cover-flow" ref={stageRef}>
-                {items.map((it, i) => {
-                    const offset = i - active;
-                    return (
-                        <article
-                            key={it.id}
-                            className="cf-card"
-                            data-offset={String(offset)}
-                            aria-hidden={offset === 0 ? 'false' : 'true'}
-                            tabIndex={offset === 0 ? 0 : -1}
-                            onClick={() => go(i)}
-                        >
-                            <div className="cf-num">{it.num}</div>
-                            <h3 className="cf-title">{it.title}</h3>
-                            <p className="cf-desc">{it.desc}</p>
-                            <div className={footerClass}>
-                                <div className={footerLabelClass}>{it.footer.label}</div>
-                                <ul>
-                                    {it.footer.items.map(x => (
-                                        <li key={x.label}>
-                                            {x.href !== undefined ? (
-                                                <a href={x.href}>{x.label}</a>
-                                            ) : (
-                                                x.label
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </article>
-                    );
-                })}
-            </div>
-
-            <div className="cf-nav">
-                <button
-                    type="button"
-                    className="cf-btn"
-                    onClick={() => go(active - 1)}
-                    aria-label="Previous"
-                >
-                    ←
-                </button>
-                <span className="cf-indicator">
-                    <strong>{String(active + 1).padStart(2, '0')}</strong>
-                    {' / '}
-                    {String(total).padStart(2, '0')}
-                </span>
-                <button
-                    type="button"
-                    className="cf-btn"
-                    onClick={() => go(active + 1)}
-                    aria-label="Next"
-                >
-                    →
-                </button>
-            </div>
-
-            <div className="cf-dots" role="tablist" aria-label={ariaLabel}>
-                {items.map((it, i) => (
-                    <button
-                        key={it.id}
-                        type="button"
-                        className={`cf-dot ${i === active ? 'active' : ''}`}
-                        onClick={() => go(i)}
-                        aria-label={`Card ${i + 1}`}
-                    />
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function useRevealObserver(): void {
-    useEffect(() => {
-        const items = document.querySelectorAll<HTMLElement>('.cfa-page [data-reveal]');
-        if (!('IntersectionObserver' in window)) {
-            items.forEach(i => i.classList.add('is-visible'));
-            return;
-        }
-        const io = new IntersectionObserver(
-            entries => {
-                entries.forEach(e => {
-                    if (e.isIntersecting) {
-                        e.target.classList.add('is-visible');
-                        io.unobserve(e.target);
-                    }
-                });
+const content: UseCasePageContent = {
+    slug: 'cfa',
+    screenLabel: translate({ id: "marketing.customer.001", message: "Customer-Facing Analytics" }),
+    meta: {
+        title: translate({ id: "marketing.customer.002", message: "Apache Doris: Customer-Facing Analytics on Real-Time Data" }),
+        description:
+            translate({ id: "marketing.customer.003", message: "Deliver sub-second, interactive customer-facing analytics with Apache Doris: real-time data, high concurrency, and tenant isolation on one engine." }),
+    },
+    hero: {
+        title: (
+            <>
+                {translate({ id: "marketing.customer.004", message: "Customer-Facing Analytics," })}<br />
+                {translate({ id: "marketing.customer.005", message: "Powered by" })}{' '}
+                <span className="uc-accent">
+                    {translate({ id: "marketing.customer.006", message: "Real-Time" })}<Bolt /> {translate({ id: "marketing.customer.007", message: "Data" })}</span>
+            </>
+        ),
+        sub: translate({ id: "marketing.customer.008", message: "Deliver sub-second, interactive analytics directly to your customers, at scale." }),
+    },
+    value: {
+        title: [translate({ id: "marketing.customer.009", message: "Why real-time" }), translate({ id: "marketing.customer.010", message: "changes the product." })],
+        lead: translate({ id: "marketing.extra.004", message: "When analytics moves from an internal report into the product itself, four things change at once:" }),
+        points: [translate({ id: "marketing.customer.011", message: "The user experience" }), translate({ id: "marketing.customer.012", message: "Engagement" }), translate({ id: "marketing.customer.013", message: "Revenue" }), translate({ id: "marketing.customer.014", message: "The speed of decisions" })],
+        cards: [
+            {
+                id: 'better-ux',
+                icon: 'bulb',
+                title: translate({ id: "marketing.customer.015", message: "Better User Experience" }),
+                summary:
+                    translate({ id: "marketing.customer.016", message: "Dashboards load the moment users arrive, so analytics feels like a native part of the product instead of a report to wait for." }),
             },
-            { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
-        );
-        items.forEach(i => io.observe(i));
-        return () => io.disconnect();
-    }, []);
-}
-
-interface ValueCard {
-    id: string;
-    num: string;
-    title: ReactNode;
-    desc: string;
-    scenariosLabel: string;
-    scenarios: string[];
-}
-
-interface CaseStudy {
-    id: string;
-    num: string;
-    title: string;
-    quote: string;
-    scenario: string;
-    outcomes: string[];
-    href: string;
-}
-
-interface Requirement {
-    id: string;
-    num: string;
-    title: string;
-    desc: string;
-}
-
-interface Capability {
-    id: string;
-    num: string;
-    title: ReactNode;
-    desc: string;
-    poweredLabel: string;
-    poweredBy: FooterItem[];
-}
-
-const valueCards: ValueCard[] = [
-    {
-        id: 'better-ux',
-        num: '01 / Better User Experience',
+            {
+                id: 'engagement',
+                icon: 'trend',
+                title: translate({ id: "marketing.customer.017", message: "Higher Engagement & Retention" }),
+                summary: translate({ id: "marketing.customer.018", message: "Live, responsive analytics turns product data into a reason for users to come back." }),
+            },
+            {
+                id: 'monetization',
+                icon: 'dollar',
+                title: translate({ id: "marketing.customer.019", message: "Monetization" }),
+                summary:
+                    translate({ id: "marketing.customer.020", message: "Customer-facing analytics becomes a premium, revenue-generating feature inside your own product." }),
+            },
+            {
+                id: 'decisions',
+                icon: 'bolt',
+                title: translate({ id: "marketing.customer.021", message: "Faster Decisions" }),
+                summary:
+                    translate({ id: "marketing.customer.022", message: "Real-time signals let teams act while an opportunity is still open, instead of reacting to yesterday’s data." }),
+            },
+        ],
+    },
+    cases: {
+        title: translate({ id: "marketing.customer.023", message: "Already shipping in production." }),
+        sub: translate({ id: "marketing.customer.024", message: "Three teams use Apache Doris to serve sub-second analytics to their customers, under real concurrency, on live data." }),
+        items: [
+            {
+                id: 'jd',
+                num: translate({ id: "marketing.extra.005", message: "Case 01 · JD.com" }),
+                title: translate({ id: "marketing.customer.025", message: "Real-Time OLAP for the JD.com Search Box" }),
+                quote: translate({ id: "marketing.customer.026", message: "Replacing Flink’s window computing with Doris can not only improve development efficiency, adapt to dimension changes, but also reduce computing resources." }),
+                scenario:
+                    translate({ id: "marketing.customer.027", message: "Real-time analytics for the JD.com search box: overall search traffic, live A/B test monitoring, and trending search terms, all at SKU-level granularity for business analysts." }),
+                outcomes: [
+                    translate({ id: "marketing.customer.028", message: "10 billion rows processed per day" }),
+                    translate({ id: "marketing.customer.029", message: "10,000 QPS with query latency as low as 150 ms" }),
+                    translate({ id: "marketing.customer.030", message: "Real-time ingestion at 1 million rows per second" }),
+                ],
+                href: 'https://www.velodb.io/blog/jd-com-s-exploration-practice-apache-doris',
+                logo: { src: '/images/next/user-logos/jd-color.png', alt: 'JD.com', height: 40 },
+            },
+            {
+                id: 'xanh-sm',
+                num: translate({ id: "marketing.extra.006", message: "Case 02 · Xanh SM" }),
+                title: translate({ id: "marketing.customer.031", message: "Real-Time Recommendations for Xanh SM" }),
+                quote: translate({ id: "marketing.customer.032", message: "Apache Doris and its Compute-Storage Decouple Mode allowed us to run both workloads from a single storage layer, cutting infrastructure cost and complexity without sacrificing performance." }),
+                scenario:
+                    translate({ id: "marketing.customer.033", message: "Xanh SM, Vietnam’s leading EV ride-hailing platform, runs analytics and real-time serving on Apache Doris to power personalized destination recommendations." }),
+                outcomes: [
+                    translate({ id: "marketing.customer.034", message: "175,000 records written per second with sub-second latency" }),
+                    translate({ id: "marketing.customer.035", message: "Average query latency around 76 ms across most time windows" }),
+                    translate({ id: "marketing.customer.036", message: "P9999 latency only occasionally above 100 ms" }),
+                ],
+                href: 'https://www.velodb.io/blog/how-xanhsm-built-real-time-recommendations-with-apache-doris',
+                logo: { src: '/images/next/user-logos/green-sm.svg', alt: 'Xanh SM', height: 32 },
+            },
+            {
+                id: 'zto',
+                num: translate({ id: "marketing.extra.007", message: "Case 03 · ZTO Express" }),
+                title: translate({ id: "marketing.customer.037", message: "Real-Time Analytics for ZTO Express" }),
+                summary:
+                    translate({ id: "marketing.customer.038", message: "ZTO Express rebuilt its real-time analytics over 500 million daily record updates, with inverted indexes on high-frequency filter fields serving monitoring, multi-dimensional analysis, and precise filtering." }),
+                outcomes: [
+                    translate({ id: "marketing.customer.039", message: "Multi-dimensional filter queries down from over 1 minute to under 1 second (60×); complex aggregations from 5 to 10 minutes to under 1 minute" }),
+                    translate({ id: "marketing.customer.040", message: "Concurrency on critical queries up from under 50 to 100+, with timeouts down from 30% to under 5%" }),
+                    translate({ id: "marketing.customer.041", message: "One-third of the original hardware, with 500 million daily updates visible in queries within seconds" }),
+                ],
+                href: 'https://www.velodb.io/blog/how-zto-express-rebuilt-real-time-analytics-with-inverted-index',
+                logo: {
+                    src: '/images/next/user-logos/zto-circle.png',
+                    alt: 'ZTO Express',
+                    height: 56,
+                    text: translate({ id: "marketing.customer.042", message: "ZTO EXPRESS" }),
+                    textColor: '#2989ff',
+                },
+            },
+        ],
+    },
+    tech: {
+        title: [translate({ id: "marketing.customer.043", message: "What customer-facing analytics demands" }), translate({ id: "marketing.customer.044", message: "and how Apache Doris answers." })],
+        sub: translate({ id: "marketing.customer.045", message: "Customer-facing analytics is a different workload from internal BI. Four things the serving engine has to get right, and the specific Apache Doris capabilities that meet each one." }),
+        figure: <CustomerFacingFigure />,
+        requirements: [
+            {
+                id: 'latency',
+                title: translate({ id: "marketing.customer.046", message: "End-to-End Low Latency" }),
+                desc: translate({ id: "marketing.customer.047", message: "Customer-facing apps need both fresh data and fast responses. New events must become queryable within seconds, and analytical queries must return in sub-second time for dashboards, embedded analytics, and in-product workflows." }),
+            },
+            {
+                id: 'concurrency',
+                title: translate({ id: "marketing.customer.048", message: "High Concurrency" }),
+                desc: translate({ id: "marketing.customer.049", message: "Thousands of users may query at the same time. The analytics engine must hold low latency under heavy concurrent load, not just in single-query benchmarks." }),
+            },
+            {
+                id: 'multi-tenancy',
+                title: translate({ id: "marketing.customer.050", message: "Multi-Tenancy & Resource Isolation" }),
+                desc: translate({ id: "marketing.customer.051", message: "Customer-facing analytics often serves many tenants, users, or embedded applications from one platform. The engine must isolate data, workloads, and resources so one tenant’s activity never affects another tenant’s performance, security, or experience." }),
+            },
+            {
+                id: 'lakehouse',
+                title: translate({ id: "marketing.customer.052", message: "Lakehouse & Open Data Access" }),
+                desc: translate({ id: "marketing.customer.053", message: "Data already lives in open lakehouse formats, object storage, and existing data lake architectures. The analytics engine must query it in place, combine it with real-time serving data, and deliver fresh insights without another data copy." }),
+            },
+        ],
+        capabilitiesTitle: translate({ id: "marketing.extra.008", message: "Apache Doris capabilities for customer-facing analytics" }),
+        capabilities: [
+            {
+                id: 'ingest',
+                title: (
+                    <>
+                        {translate({ id: "marketing.customer.054", message: "Ingest to Query" })}<br />
+                        {translate({ id: "marketing.customer.055", message: "in Seconds" })}</>
+                ),
+                poweredBy: [
+                    { label: translate({ id: "marketing.customer.056", message: "Load Transactions" }), href: `${KF}/load-transaction` },
+                    { label: translate({ id: "marketing.customer.057", message: "Data Compaction" }), href: `${KF}/data-compaction` },
+                    { label: translate({ id: "marketing.customer.058", message: "Data Update and Delete" }), href: `${KF}/data-update-delete` },
+                    { label: translate({ id: "marketing.customer.059", message: "Preaggregation and Rollup" }), href: `${KF}/preaggregation-and-rollup` },
+                    { label: translate({ id: "marketing.customer.060", message: "Group Commit" }), href: `${KF}/group-commit` },
+                    { label: translate({ id: "marketing.customer.061", message: "Kafka and CDC Integration" }), href: `${KF}/kafka-cdc-integration` },
+                    { label: translate({ id: "marketing.customer.062", message: "Incremental Materialized View" }), href: `${KF}/incremental-materialized-view` },
+                    { label: translate({ id: "marketing.customer.063", message: "Unique Key" }), href: `${KF}/unique-key` },
+                ],
+            },
+            {
+                id: 'subsecond',
+                title: (
+                    <>
+                        {translate({ id: "marketing.customer.064", message: "Sub-Second" })}<br />
+                        {translate({ id: "marketing.customer.065", message: "at High Concurrency" })}</>
+                ),
+                poweredBy: [
+                    { label: translate({ id: "marketing.customer.066", message: "Data Pruning" }), href: `${KF}/data-pruning` },
+                    { label: translate({ id: "marketing.customer.067", message: "High-Concurrency Point Query" }), href: `${KF}/high-concurrency-point-query` },
+                    { label: translate({ id: "marketing.customer.068", message: "Vectorized Execution" }), href: `${KF}/vectorized-execution` },
+                    { label: translate({ id: "marketing.customer.069", message: "Columnar Storage" }), href: `${KF}/columnar-storage` },
+                    { label: translate({ id: "marketing.customer.070", message: "Prepared Statement" }), href: `${KF}/prepared-statement` },
+                    { label: translate({ id: "marketing.customer.071", message: "Query Cache" }), href: `${KF}/query-cache` },
+                    { label: translate({ id: "marketing.customer.072", message: "Condition Cache" }), href: `${KF}/condition-cache` },
+                ],
+            },
+            {
+                id: 'multi-tenant',
+                title: (
+                    <>
+                        {translate({ id: "marketing.customer.073", message: "Multi-Tenant &" })}<br />
+                        {translate({ id: "marketing.customer.074", message: "Resource Isolation" })}</>
+                ),
+                poweredBy: [
+                    { label: translate({ id: "marketing.customer.075", message: "Workload Group" }), href: `${KF}/workload-group` },
+                    { label: translate({ id: "marketing.customer.076", message: "Resource Group" }), href: `${KF}/resource-group` },
+                    { label: translate({ id: "marketing.customer.077", message: "Compute Group" }), href: `${KF}/compute-group` },
+                    { label: translate({ id: "marketing.customer.078", message: "Pipeline Execution Engine" }), href: `${KF}/pipeline-execution-engine` },
+                ],
+            },
+            {
+                id: 'lakehouse',
+                title: (
+                    <>
+                        {translate({ id: "marketing.customer.079", message: "Lakehouse" })}<br />
+                        {translate({ id: "marketing.customer.080", message: "Integration" })}</>
+                ),
+                poweredBy: [
+                    { label: translate({ id: "marketing.customer.081", message: "Parquet Reader Optimization" }), href: `${KF}/parquet-reader-optimization` },
+                    { label: translate({ id: "marketing.customer.082", message: "Data Cache & Page Cache" }), href: `${KF}/data-cache-page-cache` },
+                    { label: translate({ id: "marketing.customer.083", message: "Metadata Cache" }), href: `${KF}/metadata-cache` },
+                    { label: 'Iceberg', href: `${KF}/iceberg` },
+                ],
+            },
+        ],
+    },
+    cta: {
         title: (
             <>
-                Instant dashboards.
-                <br />
-                No&nbsp;waiting.
-                <br />
-                No&nbsp;refresh.
+                {translate({ id: "marketing.customer.084", message: "Build Customer-Facing Analytics" })}<br />
+                {translate({ id: "marketing.customer.085", message: "with" })}{" "}<span className="uc-accent">Apache Doris.</span>
             </>
         ),
-        desc: 'Dashboards load the moment users arrive. Every interaction feels like part of the product, not a report — with no spinner standing between a question and its answer.',
-        scenariosLabel: 'Where it shows up',
-        scenarios: ['SaaS product dashboards', 'Embedded analytics in applications'],
     },
-    {
-        id: 'engagement',
-        num: '02 / Higher Engagement & Retention',
-        title: (
-            <>
-                Data that&rsquo;s alive
-                <br />
-                keeps users coming&nbsp;back.
-            </>
-        ),
-        desc: 'Users engage more when data feels live, responsive, and part of the product experience. Analytics becomes a reason to return, not a separate screen users have to leave the workflow to find.',
-        scenariosLabel: 'Where it shows up',
-        scenarios: [
-            'In-product usage dashboards',
-            'Real-time behavior insights',
-            'Customer activity timelines',
-        ],
-    },
-    {
-        id: 'monetization',
-        num: '03 / Monetization',
-        title: (
-            <>
-                Analytics as
-                <br />
-                a product&nbsp;capability.
-            </>
-        ),
-        desc: 'Turn customer-facing analytics into a revenue-generating product feature. Embed dashboards, reporting, and data products into your application, then package them into premium tiers your customers are willing to pay for.',
-        scenariosLabel: 'Where it shows up',
-        scenarios: [
-            'Merchant analytics dashboards',
-            'Partner and customer reporting portals',
-            'Data products and premium analytics tiers',
-        ],
-    },
-    {
-        id: 'decisions',
-        num: '04 / Faster Decisions',
-        title: (
-            <>
-                Real-time signal,
-                <br />
-                real-time&nbsp;DECISIONS.
-            </>
-        ),
-        desc: 'When dashboards reflect what is happening now, teams can act before opportunities pass instead of reacting to yesterday’s data.',
-        scenariosLabel: 'Where it shows up',
-        scenarios: [
-            'Financial analytics dashboards',
-            'Advertising performance platforms',
-            'Marketing performance dashboards',
-        ],
-    },
-];
-
-const cases: CaseStudy[] = [
-    {
-        id: 'jd',
-        num: 'Case · 01',
-        title: 'Real-Time OLAP for JD.com Search Box',
-        quote: 'Replacing Flink’s window computing with Doris improved development efficiency, adapted to dimension changes, and reduced computing resources.',
-        scenario:
-            'Real-time analytics for the JD.com search box: overall search traffic, online A/B test monitoring, and trending search word lists, all refined to SKU-level granularity for business analysts.',
-        outcomes: [
-            'Processes a daily volume of 10 billion data rows',
-            'Achieves high throughput with 10,000 QPS and a minimum query latency of 150ms.',
-            'Enables real-time data ingestion by 1 million rows per second.',
-        ],
-        href: 'https://www.velodb.io/blog/jd-com-s-exploration-practice-apache-doris',
-    },
-    {
-        id: 'merchants',
-        num: 'Case · 02',
-        title: 'Real-Time Merchant Analytics at Scale',
-        quote: 'Doris lets us deliver fresh business insights to merchants without waiting for offline reports.',
-        scenario:
-            'E-commerce and platform merchant analytics, covering order analysis, conversion analysis, and user behavior analysis.',
-        outcomes: [
-            'Real-time order insights',
-            'Concurrent dashboard access',
-            'Faster operational decisions',
-        ],
-        href: '#',
-    },
-    {
-        id: 'high-frequency',
-        num: 'Case · 03',
-        title: 'Interactive Analytics for High-Frequency Business Data',
-        quote: 'Apache Doris gives us interactive analytics on large-scale, high-frequency data with low latency.',
-        scenario: 'Finance, advertising, and marketing analytics platforms serving external users.',
-        outcomes: [
-            'Large-scale data analysis',
-            'Low-latency interactive queries',
-            'Reliable analytics serving layer',
-        ],
-        href: '#',
-    },
-];
-
-const requirements: Requirement[] = [
-    {
-        id: 'latency',
-        num: 'REQ · 01',
-        title: 'End-to-End Low Latency',
-        desc: 'Customer-facing apps need both fresh data and fast responses. New events must become queryable within seconds, and analytical queries must return in sub-second time for dashboards, embedded analytics, and in-product workflows.'
-    },
-    {
-        id: 'concurrency',
-        num: 'REQ · 02',
-        title: 'High Concurrency',
-        desc: 'Thousands of users may query data at the same time. The analytics engine must maintain low latency under heavy concurrent load, not just perform well in isolated benchmarks.'
-    },
-    {
-        id: 'multi-tenancy',
-        num: 'REQ · 03',
-        title: 'Multi-Tenancy & Resource Isolation',
-        desc: 'Customer-facing analytics often serves many tenants, users, or embedded applications from the same platform. The engine must isolate data, workloads, and resources so one tenant’s activity does not affect another tenant’s performance, security, or experience.',
-    },
-    {
-        id: 'lakehouse',
-        num: 'REQ · 04',
-        title: 'Lakehouse & Open Data Access',
-        desc: 'Data already lives in open lakehouse formats, object storage, and existing data lake architectures. The analytics engine must query it in place, combine it with real-time serving data, and deliver fresh insights without creating another data copy.'
-    },
-];
-
-const capabilities: Capability[] = [
-    {
-        id: 'ingest',
-        num: 'CAP · 01',
-        title: (
-            <>
-                INGEST TO QUERY
-                <br />
-                IN SECONDS
-            </>
-        ),
-        desc: 'New data becomes queryable within seconds, while dashboards and in-product analytics stay fast and interactive. Users see the latest activity as it happens, not after the next batch cycle.',
-        poweredLabel: 'Powered by',
-        poweredBy: [
-            { label: 'Load Transaction', href: '/docs/dev/key-features/load-transaction' },
-            { label: 'Data Compaction', href: '/docs/dev/key-features/data-compaction' },
-            { label: 'Data Update/Delete', href: '/docs/dev/key-features/data-update-delete' },
-            { label: 'Preaggregation', href: '/docs/dev/key-features/preaggregation-and-rollup' },
-            { label: 'Group Commit', href: '/docs/dev/key-features/group-commit' },
-            { label: 'Kafka/CDC Integration', href: '/docs/dev/key-features/kafka-cdc-integration' },
-            { label: 'Incremental Materialized View', href: '/docs/dev/key-features/incremental-materialized-view' },
-            { label: 'Unique Key', href: '/docs/dev/key-features/unique-key' },
-        ],
-    },
-    {
-        id: 'subsecond',
-        num: 'CAP · 02',
-        title: (
-            <>
-                Sub-Second
-                <br />
-                at High Concurrency
-            </>
-        ),
-        desc: 'Apache Doris sustains fast, predictable query response times as concurrent users and data volumes grow, not just in single-query benchmarks.',
-        poweredLabel: 'Powered by',
-        poweredBy: [
-            { label: 'Data Pruning', href: '/docs/dev/key-features/data-pruning' },
-            { label: 'High Concurrency Point Query', href: '/docs/dev/key-features/high-concurrency-point-query' },
-            { label: 'Vectorized Execution', href: '/docs/dev/key-features/vectorized-execution' },
-            { label: 'Columnar Storage', href: '/docs/dev/key-features/columnar-storage' },
-            { label: 'Prepared Statement', href: '/docs/dev/key-features/prepared-statement' },
-            { label: 'Query Cache', href: '/docs/dev/key-features/query-cache' },
-            { label: 'Condition Cache', href: '/docs/dev/key-features/condition-cache' },
-        ],
-    },
-    {
-        id: 'multi-tenant',
-        num: 'CAP · 03',
-        title: (
-            <>
-                Multi-Tenant &amp;
-                <br />
-                RESOURCE ISOLATION
-            </>
-        ),
-        desc: 'Serve many users, teams, or tenants from a single platform. Isolate workloads and control resource usage so heavy queries from one tenant do not impact others.',
-        poweredLabel: 'Powered by',
-        poweredBy: [
-            { label: 'Workload Group', href: '/docs/dev/key-features/workload-group' },
-            { label: 'Resource Group', href: '/docs/dev/key-features/resource-group' },
-            { label: 'Compute Group', href: '/docs/dev/key-features/compute-group' },
-            { label: 'Pipeline Execution Engine', href: '/docs/dev/key-features/pipeline-execution-engine' },
-        ],
-    },
-    {
-        id: 'lakehouse',
-        num: 'CAP · 04',
-        title: (
-            <>
-                Lakehouse Integration
-            </>
-        ),
-        desc: 'Query open lakehouse formats directly. Combine real-time serving with existing data lake architectures, without copying data twice.',
-        poweredLabel: 'Powered by',
-        poweredBy: [
-            { label: 'Parquet Reader Optimization', href: '/docs/dev/key-features/parquet-reader-optimization' },
-            { label: 'Data Cache & Page Cache', href: '/docs/dev/key-features/data-cache-page-cache' },
-            { label: 'Metadata Cache', href: '/docs/dev/key-features/metadata-cache' },
-            { label: 'Iceberg', href: '/docs/dev/key-features/iceberg' },
-        ],
-    },
-];
-
-const valueShapes: ShapeSpec[] = [
-    { kind: 'diamond', style: { top: 120, right: '12%' } },
-    { kind: 'ring', style: { bottom: 90, left: '8%' } },
-];
-
-function Hero(): JSX.Element {
-    return (
-        <section className="hero" id="hero">
-            <div className="hero-bg" aria-hidden="true" />
-            <div className="hero-bg-grid" aria-hidden="true" />
-            <div className="container">
-                <div className="hero-left">
-                    <h1 className="hero-title" data-reveal data-reveal-delay="1">
-                        Customer-Facing Analytics,
-                        <br />
-                        Powered by{' '}
-                        <span className="accent">
-                            Real-Time
-                            <span className="bolt-inline">
-                                <BoltIcon size="0.85em" />
-                            </span>{' '}
-                            Data
-                        </span>
-                    </h1>
-                    <p className="hero-sub" data-reveal data-reveal-delay="2">
-                        Deliver sub-second, interactive analytics directly to your customers,
-                        at scale.
-                    </p>
-                </div>
-            </div>
-        </section>
-    );
-}
-
-function ValueSection(): JSX.Element {
-    const items: CoverFlowItem[] = valueCards.map(c => ({
-        id: c.id,
-        num: c.num,
-        title: c.title,
-        desc: c.desc,
-        footer: {
-            label: c.scenariosLabel,
-            items: c.scenarios.map(s => ({ label: s })),
-        },
-    }));
-
-    return (
-        <section className="section section-value section-cream" id="value">
-            <div className="hero-bg-grid" aria-hidden="true" />
-            <div className="container section-inner">
-                <div className="section-head" data-reveal>
-                    <h2 className="section-title">
-                        Why real-time
-                        <br />
-                        changes the product.
-                    </h2>
-                    <p className="section-sub">
-                        When analytics shifts from internal report to live product surface, four
-                        things change at once: the user experience, engagement, revenue, and the
-                        speed of decisions.
-                    </p>
-                </div>
-
-                <CoverFlow items={items} footerVariant="scenarios" ariaLabel="Value cards" />
-            </div>
-            <Shapes specs={valueShapes} />
-        </section>
-    );
-}
-
-function CasesSection(): JSX.Element {
-    return (
-        <section className="section section-cases" id="cases">
-            <div className="hero-bg-grid" aria-hidden="true" />
-            <div className="container section-inner">
-                <div className="section-head" data-reveal>
-                    <h2 className="section-title">Already shipping in production.</h2>
-                    <p className="section-sub">
-                        Three teams using Apache Doris to serve sub-second analytics directly to
-                        their customers, at concurrency, on live data.
-                    </p>
-                </div>
-
-                <div className="cases-grid">
-                    {cases.map((c, i) => (
-                        <a
-                            key={c.id}
-                            className="case-card"
-                            href={c.href}
-                            data-reveal
-                            data-reveal-delay={i > 0 ? String(i) : undefined}
-                        >
-                            <div className="case-num">{c.num}</div>
-                            <h3 className="case-title">{c.title}</h3>
-                            <p className="case-quote">&ldquo;{c.quote}&rdquo;</p>
-                            <div className="case-section">Scenario</div>
-                            <p className="case-scenario">{c.scenario}</p>
-                            <div className="case-section">Outcome</div>
-                            <ul className="case-metrics">
-                                {c.outcomes.map(o => (
-                                    <li key={o}>{o}</li>
-                                ))}
-                            </ul>
-                            <span className="case-link">
-                                Read Case Study <span aria-hidden="true">→</span>
-                            </span>
-                        </a>
-                    ))}
-                </div>
-            </div>
-        </section>
-    );
-}
-
-function TechSection(): JSX.Element {
-    const capabilityItems: CoverFlowItem[] = capabilities.map(c => ({
-        id: c.id,
-        num: c.num,
-        title: c.title,
-        desc: c.desc,
-        footer: { label: c.poweredLabel, items: c.poweredBy },
-    }));
-
-    return (
-        <section className="section section-tech section-cream" id="tech">
-            <div className="container section-inner">
-                <div className="section-head" data-reveal>
-                    <h2 className="section-title">
-                        What it actually takes
-                        <br />
-                        to serve analytics at the&nbsp;edge.
-                    </h2>
-                    <p className="section-sub">
-                        Customer-facing analytics is a different workload than internal BI.
-                        Here&rsquo;s what the serving engine has to get right, and how Apache Doris
-                        answers each one.
-                    </p>
-                </div>
-
-                <h3 className="tech-layer-heading">Technical requirements</h3>
-                <div className="req-grid" data-reveal>
-                    {requirements.map(r => (
-                        <div className="req-card" key={r.id}>
-                            <h4 className="req-title">{r.title}</h4>
-                            <p className="req-desc">{r.desc}</p>
-                        </div>
-                    ))}
-                </div>
-
-                <h3 className="tech-layer-heading">Apache Doris capabilities</h3>
-
-                <CoverFlow
-                    items={capabilityItems}
-                    footerVariant="powered"
-                    ariaLabel="Capability cards"
-                />
-            </div>
-        </section>
-    );
-}
-
-function CTASection(): JSX.Element {
-    return (
-        <section className="section-cta" id="start">
-            <div className="cta-inner container">
-                <h2 className="cta-title" data-reveal data-reveal-delay="1">
-                    Build Customer-Facing Analytics
-                    <br />
-                    with <span className="accent">Apache Doris.</span>
-                </h2>
-                <div className="cta-actions" data-reveal data-reveal-delay="2">
-                    <Link className="btn btn-yellow" to="/docs/dev/getting-started/quick-start">
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            aria-hidden="true"
-                        >
-                            <path d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16" />
-                        </svg>
-                        Get Started
-                    </Link>
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled
-                        aria-disabled="true"
-                    >
-                        Try a Demo (coming soon)
-                    </button>
-                </div>
-            </div>
-        </section>
-    );
-}
+};
 
 export default function CustomerFacingAnalyticsNext(): JSX.Element {
-    useRevealObserver();
-    return (
-        <LayoutNext
-            title="Apache Doris | Customer-Facing Analytics"
-            description="Deliver sub-second, interactive customer-facing analytics with Apache Doris: high concurrency, real-time data, and embedded SQL."
-        >
-            <div className="cfa-page" data-screen-label="Customer-Facing Analytics">
-                <Hero />
-                <ValueSection />
-                <CasesSection />
-                <TechSection />
-                <CTASection />
-            </div>
-        </LayoutNext>
-    );
+    return <UseCasePage content={content} />;
 }

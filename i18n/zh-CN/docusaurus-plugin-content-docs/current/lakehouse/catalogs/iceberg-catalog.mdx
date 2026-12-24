@@ -11,6 +11,8 @@ import TabItem from '@theme/TabItem';
 
 Doris 支持通过多种元数据服务访问 Iceberg 表数据。除支持数据读取外，Doris 也支持对 Iceberg 表进行写入操作，包括 INSERT、INSERT OVERWRITE、UPDATE、DELETE 和 MERGE INTO。
 
+Iceberg PME 加密读取计划自 Doris 5.0.0 起通过 HMS 和 REST Catalog 支持。该能力仅支持读取，需要单独满足 KMS、私有双向 TLS 和部署前提；下文通用的写入及元数据表能力不代表支持加密表。详见 [Iceberg 加密读取（PME）](iceberg-catalog/iceberg-encryption.md)。
+
 [使用 Docker 快速体验 Apache Doris & Iceberg](../best-practices/doris-iceberg.md)
 
 :::tip
@@ -24,6 +26,10 @@ Doris 支持通过多种元数据服务访问 Iceberg 表数据。除支持数�
 | 查询加速 | 利用 Doris 分布式计算引擎，直接访问 Iceberg 数据进行查询加速。                 |
 | 数据集成 | 读取 Iceberg 数据并写入到 Doris 内表。或通过 Doris 计算引擎进行 ZeroETL 操作。 |
 | 数据写回 | 将任意 Doris 支持读取的数据源数据进行加工后，写回到 Iceberg 表存储。              |
+
+:::tip
+如果要将业务数据库中的数据持续同步到供 Doris 查询的 Iceberg 表，可以使用支持 CDC 的开源数据抽取与加载工具 OLake Go。请参阅 [OLake 集成指南](../../connection-integration/data-integration/olake.md)。
+:::
 
 ## 配置 Catalog
 
@@ -93,85 +99,112 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
         遇到上述情况时，可将该参数设置为 `false`，Doris 将跳过所有 View 相关操作，使 `SHOW TABLES` 等元数据操作可以正常工作。
 
+    - `iceberg.view.dialect-mode`
+
+        自 5.0.0 版本支持。
+
+        仅支持 `rest` 和 `hms` 类型的 Iceberg Catalog，在其他类型上设为 `true` 会报错。是否开启 Iceberg 视图的方言模式，默认为 `false`。开启后，Doris 执行视图中保存的 Doris SQL，并按 Iceberg 视图规范解析表名、检查结果列和权限。详见 [Iceberg 视图的方言模式](#view-dialect-mode)。
+
+    - `iceberg.view.catalog-mapping.<name>`
+
+        自 5.0.0 版本支持。
+
+        仅在方言模式下生效。将视图 SQL 中使用的 Catalog 名或视图记录的默认 Catalog 名 `<name>` 映射为 Doris 中的 Catalog 名，默认不映射。详见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution)。
+
+    - `iceberg.view.compatible-dialects`
+
+        自 5.0.0 版本支持。
+
+        预留参数，目前没有作用。默认值为 `spark`。用逗号分隔时，每个非空项只能是 `spark`，不区分大小写。
+
+    - `iceberg.hms.hive-view.enabled`
+
+        自 5.0.0 版本支持。
+
+        仅支持 `hms` 类型的 Iceberg Catalog，在其他类型上设为 `true` 会报错。是否列出并查询 Hive Metastore 中的传统 Hive 视图，默认为 `false`。详见[读取 Hive Metastore 中的 Hive 视图](#iceberg-hms-hive-views)。
+
 * `{CommonProperties}`
 
     CommonProperties 部分用于填写通用属性。请参阅[数据目录概述](../catalog-overview.md)中【通用属性】部分。
 
 ## 元数据缓存 {#meta-cache}
 
-为了提升访问外部数据源的性能，Apache Doris 会对 Iceberg 的元数据进行缓存。元数据包括表结构（Schema）、表对象、View 对象和 Manifest 详情等。
+为了提升访问外部数据源的性能，Apache Doris 会缓存 Iceberg 的元数据，包括已加载的表元数据、分区数据、Manifest、派生的分区投影、最新 Snapshot ID 以及推断出的文件格式。
 
 :::tip
-对于 Doris 4.1.x 之前的版本，元数据缓存主要由 FE 配置项全局控制，详情请参阅[元数据缓存](../meta-cache.md)。
-从 Doris 4.1.x 开始，Iceberg Catalog 的外表元数据缓存使用统一键 `meta.cache.*` 进行配置。
+Doris 4.1.x 之前的版本，元数据缓存主要由 FE 配置项全局控制，详见[元数据缓存](../meta-cache)。
+自 Doris 4.1.x 起，Iceberg Catalog 的外表元数据缓存使用统一的 `meta.cache.*` 键配置。下文的模块描述当前版本；Doris 4.1.x 和 4.2.x 的模块集合与此不同，见本页的 4.x 版本。
 :::
 
-### 缓存属性配置（4.1.x+） {#meta-cache-unified-model}
+### 缓存属性配置 {#meta-cache-unified-model}
 
-各引擎 cache entry 使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity}`。
+每个缓存模块使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`。Iceberg 的 `<engine>` 为 `iceberg`。`meta.cache.iceberg.table.ttl-second` 是共享的 TTL 开关：它既是 `table` 和 `partition` 模块的默认 TTL，也是没有独立 `<entry>` 名的各缓存的 TTL。设为 `0` 时这些缓存全部关闭，每次查询实时读取最新 Snapshot。
 
 | 属性 | 示例 | 含义 |
 |---|---|---|
-| `enable` | `true/false` | 是否启用该缓存模块。 |
-| `ttl-second` | `600`、`0`、`-1` | `0` 表示关闭缓存（即刻生效，可用于查看最新数据）；`-1` 表示永不过期；其他正整数表示按访问时间计算 TTL（秒）。 |
-| `capacity` | `10000` | 最大缓存条目数（按条目数量计）。`0` 表示关闭。 |
+| `enable` | `true/false` | 是否开启该缓存模块。 |
+| `ttl-second` | `600`、`0`、`-1` | `0` 表示关闭该模块（立即生效，可用于查看最新数据）；`-1` 表示永不过期；其他正整数表示按访问时间计算的 TTL 秒数。 |
+| `capacity` | `10000` | 缓存条目数上限。`0` 表示关闭该模块。 |
+| `max-weight` | `1GB` | 自 Doris 4.1.4 起支持。可选的模块估算保留内存上限。必须为正数，`0` 会被拒绝。只有下表标注的模块接受该属性。 |
 
-**生效逻辑说明：** 只有当 `enable=true` 且 `ttl-second != 0` 且 `capacity > 0` 时，该模块缓存才会生效。
+**生效逻辑：** 模块在 `enable=true`、`ttl-second != 0` 且 `capacity > 0` 时生效。FE 总上限、Catalog 上限或模块上限存在时，还会按估算内存控制准入，详见 [外表元数据缓存内存管理](../external-meta-cache-memory-management)。
 
 ### 缓存模块 {#meta-cache-unified-modules}
 
-Iceberg Catalog 包含以下缓存模块：
+以下模块拥有独立配置键并接受 `max-weight`：
 
-| 模块 (`<entry>`) | 属性键前缀 | 缓存内容与影响 |
-|---|---|---|
-| `schema` | `meta.cache.iceberg.schema.` | 缓存表结构。影响：列新增、删除、类型变更在 Doris 中的可见性。若关闭，每次查询都会拉取最新 Schema。 |
-| `table` | `meta.cache.iceberg.table.` | 缓存 Iceberg 表元数据对象。影响：最新 Snapshot、Partition Spec、Sort Order、表属性等表级元数据在 Doris 中的可见性；若关闭，每次规划都会重新加载表元数据。 |
-| `view` | `meta.cache.iceberg.view.` | 缓存 Iceberg View 元数据对象。影响：View 定义、Schema、属性变更在 Doris 中的可见性。 |
-| `manifest` | `meta.cache.iceberg.manifest.` | 缓存 Manifest 详情。主要影响查询规划时重复读取 Manifest 文件的开销，通常不直接决定表或 Snapshot 是否可见。注意：该模块默认关闭，需手动启用。 |
+| 模块（`<entry>`） | 属性键前缀 | `ENTRY_NAME` | 缓存内容与影响 | 默认 enable / TTL / capacity |
+|---|---|---|---|---|
+| `table` | `meta.cache.iceberg.table.` | `iceberg-table` | 已加载的 Iceberg 表元数据。影响：减少访问 Catalog 和读取元数据文件的次数。 | `true` / 86400 秒 / 1000 |
+| `partition` | `meta.cache.iceberg.partition.` | `iceberg-partition` | 表快照的原始分区数据。 | `true` / 与 `table` 相同 / 1000 |
+| `manifest` | `meta.cache.iceberg.manifest.` | `iceberg-manifest` | 解析后的 Manifest 内容。只有 `enable` 为 `true` 时扫描规划才会使用，默认 `false`。 | 缓存本身 `true`，是否使用默认 `false` / 不过期 / 100000 |
+| `partition_view` | `meta.cache.iceberg.partition_view.` | `iceberg.mvcc-partition-view`、`iceberg.list-partitions-view` | 两种派生分区投影，共用一个模块上限。 | `true` / 86400 秒 / 1000 |
+
+以下缓存没有 `<entry>` 名，只受 Catalog 和 FE 总内存上限约束，TTL 取自 `meta.cache.iceberg.table.ttl-second`：`iceberg-latest-snapshot`（最新 Snapshot ID）、`iceberg-format`（推断出的文件格式）、`iceberg-comment`（表注释，仅为使用 vended credentials 的 REST Catalog 创建）和 `iceberg-equality-delete-field-ids`。
+
+Iceberg 表的列结构由共享的 `default` 引擎缓存（`meta.cache.default.schema.*`）。
+
+:::note
+`iceberg.rest.session` 为 `user` 时，不会创建 `table`、`partition`、`partition_view`、latest-snapshot 和 format 缓存，因为共享缓存会绕过按用户的鉴权。使用 vended credentials 的 REST Catalog 也不会创建 `table` 缓存。
+:::
 
 ### 旧参数映射与转换 {#meta-cache-mapping}
 
-在 4.1.x 之前，Iceberg 表级元数据主要受 FE 全局缓存策略控制，`schema.cache.ttl-second` 是常见的 Catalog 兼容属性；详见[元数据缓存](../meta-cache.md)。升级到 4.1.x 后，建议改写为 `meta.cache.iceberg.*`，并按需要分别配置表、View 和 Manifest 缓存。
-
-| 4.1 前属性键/旧模型 | 适用范围 | 4.1.x+ 统一键 | 升级建议与影响 |
-|---|---|---|---|
-| `schema.cache.ttl-second` | 4.1 前 Iceberg Catalog 兼容属性 | `meta.cache.iceberg.schema.ttl-second` | 控制 Schema 新鲜度。若希望列变更每次查询立即可见，设置为 `0`。 |
-| Iceberg 表信息旧模型 | 4.1 前 FE 全局缓存策略（见旧版元数据缓存文档） | `meta.cache.iceberg.table.ttl-second` | 控制表级元数据新鲜度。若希望每次查询都读取最新 Snapshot/表属性，设置为 `0`。 |
-| 无一一对应的旧 Catalog 键 | 4.1 前未单独暴露 View / Manifest TTL | `meta.cache.iceberg.view.*`、`meta.cache.iceberg.manifest.*` | 这是 4.1.x 中拆分出的新模块。升级后如需保证最新 View 定义，单独调低 `view.ttl-second`；`manifest` 主要用于性能优化。 |
-
-4.1.x 的统一模型把缓存拆分为 `enable`、`ttl-second`、`capacity` 三个维度；旧模型主要描述 TTL/全局缓存行为，不覆盖这些新模块的独立开关和容量上限。升级时建议一并评估是否需要补充 `enable/capacity`。
+| 旧属性键 | 统一键 | 说明 |
+|---|---|---|
+| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` | 表结构缓存的过期时间 |
 
 ### 最佳实践 {#meta-cache-best-practices}
 
-* **实时查看最新数据**：如果您希望每次查询都能看到 Iceberg 表的最新快照或 Schema 变动，可以将 `schema` 或 `table` 的 `ttl-second` 设置为 `0`。
+* **实时访问最新数据**：希望每次查询都看到 Iceberg 表的最新 Snapshot 时，将 `meta.cache.iceberg.table.ttl-second` 设为 `0`。
   ```sql
-  -- 关闭表对象缓存，以便感知快照变动
+  -- 关闭 table、partition、latest-snapshot 和 format 缓存，实时读取最新 Snapshot
   ALTER CATALOG iceberg_ctl SET PROPERTIES ("meta.cache.iceberg.table.ttl-second" = "0");
   ```
 * **性能优化**：
-    * 启用 Manifest 缓存可以显著提升大表的查询规划速度：
+    * 开启 Manifest 缓存可以显著加速大表的查询规划。Manifest 很大时用 `max-weight` 限制其内存：
       ```sql
       ALTER CATALOG iceberg_ctl SET PROPERTIES (
         "meta.cache.iceberg.manifest.enable" = "true",
-        "meta.cache.iceberg.manifest.ttl-second" = "600"
+        "meta.cache.iceberg.manifest.max-weight" = "1GB"
       );
       ```
-    * `ALTER CATALOG ... SET PROPERTIES` 的修改在 Iceberg Catalog 中支持热生效。
+    * Catalog 属性修改成功后，受影响的元数据缓存会被丢弃，并在下一次访问时按新配置重建。修改 `meta.cache.max-weight` 或 `schema.cache.ttl-second` 会丢弃该 Catalog 的全部缓存；修改 `meta.cache.<engine>.<entry>.*` 只丢弃对应引擎的缓存。正在执行的查询不受影响。
 
 ### 可观测性 {#meta-cache-unified-observability}
 
-可以通过 `information_schema.catalog_meta_cache_statistics` 系统表观测缓存指标：
+可以通过 `information_schema.catalog_meta_cache_statistics` 系统表观察缓存指标。`ENTRY_NAME` 显示上表中列出的名称，`default` 引擎的行是所有 Catalog 共享的表结构缓存：
 
 ```sql
-SELECT catalog_name, engine_name, entry_name,
+SELECT engine_name, entry_name,
        effective_enabled, ttl_second, capacity,
-       estimated_size, hit_rate, load_failure_count, last_error
+       estimated_size, hit_rate, max_weight, estimated_weight
 FROM information_schema.catalog_meta_cache_statistics
-WHERE catalog_name = 'iceberg_ctl' AND engine_name = 'iceberg'
-ORDER BY entry_name;
+WHERE catalog_name = 'iceberg_ctl'
+ORDER BY engine_name, entry_name;
 ```
 
-该系统表文档见：[catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md)。
+系统表说明请参阅 [catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics)。
 
 ## 支持的 Iceberg 版本
 
@@ -181,7 +214,16 @@ ORDER BY entry_name;
 | 3.0 | 1.6.1 |
 | 3.1 | 1.9.1 |
 | 4.0 | 1.9.1 |
-| 4.1 | 1.10.1 |
+| 4.1.4 / 4.1.4.1 | 1.10.1 |
+| 4.1.5+ | 1.11.0 |
+| dev（master） | 1.12.0 |
+
+## 元数据与读取异常（4.1.5 起）
+
+- `DESCRIBE`、`SHOW COLUMNS` 和 `SHOW CREATE TABLE` 保留 Iceberg 当前 Schema 声明的 required / optional 属性；扫描时仍需处理演化造成的缺失字段，不能将展示的非空声明当作所有历史文件都存在该字段的保证。
+- dev 版本逐行修改使用的数据文件分区信息不再依赖旧 Row ID 中的分区字段类型，因此 4.1.5 的 `Cannot produce Iceberg row IDs with unsupported partition types in spec ...` 限制不适用于当前实现。
+- 已提交快照的数据文件或删除文件缺失时，查询报错，不会受 `ignore_not_found_file_in_external_table=true` 影响而跳过。应恢复缺失对象，或选择文件完整的有效快照。
+- 表属性 `schema.name-mapping.default` 必须是合法的 Iceberg Name Mapping JSON 数组。无效时数据扫描会报错，不再按当前列名容错读成 NULL。应在 Spark 等写入端修复或删除该属性，再刷新 Doris 表；元数据系统表查询不执行这项数据扫描校验。
 
 ## 支持的 Iceberg 格式
 
@@ -217,6 +259,8 @@ ORDER BY entry_name;
 | Iceberg Rest Catalog | ✅     | ✅       | 取决于服务提供方 | 取决于服务提供方 | 取决于服务提供方   |
 | FileSystem           | ✅     | ✅       | ✅             | ✅             | ✅                 |
 
+`labels` 系统表自 5.0.0 版本起支持，且仅适用于 Iceberg REST Catalog，详见下文 [labels](#labels)。
+
 ## 支持的存储系统
 
 * [HDFS](../storages/hdfs.md)
@@ -236,6 +280,7 @@ ORDER BY entry_name;
 * [华为云 OBS](../storages/huawei-obs.md)
 
 * [MINIO](../storages/minio.md)
+* [SeaweedFS](../storages/seaweedfs.md)
 
 > 注意：不同 Doris 版本所支持的服务类型和参数略有区别，请参阅【基础示例】章节。
 
@@ -245,35 +290,198 @@ ORDER BY entry_name;
 
 * [ORC](../file-formats/orc.md)
 
+* [Avro](../file-formats/avro.md)（Doris 5.0.0 起，实验性功能，仅支持读取）
+
+自 4.1.4 版本起，文件格式按每个数据文件（Split）单独判定，因此**同一张 Iceberg 表中同时存在 Parquet 和 ORC 数据文件时也可以正常查询**。
+
+自 4.1.4 版本起，Iceberg 的 Identity 分区元数据会随每个 Split 下发，路径分区键覆盖表所有 Partition Spec 中的 Identity 列。因此经历过 **Partition Evolution** 的表，其分区列取值在查询中也能正确返回。
+
+Doris 5.0.0 起，实验性 Avro 功能支持读取数据文件、Equality Delete 和 Position Delete 文件，以及混合 Parquet、ORC、Avro 的快照。Avro 须满足[实验性功能前置条件](../file-formats/avro.md)，不支持写出 Avro。
+
 ## 列类型映射
 
-| Iceberg Type                           | Doris Type           | Comment               |
-| -------------------------------------- | -------------------- | --------------------- |
-| boolean                                | boolean              |                       |
-| integer                                | int                  |                       |
-| long                                   | bigint               |                       |
-| float                                  | float                |                       |
-| double                                 | double               |                       |
-| decimal(P, S)                          | decimal(P, S)        |                       |
-| date                                   | date                 |                       |
-| timestamp (Timestamp without timezone) | datetime(6)          | 固定映射到精度为 6 的 datetime |
-| timestamptz (Timestamp with timezone)  | datetime(6)/timestamptz(6)          | 固定映射到精度为 6 的 datetime。由 properties 中 `enable.mapping.timestamp_tz`（4.0.3 后开始支持）属性控制，默认为 `false`，则映射到 `datetime`；为 `true` 时，则映射到 `timestamptz` 类型 |
-| fixed(N)                               | char(N)              |                       |
-| string                                 | string               |                       |
-| binary                                 | string/varbinary     | 由 properties 中 `enable.mapping.varbinary`（4.0.2 后开始支持）属性控制。默认为 `false`，则映射到 `string`；为 `true` 时，则映射到 `varbinary` 类型 |
-| uuid                                   | string/varbinary     | version < 4.0.2 映射成 `string` 类型；version == 4.0.2 则映射成 `varbinary` 类型。version > 4.0.2，由 properties 中 `enable.mapping.varbinary` 属性控制。默认为 `false`，则映射到 `string` |
-| struct                                 | struct（2.1.3 版本开始支持） |                       |
-| map                                    | map（2.1.3 版本开始支持）    |                       |
-| list                                   | array                |                       |
-| other                                  | UNSUPPORTED          |                       |
+请参阅 [Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)，了解读取时的类型映射、精度和不支持的类型。
 
-> 注：
->
-> Doris 当前不支持带时区的 `Timestamp` 类型。所有 `timestamp` 和 `timestamptz` 会统一映射到 `datetime(N)` 类型上。但在读取和写入时，Doris 会根据实际源类型正确处理时区。如通过 `SET time_zone=<tz>` 指定时区后，会影响 `timestamptz` 列的读取和写入结果。
->
-> 可以在 `DESCRIBE table_name` 语句中的 Extra 列查看源类型是否带时区信息。如显示 `WITH_TIMEZONE`，则表示源类型是带时区的类型（该功能自 3.1.0 版本支持）。
->
-> 4.0.3 后开始支持，可以映射 `timestamptz (Timestamp with timezone)` 到 Doris 的 `timestamptz` 类型。
+### Iceberg V3 的纳秒时间戳和 Variant
+
+自 4.2.0 起，不带时区的 `timestamp_ns` 与 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 双向映射，嵌套字段也保留 9 位小数秒。使用格式版本 3。在 4.2.0 中，请保持 `enable_file_scanner_v2=true`。当前开发版始终使用 File Scanner V2。带时区的 `timestamptz_ns` 暂不支持。普通 `timestamp` 仍为微秒精度。
+
+读取 Iceberg Parquet 的 Variant 列时，Doris 使用 Variant V2 执行格式，可以直接[分组、去重和等值关联](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#comparison-grouping-and-ordering)。读写限制如下。
+
+- 向含 Variant 的表写入时，要求 `format-version=3`、文件格式为 Parquet，且 `write.parquet.shred-variants` 为 `false`。写入只支持未拆分的编码。
+- 已有表的顶层和嵌套 Variant 字段均可写入。通过 Doris 建表或新增 Variant 列时只支持顶层列，默认值只能是 `NULL`。
+- 源列为 VARIANT 时须使用 V2 执行格式。在 4.2.0 中，若源列来自 Doris 内表，请先检查 FE 的 `enable_variant_v2`。当前开发版始终使用 V2 执行格式。
+
+### 创建二进制列 {#iceberg-binary-columns}
+
+自 Doris 5.0.0 版本起，在 Iceberg Catalog 中执行 `CREATE TABLE` 或 `CREATE TABLE AS SELECT`（CTAS）时，可以使用 `VARBINARY` 和 `VARBINARY(n)`。Iceberg 的 `STRING` 要求数据符合 UTF-8 编码。如果原始字节中可能包含无效的 UTF-8 序列，请使用这两种二进制类型。
+
+无论是顶层列、`ARRAY` 元素、`MAP` 的键和值，还是 `STRUCT` 字段，Doris 都将这两种类型映射为 Iceberg 的 `BINARY`。
+
+`VARBINARY(n)` 中的 `n` 表示最大字节数，而 Iceberg 的 `FIXED(n)` 要求每个值恰好为 `n` 字节。因此，Doris 会创建变长的 `BINARY` 列，不保留声明的长度。例如，建表时声明为 `VARBINARY(16)` 的列，在 `DESCRIBE` 中显示为 `varbinary(2147483647)`。
+
+将 `iceberg_catalog` 和 `iceberg_db` 替换为已有的 Iceberg Catalog 和数据库名，并确保有建表、写入和查询权限。下面的示例写入非 UTF-8 字节和一个长度为 2 字节的数组元素，再用 `HEX` 验证 CTAS 后的字节内容。
+
+```sql
+SWITCH iceberg_catalog;
+USE iceberg_db;
+
+CREATE TABLE binary_columns (
+    id INT,
+    payload VARBINARY,
+    arr ARRAY<VARBINARY(4)>
+);
+
+INSERT INTO binary_columns VALUES (1, X'FFFEF8', [X'FFFE']);
+
+CREATE TABLE binary_ctas AS SELECT id, payload, arr FROM binary_columns;
+
+SELECT id, HEX(payload), HEX(arr[1]) FROM binary_ctas;
+```
+
+```text
+1  FFFEF8  FFFE
+```
+
+`ALTER TABLE ... ADD COLUMN` 不支持添加 `VARBINARY` 列。用 `MODIFY COLUMN` 修改已有列的注释等属性时，`BINARY` 列应指定为 `VARBINARY`，`FIXED(n)` 列应指定为 `VARBINARY(n)`。这样会保留原有的 Iceberg 类型，不能将其他类型转换为 `BINARY`。
+
+### 空间类型（Iceberg V3） {#iceberg-spatial-types}
+
+:::tip[版本支持]
+从 Doris 5.0.0 起支持 Iceberg V3 Parquet 表的空间列。使用前，请将参与查询的 FE 和 BE 都升级到 5.0.0 或更高版本。
+:::
+
+Doris 将 Iceberg 的 `geometry` 和 `geography` 分别映射为 `GEOMETRY` 和 `GEOGRAPHY`。除了单独作为一列，空间值也可以作为数组元素、MAP 的值或 STRUCT 的字段。这些类型可以嵌套，MAP 的键须使用普通类型。
+
+[查询已有表](#iceberg-spatial-read) · [写入并读取一个点](#iceberg-spatial-example) · [空间函数](#iceberg-spatial-functions) · [SQL 和存储限制](#iceberg-spatial-limits)
+
+#### 类型和默认值
+
+| 类型声明 | 默认参数 | 保存的信息 |
+| --- | --- | --- |
+| `GEOMETRY('<crs>')` | `OGC:CRS84` | 坐标及其坐标参考系统（CRS）。 |
+| `GEOGRAPHY('<crs>', '<algorithm>')` | `OGC:CRS84`、`spherical` | 经纬度及定义边的算法。 |
+
+GEOGRAPHY 支持保存 `spherical`、`vincenty`、`thomas`、`andoyer` 和 `karney`。Doris 保留表定义中的 CRS 和算法。更换类型参数不会转换坐标。
+
+#### 查询已有表 {#iceberg-spatial-read}
+
+在 MySQL 客户端直接查询空间列即可显示 WKT 文本，包括 Z、M 坐标和 EMPTY 图形。把示例中的 Catalog、数据库、表名和列名换成实际名称。
+
+```sql
+SELECT id, geom
+FROM iceberg_catalog.spatial_db.spatial_values
+ORDER BY id
+LIMIT 10;
+```
+
+对下方示例表执行这条查询，`id` 为 1 的行显示 `POINT (1 2)`，`id` 为 2 的行显示 `NULL`。
+
+#### 写入并读取一个点 {#iceberg-spatial-example}
+
+准备一个 Iceberg Catalog 和数据库，并确保有建表、写入和查询权限。若还没有 Catalog，参见 [Iceberg REST 元数据服务](../metastores/iceberg-rest.md)。把示例中的 `iceberg_catalog` 和 `spatial_db` 换成实际名称。
+
+下面用两个 WKB 构造函数写入点 `(1, 2)`，再用 `ST_AsText` 查看坐标。第二行演示 SQL NULL 的读写结果。
+
+```sql
+SWITCH iceberg_catalog;
+USE spatial_db;
+CREATE TABLE spatial_values (id INT, geom GEOMETRY, geog GEOGRAPHY)
+ENGINE=ICEBERG PROPERTIES ('format-version'='3', 'write.format.default'='parquet');
+INSERT INTO spatial_values VALUES
+(1, ST_GeometryFromWKBTyped('0101000000000000000000F03F0000000000000040'),
+    ST_GeogFromWKB('0101000000000000000000F03F0000000000000040')),
+(2, NULL, NULL);
+SELECT id, ST_AsText(geom), ST_AsText(geog) FROM spatial_values ORDER BY id;
+```
+
+```text
+1  POINT (1 2)  POINT (1 2)
+2  NULL         NULL
+```
+
+#### 写入嵌套的空间值
+
+在同一个 Catalog 和数据库中，将上例中的空间值分别放入数组、字符串键的 MAP 和 STRUCT。
+
+```sql
+CREATE TABLE spatial_nested (
+    id INT, shapes ARRAY<GEOMETRY>, locations MAP<STRING, GEOGRAPHY>,
+    detail STRUCT<shape:GEOMETRY>)
+ENGINE=ICEBERG PROPERTIES ('format-version'='3', 'write.format.default'='parquet');
+INSERT INTO spatial_nested
+SELECT id, array(geom), map('home', geog), named_struct('shape', geom)
+FROM spatial_values;
+SELECT id, size(shapes), ST_AsText(shapes[1]), ST_AsText(locations['home']),
+       ST_AsText(struct_element(detail, 'shape'))
+FROM spatial_nested ORDER BY id;
+```
+
+```text
+1  1  POINT (1 2)  POINT (1 2)  POINT (1 2)
+2  1  NULL         NULL         NULL
+```
+
+Doris 保留嵌套空间值的类型参数和原始 WKB。例如，值为 `NULL` 的数组、空数组、含有 `NULL` 的数组和含有空图形（`EMPTY`）的数组，写入后仍能区分。
+
+#### 写入时的类型要求
+
+**建表或添加空间列。** 用 `CREATE TABLE` 或 `ALTER TABLE` 定义空间列时，表必须使用 Iceberg V3 和 Parquet。需要分区时，请用 `id` 等普通列作为分区键。如果某个空间列的坐标参考系统（CRS）通过 `projjson:` 引用表属性，Doris 可以读取该列，暂不支持写入。
+
+**写入已有的空间值。** 检查目标列的类型（`GEOMETRY` 或 `GEOGRAPHY`）和 CRS，两者都要与源值一致。写入 `GEOGRAPHY` 时，连接顶点所用的算法也要一致。数组、MAP 和 STRUCT 里的空间值也遵守这些规则。
+
+**用 WKB 构造空间值。** 使用 [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md) 构造默认参数的 GEOMETRY，使用 [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) 构造默认参数的 GEOGRAPHY。原始 ISO WKB 字节用 `VARBINARY` 传入，十六进制 WKB 用字符串传入。WKB 无效或输入为 SQL `NULL` 时，两个函数都返回 `NULL`。直接用 `CAST` 把 `STRING` 或 `VARBINARY` 转成空间类型会报错。
+
+**在数组、MAP 或 STRUCT 中写入缺失的空间值。** 如果数组元素、MAP 值或 STRUCT 字段允许为空，可以写入 Doris 在写入前就能确定为 `NULL` 的表达式。例如，`named_struct('id', id, 'shape', NULL)` 可以保留每一行的 `id`，同时将允许为空的 `shape` 字段写为 `NULL`。其他字段和 MAP 键也可以逐行计算。向必填元素、值或字段写入 `NULL` 会报错。
+
+这条规则适用于 `INSERT ... VALUES`、`INSERT ... SELECT`、`UPDATE` 和 `MERGE`。如果在构造好的数组、MAP 或 STRUCT 外面加一层 `CAST`，转换后的嵌套结构要与目标一致。
+
+#### 查看数据与空间计算 {#iceberg-spatial-functions}
+
+`ST_AsBinary` 以 `VARBINARY` 返回原始 ISO WKB。读写保留七种基础 WKB 形状、XY/XYZ/XYM/XYZM、子几何各自的字节序和 EMPTY。PostGIS EWKB 的维度标记及内嵌 SRID 会被拒绝。对于 GEOGRAPHY，以及 CRS 为 `OGC:CRS84` 或 `EPSG:4326` 的 GEOMETRY，经度范围为 `[-180, 180]`，纬度范围为 `[-90, 90]`。GEOMETRY 的其他 CRS 字符串按原样保留。
+
+对于二维 XY 值，`ST_AsText` 和 `ST_AsWKT` 返回 WKT，`ST_GeometryType` 返回形状名称，`ST_X` 和 `ST_Y` 返回非空点的坐标。这些函数遇到带 Z 或 M 坐标的原生空间值会报错。通过 Arrow Flight SQL 查询时，请用 `ST_AsBinary(geom)` 返回 WKB；对于二维值，也可用 `ST_AsText(geom)` 返回文本。
+
+下列距离和关系函数支持默认 `GEOGRAPHY('OGC:CRS84', 'spherical')` 的二维点、线和多边形，图形不能为空（`EMPTY`）。
+
+- [ST_CONTAINS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md#typed-geography)、[ST_WITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md#typed-geography) 和 [ST_TOUCHES](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md#typed-geography) 判断包含或边界接触。
+- [ST_EQUALS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md) 判断两个形状是否覆盖同一组点。[ST_OVERLAPS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md) 判断同维度形状是否部分重叠。
+- [ST_INTERSECTS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-intersects.md) 判断两个形状是否有公共点。没有公共点时，[ST_DISJOINT](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-disjoint.md) 返回 `true`。
+- [ST_DISTANCE](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md#typed-geography) 返回最短球面距离，单位为米。[ST_DWITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-dwithin.md) 判断该距离是否在指定米数以内。
+
+[ST_AZIMUTH](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-azimuth.md) 根据两个点计算方位角。两个输入都满足上述类型和形状要求时，只要其中一个是线或多边形，就返回 `NULL`。
+
+球面多边形的每个环都取较小的区域，最多半个球面，环方向不影响选择。坐标非常接近时，舍入可能让边界或距离难以判断。函数无法可靠确定结果时会报错。读写和 WKB 查看仍保留原始字节。
+
+#### SQL 和存储限制 {#iceberg-spatial-limits}
+
+- 等值连接、分组、排序和窗口分区请使用普通键。Doris 会拒绝空间键，也会拒绝含空间值的嵌套键。这同样适用于有序聚合和带 `LIMIT` 的排序。例如，`ORDER BY id` 可以返回空间列，`FIRST_VALUE(geom) OVER (ORDER BY id)` 可以返回空间值。
+- 普通 SQL 比较、数组比较和 `NULLIF(a, b)` 都不支持比较空间值。`element_at(m, key)` 也不能用空间值作为 MAP 的查找键。对于满足条件的 GEOGRAPHY，可以用空间关系函数比较。要按原始 WKB 字节分组或去重，可用 `hex(ST_AsBinary(geom))`。
+- `DISTINCT`、需要比较行的集合运算（如 `UNION DISTINCT`、`INTERSECT`、`EXCEPT`）以及比较或去重空间值的聚合会拒绝空间输入。聚合规则见下表。`UNION ALL` 可以返回空间值。
+- 文本和 JSON 不能 CAST 为包含空间值的类型。普通 Variant 列可以与空间列共存。Variant 对象和数组不能装入原生空间值。
+- Doris 内部表暂不支持存储原生空间列。空间列暂不支持空间索引、范围裁剪和空间谓词下推。`ANALYZE TABLE` 收集普通列的统计信息时会跳过空间列。暂不支持 GeoArrow。
+- 用 `S3` 文件表值函数直接读取 Parquet 时，带空间注解的列以 `VARBINARY` 返回原始 WKB。外表中声明为 BINARY（Doris 中为 `VARBINARY`）的列也可以读取这些 Parquet 列中的合法 WKB，包括嵌套列。无空间注解的 `BYTE_ARRAY` 沿用普通二进制映射。
+
+| 聚合用法 | 规则 |
+| --- | --- |
+| `COUNT`、`ANY_VALUE` | 支持空间值。 |
+| 非 DISTINCT 的 `ARRAY_AGG`、`COLLECT_LIST` | 支持标量 `GEOMETRY` 或 `GEOGRAPHY`。含空间值的容器（如 `ARRAY<GEOMETRY>`）会报错。 |
+| `COUNT(DISTINCT ...)`、DISTINCT 的集合和 MAP 聚合、`COLLECT_SET`、`MULTI_DISTINCT_COUNT`、`GROUP_ARRAY_UNION`、`GROUP_ARRAY_INTERSECT` | 拒绝空间输入，包括嵌套空间值。 |
+| `MIN`、`MAX`、`LEAST`、`GREATEST`、`COUNT_AT_MIN`、`COUNT_AT_MAX`、`TOPN_ARRAY` | 拒绝参与比较的空间输入。`TOPN_ARRAY` 也拒绝嵌套空间值。 |
+| `MIN_BY`、`MAX_BY` | 使用 `id` 等普通列作为排序键。`geom` 是空间列，`MIN_BY(geom, id)` 会报错。`shapes` 是数组列，`MIN_BY(shapes, id)` 返回 `id` 最小那一行的空间数组。结果也可以是含空间值的 MAP 或 STRUCT。`MAX_BY` 的类型要求相同，取排序键最大的行。 |
+| `MAP_AGG`、`MAP_AGG_V2`、`COUNT_MAP` | 非 DISTINCT 用法支持普通键与空间值。`MIN_MAP`、`MAX_MAP` 拒绝空间值，包括嵌套值。 |
+
+支持聚合状态的函数也遵循对应限制。
+
+### 列名大小写
+
+Doris 保留 Iceberg 表中列名的原始大小写，并在读取时按不区分大小写的方式匹配列。含大写字母或大小写混合的列名（如 `UserId`、`ORDER_ID`）可以正常查询。
+
+:::info 版本说明
+
+4.0.8 之前的 4.0.x 版本在读取时按精确匹配定位列，含大小写混合列名的 Iceberg / Paimon 表可能读到错误的列或查询失败。该问题已在 4.0.8 中修复。
+
+:::
 
 ## Namespace 映射
 
@@ -653,7 +861,7 @@ Iceberg 的元数据层级关系是 Catalog -> Namespace -> Table。其中 Names
                 'glue.endpoint' = 'https://glue.ap-northeast-1.amazonaws.com',
                 'glue.access_key' = '<ak>',
                 'glue.secret_key' = '<sk>',
-                's3.endpoint' = 's3.ap-northeast-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-northeast-1.amazonaws.com',
                 's3.region' = 'ap-northeast-1',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
@@ -763,6 +971,31 @@ Iceberg 的元数据层级关系是 Catalog -> Namespace -> Table。其中 Names
 </details>
 
 ### Iceberg Rest Catalog
+
+:::note
+自 4.0.6 版本起，Iceberg REST Catalog 与 AWS S3 Tables 支持通过 IAM Assumed Role 获取访问凭证：
+- REST Catalog：使用 `iceberg.rest.role_arn` 指定要扮演的 Role ARN，并可选地通过 `iceberg.rest.external-id` 指定 External ID。
+- AWS S3 Tables：使用 `s3.role_arn` 与 `s3.external_id`（参见下文 AWS S3 Tables 章节）。
+:::
+
+:::caution 版本行为变更（4.1.4）
+
+自 4.1.4 版本起，当 `iceberg.rest.signing-name` 取值为 `glue`、`s3tables` 或 `osstables` 这类托管签名服务时，**必须**同时设置 `'iceberg.rest.sigv4-enabled' = 'true'`，否则建 Catalog 会报错：
+
+```text
+Rest Catalog requires sigv4-enabled set to true when signing-name is <name>
+```
+
+升级前如果已有 Catalog 只设置了 `signing-name` 而没有开启 `sigv4-enabled`，升级后会校验失败，需要补齐该属性。
+
+使用 `osstables` 时，`iceberg.rest.signing-region` 与 `iceberg.rest.sigv4-enabled = 'true'` 都是必填项，否则会报错：
+
+```text
+Rest Catalog requires signing-region and sigv4-enabled set to true when signing-name is osstables
+```
+
+:::
+
 <details>
     <summary>3.1+ 版本</summary>
 
@@ -1305,7 +1538,7 @@ Iceberg 的元数据层级关系是 Catalog -> Namespace -> Table。其中 Names
                 'iceberg.catalog.type' = 'hadoop',
                 'warehouse' = 's3://selectdb-qa-datalake-test-hk/refactor-test/iceberg-fs-s3-warehouse',
                 's3.region' = 'ap-east-1',
-                's3.endpoint' = 's3.ap-east-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
             );
@@ -1439,6 +1672,36 @@ Iceberg 的元数据层级关系是 Catalog -> Namespace -> Table。其中 Names
     </Tabs>
 </details>
 
+### 阿里云 OSS Tables
+
+<details>
+    <summary>4.1.4+ 版本</summary>
+    <Tabs>
+        <TabItem value='OSS Tables REST Catalog' label='OSS Tables REST Catalog' default>
+            完整配置和使用说明请参阅[集成阿里云 OSS Tables](../best-practices/doris-aliyun-oss-tables)。
+            ```sql
+            CREATE CATALOG oss_tables PROPERTIES (
+                'type' = 'iceberg',
+                'iceberg.catalog.type' = 'rest',
+                'iceberg.rest.uri' = 'https://<region>.oss-tables.aliyuncs.com/iceberg',
+                'warehouse' = 'acs:osstables:<region>:<account_id>:bucket/<table_bucket_name>',
+                'iceberg.rest.sigv4-enabled' = 'true',
+                'iceberg.rest.signing-name' = 'osstables',
+                'iceberg.rest.signing-region' = '<region>',
+                'iceberg.rest.view-enabled' = 'false',
+                'io-impl' = 'org.apache.iceberg.aws.s3.S3FileIO',
+                'oss.endpoint' = 'https://oss-<region>.aliyuncs.com',
+                'oss.region' = '<region>',
+                'oss.access_key' = '<access_key_id>',
+                'oss.secret_key' = '<access_key_secret>',
+                'oss.use_path_style' = 'false',
+                'test_connection' = 'true'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+
 ## 查询操作
 
 ### 基础查询
@@ -1457,19 +1720,76 @@ SELECT * FROM iceberg_tbl LIMIT 10;
 SELECT * FROM iceberg.iceberg_db.iceberg_tbl LIMIT 10;
 ```
 
+### 文件元数据列
+
+> 该功能自 4.2.0 版本起支持。
+
+Doris 为 Iceberg 数据表提供两个隐藏元数据列，可用于定位每条查询结果对应的物理数据文件和文件内行位置。
+
+| 列名 | 类型 | 说明 |
+| --- | --- | --- |
+| `_file` | `STRING NOT NULL` | Iceberg 数据文件元数据中记录的原始路径。 |
+| `_pos` | `BIGINT NOT NULL` | 该行在完整数据文件中的物理位置，从 0 开始。 |
+
+前置条件：按照前文示例配置 Iceberg Catalog，并创建一个包含 `id` 列、使用 Parquet、ORC 或 Avro 文件的 Iceberg 数据表。以下查询假设 `iceberg_tbl` 中已包含 `id` 为 `1` 和 `2` 的记录：
+
+```sql
+SELECT id, `_file`, `_pos`
+FROM iceberg.iceberg_db.iceberg_tbl
+ORDER BY `_file`, `_pos`;
+```
+
+示例结果（文件路径由实际表位置决定）：
+
+```text
++----+---------------------------------------+------+
+| id | _file                                 | _pos |
++----+---------------------------------------+------+
+|  1 | s3://bucket/warehouse/db/table/a.orc |    0 |
+|  2 | s3://bucket/warehouse/db/table/a.orc |    1 |
++----+---------------------------------------+------+
+```
+
+默认情况下，这些列不会出现在 `SELECT *` 或 `DESC` 的结果中。
+
+如需在 `SELECT *` 和 `DESC` 中显示隐藏列，可以在当前会话开启 `show_hidden_columns`：
+
+```sql
+SET show_hidden_columns = true;
+```
+
+相关会话变量：
+
+| 变量 | 类型 | 默认值 | 是否必需 | 作用 |
+| --- | --- | --- | --- | --- |
+| `show_hidden_columns` | `BOOLEAN` | `false` | 否 | 在 `SELECT *` 和 `DESC` 中显示隐藏列。显式引用列名时无需开启。 |
+| `enable_file_scanner_v2` | `BOOLEAN` | `true` | 否 | 查询引用这些元数据列时必须保持开启。 |
+| `force_jni_scanner` | `BOOLEAN` | `false` | 否 | 必须保持关闭，因为 JNI Reader 无法生成这些元数据列。 |
+
+行位置以完整物理文件为基准。谓词过滤、Delete 处理及扫描切分不会对保留行重新编号。因此，`_file` 和 `_pos` 的组合可以定位当前表快照中的一条物理记录。数据文件重写或 Compaction 后，两列的值可能变化，不能将其作为稳定的逻辑行 ID。
+
+:::caution 注意
+仅当 Iceberg 数据表通过 FileScannerV2 原生 Parquet、ORC 或 Avro Reader 读取时，才能使用这些列。Avro 还须满足[实验性功能前置条件](../file-formats/avro.md)。如果关闭 `enable_file_scanner_v2`、开启 `force_jni_scanner`，或者所选数据文件无法使用原生 Parquet/ORC/Avro Reader，引用这些列的查询会失败。
+
+`_file` 和 `_pos` 是保留列名，名称比较不区分大小写。请勿在 Iceberg 表中使用它们作为物理列名。
+:::
+
 ### 时间旅行
 
 支持读取 Iceberg 表指定的 Snapshot。
 
 默认情况下，读取请求只会读取最新版本的快照。
 
-可以通过 `iceberg_meta()` 表函数查询指定 Iceberg 表的 Snapshot：
+可以通过 `$snapshots` 系统表查询指定 Iceberg 表的 Snapshot：
+
+:::caution 版本行为变更（4.1.4）
+
+自 4.1.4 版本起，`iceberg_meta()` 表函数已被移除，请统一改用 Iceberg 系统表（如 `iceberg_tbl$snapshots`）查询元数据，详见下文【系统表】章节。
+
+:::
 
 ```sql
-SELECT * FROM iceberg_meta(
-    'table' = 'iceberg_ctl.iceberg_db.iceberg_tbl',
-    'query_type' = 'snapshots'
-)\G
+SELECT * FROM iceberg_ctl.iceberg_db.iceberg_tbl$snapshots\G
 
 *************************** 1. row ***************************
  committed_at: 2024-11-28 11:07:29
@@ -1494,6 +1814,10 @@ SELECT * FROM iceberg_tbl FOR TIME AS OF "2022-10-07 17:20:37";
 
 SELECT * FROM iceberg_tbl FOR VERSION AS OF 868895038966572;
 ```
+
+自 4.1.5 版本起，`FOR TIME AS OF` 支持 `yyyy-MM-dd HH:mm:ss` 后带 1 到 9 位小数秒，按会话时区解释，并转换为毫秒选择快照，例如 `FOR TIME AS OF '2024-01-01 12:00:00.123456'`。快照时间选择精度为毫秒，不代表保留纳秒级快照时间。
+
+4.1.5 同时修复历史快照在列重命名、删除、类型提升和分区演化后的读取；文件按其写入时的分区 Spec 解释，不能只用当前 Spec。历史查询不应通过当前物化视图改写读取。
 
 ### Branch 和 Tag
 
@@ -1523,10 +1847,11 @@ SELECT * FROM iceberg_tbl FOR VERSION AS OF 'tag1';
 
 > 该功能自 3.1.0 版本支持
 
-支持查询 Iceberg 视图。视图查询方式与普通表方式一样。有以下几点注意事项：
+可以像查询普通表一样查询 Iceberg 视图。
 
-- 仅支持 `hms` 类型的 Iceberg Catalog。
-- 视图的定义 SQL 需要与 Doris SQL 方言兼容，否则会出现解析错误（后续版本会提供方言转换功能）。
+- 需要元数据服务支持 Iceberg 视图，例如 Hive Metastore（`hms`）和 Iceberg REST Catalog（`rest`）。通过 REST 查询视图还需要启用 `iceberg.rest.view-enabled`（默认为 `true`）。
+- 默认情况下，Doris 执行视图中与写入引擎对应的 SQL，例如 Spark 创建的视图执行其中的 Spark SQL。这段 SQL 需要与 Doris SQL 方言兼容，否则会出现解析错误。
+- 自 5.0.0 版本起，如果视图中还保存了 Doris 方言的 SQL，可以开启 Catalog 属性 `iceberg.view.dialect-mode`，让 Doris 执行这段 SQL。详见 [Iceberg 视图的方言模式](#view-dialect-mode)。
 
 ### Iceberg V3 隐藏列（Row Lineage）
 
@@ -1557,7 +1882,667 @@ DESC iceberg_tbl;
 **注意事项：**
 
 1. 必须确保 Iceberg 表的格式版本（`format-version`）配置为 `3` 时，才会生成上述行级别参数。对于 V1 和 V2 格式表查询行血缘列可能报错。
-2. 隐藏列由系统进行维护，不允许用户在使用 `INSERT` 等写入语句时显式指定写入 `_row_id` 或 `_last_updated_sequence_number` 列。
+2. 隐藏列由系统进行维护，不允许用户在使用 `INSERT` 等写入语句时显式指定写入 `_row_id` 或 `_last_updated_sequence_number` 列。自 4.1.4 版本起，对 `format-version >= 3` 的表，在 `INSERT` 的列清单中指定行血缘列会直接报错：`Cannot specify invisible column '<name>' in INSERT statement`。
+
+### Iceberg V3 默认值
+
+> 自 4.1.4 版本开始支持。
+
+Iceberg V3 为列定义了两类默认值，Doris 均已支持：
+
+- `initial-default`：新增列时为**已有历史数据**指定的默认值。读取旧数据文件（写入时该列还不存在）时，Doris 会返回该默认值而不是 NULL。Parquet、ORC 均支持，覆盖顶层列、`STRUCT` 内的嵌套子列，以及整体缺失的复杂类型父列，并且在谓词计算中同样生效。
+- `write-default`：写入时为**未指定的列**填充的默认值。`INSERT INTO t (部分列) VALUES (...)` 时，未列出的列会写入当前的 `write-default`（旧版本写入 NULL）。
+
+**通过 DDL 指定默认值：**
+
+```sql
+ALTER TABLE iceberg_tbl ADD COLUMN c1 INT DEFAULT 10;
+```
+
+该语句会同时设置 Iceberg 的 `write-default` 与 `initial-default`。**要求表的 `format-version` 为 `3`**，V1 / V2 表不支持带非空默认值的列。
+
+**`DEFAULT()` 表达式：**
+
+自 4.1.4 版本起，新增 `DEFAULT(<column>)` 表达式，用于在 DML 中显式引用某列的默认值，可用于 `INSERT`、`UPDATE ... SET` 以及 `MERGE INTO` 的各个分支：
+
+```sql
+INSERT INTO iceberg_tbl VALUES (1, DEFAULT(c1));
+
+UPDATE iceberg_tbl SET c1 = DEFAULT(c1) WHERE id = 1;
+
+MERGE INTO iceberg_tbl t USING src s ON t.id = s.id
+WHEN NOT MATCHED THEN INSERT VALUES (s.id, DEFAULT(c1));
+```
+
+语义说明：
+
+- 对 Iceberg 目标表，`DEFAULT()` 会基于本次写入固定（Pin）的 Iceberg Schema 解析；引用不在写入目标中的列会报错 `DEFAULT requires a target column reference` 或 `Cannot find column information for DEFAULT(<col>)`。
+- 对非 Iceberg 的列，取该列的默认值；若列没有默认值且为 NOT NULL 或自增列，报错 `Column '<name>' has no default value and does not allow NULL or column is auto-increment`；若列可空且没有默认值，取 NULL。
+- 其他报错：`DEFAULT requires a column reference, but got: <expr>`、`DEFAULT cannot be used on generated column '<name>'`。
+
+:::info 说明
+
+Iceberg 的 `write-default` 属于写入侧的连接器概念，**不会**通过 `DESCRIBE`、`SHOW CREATE TABLE` 或 `information_schema.columns.COLUMN_DEFAULT` 暴露。
+
+:::
+
+## Iceberg 视图的方言模式 {#view-dialect-mode}
+
+> 该功能自 5.0.0 版本支持
+
+一个 Iceberg 视图可以保存多段 SQL，每段 SQL 对应一种 SQL 方言（[Iceberg 视图规范](https://iceberg.apache.org/view-spec/)中称为 representation），供不同的计算引擎各自执行。例如 Spark 创建的视图只有一段 `spark` 方言的 SQL，之后可以再为它添加一段 `doris` 方言的 SQL。
+
+在 Iceberg Catalog 中，Doris 默认执行视图当前版本中与写入引擎对应的 SQL。如果视图的当前版本由 Spark 写入，即使其中已经有 Doris SQL，Doris 执行的仍是 Spark SQL：Spark SQL 中有 Doris 不支持的语法或函数时，查询报错；同名函数在两个引擎中语义不同时，结果也可能与 Spark 中的不一致。
+
+将 Catalog 属性 `iceberg.view.dialect-mode` 设为 `true`，即开启方言模式后，Doris 只执行视图中的 Doris SQL，并按 Iceberg 视图规范读取视图：
+
+- SQL 中的表名在视图记录的命名空间中解析。
+- 查询结果的列名和类型以视图声明的列为准。
+- 查询者需要有视图所读取的表的权限。
+
+方言模式默认关闭。通过 Hive Catalog 读取 Iceberg 视图时，默认执行 Hive Metastore 中的 SQL 副本。详见[通过 Hive Catalog 读取 Iceberg 视图](#view-dialect-mode-hive-catalog)。
+
+:::caution 注意
+开启方言模式后，没有 Doris SQL 的 Iceberg 视图无法查询。对于 Hive Metastore 中的 Iceberg 视图，可以在开启方言模式的 Iceberg Catalog 中使用 `ALTER VIEW` [添加或修改 Doris SQL](#add-doris-sql-to-view)。
+:::
+
+### 支持的 Catalog {#view-dialect-mode-catalogs}
+
+| Catalog | 作用范围 |
+| --- | --- |
+| Iceberg Catalog，`iceberg.catalog.type` 为 `rest` | REST Catalog 中的 Iceberg 视图。 |
+| Iceberg Catalog，`iceberg.catalog.type` 为 `hms` | Hive Metastore 中的 Iceberg 视图。 |
+| Hive Catalog，使用 Hive Metastore 作为元数据服务 | Hive Metastore 中的 Iceberg 视图。传统 Hive 视图沿用现有的查询和权限规则，见[通过 Hive Catalog 读取 Iceberg 视图](#view-dialect-mode-hive-catalog)。 |
+
+在其他 Catalog 上将 `iceberg.view.dialect-mode` 设为 `true`，`CREATE CATALOG` 和 `ALTER CATALOG` 会报错，例如 `iceberg.catalog.type` 为 `hadoop`、`glue`、`dlf`、`jdbc`、`s3tables` 的 Iceberg Catalog，以及使用阿里云 DLF 的 Hive Catalog：
+
+```text
+iceberg.view.dialect-mode=true is supported only by Iceberg REST and HMS catalogs and by Hive catalogs on a Hive Metastore
+```
+
+### Catalog 属性 {#view-dialect-mode-properties}
+
+| 属性 | 默认值 | 适用 Catalog | 说明 |
+| --- | --- | --- | --- |
+| `iceberg.view.dialect-mode` | `false` | 见[支持的 Catalog](#view-dialect-mode-catalogs) | 是否开启方言模式。取值为 `true` 或 `false`（不区分大小写），其他取值报错 `The parameter iceberg.view.dialect-mode is wrong, value is ...`。 |
+| `iceberg.view.catalog-mapping.<name>` | 不设置 | 同上 | 仅在方言模式下生效。将视图 SQL 中使用的 Catalog 名 `<name>`，或视图记录的默认 Catalog 名 `<name>`，映射为 Doris 中的 Catalog 名。每个 `<name>` 配置一项，可以配置多项。`<name>` 区分大小写，需要与视图中的写法一致。映射名和值都不能为空或只包含空白字符。Doris 在查询时查找目标 Catalog，因此可以先配置映射，再创建目标 Catalog。详见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution)。 |
+| `iceberg.view.compatible-dialects` | `spark` | 同上 | 预留属性，目前没有作用。用逗号分隔。Doris 忽略空项和每项前后的空白，唯一接受的非空项为 `spark`（不区分大小写），其他取值报错 `iceberg.view.compatible-dialects currently accepts only spark`。 |
+| `iceberg.hms.hive-view.enabled` | `false` | 仅 `iceberg.catalog.type` 为 `hms` 的 Iceberg Catalog | 是否列出并查询 Hive Metastore 中的传统 Hive 视图。取值为 `true` 或 `false`（不区分大小写）。与方言模式相互独立，可以单独开启。在其他 Catalog 上设为 `true` 会报错 `iceberg.hms.hive-view.enabled=true is supported only by Iceberg HMS catalogs`。详见[读取 Hive Metastore 中的 Hive 视图](#iceberg-hms-hive-views)。 |
+
+`CREATE CATALOG` 和 `ALTER CATALOG` 都会校验这些可选属性。修改后会立即对后续查询生效。映射名或值为空时，错误信息包含 `needs a catalog name after the prefix and a Doris catalog name as its value`。
+
+### 使用示例 {#view-dialect-mode-example}
+
+以下示例使用支持视图的 Iceberg REST Catalog。请使用有权在 REST Catalog 中创建命名空间和视图的身份准备数据，并在 Doris 中使用有权创建、修改 Catalog 和查询视图的账号执行 SQL。示例中的两个视图都声明了一列不可为空的 `int` 列 `declared_col`。
+
+- `v_demo`：当前版本号为 2，版本摘要中的 `engine-name` 为 `Spark`，保存了 `spark` 和 `doris` 两段 SQL。
+- `v_spark_only`：当前版本号为 1，只保存了一段 `spark` 方言的 SQL。
+
+为了便于看出 Doris 执行的是哪一段 SQL，示例中的 SQL 返回不同的常量：
+
+| 视图 | 方言 | SQL |
+| --- | --- | --- |
+| `v_demo` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+| `v_demo` | `doris` | `SELECT CAST(42 AS INT) AS doris_value` |
+| `v_spark_only` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+
+在尚无 `demo_db` 的测试 REST Catalog 上运行以下 Python 3 脚本。示例使用无需认证且没有路径前缀的 REST 接口。请按实际环境调整 `rest_api` 和请求凭证。脚本先创建两个视图，再为 `v_demo` 提交第二个版本，增加 Doris SQL 并将写入引擎记为 Spark。
+
+```python
+import json
+import time
+from urllib.request import Request, urlopen
+
+rest_api = "http://127.0.0.1:8181/v1"
+namespace = "demo_db"
+views_path = f"/namespaces/{namespace}/views"
+
+
+def post(path, body):
+    request = Request(rest_api + path, json.dumps(body).encode(),
+                      {"Content-Type": "application/json"}, method="POST")
+    with urlopen(request) as response:
+        return json.load(response)
+
+
+def version(version_id, representations):
+    return {"version-id": version_id, "schema-id": 0,
+            "timestamp-ms": int(time.time() * 1000),
+            "summary": {"engine-name": "Spark"}, "default-namespace": [namespace],
+            "representations": representations}
+
+
+post("/namespaces", {"namespace": [namespace], "properties": {}})
+schema = {"type": "struct", "schema-id": 0, "fields": [
+    {"id": 1, "name": "declared_col", "type": "int", "required": True}
+]}
+spark = {"type": "sql", "dialect": "spark", "sql": "SELECT CAST(7 AS INT) AS spark_value"}
+doris = {"type": "sql", "dialect": "doris", "sql": "SELECT CAST(42 AS INT) AS doris_value"}
+demo = post(views_path, {"name": "v_demo", "schema": schema, "view-version": version(1, [spark])})
+post(views_path, {"name": "v_spark_only", "schema": schema, "view-version": version(1, [spark])})
+post(f"{views_path}/v_demo", {
+    "requirements": [{"type": "assert-view-uuid", "uuid": demo["metadata"]["view-uuid"]}],
+    "updates": [
+        {"action": "add-view-version", "view-version": version(2, [spark, doris])},
+        {"action": "set-current-view-version", "view-version-id": -1},
+    ],
+})
+```
+
+在 Doris 中创建两个连接同一 REST Catalog 的 Catalog。`iceberg_ctl` 使用默认设置，`iceberg_view_ctl` 开启方言模式。请将 `uri` 替换为 FE 可访问的 REST Catalog 地址，并按实际环境配置仓库、认证和[存储系统](#支持的存储系统)。
+
+```sql
+CREATE CATALOG iceberg_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181'
+);
+
+CREATE CATALOG iceberg_view_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181',
+    'iceberg.view.dialect-mode' = 'true'
+);
+```
+
+通过 `iceberg_ctl` 查询 `v_demo`。Doris 按写入引擎 `spark` 选择 Spark SQL，结果列名使用视图声明的 `declared_col`。
+
+```sql
+SELECT * FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+
+| declared_col |
++--------------+
+|            7 |
++--------------+
+```
+
+通过 `iceberg_view_ctl` 查询 `v_demo`。Doris 执行 Doris SQL，结果列名使用视图声明的列名：
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+
+| declared_col |
++--------------+
+|           42 |
++--------------+
+```
+
+两个 Catalog 中，`DESC` 显示的都是视图声明的列：
+
+```sql
+DESC iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+------+------+------+---------+-------+
+| Field        | Type | Null | Key  | Default | Extra |
++--------------+------+------+------+---------+-------+
+| declared_col | int  | No   | true | NULL    |       |
++--------------+------+------+------+---------+-------+
+```
+
+虽然两段 SQL 使用了不同的别名，两个 Catalog 中都可以用 `declared_col` 查询这一列。使用 `ALTER VIEW` [写入 Doris SQL](#add-doris-sql-to-view) 时，查询输出的列名必须与视图声明一致。
+
+查询只有 Spark SQL 的 `v_spark_only` 时，`iceberg_ctl` 返回 `7`。
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_spark_only;
+```
+
+```text
+View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+也可以通过 `ALTER CATALOG` 开启或关闭方言模式，修改后立即生效：
+
+```sql
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'true');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- 返回 42
+
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'false');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- 返回 7
+```
+
+### 开启前后的行为对比 {#view-dialect-mode-behavior}
+
+| 项目 | 未开启（默认） | 开启方言模式 |
+| --- | --- | --- |
+| 执行的 SQL | 与写入引擎对应的 SQL，见 [SQL 选择规则](#view-dialect-mode-sql-selection) | 视图中的 Doris SQL；没有 Doris SQL 时报错 |
+| SQL 中的表名 | 不使用 Catalog 映射，未指定库名时见[表名解析规则](#view-dialect-mode-name-resolution) | 在视图记录的命名空间中解析，其他 Catalog 需要配置映射，见[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution) |
+| 查询结果的列 | 按视图声明的列名绑定，不检查类型 | 列名和类型以视图声明为准，见[视图声明的列](#view-dialect-mode-columns) |
+| 权限检查 | 只检查视图本身的权限 | 还检查视图所读取的表的权限，见[权限检查](#view-dialect-mode-privileges) |
+| `SHOW CREATE VIEW` | 报错，提示改用 `SHOW CREATE TABLE` | 返回包含声明列和 Doris SQL 的 `CREATE VIEW` 语句 |
+| `SHOW CREATE TABLE` | 返回 `CREATE VIEW` 语句，其中的 SQL 为默认规则选中的 SQL | 与 `SHOW CREATE VIEW` 返回的语句相同 |
+
+开启方言模式后，视图中的 Doris SQL 还需要注意：
+
+- SQL 中没有写库名的自定义函数，只在全局函数（`CREATE GLOBAL FUNCTION` 创建的函数）中查找，不会到查询者当前所在的数据库中查找。使用某个数据库中的自定义函数时，需要写成 `db.func(...)`。内置函数不受影响。
+- SQL 按默认的 SQL 模式解析，不受查询者会话中 `sql_mode`（如 `PIPES_AS_CONCAT`、`NO_BACKSLASH_ESCAPES`）的影响。因此 `||` 表示逻辑或，拼接字符串请使用 `concat()`；字符串中的反斜杠是转义符。
+- SQL 必须是查询语句。`INSERT`、`SELECT ... INTO OUTFILE` 等语句会报错 `View ... must contain a query`。
+- 方言模式视图直接或间接读取自身时，报错 `Circular external view reference`。即使循环经过未开启方言模式的 Catalog，Doris 也会检测。通过不同 Catalog 读取同一个后端视图时，各 Catalog 可采用不同的映射，Doris 按 Catalog 分别判断是否构成循环。
+
+### SQL 选择规则 {#view-dialect-mode-sql-selection}
+
+**未开启方言模式（默认）**
+
+- Iceberg Catalog：执行视图当前版本中与写入引擎对应的 SQL。写入引擎取自版本摘要中的 `engine-name`，与方言名比较时不区分大小写。当前版本的 `engine-name` 缺失或为空时，优先执行 `doris` 方言的 SQL。没有匹配的方言时，执行第一段 SQL。
+- Hive Catalog：执行 Hive Metastore 中保存的 SQL 副本。Iceberg 写入视图时，副本为 `hive` 方言的 SQL，没有 `hive` 方言时为第一段 SQL。
+
+**开启方言模式**
+
+Doris 只考虑类型为 `sql` 的 representation：
+
+1. 选择方言名为 `doris` 的 SQL。方言名不区分大小写，`doris`、`Doris`、`DORIS` 都可以。
+2. 视图没有 Doris SQL 时，Doris 不会改为执行其他方言的 SQL，`iceberg.view.compatible-dialects` 也不改变这一点。此时视图不可用，报错 `View <视图名>: no executable SQL representation. Stored dialects: [...], enabled converters: []`。
+3. 视图中有多段 SQL 的方言名相同（不区分大小写），或者某段 SQL 的方言名或 SQL 文本为空或只包含空白字符时，视图同样不可用，报错信息分别为 `duplicate SQL dialect ...` 和 `invalid SQL representation with an empty dialect or SQL`。
+
+视图不可用时：
+
+- `SELECT`、`SHOW CREATE VIEW`、`SHOW CREATE TABLE` 报错，报错信息说明原因。
+- `DESC` 不受影响，仍显示视图声明的列。
+- 可以用 `SHOW VIEW DIALECTS` 查看视图中保存的全部 SQL 和报错原因，见[查看视图中的 SQL](#view-dialect-mode-show)。
+
+### 表名解析与 Catalog 映射 {#view-dialect-mode-name-resolution}
+
+Iceberg 视图的每个版本都记录了创建时的命名空间（`default-namespace`），还可以记录创建时所在的 Catalog 名（`default-catalog`）。例如 Spark 创建视图时，会记录当时所在的 Spark Catalog 名和命名空间。
+
+开启方言模式后，Doris SQL 中的表名按下表解析：
+
+| SQL 中的表名 | Catalog | 命名空间（Doris 中的 Database） |
+| --- | --- | --- |
+| `tbl` | 视图记录的 `default-catalog`；没有记录时为视图所在的 Catalog | 视图记录的 `default-namespace` |
+| `db.tbl` | 同上 | `db` |
+| `ctl.db.tbl` | `ctl` | `db` |
+| `ctl.ns1.ns2.tbl` | `ctl` | 多级命名空间 `ns1.ns2` |
+
+上表中的 Catalog 名按以下规则对应到 Doris 中的 Catalog：
+
+1. 优先使用 `iceberg.view.catalog-mapping.<name>` 中配置的映射，即使该名称与当前 Doris Catalog 或它连接的 Iceberg Catalog 同名。目标可以是当前 Catalog、其他 Catalog 或 `internal`。
+2. 没有配置映射时，如果该名称与当前 Doris Catalog 名或它连接的 Iceberg Catalog 名相同，则使用当前 Doris Catalog。
+3. 其余名称必须配置映射。即使 Doris 中有另一个同名 Catalog，也需要显式配置。例如，缺少 `lakehouse` 的映射时会报错。
+
+```text
+Missing catalog mapping for lakehouse in view `iceberg_view_ctl`.`sales`.`v_orders`
+```
+
+如果表名只包含 `tbl`，且视图未记录默认命名空间，查询会报错 `No default namespace in external view ...`。
+
+未开启方言模式时，Iceberg Catalog 不使用 Catalog 映射。对于只写了表名的引用，如果视图没有记录 `default-catalog`，或记录的名称与当前 Doris Catalog 名相同，Doris 使用视图记录的默认命名空间，无法解析时会报错。如果记录的名称不同，则使用视图所在的数据库。显式指定 Catalog 名时，Doris 直接使用同名的 Catalog。
+
+**示例**
+
+Spark 中配置的 Iceberg Catalog 名为 `lakehouse`。在 Spark 中执行 `USE lakehouse.sales` 后创建视图 `v_orders`，视图记录的 `default-catalog` 为 `lakehouse`，`default-namespace` 为 `sales`。为该视图添加的 Doris SQL 如下，其中 `doris_dim.dim_db.user_level` 指 Doris 内表 `dim_db.user_level`：
+
+```sql
+SELECT o.order_id, o.amount, u.level
+FROM orders o
+JOIN doris_dim.dim_db.user_level u ON o.user_id = u.user_id
+```
+
+通过 `iceberg_view_ctl` 查询该视图前，需要配置两项映射：
+
+```sql
+ALTER CATALOG iceberg_view_ctl SET PROPERTIES (
+    'iceberg.view.catalog-mapping.lakehouse' = 'iceberg_view_ctl',
+    'iceberg.view.catalog-mapping.doris_dim' = 'internal'
+);
+```
+
+配置后，`orders` 解析为 `iceberg_view_ctl.sales.orders`，`doris_dim.dim_db.user_level` 解析为 `internal.dim_db.user_level`。`lakehouse` 和 `doris_dim` 只是视图中使用的名称，Doris 中不需要存在同名的 Catalog。
+
+### 视图声明的列 {#view-dialect-mode-columns}
+
+Iceberg 视图的每个版本都声明了查询结果的列名和类型。开启方言模式后：
+
+- 查询结果的列名使用视图声明的列名，不使用 SQL 中的别名。
+- Doris SQL 返回的列数必须与声明的列数相同，否则报错 `View <视图名> returns <n> columns, but declares <m>`。
+- 每一列的类型必须与声明的类型相同，或者可以放宽为声明的类型。可以放宽的列会被转换为声明的类型；不能放宽时报错。
+
+例如视图 `sales.v_order_count` 声明了一列 `cnt`，类型为 `int`，Doris SQL 为 `SELECT COUNT(*) AS cnt FROM orders`。`COUNT(*)` 返回 `BIGINT`，不能放宽为 `INT`，查询报错：
+
+```text
+View `iceberg_view_ctl`.`sales`.`v_order_count`: column cnt returns BIGINT, which does not widen to its declared type INT
+```
+
+声明的 Iceberg 类型按[Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)转换为 Doris 类型后，再与 SQL 返回的类型比较。可以放宽的类型如下：
+
+| SQL 返回的类型 | 可以放宽为 |
+| --- | --- |
+| 任意类型 | 相同的类型 |
+| `NULL` | 任意类型 |
+| `CHAR`、`VARCHAR` | `STRING`，或长度不小于原长度的 `VARCHAR` |
+| `TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT` | 取值范围更大的整数类型，或整数部分位数足够的 `DECIMAL`。例如 `INT` 可以放宽为 `DECIMAL(10, 0)`、`DECIMAL(12, 2)` 等整数部分至少 10 位的类型 |
+| `DECIMAL(p1, s1)` | `DECIMAL(p2, s2)`，要求 `s2 >= s1` 且 `p2 - s2 >= p1 - s1` |
+| `FLOAT` | `DOUBLE` |
+| `DATE` | `DATETIME` |
+| `DATETIME(s1)` | `DATETIME(s2)`，要求 `s2 >= s1` |
+| `TIMESTAMPTZ(s1)` | `TIMESTAMPTZ(s2)`，要求 `s2 >= s1` |
+| `ARRAY`、`MAP` | 元素、键、值的类型分别按本表放宽 |
+| `STRUCT` | 字段数相同、字段名相同（不区分大小写），字段类型按本表放宽；可为空的字段不能变为不可为空 |
+
+常见情况：
+
+- 字符串常量（如 `'web'`）或内表中的 `VARCHAR` 列，可以放宽为声明的 `string`。
+- 整数常量（如 `42`）可以放宽为声明的 `int`。
+- `DATETIME` 值（如 `CAST('2024-01-02 03:04:05' AS DATETIME)`）可以放宽为声明的 `timestamp`。
+- `COUNT(*)` 返回 `BIGINT`，不能放宽为声明的 `int`（见上例），应将该列声明为 `long`，或在 SQL 中写成 `CAST(COUNT(*) AS INT)`。
+- 在 Doris 中对 `DECIMAL(10, 2)` 列求 `SUM`，结果类型为 `DECIMAL(38, 2)`，不能放宽为声明的 `decimal(20, 2)`，需要在 SQL 中显式转换，例如 `CAST(SUM(amount) AS DECIMAL(20, 2)) AS total`。
+
+### 权限检查 {#view-dialect-mode-privileges}
+
+未开启方言模式时，查询者只要有视图的查询权限即可，Doris 不检查视图 SQL 所读取的表。
+
+开启方言模式后，Doris 按查询者的身份检查权限。查询者需要有视图的查询权限，以及视图 SQL 所读取的每张表、每个视图的查询权限，包括在 CTE 和子查询中读取的表。Doris 按查询实际读取的列检查权限，缺少权限时会报错。
+
+以[表名解析](#view-dialect-mode-name-resolution)中的视图 `v_orders` 为例，用户 `user1` 只有视图的查询权限时，查询会因缺少 `orders` 和 `user_level` 的权限而报错：
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.v_orders TO user1;
+```
+
+还需要授予视图所读取的表的权限：
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.orders TO user1;
+GRANT SELECT_PRIV ON internal.dim_db.user_level TO user1;
+```
+
+其他说明：
+
+- 视图 SQL 读取 Doris 内部视图，或读取未开启方言模式的 Catalog 中的视图时，Doris 只检查对该视图的权限，不再检查它内部读取的表。
+- 视图属性 `security` 为 `definer` 的视图要求按视图定义者的权限执行，Doris 目前不支持。开启方言模式后，查询这类视图会报错 `External view <视图名> requires definer rights`。
+- 传统 Hive 视图不受方言模式影响，仍只检查视图本身的权限。
+
+### 查看视图中的 SQL {#view-dialect-mode-show}
+
+**SHOW VIEW DIALECTS**
+
+`SHOW VIEW DIALECTS` 列出视图中保存的 SQL，并标出 Doris 执行的是哪一段；Doris 选不出可执行的 SQL 时，`Diagnostic` 列给出原因。语法、返回列和所需权限见 [SHOW VIEW DIALECTS](../../sql-manual/sql-statements/table-and-view/view/SHOW-VIEW-DIALECTS.md)。
+
+开启方言模式时，视图当前版本中保存的每个 representation 返回一行。未开启方言模式时只返回一行，即 Doris 按默认规则执行的那段 SQL，看不到视图中的其他 SQL。
+
+以[使用示例](#view-dialect-mode-example)中的视图为例。未开启方言模式时：
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| View   | Kind   | Version | Dialect | Selected | Sql                                  | Diagnostic |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| v_demo | LEGACY |         | spark   | true     | SELECT CAST(7 AS INT) AS spark_value |            |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+```
+
+开启方言模式时，`Selected` 为 `true` 的一行就是 Doris 执行的 SQL：
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| View   | Kind         | Version | Dialect | Selected | Sql                                   | Diagnostic |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| v_demo | ICEBERG_VIEW | 2       | spark   | false    | SELECT CAST(7 AS INT) AS spark_value  |            |
+| v_demo | ICEBERG_VIEW | 2       | doris   | true     | SELECT CAST(42 AS INT) AS doris_value |            |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+```
+
+视图没有 Doris SQL 时，没有一行的 `Selected` 为 `true`，`Diagnostic` 显示原因：
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_spark_only\G
+```
+
+```text
+*************************** 1. row ***************************
+      View: v_spark_only
+      Kind: ICEBERG_VIEW
+   Version: 1
+   Dialect: spark
+  Selected: false
+       Sql: SELECT CAST(7 AS INT) AS spark_value
+Diagnostic: View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+**SHOW CREATE VIEW 和 SHOW CREATE TABLE**
+
+开启方言模式后，可以对外部视图执行 `SHOW CREATE VIEW`。返回的 `CREATE VIEW` 语句中，列名为视图声明的列，SQL 为 Doris 执行的 Doris SQL：
+
+```sql
+SHOW CREATE VIEW iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| View   | Create View                                                                    | character_set_client | collation_connection |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| v_demo | CREATE VIEW `v_demo` (`declared_col`) AS SELECT CAST(42 AS INT) AS doris_value | utf8mb4              | utf8mb4_0900_bin     |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+```
+
+`SHOW CREATE TABLE` 返回相同的语句。未开启方言模式时，`SHOW CREATE VIEW` 报错并提示改用 `SHOW CREATE TABLE`，`SHOW CREATE TABLE` 返回 Doris 按默认规则执行的 SQL：
+
+```sql
+SHOW CREATE TABLE iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------+
+| Table  | Create Table                                                 |
++--------+--------------------------------------------------------------+
+| v_demo | CREATE VIEW `v_demo` AS SELECT CAST(7 AS INT) AS spark_value |
++--------+--------------------------------------------------------------+
+```
+
+开启方言模式后，对没有 Doris SQL 的视图（如 `v_spark_only`）执行 `SHOW CREATE VIEW` 或 `SHOW CREATE TABLE`，会报与查询时相同的错误。此时可以用 `SHOW VIEW DIALECTS` 查看视图中保存的 SQL。
+
+### 为视图添加或修改 Doris SQL {#add-doris-sql-to-view}
+
+自 5.0.0 版本起，可以直接在 Doris 中用 [ALTER VIEW](../../sql-manual/sql-statements/table-and-view/view/ALTER-VIEW.md) 为已有的 Iceberg 视图添加或修改 Doris SQL。视图当前版本没有 Doris SQL 时用 `ADD DIALECT`，已有时用 `MODIFY DIALECT`。两者都会保留其他方言的 SQL、视图声明的列、默认 Catalog、默认命名空间和视图属性。
+
+#### 使用 ALTER VIEW 的条件
+
+- 仅支持使用 Hive Metastore（HMS）的 Iceberg Catalog，要求 `iceberg.catalog.type = hms` 且 `iceberg.view.dialect-mode = true`。Hive Catalog 和 Iceberg REST Catalog 支持方言模式下的读取，但不支持这两个子句。通过 Hive Catalog 访问的 Iceberg 视图，可以改用连接同一 HMS 的 Iceberg Catalog 修改。
+- 必须启用 Iceberg 的 Metastore 锁。Catalog 使用的 Hive 配置（例如 `hive.conf.resources` 指定的 `hive-site.xml`）中，`iceberg.engine.hive.lock-enabled` 默认为 `true`。设为 `false` 时，Doris 拒绝写入。
+- 不支持传统 Hive 视图和视图属性 `security = definer` 的 Iceberg 视图。
+- 执行者需要目标视图的 `ALTER_PRIV` 和查询所读取的表、视图的 `SELECT_PRIV`。Catalog 使用的凭证需要能更新 HMS 中的视图并写入存储系统中的元数据文件。
+
+#### 在 Spark 和 Doris 中共享订单汇总视图
+
+本例先在 Spark 中创建按客户汇总订单金额的 Iceberg 视图，再为它添加 Doris SQL。请在测试环境中操作。
+
+**1. 在 Spark 中创建表和视图**
+
+假设 Spark 已启用 Iceberg SQL 扩展，并配置了支持 Iceberg 视图的 `SparkCatalog`（名为 `spark_cat`，类型为 `hive`）。使用有权建库、建表、写入数据和创建视图的账号执行以下 Spark SQL。
+
+```sql
+CREATE NAMESPACE IF NOT EXISTS spark_cat.demo_db;
+USE spark_cat.demo_db;
+
+CREATE TABLE orders (customer_id BIGINT, amount DECIMAL(10, 2)) USING iceberg;
+INSERT INTO orders VALUES (1, 10.50), (1, 4.50), (2, 3.00);
+
+CREATE VIEW v_order_totals AS
+SELECT customer_id, SUM(amount) AS total_amount
+FROM orders
+GROUP BY customer_id;
+```
+
+**2. 在 Doris 中创建连接同一 HMS 的 Iceberg Catalog**
+
+以下示例使用未开启 Kerberos 的 HDFS。请替换 HMS 地址和 HDFS 用户名，并按实际环境配置[存储系统](#支持的存储系统)。创建 Catalog 需要 `CREATE_PRIV`。要验证查询结果，还需对目标视图有 `SELECT_PRIV`。
+
+```sql
+CREATE CATALOG iceberg_hms PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'hms',
+    'hive.metastore.uris' = 'thrift://hms.example.com:9083',
+    'hadoop.username' = 'doris',
+    'iceberg.view.dialect-mode' = 'true',
+    'iceberg.view.catalog-mapping.spark_cat' = 'iceberg_hms'
+);
+```
+
+**3. 检查视图中保存的 SQL 和声明的列**
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+DESC iceberg_hms.demo_db.v_order_totals;
+```
+
+`SHOW VIEW DIALECTS` 只返回一行，`Kind` 为 `ICEBERG_VIEW`，`Dialect` 为 `spark`，`Selected` 为 `false`，`Diagnostic` 提示 `no executable SQL representation`。`DESC` 显示视图声明了 `customer_id BIGINT` 和 `total_amount DECIMAL(20, 2)` 两列。
+
+**4. 添加 Doris SQL 并验证查询结果**
+
+在 Doris 中，对 `DECIMAL(10, 2)` 求 `SUM` 默认返回 `DECIMAL(38, 2)`，超出了 `total_amount` 声明的精度。确认金额不会超出声明的范围后，用 `CAST` 转换类型，并用 `AS` 指定声明的列名。
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+ADD DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM orders
+GROUP BY customer_id;
+
+SHOW VIEW DIALECTS FROM iceberg_hms.demo_db.v_order_totals;
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+写入和查询时，Doris 都使用视图记录的命名空间 `demo_db` 解析 `orders`。如果视图记录的默认 Catalog 是 `spark_cat`，上面的 [Catalog 映射](#view-dialect-mode-name-resolution)将它映射到 `iceberg_hms`。如果视图没有记录默认 Catalog，Doris 直接使用视图所在的 `iceberg_hms`。两种情况下，查询读取的都是 `iceberg_hms.demo_db.orders`。
+
+此时 `SHOW VIEW DIALECTS` 返回 `spark` 和 `doris` 两行，只有 `doris` 行的 `Selected` 为 `true`。查询结果如下。
+
+```text
++-------------+--------------+
+| customer_id | total_amount |
++-------------+--------------+
+|           1 |        15.00 |
+|           2 |         3.00 |
++-------------+--------------+
+```
+
+**5. 修改 Doris SQL**
+
+如果希望在 SQL 中明确指定库名，可以用 `MODIFY DIALECT` 替换刚才的 Doris SQL。修改后，Spark SQL 保持不变，查询结果与上面相同。
+
+```sql
+ALTER VIEW iceberg_hms.demo_db.v_order_totals
+MODIFY DIALECT AS
+SELECT customer_id, CAST(SUM(amount) AS DECIMAL(20, 2)) AS total_amount
+FROM demo_db.orders
+GROUP BY customer_id;
+
+SELECT * FROM iceberg_hms.demo_db.v_order_totals ORDER BY customer_id;
+```
+
+#### 写入校验与版本变化
+
+- 写入前，Doris 按默认 SQL 模式解析查询，检查引用的对象、权限和[结果列](#view-dialect-mode-columns)。读取已有 SQL 时，Doris 按视图声明给结果列命名。写入时还要求查询返回的列名按位置与声明一致（不区分大小写）。校验不会执行查询，也不会比较不同方言的结果，写入后建议实际查询并核对结果。
+- Doris 按原文保存查询。提交更改后，视图的当前版本随之更新。`MODIFY DIALECT` 提交的 SQL 与已有文本完全相同时不写入。恢复到历史定义时，Iceberg 可能重新使用已有的版本号。
+- 如果视图在校验后、提交前发生变化，Doris 会拒绝本次提交。请核对最新定义后重试。如果报错 `Cannot tell whether the new version of view ... was committed`，请先用 `SHOW VIEW DIALECTS` 检查 `Version` 和 `Sql`，确认更改是否已生效，再决定是否重试。
+
+:::caution 对其他 Catalog 的影响
+Doris 写入的视图版本记录 `engine-name = doris`。即使另一个 Iceberg Catalog 没有开启方言模式，按[默认规则](#view-dialect-mode-sql-selection)读取这个版本时，也会改用 Doris SQL，但不会应用 Catalog 映射。未开启方言模式的 Hive Catalog 仍读取 HMS 中的 SQL 副本。上例没有 `hive` 方言，且第一段 SQL 仍是 Spark SQL，因此该副本仍为 Spark SQL。
+:::
+
+#### 使用外部工具添加 Doris SQL
+
+对于 Iceberg REST Catalog，可以直接调用 REST 接口提交新版本（`add-view-version`），也可以使用 Iceberg Java API。下面用 Java API 为 [REST 示例](#view-dialect-mode-example)中的 `v_spark_only` 添加 Doris SQL，并保留原来的 Spark SQL。
+
+```java
+import org.apache.iceberg.catalog.TableIdentifier;
+import org.apache.iceberg.catalog.ViewCatalog;
+import org.apache.iceberg.view.ReplaceViewVersion;
+import org.apache.iceberg.view.SQLViewRepresentation;
+import org.apache.iceberg.view.View;
+import org.apache.iceberg.view.ViewRepresentation;
+import org.apache.iceberg.view.ViewVersion;
+
+// catalog 为已初始化的 ViewCatalog，例如 RESTCatalog 或 HiveCatalog
+static void addDorisSql(ViewCatalog catalog) {
+    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_spark_only"));
+    ViewVersion current = view.currentVersion();
+
+    ReplaceViewVersion replace = view.replaceVersion()
+            .withSchema(view.schema())
+            .withDefaultNamespace(current.defaultNamespace())
+            .withDefaultCatalog(current.defaultCatalog());
+    // 保留已有方言的 SQL
+    for (ViewRepresentation representation : current.representations()) {
+        if (representation instanceof SQLViewRepresentation) {
+            SQLViewRepresentation sql = (SQLViewRepresentation) representation;
+            replace = replace.withQuery(sql.dialect(), sql.sql());
+        }
+    }
+    // 添加 Doris SQL
+    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS declared_col").commit();
+}
+```
+
+编写 Doris SQL 时注意：
+
+- 方言名使用 `doris`，不区分大小写。一个版本中只能有一段 Doris SQL。
+- SQL 必须是查询语句，返回的列数与视图声明的列数相同，各列类型与声明的类型相同或可以放宽，见[视图声明的列](#view-dialect-mode-columns)。
+- 表名按[表名解析与 Catalog 映射](#view-dialect-mode-name-resolution)的规则书写，函数和 SQL 模式的要求见[开启前后的行为对比](#view-dialect-mode-behavior)。
+
+维护视图时注意：
+
+- Iceberg 默认不允许视图的新版本丢弃已有方言的 SQL（视图属性 `replace.drop-dialect.allowed` 默认为 `false`）。因此添加 Doris SQL 时，新版本需要保留原有的 SQL，如上例所示。
+- 同理，视图有了 Doris SQL 之后，其他引擎只用自己方言的 SQL 替换视图定义时（例如在 Spark 中执行 `CREATE OR REPLACE VIEW`），会被 Iceberg 拒绝。允许丢弃方言时，只提交 Spark SQL 会移除已有的 Doris SQL。开启方言模式的 Catalog 要等到重新添加 Doris SQL 后才能查询该视图。视图定义变化时，请同步更新其中的 Doris SQL。
+- 新版本没有记录 `engine-name` 时（例如在未设置引擎名的 Java 程序中提交，如上例），按[默认规则](#view-dialect-mode-sql-selection)，未开启方言模式的 Catalog 也会执行其中的 Doris SQL，但表名解析、查询结果的列和权限检查仍按默认方式处理。
+
+### 通过 Hive Catalog 读取 Iceberg 视图 {#view-dialect-mode-hive-catalog}
+
+Hive Metastore 中的 Iceberg 视图也可以通过 Hive Catalog 读取。Hive Catalog 同样支持 `iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>` 和 `iceberg.view.compatible-dialects`，开启方言模式后的变化如下，其他规则与 Iceberg Catalog 相同：
+
+| 项目 | 未开启（默认） | 开启方言模式 |
+| --- | --- | --- |
+| 执行的 SQL | Iceberg 写入 Hive Metastore 的 SQL 副本（`hive` 方言的 SQL，没有时为第一段 SQL） | 视图中的 Doris SQL |
+| 查询结果的列 | Hive Metastore 中记录的列 | 视图声明的列 |
+| `DROP VIEW` | 只删除 Hive Metastore 中的视图条目，视图的元数据文件保留在存储中 | 通过 Iceberg 删除视图，同时删除视图当前的元数据文件 |
+
+传统 Hive 视图仍按所在 Catalog 和数据库解析 HiveQL，权限检查以 Hive 视图本身为准。如果 Hive 视图读取了 Iceberg 视图，后者按其所在 Catalog 的方言模式执行。开启方言模式后，`SHOW CREATE VIEW` 也可以用于传统 Hive 视图。
+
+Hive Catalog 本身就能读取传统 Hive 视图，因此不支持 `iceberg.hms.hive-view.enabled`，设为 `true` 时报错。
+
+### 读取 Hive Metastore 中的 Hive 视图 {#iceberg-hms-hive-views}
+
+`iceberg.catalog.type` 为 `hms` 的 Iceberg Catalog 默认只处理 Iceberg 表和 Iceberg 视图。Hive Metastore 中的传统 Hive 视图（由 Hive 等引擎创建的视图）不会出现在 `SHOW TABLES` 的结果中，也无法查询。
+
+将 `iceberg.hms.hive-view.enabled` 设为 `true` 后：
+
+- `SHOW TABLES` 会列出传统 Hive 视图。
+- 可以查询传统 Hive 视图。Doris 执行其中的 HiveQL，并在当前 Iceberg Catalog 中解析表名，因此只能查询读取 Iceberg 表或 Iceberg 视图的 Hive 视图。读取 Hive 表的 Hive 视图会报错 `Table [...] does not exist`，请通过 Hive Catalog 查询这类视图。
+- 不能通过 Iceberg Catalog 删除传统 Hive 视图，`DROP VIEW` 会报错 `DROP VIEW from an Iceberg catalog requires a standard Iceberg view. Use a Hive catalog for traditional Hive views.`。
+- 权限检查与 Hive Catalog 相同，只检查 Hive 视图本身的权限。
+
+该属性与方言模式相互独立。只开启方言模式时，查询传统 Hive 视图会报错 `Traditional Hive view <db>.<view> requires iceberg.hms.hive-view.enabled=true or a Hive catalog`。
+
+### 使用限制 {#view-dialect-mode-limitations}
+
+- 列或 `*` 的限定名无法使用 Catalog 映射，也不支持超过三段的列名（如 `ctl.db.tbl.col`）。建议在 `FROM` 或 `JOIN` 中指定表的完整名称和别名，再用 `别名.列名` 或 `别名.*` 引用列。
+- 如果配置了 `external_catalog.name`，且视图保存的默认命名空间以该远端 Catalog 层级结尾，则不支持使用这段命名空间解析不带库名的表。请在视图 SQL 中显式写出 Doris 可见的库名，例如 `db.tbl`。
+- 未开启方言模式的 Catalog 中的视图，如果读取了开启方言模式的视图，而后者又读取了 Doris 内表，查询会报错 `Cannot read table ... from an external view: it was not collected before the statement took its read locks. ...`，目前不支持这种嵌套。当 `SET_VAR(sql_mode=...)` 改变了外部视图定义的解析结果，或行策略中的子查询读取此前未收集的内表时，也可能出现该错误。
+- 使用默认的 `enable_strict_cast=false` 时，如果 SQL 返回的 `STRUCT` 字段是 `DATETIME(0)`，而视图声明该字段为必填的 Iceberg `timestamp`，放宽精度时可能报转换错误。使用不可为空的 `DATETIME(6)` 源列时，字段的精度与声明一致。
+- 读取了方言模式视图的查询不使用 SQL Cache。
+- 5.0.0 之前版本的 FE 会忽略这些属性，按默认方式读取视图。滚动升级或降级期间，同一个查询在不同 FE 上的结果可能不同，建议所有 FE 都升级到 5.0.0 之后再开启方言模式。
+
+### 使用建议 {#view-dialect-mode-best-practices}
+
+- 适合开启方言模式的情况：视图由 Spark 等其他引擎创建，其中的 SQL 在 Doris 中无法解析或结果不符合预期，并且可以为这些视图维护 Doris SQL。如果视图中的 SQL 在 Doris 中可以正常执行，或者无法为视图添加 Doris SQL，保持默认设置即可。
+- 开启方言模式后，没有 Doris SQL 的视图无法查询。可以像[使用示例](#view-dialect-mode-example)那样，另建一个连接同一元数据服务、开启方言模式的 Catalog，用于查询已有 Doris SQL 的视图，原 Catalog 保持默认设置。在开启方言模式的 Catalog 中，可以用 `SHOW VIEW DIALECTS` 检查视图是否已有 Doris SQL。
+- 如果查询报错 `Missing catalog mapping for ...`，请按错误信息中的名称补充 `iceberg.view.catalog-mapping.<name>`，并确认目标 Catalog 可用。
+- 开启前，确认查询视图的用户有视图所读取的表的查询权限。
+- 视图定义在其他引擎中修改后，同步更新其中的 Doris SQL。
 
 ## 系统表
 
@@ -1579,7 +2564,17 @@ SELECT * FROM iceberg_table$history;
 
 > `all_manifests` 系统表从 4.0.4 版本开始支持。
 >
-> `position_deletes` 系统表尚未支持，计划在以后版本中支持。
+> `position_deletes` 系统表从 4.1.4 版本开始支持。
+>
+> `labels` 系统表从 5.0.0 版本开始支持，仅适用于 Iceberg REST Catalog。
+
+:::caution 版本行为变更（4.1.4）
+
+自 4.1.4 版本起，Iceberg 系统表改为通过原生执行路径查询，同时**移除了 `iceberg_meta()` 表函数**。请统一使用 `<table>$<system_table_name>` 的系统表语法，详见 [ICEBERG_META](../../sql-manual/sql-functions/table-valued-functions/iceberg-meta.md)。
+
+系统表本身的访问语法和返回结果不变。此外，系统表也支持 `SHOW CREATE TABLE`。
+
+:::
 
 ### entries
 
@@ -1664,6 +2659,86 @@ SELECT * FROM iceberg_table$history;
 | 2025-06-12 22:29:39.922000 | 4890031351138056789 | 1851184769713369003 |                   1 |
 +----------------------------+---------------------+---------------------+---------------------+
 ```
+
+### labels
+
+> 该功能自 5.0.0 版本支持
+
+显示 REST Catalog 为 Iceberg 表提供的表级（`object`）和字段级（`field`）标签，每个标签键值对占一行。可用于查看表的负责人、字段的数据分类等信息。
+
+仅当 Catalog 的 `iceberg.catalog.type` 为 `rest` 时支持该系统表，无需额外开启 Doris 配置。标签由 REST Catalog 服务在加载表时返回，标签的创建和修改需通过服务提供方完成。这里的标签是描述表或字段的键值对，与 [refs](#refs) 中引用快照的 Tag 不同。
+
+**字段说明：**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `scope` | `TEXT` | 标签作用范围：`object` 表示表级标签，`field` 表示字段级标签。 |
+| `field_id` | `INT` | Iceberg 字段 ID。表级标签为 `NULL`。 |
+| `field_name` | `TEXT` | 根据当前表结构解析的字段名，嵌套字段使用完整路径，例如 `address.city`。表级标签为 `NULL`；字段 ID 在当前表结构中不存在时也为 `NULL`。 |
+| `key` | `TEXT` | 标签键。`key` 是 Doris 保留字，在 SQL 中显式引用该列时需使用反引号。 |
+| `value` | `TEXT` | 标签值。 |
+
+**查询示例：**
+
+以下示例假设已按照 [Iceberg REST Catalog](#iceberg-rest-catalog) 章节配置 Catalog `iceberg_ctl`，其中存在表 `iceberg_db.iceberg_tbl`，且当前用户具有该表的查询权限。REST Catalog 服务已为该表设置并返回以下标签：
+
+- 表级标签：`owner=team-a`。
+- 字段 `email`（字段 ID 为 `2`）的标签：`classification=pii`。
+- 嵌套字段 `address.city`（字段 ID 为 `5`）的标签：`classification=location`。
+
+查询全部标签，并按作用范围、字段 ID 和标签键排序：
+
+```sql
+SELECT * FROM iceberg_ctl.iceberg_db.iceberg_tbl$labels
+ORDER BY scope, field_id, `key`;
+```
+
+结果：
+
+```text
++--------+----------+--------------+----------------+----------+
+| scope  | field_id | field_name   | key            | value    |
++--------+----------+--------------+----------------+----------+
+| field  |        2 | email        | classification | pii      |
+| field  |        5 | address.city | classification | location |
+| object |     NULL | NULL         | owner          | team-a   |
++--------+----------+--------------+----------------+----------+
+```
+
+筛选标记为 `pii` 的字段：
+
+```sql
+SELECT field_name, `key`, value
+FROM iceberg_ctl.iceberg_db.iceberg_tbl$labels
+WHERE scope = 'field' AND `key` = 'classification' AND value = 'pii';
+```
+
+结果：
+
+```text
++------------+----------------+-------+
+| field_name | key            | value |
++------------+----------------+-------+
+| email      | classification | pii   |
++------------+----------------+-------+
+```
+
+**缓存与刷新：**
+
+标签随表元数据一起缓存，遵循 `meta.cache.iceberg.table.ttl-second` 的设置。服务端修改标签后，建议刷新原始表，再查询 `$labels` 以获取更新后的标签：
+
+```sql
+REFRESH TABLE iceberg_ctl.iceberg_db.iceberg_tbl;
+```
+
+刷新后，下一次 `$labels` 查询会重新加载表并读取服务端返回的标签。将 `meta.cache.iceberg.table.ttl-second` 设为 `0` 可关闭表元数据缓存，使每次查询重新加载标签；缓存配置详见[元数据缓存](#meta-cache)。
+
+**注意事项：**
+
+- REST Catalog 服务未返回标签时，查询结果为空。即使表尚未产生任何快照，只要服务端返回标签，仍可查询到这些标签。`COUNT(*)` 统计的是标签键值对数量，而不是原始表的数据行数。
+- 标签不随快照进行版本管理。对 `$labels` 使用 `FOR VERSION AS OF` 不会读取历史标签，仍返回本次加载的标签，字段名也按当前表结构解析。
+- 字段标签按字段 ID 关联。字段重命名后，`field_name` 显示新名称；字段删除后，如果服务端仍返回该字段的标签，则保留 `field_id`，`field_name` 为 `NULL`。
+- 非 REST Catalog 不支持 `$labels`，查询会报 `Unknown sys table` 错误。要求服务端扫描规划（server-side scan planning）的 REST Catalog 也不支持查询该系统表。
 
 ### manifests
 
@@ -1806,7 +2881,28 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE
 
-INSERT OVERWRITE 会使用新的数据完全覆盖原有表中的数据。
+:::caution 4.2.0 起默认覆盖整张表
+
+对分区表执行 `INSERT OVERWRITE` 且省略 `PARTITION` 时，4.2.0 之前只替换本次写入的分区。自 4.2.0 起，[会话变量](../../sql-manual/basic-element/session-variables.md#iceberg_partition_overwrite_mode) `iceberg_partition_overwrite_mode` 默认为 `static`，会替换整张表。升级前请检查只写部分分区的定时任务，尤其是可能返回空结果的任务。
+
+:::
+
+| 写法 | 替换范围 | 输入为空时 |
+| --- | --- | --- |
+| 分区表，无 `PARTITION`，`static` | 全表，包括旧分区规范下的数据 | 清空整张表 |
+| 分区表，无 `PARTITION`，`dynamic` | 本次写入涉及的分区 | 原分区不变 |
+| 显式指定静态分区值 | 按给定分区条件覆盖，不受该变量影响 | 删除条件匹配的数据 |
+| 非分区表 | 全表 | 清空整张表 |
+
+例如，分区表 `daily_sales` 按 `dt` 分区，只想替换暂存表 `sales_delta` 中出现的日期时，在执行写入的同一会话中设置：
+
+```sql
+SET iceberg_partition_overwrite_mode = 'dynamic';
+INSERT OVERWRITE TABLE daily_sales SELECT * FROM sales_delta;
+SET iceberg_partition_overwrite_mode = 'static';
+```
+
+两张表的列顺序和类型须匹配。如果暂存表只有一天的数据，其他日期的数据会保留。以下为省略 `PARTITION` 的常见写法。
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES(val1, val2, val3, val4)
@@ -1839,6 +2935,8 @@ SELECT id, name, region FROM source_table;
 ```sql
 CREATE TABLE iceberg_ctas AS SELECT * FROM other_table;
 ```
+
+自 Doris 5.0.0 版本起，CTAS 将查询结果中的 `VARBINARY` 映射为 Iceberg 的 `BINARY`。示例见[创建二进制列](#iceberg-binary-columns)。
 
 CTAS 支持指定文件格式、分区方式等信息。
 
@@ -2049,6 +3147,7 @@ ON <merge_condition>
 3. 并发写入场景下，Iceberg 提供了乐观并发控制机制。当发生写入冲突时，操作可能会抛出事务冲突异常。
 4. UPDATE 和 MERGE INTO 中的 UPDATE 操作支持使用表达式和函数，例如 `age = age * 2 + 1` 或 `name = concat(name, '-modified')`。
 5. 这些操作同时适用于分区表和非分区表。
+6. **自 4.1.4 版本起**，`MERGE INTO` 会校验源表与目标表的匹配关系：当同一行目标数据被多行源数据匹配时，语句会报错 `multiple source rows matched the same target row`，而不是产生不确定的结果。如果确实存在一对多匹配，请先在源侧去重。
 
 ### 相关参数
 
@@ -2174,7 +3273,7 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **删除**
 
-  可以通过 `DROP TABLE` 语句删除一个 Iceberg 表。当前删除表后，会同时删除数据，包括分区数据。
+  可以通过 `DROP TABLE` 语句删除一个 Iceberg 表。默认情况下，删除表时会同时请求删除数据，包括分区数据。对于 Iceberg REST Catalog，从 4.1 系列的 4.1.6 版本和 4.2.0 版本起，可将 `iceberg.rest.drop-with-purge-enabled` 设置为 `false`，仅移除表而保留数据和元数据文件。详见 [Iceberg REST Catalog 参数说明](../metastores/iceberg-rest.md)。
 
   例如：
 
@@ -2184,7 +3283,7 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **列类型映射**
 
-    参考【列类型映射】部分。
+    参阅 [Iceberg 与 Doris 数据类型映射](iceberg-catalog/doris-type-mapping.md)和[创建二进制列](#iceberg-binary-columns)。
 
 * **分区**
 
@@ -2220,9 +3319,15 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **压缩格式**
 
-    * Parquet：snappy、zstd（默认）、plain（plain 即不采用压缩）。
+  下表适用于通过 Doris 建表和写入数据时选择的压缩格式，`plain` 表示不压缩。
 
-    * ORC：snappy、zlib（默认）、zstd、plain（plain 即不采用压缩）。
+  | Doris 版本 | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x、4.1.0–4.1.2 | `snappy`、`zstd`（默认）、`plain` | `snappy`、`zlib`（默认）、`zstd`、`plain` |
+  | 4.1.3 及后续 4.1 版本 | `snappy`、`zstd`（默认）、`plain`、`lz4` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
+  | 4.2.0 起（含 dev 版本） | `snappy`、`zstd`（默认）、`plain`、`lz4`、`gzip` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
+
+  通过 Iceberg 表属性 `write.parquet.compression-codec` 或 `write.orc.compression-codec` 选择对应文件格式的压缩方式，建表时也可以在 `PROPERTIES` 中设置。Doris 还识别旧属性 `compression-codec`，其优先级高于这两个按文件格式指定的属性。
 
 * **存储介质**
 
@@ -2238,15 +3343,21 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **修改列名称**
 
-    通过 `RENAME COLUMN` 子句修改列名称，不支持修改嵌套类型中的列名称。
+    通过 `RENAME COLUMN` 子句修改列名称。自 4.1.4 版本起支持修改嵌套类型中的列名称，且 `TO` 关键字变为可选。
 
   ```sql
   ALTER TABLE iceberg_table RENAME COLUMN old_col_name TO new_col_name;
+
+  -- 4.1.4 起支持：TO 可省略
+  ALTER TABLE iceberg_table RENAME COLUMN old_col_name new_col_name;
+
+  -- 4.1.4 起支持：重命名嵌套字段
+  ALTER TABLE iceberg_table RENAME COLUMN s.old_field TO new_field;
   ```
 
 * **添加一列**
 
-    通过 `ADD COLUMN` 添加新列，不支持为嵌套类型添加新列。
+    通过 `ADD COLUMN` 添加新列。自 4.1.4 版本起，支持通过点号路径（如 `s.new_field`）为嵌套类型（STRUCT）添加新列，新增的嵌套字段必须是 nullable。
 
     在添加新列时，可以指定 nullable 属性、默认值、注释和列位置。
 
@@ -2272,10 +3383,13 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **删除列**
 
-    通过 `DROP COLUMN` 删除列，不支持删除嵌套类型中的列。
+    通过 `DROP COLUMN` 删除列。自 4.1.4 版本起，支持通过点号路径删除嵌套类型中的列。
 
   ```sql
   ALTER TABLE iceberg_table DROP COLUMN col_name;
+
+  -- 4.1.4 起支持：删除嵌套字段
+  ALTER TABLE iceberg_table DROP COLUMN s.field_name;
   ```
 
 * **修改列**
@@ -2338,6 +3452,26 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
   ```sql
   ALTER TABLE iceberg_table ORDER BY (col_name1, col_name2, ...);
   ```
+
+#### 嵌套列 Schema 变更（4.1.4+）
+
+自 4.1.4 版本起，`ADD COLUMN`、`DROP COLUMN`、`MODIFY COLUMN`、`RENAME COLUMN` 均支持使用点号路径（如 `a.b.c`）直接操作嵌套字段。该能力**仅对 Iceberg 表生效**，对其他类型的表使用会报错：`Nested column path is only supported for Iceberg tables: ...`。
+
+常见限制与报错：
+
+| 报错信息 | 说明 |
+| --- | --- |
+| `New nested field '<path>' must be nullable` | 新增的嵌套字段必须可为 NULL |
+| `Rollup is not supported for Iceberg column operations` | 不支持 Rollup 子句 |
+| `PROPERTIES are not supported for Iceberg column operations` | 不支持 PROPERTIES 子句 |
+| `KEY is not supported for Iceberg ADD/MODIFY COLUMN` | 不支持 KEY 关键字 |
+| `Generated columns are not supported for Iceberg ADD/MODIFY COLUMN` | 不支持生成列 |
+| `Modifying default values is not supported for Iceberg columns` | 不支持修改已有列的默认值 |
+| `ON UPDATE is not supported for Iceberg ADD COLUMN` | 不支持 ON UPDATE 子句 |
+| `Modify column type from complex to primitive is not supported` | 不支持把复杂类型改成基础类型 |
+| `Cannot change MAP key type from ...` / `Cannot <op> MAP key nested column` | 不支持修改 MAP 的 Key 类型或对 MAP Key 做嵌套列操作 |
+| `Iceberg does not support comments on collection element or value fields` | 不支持给集合元素 / MAP Value 字段加注释 |
+| `Multiple Iceberg ALTER clauses are not supported when a statement ...` | 涉及嵌套列时，一条语句只能包含一个 ALTER 子句 |
 
 ### Partition Evolution
 
@@ -2772,7 +3906,7 @@ EXECUTE rewrite_data_files (
 1. `rewrite_data_files` 操作会读取数据文件并重新写入，会产生额外的 I/O 和计算开销，请合理分配集群资源。
 2. 执行前可以通过[查看数据文件分布](#查看数据文件分布)章节中的 SQL 来评估是否需要执行重写操作。
 3. WHERE 条件可用于限制重写的分区或数据范围，这个条件会过滤掉那些不包含符合 WHERE 条件的数据的文件，从而减少重写的文件数量和数据量。
-4. 执行前可以通过[重写文件选择逻辑](#重写文件选择逻辑)章节中的 SQL 来计算哪些文件会被重写。
+4. 执行前可以通过[重写文件选择逻辑](#rewrite_data_files-文件选择策略)章节中的 SQL 来计算哪些文件会被重写。
 
 ### rewrite_manifests
 

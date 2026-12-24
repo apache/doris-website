@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "table-design/tiered-storage/tiered-ssd-hdd",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/table-design/tiered-storage/tiered-ssd-hdd.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/tiered-storage/tiered-ssd-hdd.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "06e039cc4a55005be8e96ea1de7a47c696aff2a18c7eae4dda3034c618cce213",
+    "sourceTechnicalHash": "6061cd0bb43160922e1631a64f32467e56906b11a5a3519aaa815429e2f5165c",
+    "targetHash": "897db5a5dc2095c0d52a6a83a3365f7cd0aec7fc2156e3da9479405ad668350f",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T23:32:38.952Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "06e039cc4a55005be8e96ea1de7a47c696aff2a18c7eae4dda3034c618cce213",
+      "targetHash": "897db5a5dc2095c0d52a6a83a3365f7cd0aec7fc2156e3da9479405ad668350f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/tiered-storage/tiered-ssd-hdd.md",
+        "blob": "0a4c0383276a4ee6ae6e0d873821030f12cd62b1"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/tiered-storage/tiered-ssd-hdd.md",
+        "blob": "cd50670e51098f6a178a27ad375bbedf0abdeec0"
+      }
+    }
+  }
+}

@@ -20,6 +20,10 @@ Doris JDBC Catalog 支持通过标准 JDBC 接口连接 MySQL 数据库。本文
 
 * Doris 每个 FE 和 BE 节点和 MySQL 服务器之间的网络连接，默认端口为 3306。
 
+### JDBC URL 限制
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，创建 Catalog 或修改有效 JDBC URL 时，FE 会检查 MySQL URL 中的本地文件导入选项。默认配置下，`allowLoadLocalInfile` 和 `allowUrlInLocalInfile` 只能关闭，`allowLoadLocalInfileInPath` 只能为空。升级前请从连接串中移除这些选项，避免重新创建或修改 Catalog 时失败。详见 [jdbc_mysql_restricted_url_parameters](../../admin-manual/config/fe-config.md#jdbc_mysql_restricted_url_parameters)。
+
 ## 连接 MySQL
 
 ```sql
@@ -78,7 +82,7 @@ CREATE CATALOG mysql_catalog PROPERTIES (
 | decimal(P, S)                        | decimal(P, S)              |                                                                                |
 | unsigned decimal(P, S)               | decimal(P + 1, S) / string | 如果超过 Doris 支持的最大精度，则会使用 String 承接。注意在此类型被映射为 String 时，只能支持查询，不能对 MySQL 进行写入操作。 |
 | date                                 | date                       |                                                                                |
-| timestamp(S)                         | datetime(S)/timestamptz(S)                |  properties 中 `enable.mapping.timestamp_tz` (4.0.3 后开始支持) 属性控制，默认为 `false`, 则映射到 `datetime`; 为 `true` 时，则映射到 `timestamptz` 类型                                                                               |
+| timestamp(S)                         | TIMESTAMPTZ(S) | 自 4.1.5 版本起固定映射为 `TIMESTAMPTZ(S)`，`enable.mapping.timestamp_tz` 仅作为兼容标记，设为 `false` 不再恢复 `DATETIME` 映射。精度最高为 6，超过的部分会丢失。4.1.5 之前可通过该属性选择旧映射。 |
 | datetime(S)                          | datetime(S)                |                                                                                |
 | year                                 | smallint                   | Doris 不支持 year 类型，year 类型会被映射为 smallint。                                       |
 | time                                 | string                     | Doris 不支持 time 类型，time 类型会被映射为 string。                                         |
@@ -89,8 +93,30 @@ CREATE CATALOG mysql_catalog PROPERTIES (
 | enum                                 | string                     |                                                                                |
 | bit                                  | boolean / string           | Doris 不支持 bit 类型，bit 类型会在 bit(1) 时被映射为 boolean，其他情况下映射为 string。                |
 | tinytext, text, mediumtext, longtext | string                     |                                                                                |
-| blob, mediumblob, longblob, tinyblob, binary, varbinary | string /varbinary | 由 properties 中 `enable.mapping.varbinary` (4.0.2 后开始支持) 属性控制。默认为 `false`, 则映射到 `string`; 为 `true` 时，则映射到 `varbinary` 类型。|
+| blob, mediumblob, longblob, tinyblob, binary, varbinary | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`，`enable.mapping.varbinary` 仅作为兼容标记，设为 `false` 不再恢复 `STRING` 映射。4.1.5 之前可通过该属性选择旧映射。 |
+| MariaDB 原生 `UUID`；远端 Doris `UUID` | UUID | dev 版本；根据原生类型名识别，不从 CHAR/BINARY 内容推断。递归映射远端 Doris UUID ARRAY 元素。 |
 | other                                | UNSUPPORTED                |                                                                                |
+
+### UUID 数据源 {#uuid-sources}
+
+MySQL 自身没有原生 UUID 列类型。保存 UUID 文本的 CHAR 列或 BINARY(16) 列保持原映射。dev 版本额外识别 MariaDB 和通过该 MySQL 协议 Catalog 访问的远端 Doris 返回的原生 UUID 元数据。
+
+读取 MariaDB 原生 UUID（服务端 10.7 及以上）时，应使用 MariaDB Connector/J，并设置 `uuidAsString=false`。回归验证的组合为 MariaDB 10.11 和 Connector/J 3.5.8（`org.mariadb.jdbc.Driver`）；旧的 MariaDB 10.4 服务端没有原生 UUID。将驱动安装到 Doris 由运维管理的 JDBC 驱动目录，并替换端点和凭据创建 Catalog：
+
+```sql
+CREATE CATALOG mariadb_uuid PROPERTIES (
+    'type' = 'jdbc',
+    'jdbc_url' = 'jdbc:mariadb://mariadb.example.com:3306/uuid_demo?uuidAsString=false',
+    'user' = '<user>',
+    'password' = '<password>',
+    'driver_url' = 'mariadb-java-client-3.5.8.jar',
+    'driver_class' = 'org.mariadb.jdbc.Driver'
+);
+```
+
+对已有的原生 UUID 源列执行 `DESC`，Doris 类型显示为 `uuid`，读取返回标准 UUID 文本或 SQL NULL。标量 UUID 写入绑定标准文本和 SQL NULL。远端 Doris ARRAY 读取递归保留 UUID 元素，包括嵌套数组和 NULL；该读取映射不会增加通用 JDBC ARRAY 写入能力。
+
+MariaDB 的 UUID 排序和可接受值范围与 Doris 不同，因此 UUID 范围条件以及 MariaDB 无法表示的字面量比较保留在 Doris 内执行。`CAST(u AS STRING)` 等非恒等标量 UUID CAST 也保留在本地，避免远端过滤丢失 CAST。上述保护保守应用于 MySQL 协议路径，包括远端 Doris；残余过滤条件会阻止源端 LIMIT 下推，可能增加传输行数。参阅[外部 UUID 升级说明](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades)。
 
 ## 附录
 

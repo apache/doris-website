@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/table-and-view/async-materialized-view/CREATE-ASYNC-MATERIALIZED-VIEW",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/table-and-view/async-materialized-view/CREATE-ASYNC-MATERIALIZED-VIEW.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/table-and-view/async-materialized-view/CREATE-ASYNC-MATERIALIZED-VIEW.md",
+    "sourceCommit": "fe9ae60e37c3fbfd2aa15819a6db04c140a96c02",
+    "sourceHash": "00dced33a07461db52fc488a69081433c6480c24e29d7bb6b0d8363e2651824f",
+    "sourceTechnicalHash": "a83e48e03a70fd0e65434690842fcb00fb4e8823019376e821a36f49e0349f10",
+    "targetHash": "82d102f36740ea86ac1828410f13756d41495a42f44244fab272eebc813e0e16",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-23T22:30:51.888Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "5f5109a4bf51e5f5a006f2f64a971c4d7baf4b501f827f37f42c4a172fa8ead4",
+      "previousTargetHash": "2e153ee9a7d62266bc96692bf7c3898032ddcc3a383d1b6117084055b4fa2f21",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 269,
+        "ratio": 0.0037174721189591076
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "00dced33a07461db52fc488a69081433c6480c24e29d7bb6b0d8363e2651824f",
+      "targetHash": "82d102f36740ea86ac1828410f13756d41495a42f44244fab272eebc813e0e16",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

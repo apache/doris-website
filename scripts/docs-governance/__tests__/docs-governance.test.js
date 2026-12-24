@@ -386,7 +386,7 @@ test('lintSeo checks static robots, llms, and sitemap policy drafts', () => {
         [
           'module.exports = {',
           "  presets: [[ 'classic', { sitemap: { filename: 'sitemap.xml', createSitemapItems: async () => {",
-          "    return items.filter(item => !['/search', '/ja/search', '/zh-CN/search'].includes(new URL(item.url).pathname.replace(/\\/+$/, '')));",
+          "    return items.filter(item => !['/search', '/zh-CN/search'].includes(new URL(item.url).pathname.replace(/\\/+$/, '')));",
           '  } } } ]],',
           '};',
           '',
@@ -405,6 +405,35 @@ test('lintSeo checks static robots, llms, and sitemap policy drafts', () => {
   assert.ok(!findings.some((finding) => finding.rule === 'seo-llms-missing'));
   assert.ok(!findings.some((finding) => finding.rule === 'seo-llms-required-entry'));
   assert.ok(!findings.some((finding) => finding.rule === 'seo-sitemap-search-exclusion'));
+});
+
+test('lintSeo accepts search exclusions derived from the enabled locales', () => {
+  const searchExclusionFindings = (configLines) =>
+    withTempFixture(
+      (rootDir) => {
+        fs.writeFileSync(path.join(rootDir, 'docusaurus.config.js'), [...configLines, ''].join('\n'), 'utf8');
+      },
+      (rootDir) => lintSeo({ rootDir, manifest: buildManifest({ rootDir }) }),
+    ).filter((finding) => finding.rule === 'seo-sitemap-search-exclusion');
+
+  assert.deepEqual(
+    searchExclusionFindings([
+      'const UTILITY_PATHS = new Set(ENABLED_LOCALES.flatMap(locale => {',
+      "  const prefix = locale === DEFAULT_LOCALE ? '' : `/${locale}`;",
+      '  return [`${prefix}/search`, `${prefix}/slack`];',
+      '}));',
+      "module.exports = { presets: [[ 'classic', { sitemap: { filename: 'sitemap.xml' } } ]] };",
+    ]),
+    [],
+  );
+  // Excluding only the default locale's search page leaves the localized ones.
+  assert.equal(
+    searchExclusionFindings([
+      "const UTILITY_PATHS = new Set(['/search', '/slack']);",
+      "module.exports = { presets: [[ 'classic', { sitemap: { filename: 'sitemap.xml' } } ]] };",
+    ]).length,
+    1,
+  );
 });
 
 test('filterSeoFindings keeps changed page findings without full-site SEO noise', () => {
@@ -1198,28 +1227,6 @@ description: Legacy fixture that should be ignored by i18n sync.
   );
 });
 
-test('lintI18nSync reports Japanese candidate translations as info only', () => {
-  const sourcePath = 'docs/gettingStarted/what-is-apache-doris.md';
-  const findings = withTempFixture(
-    () => {},
-    (rootDir) => {
-      const { lintI18nSync } = loadI18nSyncLinter();
-      const manifest = buildManifest({ rootDir });
-      return lintI18nSync({ rootDir, manifest, changedFiles: [sourcePath] });
-    },
-  );
-
-  assert.ok(
-    findings.some(
-      (finding) =>
-        finding.rule === 'i18n-sync-locale-candidate' &&
-        finding.severity === 'info' &&
-        finding.path === sourcePath &&
-        finding.message.includes('Japanese'),
-    ),
-  );
-});
-
 test('runChecks includes i18n sync findings for changed docs', () => {
   const sourcePath = 'docs/gettingStarted/what-is-apache-doris.md';
   const zhPath = 'i18n/zh-CN/docusaurus-plugin-content-docs/current/gettingStarted/what-is-apache-doris.md';
@@ -1500,14 +1507,19 @@ test('Week 7 AI review scripts and workflow are exposed without replacing the ge
   assert.match(docsAiReviewWorkflow, /\/review-docs/);
   assert.match(docsAiReviewWorkflow, /issue_comment:/);
   assert.doesNotMatch(docsAiReviewWorkflow, /workflow_dispatch:/);
-  assert.match(docsAiReviewWorkflow, /docs-governance-report\.json/);
-  assert.match(docsAiReviewWorkflow, /render-ai-review-comment\.js/);
+  const workflow = require('js-yaml').load(docsAiReviewWorkflow);
+  const wrapper = fs.readFileSync(path.join(rootDir, '.github/scripts/docs-review.cjs'), 'utf8');
+  assert.match(wrapper, /buildAiReviewPacket/);
+  assert.match(wrapper, /runChecks/);
+  assert.match(wrapper, /renderDocsAiReviewComment/);
   assert.doesNotMatch(docsAiReviewWorkflow, /DISPATCH_PR_NUMBER/);
   assert.match(docsAiReviewWorkflow, /pull-requests: write/);
   assert.match(docsAiReviewWorkflow, /contents: read/);
-  assert.match(docsAiReviewWorkflow, /issues: write/);
-  assert.ok(docsAiReviewWorkflow.indexOf('Checkout PR head') < docsAiReviewWorkflow.indexOf('Run changed docs governance report'));
-  assert.ok(docsAiReviewWorkflow.indexOf('Run changed docs governance report') < docsAiReviewWorkflow.indexOf('Upsert advisory PR comment'));
+  assert.deepEqual(workflow.permissions, {contents: 'read', 'pull-requests': 'read'});
+  assert.deepEqual(workflow.jobs.publish.needs, ['authorize', 'analyze']);
+  assert.equal(workflow.jobs.publish.permissions['pull-requests'], 'write');
+  assert(!JSON.stringify(workflow.jobs.analyze).includes('secrets.'));
+  assert(workflow.jobs.publish.steps.every(step => !/node |yarn /.test(step.run || '')));
   assert.match(openCodeWorkflow, /\/review/);
 });
 

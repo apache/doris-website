@@ -10,6 +10,8 @@
 
 The change statement is to complete the data insertion operation.
 
+Starting with 4.1.6 / 4.2.0, Doris rejects `PARTITION (column=value)` when writing to an internal OLAP table. Specify existing partition names, for example `PARTITION (p1, p2)`, and include the partition column values in the input data.
+
 ```sql
 INSERT INTO table_name
     [ PARTITION (p1, ...) ]
@@ -33,7 +35,7 @@ INSERT INTO table_name
 >
 > DEFAULT: let the corresponding column use the default value
 >
-> query: a common query, the result of the query will be written to the target
+> query: A query whose results are written to the target table. To read files from Amazon S3, you can specify a role ARN in `S3()`. See [Import from Amazon S3 with an IAM role](../../../../data-operate/import/import-way/insert-into-manual.md#s3-iam-role).
 >
 > hint: some indicator used to indicate the execution behavior of `INSERT`. You can choose one of this values: `/*+ STREAMING */`, `/*+ SHUFFLE */` or `/*+ NOSHUFFLE */.
 > 1. STREAMING: At present, it has no practical effect and is only reserved for compatibility with previous versions. (In the previous version, adding this hint would return a label, but now it defaults to returning a label)
@@ -201,9 +203,9 @@ INSERT INTO test WITH LABEL `label1` (c1, c2) SELECT * from test2;
 
 4. Filter Threshold
 
-   Unlike other import methods, INSERT operations cannot specify a filter threshold (`max_filter_ratio`). The default filter threshold is 1, which means that rows with errors can be ignored.
+   INSERT uses the session variable `insert_max_filter_ratio` to control the filter threshold, rather than the load property `max_filter_ratio`. Supported since version 2.1.5, `insert_max_filter_ratio` ranges from 0 to 1, defaults to 1.0, and takes effect only when `enable_insert_strict = false`. It applies to `INSERT INTO ... VALUES` and `INSERT INTO ... SELECT`, including Doris tables, external tables, and file TVFs. The INSERT fails when `filtered_rows / (loaded_rows + filtered_rows)` exceeds this value.
 
-   For business scenarios that require data not to be filtered, you can set [session variable](../../session/variable/SET-VARIABLE) `enable_insert_strict` to `true` to ensure that when there is data When filtered out, `INSERT` will not be executed successfully.
+   To reject any filtered data, set the [session variable](../../session/variable/SET-VARIABLE) `enable_insert_strict` to `true` (the default). INSERT then fails if any row is filtered. The filter threshold does not suppress other execution errors, such as SQL analysis errors or data source access failures.
 
 5. Performance issues
 

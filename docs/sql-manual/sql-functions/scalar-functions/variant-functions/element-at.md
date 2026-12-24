@@ -2,109 +2,116 @@
 {
     "title": "ELEMENT_AT",
     "language": "en",
-    "description": "The ELEMENTAT function is used to extract the element value from an array or map based on the specified index or key."
+    "description": "Read an ARRAY, MAP, STRUCT, VARIANT, or FILE value by index, key, or field name."
 }
 ---
 
-## Function
+## Description {#function}
 
-The `ELEMENT_AT` function is used to extract the element value from an array or map based on the specified index or key.
-
-- When applied to an **ARRAY**, it returns the element at the specified position.  
-- When applied to a **MAP**, it returns the value corresponding to the specified key.  
-- When applied to a **VARIANT**, it returns the value of the specified subfield.
+Extracts a value by index, key, or field name. Returns NULL for a NULL container.
 
 ## Syntax
 
 ```sql
-ELEMENT_AT(container, key_or_index)
+ELEMENT_AT(<container>, <key_or_index>)
 ```
 
 ## Parameters
 
-- `container`: Can be `ARRAY`, `MAP`, or `VARIANT`.
-- `key_or_index`:
-  - For `ARRAY`: An integer, with indexing starting from **1**.  
-  - For `MAP`: The key type (`K`) of the `MAP`, which can be any supported primitive type.  
-  - For `VARIANT`: A string type.
+| Parameter | Description |
+| --- | --- |
+| `<container>` | An ARRAY, MAP, STRUCT, VARIANT, or FILE expression. |
+| `<key_or_index>` | An integer index for ARRAY, a key of the corresponding type for MAP, or a constant position or field name for STRUCT. For VARIANT, use a string key for an object or, since 5.0.0, an integer index for an array. For FILE, use a constant field name. |
 
 ## Return Value
 
-- For `ARRAY`: Returns the element at the specified index (`T` type).  
-- For `MAP`: Returns the value corresponding to the specified key (`V` type).  
-- For `VARIANT`: Returns a `VARIANT` type value.  
-- If the index or key does not exist, returns `NULL`.  
-- If the parameter is `NULL`, returns `NULL`.
+- For ARRAY or MAP, returns the element or value. An out-of-range index or missing key returns NULL. A MAP can have a NULL key, in which case a lookup by NULL returns its associated value.
+- For STRUCT, returns the value in the field's original type. Positions start at 1. Field names are case-insensitive. An invalid position or field name causes an error.
+- For VARIANT, returns the selected VARIANT value. A missing key, an index of 0, an out-of-range index, a string key on an array, an integer index on an object, or a key on a scalar returns NULL.
+- For [FILE](../../../basic-element/sql-data-types/data-type-overview.md#file-type), supported since Doris 4.2.1, `uri`, `content_type`, and `checksum` return STRING. `offset` and `size` return BIGINT. A missing field value returns NULL. An unknown field name or `inline` causes an error. To read inline bytes, use [FL_GET_BINARY](../binary-functions/fl-get-binary.md).
 
 ## Notes
 
-1. **Array indexes start from 1**, not 0.  
-2. Negative indexes are supported: `-1` represents the last element, `-2` the second-to-last, and so on.  
-3. The `ELEMENT_AT(container, key_or_index)` function behaves the same as `container[key_or_index]` (see examples for details).
+For ARRAY, `ELEMENT_AT(arr, i)` is equivalent to `arr[i]`. Indexes start at 1. Negative indexes count from the end, with `-1` selecting the last element and `-2` the next to last.
 
-## Examples
+For `VARIANT`, a JSON `null` member of a value computed in a query is returned as a VARIANT `null`, which is not SQL `NULL`. In data read from a table, `null` members of objects outside arrays are not stored, so the same access returns SQL `NULL`. See [NULL semantics](../../../basic-element/sql-data-types/semi-structured/VARIANT.md#null-semantics).
 
-1. The `ELEMENT_AT` function works the same as `[]`.
+## Example {#examples}
 
-    ```SQL
-    SELECT ELEMENT_AT([1, 2, 3], 2);
-    +--------------------------+
-    | ELEMENT_AT([1, 2, 3], 2) |
-    +--------------------------+
-    |                        2 |
-    +--------------------------+
+ARRAY access with a positive index, a negative index, and an index outside the array.
 
-    SELECT [1, 2, 3][2];
-    +--------------+
-    | [1, 2, 3][2] |
-    +--------------+
-    |            2 |
-    +--------------+
-    ```
+```sql
+SELECT ELEMENT_AT(arr, 2), arr[-1], ELEMENT_AT(arr, 0)
+FROM (SELECT [1, 2, 3] AS arr) AS t;
+```
 
-2. Array indexing starts from 1; out-of-bounds access returns `NULL`.
+```text
+2  3  NULL
+```
 
-    ```SQL
-    SELECT ELEMENT_AT([1, 2, 3], 0);
-    +--------------------------+
-    | ELEMENT_AT([1, 2, 3], 0) |
-    +--------------------------+
-    |                     NULL |
-    +--------------------------+
+Look up an existing key and a missing key in a MAP.
 
-    SELECT ELEMENT_AT([1, 2, 3], 4);
-    +--------------------------+
-    | ELEMENT_AT([1, 2, 3], 4) |
-    +--------------------------+
-    |                     NULL |
-    +--------------------------+
-    ```
+```sql
+SELECT ELEMENT_AT(MAP('a', 1, 'b', 2), 'a'), ELEMENT_AT(MAP('a', 1), 'c');
+```
 
-3. Accessing a non-existent KEY in a `MAP` returns `NULL`.
+```text
+1  NULL
+```
 
-    ```SQL
-    SELECT ELEMENT_AT({"a": 1, "b": 2}, "c");
-    +-----------------------------------+
-    | ELEMENT_AT({"a": 1, "b": 2}, "c") |
-    +-----------------------------------+
-    |                              NULL |
-    +-----------------------------------+
-    ```
+Read STRUCT fields by position and name, as with `STRUCT_ELEMENT`.
 
-4. When accessing a subfield of a `VARIANT`, if the `VARIANT` value is not an OBJECT, an empty value is returned.
+```sql
+SELECT ELEMENT_AT(NAMED_STRUCT('name', 'Jack', 'id', 1728923), 1),
+       ELEMENT_AT(NAMED_STRUCT('name', 'Jack', 'id', 1728923), 'id');
+```
 
-    ```SQL
-    SELECT ELEMENT_AT(CAST('{"a": 1, "b": 2}' AS VARIANT), "a");
-    +------------------------------------------------------+
-    | ELEMENT_AT(CAST('{"a": 1, "b": 2}' AS VARIANT), "a") |
-    +------------------------------------------------------+
-    | 1                                                    |
-    +------------------------------------------------------+
+```text
+Jack  1728923
+```
 
-    SELECT ELEMENT_AT(CAST('123' AS VARIANT), "");
-    +----------------------------------------+
-    | ELEMENT_AT(CAST('123' AS VARIANT), "") |
-    +----------------------------------------+
-    |                                        |
-    +----------------------------------------+
-    ```
+Read a VARIANT field by name.
+
+```sql
+SELECT ELEMENT_AT(PARSE_TO_VARIANT('{"a": 1, "b": 2}'), 'a');
+```
+
+```text
+1
+```
+
+Since 5.0.0, VARIANT arrays also support one-based indexes and negative indexes that count from the end.
+
+```sql
+SELECT ELEMENT_AT(v, 1), ELEMENT_AT(v, 2), ELEMENT_AT(v, -1)
+FROM (SELECT PARSE_TO_VARIANT('[10, 20, 30]') AS v) AS t;
+```
+
+```text
+10  20  30
+```
+
+Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, an untyped NULL container also returns NULL.
+
+```sql
+SELECT ELEMENT_AT(NULL, 1), ELEMENT_AT(NULL, 'k');
+```
+
+```text
+NULL  NULL
+```
+
+The following example requires Doris 5.0.0 or later. The current development build does not yet support reading Paimon BLOBs. Read descriptors from the `blob_demo` table in the [Paimon BLOB example](../../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) to get each value’s length in bytes.
+
+```sql
+SELECT id, ELEMENT_AT(image, 'size') AS bytes
+FROM blob_demo@options('blob-as-descriptor'='true')
+ORDER BY id;
+```
+
+```text
+id  bytes
+1   NULL
+2   0
+3   4
+```

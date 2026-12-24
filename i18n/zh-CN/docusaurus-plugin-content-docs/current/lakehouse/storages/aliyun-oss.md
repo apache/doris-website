@@ -14,6 +14,54 @@
 - Export 属性
 - Outfile 属性
 
+## 何时配置 OSS 访问参数
+
+这些参数用于访问 OSS 中的文件，应配置在实际读写文件的操作中：
+
+| 场景 | 配置位置 | 示例 |
+| --- | --- | --- |
+| 直接查询 CSV、Parquet 或 ORC 文件 | `S3(...)` 表值函数中 | 见下方查询示例 |
+| 将 OSS 文件导入已有的 Doris 表 | `INSERT INTO ... SELECT` 中的 `S3(...)`，或 Broker Load 的 `WITH S3` 子句中 | [OSS 数据导入](../../data-operate/import/data-source/aliyun-oss.md) |
+| 查询数据存储在 OSS 的 Hive 表 | `CREATE CATALOG` 的 Catalog 属性中 | [Hive Catalog](../catalogs/hive-catalog) |
+| 将查询结果导出到 OSS | 导出语句的属性中 | [SELECT INTO OUTFILE](../../data-operate/export/outfile.md) |
+
+例如，将不含表头的 UTF-8 文件 `users.csv` 上传到 OSS bucket：
+
+```text
+1,Alice
+2,Bob
+```
+
+确保 Doris FE、BE 节点可以访问 OSS endpoint，且所提供的凭据有该对象的读取权限。替换下方的 bucket、对象路径和凭据。此查询直接读取文件，无需先创建 Doris 表；示例使用兼容 S3 的 `s3.*` 参数名。
+
+```sql
+SELECT id, name
+FROM S3(
+    "uri" = "s3://your-bucket/users.csv",
+    "format" = "csv",
+    "s3.endpoint" = "oss-cn-beijing.aliyuncs.com",
+    "s3.region" = "cn-beijing",
+    "s3.access_key" = "<your-access-key>",
+    "s3.secret_key" = "<your-secret-key>",
+    "column_separator" = ",",
+    "csv_schema" = "id:int;name:string"
+)
+ORDER BY id;
+```
+
+上述文件的预期结果：
+
+```text
++------+-------+
+| id   | name  |
++------+-------+
+|    1 | Alice |
+|    2 | Bob   |
++------+-------+
+```
+
+如需将数据保存到 Doris，请先建目标表，再按上方 OSS 数据导入指南使用 `INSERT INTO ... SELECT`。其他场景则在对应的 Catalog、导入或导出语句中设置连接属性。
+
 ## OSS
 
 Doris 使用 S3 Client，通过 S3 兼容协议访问阿里云 OSS。
@@ -25,8 +73,9 @@ Doris 使用 S3 Client，通过 S3 兼容协议访问阿里云 OSS。
 | oss.endpoint                   | s3.endpoint                  | OSS endpoint，指定阿里云 OSS 的访问端点。注意，OSS 和 OSS HDFS 的 endpoint 不相同。 | 无     |
 | oss.access_key                 | s3.access_key                | OSS Access Key，用于身份验证                                 | 无     |
 | oss.secret_key                 | s3.secret_key                | OSS Secret Key，与 Access Key 配合使用                       | 无     |
+| oss.session_token              | s3.session_token             | OSS 临时安全令牌（STS Security Token），使用临时访问凭证时与临时 AK/SK 配合使用。自 4.0.6 版本起支持。 | 无     |
 | oss.region                     | s3.region                    | OSS region，指定阿里云 OSS 的区域                             | 无     |
-| oss.use_path_style             | s3.use_path_style            | 是否使用 path-style（路径风格）访问。兼容 MinIO 等非 AWS S3 服务建议设置为 true | FALSE  |
+| oss.use_path_style             | use_path_style               | 是否使用 path-style（路径风格）访问。兼容 MinIO 等非 AWS S3 服务建议设置为 true | FALSE  |
 | oss.connection.maximum         | s3.connection.maximum        | 最大连接数，指定与 OSS 服务建立的最大连接数                  | 50     |
 | oss.connection.request.timeout | s3.connection.request.timeout| 请求超时时间（毫秒），指定连接 OSS 服务时的请求超时时间       | 3000   |
 | oss.connection.timeout         | s3.connection.timeout        | 连接超时时间（毫秒），指定与 OSS 服务建立连接时的超时时间     | 1000   |
@@ -91,6 +140,8 @@ Endpoint 是访问阿里云 OSS 的入口地址，格式为 `<region>.oss-dls.al
 如使用曾用名，则系统会根据 `endpoint` 中是否包含 `oss-dls` 判断是否是 OSS-HDFS 服务。
 
 ### 配置文件
+
+自 4.1.5 版本起，`oss.hdfs.hadoop.config.resources` 中的 XML 路径不得包含 `..` 父目录路径段，正斜杠和反斜杠分隔形式都会检查。请使用正常文件路径。
 
 > 3.1 版本支持
 

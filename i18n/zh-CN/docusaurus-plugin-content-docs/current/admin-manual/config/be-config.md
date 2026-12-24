@@ -69,7 +69,7 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 通过在 `be.conf` 文件中添加：
 
-```max_base_compaction_threads=5```
+`max_base_compaction_threads=5`
 
 之后重启 BE 进程以生效该配置。
 
@@ -77,7 +77,9 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 BE 启动后，通过下面命令动态设置配置项 `streaming_load_max_mb`:
 
-```curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024```
+```bash
+curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024
+```
 
 返回值如下，则说明设置成功。
 
@@ -97,6 +99,12 @@ BE 重启后该配置将失效。如果想持久化修改结果，使用如下�
 ## 配置项列表
 
 ### 服务
+
+#### `bvar_max_dump_multi_dimension_metric_num`
+
+* 类型：string
+* 描述：自 4.1.5 版本起支持。`/brpc_metrics` 最多导出的多维 bvar 指标样本数。`0` 会禁用这类指标的导出；调整后需要重启 BE。
+* 默认值：5000
 
 #### `be_port`
 
@@ -253,7 +261,7 @@ BE 重启后该配置将失效。如果想持久化修改结果，使用如下�
 
 * 类型：bool
 * 描述：该配置用来控制是否在 Tuple/Block data 长度大于 1.8G 时，将 protoBuf request 序列化后和 Tuple/Block data 一起嵌入到 controller attachment 后通过 http brpc 发送。为了避免 protoBuf request 的长度超过 2G 时的错误：Bad request, error_text=[E1003]Fail to compress request。在过去的版本中，曾将 Tuple/Block data 放入 attachment 后通过默认的 baidu_std brpc 发送，但 attachment 超过 2G 时将被截断，通过 http brpc 发送不存在 2G 的限制。
-* 默认值：true
+* 默认值：false（需要使用时显式开启）
 
 #### `brpc_num_threads`
 
@@ -336,7 +344,63 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 * 描述：当使用 odbc 外表时，如果 odbc 源表的某一列类型不是 HLL, CHAR 或者 VARCHAR，并且列值长度超过该值，则查询报错'column value length longer than buffer length'. 可增大该值
 * 默认值：100
 
+### ANN 索引
+
+#### `ann_index_build_threads_per_task`
+
+* 类型：int32
+* 默认值：`-1`
+* 是否支持动态修改：否
+* 描述：4.1.6 / 4.2.0 起支持。指定每次 ANN 索引训练或添加向量时预留的 OpenMP 线程数。可设为正整数，或设为 `-1` 自动选择。BE 首次使用时检测到的可用 CPU 核数少于 32 时自动选择 1 个线程，否则选择 4 个。实际预留数不超过 `omp_threads_limit`。修改后需重启 BE。详见 [ANN 索引管理](../../table-design/index/vector-index/index-management.md#ann-build-threads)。
+
+#### `enable_ann_index_empty_array`
+
+* 类型：bool
+* 默认值：false
+* 是否支持动态修改：是
+* 描述：自 4.2.1 版本起支持。允许向 `ARRAY<FLOAT> NOT NULL` 的 ANN 索引列写入空数组 `[]`。数据行保留，但空数组不生成 ANN 索引条目。非空向量仍须符合 `dim`，且不含 `NULL` 元素；不支持 SQL `NULL` 向量。此配置不控制标量距离函数的 NULL 返回规则。
+
+所有 FE 和 BE 升级到 4.2.1 或更高版本后，再在所有 BE 上开启。写入空数组后，后续 compaction、索引重建和 Group Commit WAL 回放仍需要开启。关闭配置不会改变已有数据的读取，但后续写入或重建可能失败。不支持降级到不支持稀疏 ANN 行号的旧版本。查询及排序限制见[空向量与 NULL 距离](../../table-design/index/vector-index/overview.md#empty-vectors-and-null-distances)。
+
+#### `ann_index_build_min_segment_rows`
+
+* 类型：int64
+* 默认值：0
+* 是否支持动态修改：是
+* 描述：构建 segment ANN 索引所需的最少非空向量数，必须大于等于 `0`。实际门槛为此值与算法最少训练样本数的较大值。`0` 表示不增加额外门槛，不会关闭算法自身的训练要求。自 4.2.1 版本起，包含数据行但全为空数组的 segment 会保存空索引，不受此门槛限制。详见 [ANN 索引管理](../../table-design/index/vector-index/index-management.md#empty-vectors-and-segment-indexes)。
+
 ### 查询
+
+#### `enable_task_executor_in_internal_table`
+
+* 类型：bool
+* 描述：控制内表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `enable_task_executor_in_external_table`
+
+* 类型：bool
+* 描述：控制外表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `lookup_connection_cache_block_pool_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。每个点查连接缓存条目保留的可复用结果块数。范围为 `1` 到 `32`。宽表、高连接数场景建议先使用默认值，避免预留过多内存。可动态修改。
+* 默认值：1
+
+#### `ignore_not_found_file_in_external_table`
+
+* 类型：bool
+* 描述：是否允许外表读取路径跳过不存在的文件，支持动态修改。自 4.1.5 版本起，Iceberg 已提交快照中的数据文件和删除文件不受此开关放宽：即使配置为 `true`，缺失文件仍会使查询报错，以避免静默返回不完整快照。
+* 默认值：true
+
+
+#### `parquet_metadata_size_limit`
+
+* 类型：int64
+* 描述：自 4.1.5 版本起支持。原生 Parquet V2 读取路径允许的序列化文件 Footer 元数据大小上限，单位为字节，必须大于 `0`。超过上限时返回 `Parquet v2 footer size ... exceeds metadata limit ...`。支持动态修改；遇到合法大 Footer 时可按内存预算适当提高该值。
+* 默认值：268435456（256 MiB）
 
 #### `fragment_mgr_asynic_work_pool_queue_size`
 
@@ -396,6 +460,24 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 
 ### compaction
 
+#### `enable_compaction_task_tracker`
+
+* 类型：bool
+* 描述：4.0.6 / 4.1.1 起支持。控制 BE 是否跟踪 Compaction 任务，可动态修改。详见 [be_compaction_tasks](../system-tables/information_schema/be_compaction_tasks.md)。
+* 默认值：true
+
+#### `compaction_task_tracker_max_records`
+
+* 类型：int32
+* 描述：4.0.6 / 4.1.1 起支持。每个 BE 保留的已结束 Compaction 任务数，可动态修改。非正值停止保留新的历史记录，不限制活跃任务数。
+* 默认值：10000
+
+#### `compaction_promotion_version_count`
+
+* 类型：int64
+* 描述：只适用于 Unique Key Merge-on-Write 表。控制是否按版本跨度将 Cumulative Compaction 的输出提升到 Base 层。4.2.0 起默认不按版本跨度触发。可动态修改。
+* 默认值：9223372036854775807（4.2.0 之前为 1000）
+
 #### `disable_auto_compaction`
 
 * 类型：bool
@@ -438,6 +520,12 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 * 类型：int32
 * 描述：在有序数据 compaction 中，满足要求的最小 segment 大小，单位是 m 字节。
 * 默认值：10485760
+
+#### `segments_key_bounds_truncation_threshold`
+
+* 类型：int32
+* 描述：Segment 中存储的 key bounds（每个 segment 的最小/最大 key）的截断长度阈值。`-1` 表示不截断；设置为正值时，超过该长度的 key bounds 将被截断，以减小元数据体积。注意：一旦该功能被启用过（设置为非 `-1`），集群将不再支持降级以及备份恢复。支持动态修改。自 4.0.6 版本起，默认值由 `-1` 调整为 `36`。
+* 默认值：36
 
 #### `max_base_compaction_threads`
 
@@ -658,7 +746,40 @@ BaseCompaction:546859:
 * 描述：触发冷数据 compaction 的时间间隔，单位为秒。间隔越短，冷数据 compaction 检查越频繁，有助于更快地清理冷数据，但也会消耗更多资源。
 * 默认值：1800（秒）
 
+#### `enable_compaction_pause_on_high_memory`
+
+* 类型：bool
+* 描述：进程内存使用率过高时，是否暂停 compaction 任务。支持动态修改。
+  - 开启后，BE 在内存水位偏高时会暂停 compaction，以优先保障查询与导入。
+  - 但暂停 compaction 会让 Compaction Score 高的 tablet 更难合并，反而加剧元数据与内存的积压，因此**自 4.0.8 版本起默认值由 `true` 调整为 `false`**，即默认不再因内存水位高而暂停 compaction。
+  - 如需保留旧行为，可显式设置为 `true`。
+* 默认值：false（4.0.8 之前为 true）
+
 ### 导入
+
+#### `request_cdc_client_timeout_ms`
+
+* 类型：int32
+* 描述：CDC 客户端请求超时，单位为毫秒，支持动态修改。4.1.5 将默认值从 `60000` 调整为 `120000`，以容忍较慢的 CDC 请求。
+* 默认值：120000（4.1.5 之前为 60000）
+
+#### `enable_table_memtable_flush_backpressure`
+
+* 类型：bool
+* 描述：自 4.1.4 版本起新增。当同一张表在本 BE 上待 Flush 的 MemTable 数量过多时，是否阻塞该表的新写入。与 FE 配置 `enable_adaptive_random_bucket_load` 配合使用，避免自适应随机分桶导入时 MemTable 堆积导致内存膨胀。
+* 默认值：true
+
+#### `table_memtable_flush_pending_count_limit`
+
+* 类型：int32
+* 描述：自 4.1.4 版本起新增。单张表在本 BE 上待 Flush 的 MemTable 数量上限，超过后新的写入会被阻塞等待。仅在 `enable_table_memtable_flush_backpressure = true` 时生效。
+* 默认值：10
+
+#### `group_commit_max_wal_num_per_table`
+
+* 类型：int32
+* 描述：自 4.1.4 版本起新增。单张表允许存在的 Group Commit WAL 文件数量上限，取值为 `0` 表示不限制。当 WAL 回放持续失败导致 WAL 堆积并超过该上限时，该表的 `async_mode` Group Commit 导入会被拒绝，返回 `EXCEEDED_LIMIT` 错误，错误信息形如 `Too many group commit async WALs for table ...`。该限制用于避免 WAL 无限堆积占满磁盘。
+* 默认值：10
 
 #### `enable_stream_load_record`
 
@@ -779,10 +900,18 @@ BaseCompaction:546859:
 #### `streaming_load_max_mb`
 
 * 类型：int64
-* 描述：用于限制数据格式为 csv 的一次 Stream load 导入中，允许的最大数据量。
+* 描述：限制单次 Stream Load 的最大请求体大小。未设置 `read_json_by_line=true` 的 JSON 导入还受 `streaming_load_json_max_mb` 限制。
   - Stream Load 一般适用于导入几个 GB 以内的数据，不适合导入过大的数据。
-* 默认值：10240（MB）
+* 默认值：102400（MB）
 * 可动态修改：是
+
+以上为源码默认值，实际生效值以部署环境配置为准。具有 ADMIN_PRIV 权限的用户可通过 `SHOW BACKEND CONFIG LIKE 'streaming_load_max_mb';` 查看各 BE 的实际配置。该参数支持动态修改，无需重启 BE。托管云服务用户应通过服务提供的配置管理方式或联系管理员确认和调整配置。
+
+**版本说明：**
+
+- 在 3.x 系列中，`streaming_load_max_mb` 的默认值从 Doris 3.0.2 起由 10240 MB（10 GB）提高到 102400 MB（100 GB）；3.0.0 和 3.0.1 的默认值仍为 10 GB。
+- 2.1 系列从 2.1.7 起进行相同调整。
+- 4.x 和 dev 沿用 100 GB 的默认值。实际生效值以部署环境配置为准。
 
 #### `streaming_load_json_max_mb`
 
@@ -802,7 +931,14 @@ BaseCompaction:546859:
 * 描述：如果我们向一个启用了自动分区的表导入数据，那么 `olap_table_sink_send_interval_microseconds` 的时间间隔就会太慢。在这种情况下，实际间隔将乘以该系数。
 * 默认值：0.001
 
+#### `enable_group_commit_streamload_be_forward`
 
+* 类型：bool
+* 描述：是否开启存算分离模式下 Group Commit 的 Stream Load BE 转发能力。Doris 4.0 系列自 4.0.8 版本起新增，4.1 系列自 4.1.4 版本起新增。支持动态修改。
+  - 该能力用于解决负载均衡器随机转发导致同一张表的 Group Commit 请求分散到不同 BE、无法有效攒批的问题：开启后 BE 会将请求转发到同一个 BE 节点。
+  - **自 4.0.8 版本起，BE 上的 `/api/{db}/{table}/_stream_load_forward` 接口受该配置控制：配置为 `false` 时访问该接口会返回 `403 Forbidden`（提示 `Stream load forward is disabled`）；配置为 `true` 时访问该接口还需要通过认证，并要求全局 `LOAD` 权限。**
+  - 依赖该转发能力的部署，需要在 FE 和 BE 上同时将该配置设置为 `true`（FE 侧同名配置见 [FE 配置项](./fe-config)）。
+* 默认值：false
 
 ### 线程
 
@@ -963,6 +1099,66 @@ BaseCompaction:546859:
 * 默认值：5 (分钟)
 
 ### 存储
+
+#### `s3_client_http_scheme`
+
+* 类型：string
+* 描述：自 4.2.0 起，未显式指定协议的 S3 Endpoint 默认使用 HTTPS。可设为 `http` 或 `https`，已指定协议的地址不受影响。修改后需重启 BE。
+* 默认值：`https`（4.2.0 之前为 `http`）
+
+#### `enable_kuromoji_analyzer`
+
+* 类型：bool
+* 描述：自 4.1.6 / 4.2.0 起支持，可动态修改。启用 [Kuromoji 日文分词](../../table-design/index/inverted-index/overview.md#kuromoji)。参与写入、建索引和查询的 BE 都要开启，并能从 `${inverted_index_dict_path}/kuromoji` 加载词典。
+* 默认值：false
+
+#### `enable_gram_index_regexp`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。控制是否尝试用 [Gram 索引（Experimental）](../../table-design/index/inverted-index/gram-index.md) 过滤 `LIKE` 和 `REGEXP` 常量模式的候选行。关闭后仍按原始表达式匹配。
+* 默认值：true
+
+#### `gram_index_max_candidate_ratio_bp`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。当 Segment 没有可用的词项分布预算时，用候选行占比判断是否放弃 Gram 过滤。单位为基点，15 表示 0.15%。非负整数，0 关闭此比例检查。
+* 默认值：15
+
+#### `gram_index_candidate_ratio_min_rows`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。仅对行数达到此下限的 Segment 应用 Gram 候选行比例检查。非负整数，0 表示不限制最少行数。
+* 默认值：65536
+
+#### `enable_gram_index_adaptive_density`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。构建稀疏 Gram 索引时，按 Segment 的样本估算切分密度。关闭或样本不足时使用分词器配置的 `density`。不影响 dense 模式。
+* 默认值：true
+
+#### `gram_index_min_literal_bytes`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时希望覆盖的最短固定文本长度，单位为字节。取正整数，实际使用该值与分词器 `max_gram` 中的较大值。
+* 默认值：12
+
+#### `gram_index_density_coverage_permille`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时的目标窗口覆盖率，取值为 1 至 1000，单位为千分之一。950 表示目标覆盖率 95%。
+* 默认值：950
+
+#### `gram_index_density_sample_bytes`
+
+* 类型：int64
+* 描述：自 4.2.0 起支持，可动态修改。稀疏 Gram 索引每个 Segment 用于估算密度的采样字节预算，取非负整数。样本包含每行的管理开销。
+* 默认值：4194304
+
+#### `inverted_index_skip_norms_for_variant`
+
+* 类型：bool
+* 描述：自 4.1.5 起支持，可动态修改。设为 `true` 时，默认不为 VARIANT 路径上的分词倒排索引写入 Norms，以节省存储空间。4.1.5 中该配置会覆盖显式的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，索引显式指定的 `norms` 优先，仅在未指定时才使用此配置。普通列索引不受影响。显式设置 `"norms" = "false"` 始终省略 Norms。依赖 Norms 的 BM25 `score()` 无法在缺少 Norms 的分词索引上执行。详见[相关性评分](../../table-design/index/inverted-index/scoring.md)。
+* 默认值：false
 
 #### `default_num_rows_per_column_file_block`
 
@@ -1220,6 +1416,12 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 ### 其它
 
+#### `enable_arrow_input_validation`
+
+* 类型：bool
+* 描述：自 4.1.4 版本起新增。在把 Arrow 数据转换为 Doris 内部列之前，是否校验 Arrow 输入缓冲区的合法性。开启后可以避免非法 Arrow 数据导致 BE 崩溃，代价是少量额外校验开销。
+* 默认值：true
+
 #### `report_tablet_interval_seconds`
 
 * 描述：代理向 FE 报告 olap 表的间隔时间
@@ -1315,6 +1517,48 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 ### 存算分离模式
 
+#### `warm_up_rowset_state_gc_grace_period_seconds`
+
+* 类型：int64
+* 描述：4.1.6 / 4.2.0 起支持，可动态修改。指定从 Rowset 预热开始到允许回收其状态记录的最短时间，单位为秒。后台清理时，只回收已结束且本地元数据中已找不到对应 Rowset 的记录。预热早于元数据同步时，保留近期记录可以避免重复预热。此项不控制缓存文件的过期时间。
+* 默认值：3600
+
+#### `file_cache_background_lru_dump_tail_record_num`
+
+* 类型：int64
+* 描述：自 4.2.0 起默认关闭 File Cache 的 LRU 队列尾部转储。正数指定要保留的尾部记录数。可动态修改。
+* 默认值：0（4.2.0 之前为 5000000）
+
+#### `enable_cloud_make_rs_visible_on_be`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认开启。控制 BE 是否处理使已提交 Rowset 可见的任务。请同时核对 FE 的 `enable_notify_be_after_load_txn_commit`。可动态修改。
+* 默认值：true（4.2.0 之前为 false）
+
+#### `cloud_mow_sync_rowsets_when_load_txn_begin`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认关闭。控制 Merge-on-Write 表在开始导入事务时是否同步 Rowset。可动态修改。
+* 默认值：false（4.2.0 之前为 true）
+
+#### `enable_cloud_single_rowset_compaction`
+
+* 类型：bool
+* 描述：4.2.0 新增。允许在 `size_based` 策略下对含重叠 Segment 的单个 Rowset 进行[分组 Compaction](../trouble-shooting/compaction.md#存算分离下单个-rowset-的分组-compaction)。可动态修改。
+* 默认值：false
+
+#### `cloud_single_rowset_compaction_min_segments`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 至少包含这么多重叠单元才考虑分组 Compaction。首次按 Segment 数判断，已分组时按组数判断。可动态修改。
+* 默认值：512
+
+#### `cloud_single_rowset_compaction_segment_group_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 分组 Compaction 每组最多包含的 Segment 数，已有分组时按组计。取值大于 1 时才能执行分组。可动态修改。
+* 默认值：64
+
 #### `deploy_mode`
 
 * 默认值：""
@@ -1329,9 +1573,51 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 #### `enable_file_cache`
 
-* 默认值：在存算分离模式下为 true，在非存算分离模式下为 false。
+* 默认值：true（自 4.1.5 版本起默认开启，之前为 false；存算分离模式下始终开启）。
 
-* 描述：是否使用文件缓存。
+* 描述：是否使用文件缓存。此项需要重启 BE 生效；查询会话中的 `enable_file_cache` 也需开启。4.1.5 同时将 BE 配置和同名会话变量的默认值改为 `true`，已有显式配置和持久化的全局变量需单独检查。
+
+#### `enable_ms_rpc_host_level_rate_limit_dry_run`
+
+* 类型：bool
+* 描述：自 4.1.5 版本起支持，支持动态修改。评估 BE 到 Meta Service 的主机级 RPC 限流，但不实际等待。它独立于 `enable_ms_rpc_host_level_rate_limit`：即使后者为 `false`，本项为 `true` 时也会评估；两者都为 `true` 时以观察模式为准。要实际限流，需要开启 `enable_ms_rpc_host_level_rate_limit` 并关闭本项。
+* 默认值：true
+
+#### `enable_ms_backpressure_handling_dry_run`
+
+* 类型：bool
+* 描述：自 4.1.5 版本起支持，支持动态修改。评估 Meta Service `MS_BUSY` 触发的表级自适应限流，但不实际等待。它独立于 `enable_ms_backpressure_handling`，两者都为 `true` 时以观察模式为准。要实际执行表级限流，需要开启 `enable_ms_backpressure_handling` 并关闭本项。
+* 默认值：true
+
+#### `cache_peer_read_failure_threshold`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起支持，支持动态修改。对同一 Peer 地址连续发生连接或 RPC 失败后，打开地址级熔断器的阈值，实际至少为 `1`。该状态由不同 Tablet 的 Peer 读取共享，用于避免反复连接不可达节点。
+* 默认值：3
+
+#### `cache_peer_read_circuit_open_seconds`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起支持，支持动态修改。地址级 Peer 读取熔断器打开后，拒绝向该地址发起读取的时间，单位为秒，负值按 `0` 处理；到期后允许一次恢复探测。
+* 默认值：30
+
+#### `delete_bitmap_store_v2_max_bytes_in_fdb`
+
+* 类型：int64
+* 描述：存算分离 Delete Bitmap V2 允许直接保存在 FDB 中的序列化大小阈值，单位为字节，支持动态修改。超过非负阈值时改写入对象存储文件；负值不按此阈值转存。4.1.5 将默认值从 `1024` 调整为 `89000`，为存储消息的额外字段预留空间，使其能够放入 90000 字节的分片。
+* 默认值：89000（4.1.5 之前为 1024）
+
+#### `enable_remove_agg_pre_rowsets_delete_bitmap_by_keys`
+
+* 类型：bool
+* 描述：自 4.1.5 版本起支持，支持动态修改。存算分离聚合替换历史 Delete Bitmap 时，对结束版本对应的记录按键删除；设为 `false` 使用范围删除。仅控制既有清理过程的删除方式，不开启额外清理任务。
+* 默认值：true
+
+#### `enable_remove_pre_rowsets_delete_bitmap_by_keys`
+
+* 类型：bool
+* 描述：自 4.1.5 版本起支持，支持动态修改。存算分离清理聚合范围内的历史 Delete Bitmap 时，对起始版本（含）至结束版本（不含）的记录按键删除；设为 `false` 使用范围删除。既有清理开关及适用条件仍生效。
+* 默认值：true
 
 #### `file_cache_path`
 
@@ -1340,6 +1626,180 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 * 描述：用于文件缓存的磁盘路径和其他参数，以数组形式表示，每个磁盘一个条目。`path` 指定磁盘路径，`total_size` 限制缓存的大小；-1 或 0 将使用整个磁盘空间。
 
 * 格式： [{"path":"/path/to/file_cache","total_size":21474836480},{"path":"/path/to/file_cache2","total_size":21474836480}]
+
+#### `enable_async_file_cache_write`
+
+* 类型：bool
+* 描述：自 4.1.4 版本起新增。是否异步写 File Cache。开启后，读远端数据时回写 File Cache 的动作会交给后台线程池执行，不再阻塞读路径，可以降低冷读延迟。
+* 默认值：false
+
+#### `async_file_cache_write_workers_per_disk`
+
+* 类型：int32
+* 描述：自 4.1.4 版本起新增。异步写 File Cache 时，每块缓存磁盘使用的写线程数。仅在 `enable_async_file_cache_write = true` 时生效。
+* 默认值：16
+
+#### `async_file_cache_write_max_pending_bytes`
+
+* 类型：int64
+* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。在 4.1.5 和 4.2.0 中，`-1` 表示取 1 GiB 和 BE 内存上限 1% 中的较大值。显式设置时必须为正数。该上限包含排队和正在执行的任务，由成功初始化的缓存实例均分。
+* 默认值：-1
+
+#### `enable_file_cache_write_from_s3_file_writer`
+
+* 类型：bool
+* 描述：自 4.1.4 版本起新增。写对象存储时，是否同时把数据写入本地 File Cache，使刚写入的数据可以直接命中缓存。
+* 默认值：true
+
+#### `enable_file_cache_write_index_file_only`
+
+* 类型：bool
+* 描述：自 4.1.4 版本起新增。是否只把索引文件写入 File Cache。开启后可以在缓存空间有限时优先保证索引常驻缓存。
+* 默认值：false
+
+#### `enable_cache_read_from_peer`
+
+* 类型：bool
+* 描述：Peer 读总开关。开启时，本地 File Cache 未命中先尝试从其他 BE（同计算组或其他计算组）的 File Cache 读取数据块，其他 BE 也没有时再回源对象存储。同计算组和跨计算组的 Peer 读由该开关一起控制，不能单独关闭跨计算组读取。自 4.2.0 版本起支持跨计算组 Peer 读，同时移除了配置项 `cache_read_from_peer_expired_seconds`。详见 [Peer 读](../../compute-storage-decoupled/file-cache/file-cache-peer-read)。
+* 默认值：false（需要使用时显式开启）
+
+#### `enable_peer_s3_race`
+
+* 类型：bool
+* 描述：自 4.2.0 版本起新增。Peer 读时是否与对象存储读取并发竞速，先返回者胜出。关闭后改为串行：先依次尝试 Peer 候选节点，全部失败再读对象存储。
+* 默认值：true
+
+#### `peer_race_hedge_delay_ms`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。竞速时给 Peer 读的先手时间，单位为毫秒。Peer 在该时间内返回则不再发起对象存储读取；取值为 `0` 表示两路同时发起。
+* 默认值：20
+
+#### `max_concurrent_peer_races`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。单个 BE 上同时进行的 Peer 与对象存储竞速数上限，超过后新的未命中请求退化为串行读取。
+* 默认值：64
+
+#### `peer_cache_fill_compute_group_id`
+
+* 类型：string
+* 描述：自 4.2.0 版本起新增。在发起读取的 BE 上配置，指定负责跨计算组回源填充的计算组 ID（`SHOW BACKENDS` 中 `Tag` 列的 `compute_group_id`，不是计算组名称）。当选中的 Peer 候选节点属于该计算组时，请求会要求对方在自身也未缓存时代为回源对象存储并写入其 File Cache。为空表示不使用回源填充。
+* 默认值：""
+
+#### `enable_peer_server_cache_fill`
+
+* 类型：bool
+* 描述：自 4.2.0 版本起新增。在提供缓存的 BE 上配置，是否接受带回源填充标记的 Peer 读请求。关闭后本机未缓存的数据块直接返回未找到，由请求方回退到对象存储。
+* 默认值：true
+
+#### `peer_server_cache_fill_timeout_ms`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。服务端一次回源填充的最长等待时间，单位为毫秒。超时后请求方回退到对象存储。
+* 默认值：6000
+
+#### `max_concurrent_peer_server_fills`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。服务端同时进行的回源填充数上限。超过后新的填充请求被直接拒绝，请求方回退到对象存储。
+* 默认值：32
+
+#### `peer_rpc_failure_eviction_threshold`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。某个 Peer 候选节点连续 RPC 失败达到该次数后被从候选列表中剔除。
+* 默认值：3
+
+#### `peer_all_miss_cooldown_threshold`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。某个 tablet 连续多少次"所有 Peer 候选节点都未命中"后进入冷却期，冷却期内直接读取对象存储。
+* 默认值：5
+
+#### `peer_all_miss_cooldown_duration_s`
+
+* 类型：int64
+* 描述：自 4.2.0 版本起新增。Peer 读冷却期的时长，单位为秒。
+* 默认值：300
+
+#### `peer_candidate_expiry_s`
+
+* 类型：int64
+* 描述：自 4.2.0 版本起新增。Peer 候选节点信息的过期时间，单位为秒，按最近一次使用时间计算。过期后从内存清理，下次未命中时重新向 FE 拉取。
+* 默认值：3600
+
+#### `peer_candidate_cleanup_interval_s`
+
+* 类型：int64
+* 描述：自 4.2.0 版本起新增。后台清理过期 Peer 候选节点的周期，单位为秒。
+* 默认值：3600
+
+#### `peer_fetch_queue_timeout_ms`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。服务端 Peer 读请求在处理队列中的最长等待时间，单位为毫秒。等待超过该时间的请求被拒绝，让请求方尽快回退到对象存储。
+* 默认值：100
+
+#### `brpc_peer_fetch_pool_threads`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。服务端处理 Peer 读请求的线程池大小，与导入等重负载 RPC 的线程池隔离。取值为 `-1` 表示使用 `max(64, 2 × CPU 核数)`。不支持动态修改。
+* 默认值：-1
+
+#### `brpc_peer_fetch_pool_max_queue_size`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。服务端 Peer 读线程池的队列长度。取值为 `-1` 表示使用 `max(4096, 128 × CPU 核数)`。不支持动态修改。
+* 默认值：-1
+
+#### `min_peer_race_s3_thread_num` / `max_peer_race_s3_thread_num`
+
+* 类型：int32
+* 描述：自 4.2.0 版本起新增。请求方在 Peer 与对象存储竞速时执行对象存储读取的线程池最小 / 最大线程数。不支持动态修改。
+* 默认值：0 / 32
+
+#### `s3_get_requests_per_second_per_core` / `s3_put_requests_per_second_per_core`
+
+* 类型：int64
+* 描述：自 4.1.4 版本起新增。按 CPU 核数计算的对象存储 GET / PUT 请求 QPS 限制（每核）。取值为负数表示不启用该方式，回退到旧的绝对令牌数配置；取值为 `0` 表示不限制 QPS。
+* 默认值：-1
+
+#### `s3_get_requests_per_second_max` / `s3_put_requests_per_second_max`
+
+* 类型：int64
+* 描述：自 4.1.4 版本起新增。由 CPU 核数推算出的 GET / PUT QPS 的硬上限。取值小于等于 `0` 表示不设上限。
+* 默认值：0
+
+#### `s3_get_bytes_per_second_per_core` / `s3_put_bytes_per_second_per_core`
+
+* 类型：int64
+* 描述：自 4.1.4 版本起新增。按 CPU 核数计算的对象存储 GET / PUT 带宽限制（每核字节数 / 秒）。取值小于等于 `0` 表示不限制带宽。
+* 默认值：-1
+
+#### `s3_get_bytes_per_second_max` / `s3_put_bytes_per_second_max`
+
+* 类型：int64
+* 描述：自 4.1.4 版本起新增。由 CPU 核数推算出的 GET / PUT 带宽硬上限，单位为字节 / 秒。取值小于等于 `0` 表示不设上限。
+* 默认值：0
+
+#### `s3_rate_limiter_cpu_cores_override`
+
+* 类型：int32
+* 描述：自 4.1.4 版本起新增。用于推算上述限流值的 CPU 核数。取值小于等于 `0` 时自动探测本机核数。
+* 默认值：0
+
+#### `s3_rate_limiter_log_interval`
+
+* 类型：int64
+* 描述：自 4.1.4 版本起新增。对象存储限流触发时打印日志的最小间隔，单位为毫秒。
+* 默认值：1000
+
+#### `file_cache_mem_storage_shard_num`
+
+* 类型：int32
+* 描述：自 4.1.4 版本起新增。File Cache 内存存储的分片数量，用于降低并发访问时的锁竞争。
+* 默认值：1024
 
 #### `time_series_max_tablet_version_num`
 

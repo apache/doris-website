@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/aggregate-functions/collect-set",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/aggregate-functions/collect-set.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/aggregate-functions/collect-set.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "0c30cde3c540beeef0d8466e3ec07cbbcb20e9a756cb7612d946edc2f3727902",
+    "sourceTechnicalHash": "42b1a3a88489259ce5927965c150719a05450a51f92281ad14ae1fefa28726ea",
+    "targetHash": "f2d80847d1882cc999e00aa8c2187215f21165f0e99b69e62625b037fec56b71",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T23:40:51.024Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "0c30cde3c540beeef0d8466e3ec07cbbcb20e9a756cb7612d946edc2f3727902",
+      "targetHash": "f2d80847d1882cc999e00aa8c2187215f21165f0e99b69e62625b037fec56b71",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/aggregate-functions/collect-set.md",
+        "blob": "4dc732ba32478abc4b600e710147d94827f310cb"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/aggregate-functions/collect-set.md",
+        "blob": "070bb01d803e3875255b252cffa88023256a162a"
+      }
+    }
+  }
+}

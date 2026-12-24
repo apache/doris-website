@@ -230,7 +230,7 @@ In `be/conf/be.conf`, adjust the BE configurations according to the following ta
 | Storage     | `enable_file_cache = true`                                                                                                                                                                                                                                | Enable file cache                                                                                                                                                                          |
 | Storage     | `file_cache_path = [{"path": "/mnt/datadisk0/file_cache", "total_size":53687091200, "query_limit": "10737418240"},{"path": "/mnt/datadisk1/file_cache", "total_size":53687091200,"query_limit": "10737418240"}]`                                          | Configure the cache paths and settings for cold data:<br />`path`: cache path<br />`total_size`: total size of the cache path, in bytes; 53687091200 bytes = 50 GB<br />`query_limit`: maximum data a single query can read from the cache path, in bytes; 10737418240 bytes = 10 GB |
 | Write       | `write_buffer_size = 1073741824`                                                                                                                                                                                                                          | Increase the write buffer file size to reduce small files and random I/O, improving performance                                                                                            |
-| Compaction  | `max_cumu_compaction_threads = 8`                                                                                                                                                                                                                         | Set to CPU cores / 4, meaning 1/4 of CPU is for writes, 1/4 for background compaction, and 1/2 is reserved for queries and other operations                                               |
+| Compaction | `max_cumu_compaction_threads = 8` | For a 32-core BE, this limits the cumulative compaction thread pool to 8 threads. CPU core count / 4 is only a tuning starting point, not a CPU quota or reservation. This setting does not allocate CPU to ingestion, queries, or base compaction; adjust it using compaction backlog and workload measurements. |
 | Compaction  | `inverted_index_compaction_enable = true`                                                                                                                                                                                                                 | Enable index compaction to reduce CPU consumption during compaction                                                                                                                        |
 | Compaction  | `enable_segcompaction = false`<br />`enable_ordered_data_compaction = false`                                                                                                                                                                              | Disable two compaction features that are not needed in log scenarios                                                                                                                       |
 | Compaction  | `enable_compaction_priority_scheduling = false`                                                                                                                                                                                                           | Low-priority compaction is limited to 2 tasks per disk, which slows compaction speed                                                                                                       |
@@ -258,7 +258,7 @@ Because both writes and queries on log data have distinct characteristics, follo
 
 **Partitioning**:
 
-- Use [Range partitioning](../table-design/data-partitioning/manual-partitioning.md#range-分区) on the time field (`PARTITION BY RANGE(ts)`) and enable [Dynamic partitioning](../table-design/data-partitioning/dynamic-partitioning) (`"dynamic_partition.enable" = "true"`) to manage daily partitions automatically.
+- Use [Range partitioning](../table-design/data-partitioning/manual-partitioning.md#range-partitioning) on the time field (`PARTITION BY RANGE(ts)`) and enable [Dynamic partitioning](../table-design/data-partitioning/dynamic-partitioning) (`"dynamic_partition.enable" = "true"`) to manage daily partitions automatically.
 - Use a `Datetime` time field as the key (`DUPLICATE KEY(ts)`); this provides a multi-fold speedup when querying the latest N logs.
 
 **Bucketing**:
@@ -360,7 +360,7 @@ Follow these steps:
 
 1. Download and install the Logstash Doris Output plugin. Choose one of the following methods:
 
-    - Direct download: [click here to download](https://download.selectdb.com/extension/logstash-output-doris-1.2.0.gem).
+    - Direct download: [click here to download](https://apache-doris-releases.oss-accelerate.aliyuncs.com/extension/logstash-output-doris-1.2.0.gem).
     - Build from source, then install with the following command:
 
         ```shell
@@ -400,7 +400,7 @@ Follow these steps:
             "load_to_single_tablet" => "true"
             }
 
-            # field mapping: doris fileld name => logstash field name
+            # field mapping: doris field name => logstash field name
             # %{} to get a logstash field, [] for nested field such as [host][name] for host.name
             mapping => {
             "ts" => "%{@timestamp}"
@@ -426,7 +426,7 @@ For more configuration details, refer to [Logstash Doris Output Plugin](../conne
 
 Follow these steps:
 
-1. Get a Filebeat binary that supports output to Apache Doris. You can [click here to download](https://download.selectdb.com/extension/filebeat-doris-2.1.1) it or build it from the Apache Doris source.
+1. Get a Filebeat binary that supports output to Apache Doris. You can [click here to download](https://apache-doris-releases.oss-accelerate.aliyuncs.com/extension/filebeat-doris-2.1.1) it or build it from the Apache Doris source.
 
 2. Configure Filebeat. The main file is `filebeat_demo.yml`, which configures the input path of the collected logs and the settings for output to Apache Doris:
 

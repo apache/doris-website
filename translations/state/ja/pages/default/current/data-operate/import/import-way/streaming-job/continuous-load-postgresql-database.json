@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/continuous-load-postgresql-database",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "cce796f3caff4f712e19c08e8837d8ec17aca3628a62a3e89759680d19031956",
+    "sourceTechnicalHash": "4796dc1053ae7756b3d06599655a79a8e15f405e0b2c586bc195128b9d35f5b6",
+    "targetHash": "cb6f76c87f780e00154c0d13e009a7f8efb5b33a145ca182b1096d55dcf8fbec",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T04:51:48.448Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "cce796f3caff4f712e19c08e8837d8ec17aca3628a62a3e89759680d19031956",
+      "targetHash": "cb6f76c87f780e00154c0d13e009a7f8efb5b33a145ca182b1096d55dcf8fbec",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
+        "blob": "a8ad3e2cf9ef201621724ab77576b17121ac13d6"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-database.md",
+        "blob": "f1e06a81edaf8c17c7fd1f723061e65aa3d611a7"
+      }
+    }
+  }
+}

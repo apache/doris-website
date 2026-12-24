@@ -76,12 +76,22 @@ SET [global] time_zone = 'Asia/Shanghai';
 | 类型 | 示例 | 说明 |
 | --- | --- | --- |
 | 标准具名时区 | `Asia/Shanghai`、`America/Los_Angeles`、`Etc/GMT+3` | 来源于[本机所带时区数据](#时区数据来源) |
-| 标准偏移格式 | `+02:30`、`-10:00` | 不支持诸如 `+12:03` 等特殊偏移 |
+| 标准偏移格式 | `+02:30`、`-10:00` | 自 4.2.0 起，偏移合法性取决于使用场景，见下表 |
 | 缩写时区 | `GMT`、`UTC` | 等同于 `+00:00` 时区 |
 | 缩写时区 | `CST` | 等同于 `Asia/Shanghai` 时区 |
 | 单字母 Z | `Z` | 代表 Zulu 时区，等同于 `+00:00` 时区 |
 
-此外，对任何字母的解析不区分大小写。
+4.2.0 统一了 FE 与 BE 的数字偏移检查。裸数字偏移在会话和日期时间字符串中的限制不同，建议使用带正负号及冒号的完整格式。
+
+| 使用场景 | 偏移范围 | 示例和限制 |
+| --- | --- | --- |
+| 会话 `time_zone` | `-12:00` 至 `+14:00` | 分钟范围 00 至 59，边界不可超出。`+12:03` 是有效的会话偏移 |
+| DATETIME 字符串 | `-14:00` 至 `+14:00` | 分钟只能是 00、30 或 45，不能带秒。`+12:03` 无效 |
+| TIMESTAMPTZ 字符串 | `-18:00` 至 `+18:00` | 可带秒，达到 18 小时时分和秒必须均为 0 |
+
+带 `UTC` 或 `GMT` 前缀的数字偏移遵循会话偏移范围。
+
+设置会话 `time_zone` 时，具名时区须使用标准大小写，例如 `Asia/Shanghai`。`CST`、`UTC` 和 `GMT` 等时区别名不区分大小写。
 
 :::caution 注意
 由于实现方式的不同，当前 Doris 存在部分其他格式在部分导入方式中得到了支持。**生产环境不应当依赖这些未列于此的格式，它们的行为随时可能发生变化**，请关注版本更新时的相关 changelog。
@@ -93,7 +103,7 @@ SET [global] time_zone = 'Asia/Shanghai';
 
 时区会影响包括 `NOW()` 或 `CURTIME()` 等时间函数显示的值，也包括 `SHOW LOAD`、`SHOW BACKENDS` 中的时间值。
 
-但**不会**影响 `CREATE TABLE` 中时间类型分区列的 `LESS THAN` 值，也不会影响存储为 `DATE`/`DATETIME` 类型的值的显示。
+但**不会**影响 `CREATE TABLE` 中时间类型分区列的 `LESS THAN` 值，也不会影响存储为 `DATE`、`DATETIME` 或 `TIMESTAMP_NS` 类型的值的显示。
 
 受时区影响的函数：
 
@@ -107,9 +117,9 @@ SET [global] time_zone = 'Asia/Shanghai';
 
 ### 对时间类型的影响
 
-#### DATE / DATETIME 类型
+#### DATE / DATETIME / TIMESTAMP_NS 类型
 
-对于 `DATE`、`DATETIME` 类型，支持导入数据时对时区进行转换：
+对于 `DATE`、`DATETIME` 和 `TIMESTAMP_NS` 类型，支持导入数据时对时区进行转换。`TIMESTAMP_NS` 与 `DATETIME` 一样以不带时区的形式存储，同时保留 9 位小数秒：
 
 - **数据带时区**：如 `2020-12-12 12:12:12+08:00`，而 Stream Load 指定的 Header `timezone` 为 `+00:00`，则数据导入 Doris 得到的实际值为 `2020-12-12 04:12:12`。
 - **数据不带时区**：如 `2020-12-12 12:12:12`，则认为该时间为绝对时间，不发生任何转换。
@@ -164,7 +174,7 @@ select * from tz_test;
 2. **导入时区**：Stream Load、Broker Load 等导入时指定的 header `timezone`。
 3. **数据时区**：时区类型字面量（如 `2023-12-12 08:00:00+08:00` 中的 `+08:00`）。
 
-Doris 目前兼容各时区下的数据向 Doris 中进行导入。由于 Doris 自身 `DATETIME` 等各个时间类型本身不内含时区信息，且数据在导入后不会随时区变化而变更，因此时间数据导入 Doris 时，可分为如下两类：
+Doris 目前兼容各时区下的数据向 Doris 中进行导入。由于 `DATETIME`、`TIMESTAMP_NS` 等时间类型本身不内含时区信息，且数据在导入后不会随时区变化而变更，因此时间数据导入 Doris 时，可分为如下两类：
 
 1. **绝对时间**
 
@@ -295,7 +305,7 @@ wget https://www.iana.org/time-zones/repository/tzdb-latest.tar.lz
 
 ### Q: 修改 `time_zone` 后已有数据查询结果变化异常？
 
-`DATETIME` 等类型不内含时区信息，导入后修改集群时区不会改变存储值。在使用前确认集群时区并设置 `time_zone`，之后不再更改。
+`DATETIME`、`TIMESTAMP_NS` 等类型不内含时区信息，导入后修改集群时区不会改变存储值。在使用前确认集群时区并设置 `time_zone`，之后不再更改。
 
 ### Q: Stream Load 导入数据时间偏移与预期不符？
 

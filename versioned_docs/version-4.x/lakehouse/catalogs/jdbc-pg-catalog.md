@@ -74,7 +74,7 @@ When mapping PostgreSQL, a Database in Doris corresponds to a Schema under a spe
 | char(N)                                 | char(N)                |                                                                 |
 | varchar/text                            | string                 |                                                                 |
 | timestamp(S)              | datetime(S)            |                                                                 |
-| timestamptz(S) | datetime(S) / timestamptz(S) | Controlled by the `enable.mapping.timestamp_tz` property (supported since version 4.0.3). By default, it is `false`, in which case it is mapped to `datetime`; when set to `true`, it is mapped to the `timestamptz` type. |
+| timestamptz(S) | TIMESTAMPTZ(S) | Since 4.1.5, this type always maps to `TIMESTAMPTZ(S)`. The `enable.mapping.timestamp_tz` property is retained for compatibility; setting it to `false` no longer restores the `DATETIME` mapping. Precision is capped at 6, so higher precision is lost. Earlier versions allow the property to select the legacy mapping. |
 | date                                    | date                   |                                                                 |
 | json/jsonb                              | string                 | For better reading and computing performance balance, Doris maps JSON type to STRING type.                   |
 | time                                    | string                 | Doris does not support time type, time type will be mapped to string.                          |
@@ -83,7 +83,7 @@ When mapping PostgreSQL, a Database in Doris corresponds to a Schema under a spe
 | cidr/inet/macaddr                       | string                 |                                                                 |
 | uuid                                    | string                 |                                                                 |
 | bit                                     | boolean / string       | Doris does not support bit type, bit type will be mapped to boolean when bit(1), otherwise mapped to string. |
-| bytea             | varbinary     |Controlled by the `enable.mapping.varbinary` property of Catalog (supported since 4.0.2). The default is `false`, which maps to `string`; when `true`, it maps to `varbinary` type.|
+| bytea | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. The `enable.mapping.varbinary` property is retained for compatibility; setting it to `false` no longer restores the `STRING` mapping. Earlier versions allow the property to select the legacy mapping. |
 | array                                   | array                  | Please refer to the following explanation regarding the mapping methods for array types. |
 | other                                   | UNSUPPORTED            |                                                                 |
 
@@ -93,19 +93,15 @@ When mapping PostgreSQL, a Database in Doris corresponds to a Schema under a spe
 
     ```
     col1 text[]
-    col2 in4[][]
+    col2 int4[][]
     ```
 
-    However, the array dimensions cannot be directly obtained from the PostgreSQL metadata. For example, `text[]` could be a one-dimensional array or a two-dimensional array. The array dimensions can only be determined after data is written.
+    Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris reads `pg_attribute.attndims` to determine the declared number of array dimensions. This works even if the table is empty or all values in the column are NULL. For example, `int4[][]` maps to `ARRAY<ARRAY<INT>>`. If the metadata does not provide a valid number of dimensions, as with `attndims = 0`, the column still maps to `UNSUPPORTED`.
 
-    Doris requires the array dimensions to be explicitly declared. Therefore, Doris can only map correctly if the corresponding array column in PostgreSQL contains data; otherwise, the array column will be mapped as `UNSUPPORTED`.
+    Doris 4.1.5 infers the number of dimensions from a non-NULL value. An array column can map to `UNSUPPORTED` if the table is empty or the column contains only NULLs.
 
 ## Appendix
 
 ### Time Zone Issues
 
-Since Doris does not support timestamp types with time zones, when reading the timestampz type from PostgreSQL, Doris will map it to DATETIME type and convert it to local time zone time when reading.
-
-And because when reading data from JDBC type Catalog, the Java part of BE uses the JVM time zone. The JVM time zone defaults to the time zone of the BE deployment machine, which affects the time zone conversion when JDBC reads data.
-
-To ensure time zone consistency, it is recommended to set the JVM time zone in `JAVA_OPTS` of `be.conf` to be consistent with the `time_zone` of Doris session.
+Since Doris 4.1.5, PostgreSQL `timestamptz` maps to `TIMESTAMPTZ`, preserving the instant in time. Set the session variable `time_zone` to control the display time zone. A PostgreSQL `timestamp` without a time zone maps to `DATETIME`.

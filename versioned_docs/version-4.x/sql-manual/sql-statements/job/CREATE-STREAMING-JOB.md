@@ -23,12 +23,12 @@ For detailed usage, see [Continuous Load](../../../data-operate/import/import-wa
 
 ```SQL
 CREATE JOB <job_name>
-ON STREAMING
 [ PROPERTIES (
     <job_property>
     [ , ... ]
     )
 ]
+ON STREAMING
 [ COMMENT <comment> ]
 DO <Insert_Command> 
 ```
@@ -37,12 +37,12 @@ DO <Insert_Command>
 
 ```SQL
 CREATE JOB <job_name>
-ON STREAMING
 [ PROPERTIES (
     <job_property>
     [ , ... ]
     )
 ]
+ON STREAMING
 [ COMMENT <comment> ]
 FROM <sourceType> (
     <source_property>
@@ -63,23 +63,23 @@ TO DATABASE <target_db> (
 > The DO clause specifies the operation to be executed when the job is triggered, i.e., an INSERT INTO SELECT FROM TVF statement. Supports [S3 TVF](../../sql-functions/table-valued-functions/s3.md) and [CDC Stream TVF](../../sql-functions/table-valued-functions/cdc-stream.md).
 
 **3. `<sourceType>`** (Multi-table CDC Mode)
-> Supported data source types: currently supports `MYSQL` and `POSTGRES`.
+> Supported source types are `MYSQL`, `POSTGRES`, and `OCEANBASE`. OceanBase requires MySQL compatibility mode.
 
 **4. `<source_property>`** (Multi-table CDC Mode)
 
 | Parameter      | Default | Description                                                  |
 | -------------- | ------- | ------------------------------------------------------------ |
 | jdbc_url       | -       | JDBC connection string (MySQL/PostgreSQL)                    |
-| driver_url     | -       | JDBC driver jar path                                         |
+| driver_url     | -       | JDBC driver jar path. Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | driver_class   | -       | JDBC driver class name                                       |
-| user           | -       | Database username                                            |
-| password       | -       | Database password                                            |
+| user           | -       | Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| password       | -       | Password for the same sync account.                          |
 | database       | -       | Database name                                                |
 | schema         | -       | Schema name (PostgreSQL)                                     |
-| include_tables | -       | Tables to synchronize, comma separated. If not specified, all tables will be synchronized by default. |
-| offset         | initial | initial: full + incremental sync, latest: incremental only   |
-| snapshot_split_size | 8096 | Split size (in rows). During full sync, the table is divided into multiple splits. |
-| snapshot_parallelism | 1   | Parallelism during full sync phase, i.e., max splits per task. |
+| `include_tables` | - | Comma-separated source table names. Omit this property when creating the job to sync all eligible tables. Since 4.2.0, you can [change the list of tables](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) after an Auto Table Creation Sync job commits an incremental offset and you pause it. |
+| offset         | latest  | `latest`: incremental only (default); `initial`: full + incremental sync   |
+| snapshot_split_size | 40960 (8096 before 4.1.4) | Split size (in rows). During full sync, the table is divided into multiple splits. |
+| `snapshot_parallelism` | Automatic (`1` in 4.1.5) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
 
 **5. `<target_db>`** (Multi-table CDC Mode)
 > Doris target database name to import into.
@@ -100,8 +100,8 @@ TO DATABASE <target_db> (
 | ------------------ | ------- | ------------------------------------------------------------ |
 | session.*          | -       | Supports configuring all session variables in job_properties (TVF Mode only) |
 | s3.max_batch_files | 256     | Triggers an import write when the accumulated file count reaches this value (S3 TVF only) |
-| s3.max_batch_bytes | 10G     | Triggers an import write when the accumulated data size reaches this value (S3 TVF only) |
-| max_interval       | 10s     | Idle scheduling interval when there are no new files or data upstream |
+| s3.max_batch_bytes | 10737418240 | Triggers an import write when the accumulated data size (in bytes) reaches this value. Only a plain integer byte count is accepted, e.g. `10737418240`; a unit suffix such as `10G` is not supported. Valid range is 100MB–10GB, i.e. 104857600–10737418240. (S3 TVF only) |
+| max_interval       | 10      | Idle scheduling interval in seconds when there are no new files or data upstream. Only an integer (number of seconds) is accepted, e.g. `10`; a unit suffix such as `10s` is not supported. Must be >= 1 |
 
 ## Privilege Control
 
@@ -131,7 +131,7 @@ The user executing this SQL command must have at least the following privileges:
         "uri" = "s3://bucket/s3/demo/*.csv",
         "format" = "csv",
         "column_separator" = ",",
-        "s3.endpoint" = "s3.ap-southeast-1.amazonaws.com",
+        "s3.endpoint" = "https://s3.ap-southeast-1.amazonaws.com",
         "s3.region" = "ap-southeast-1",
         "s3.access_key" = "",
         "s3.secret_key" = ""
@@ -150,10 +150,11 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "source_db",
-        "table" = "source_table"
+        "table" = "source_table",
+        "offset" = "initial"
     );
     ```
 
@@ -169,11 +170,12 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
-        "table" = "source_table"
+        "table" = "source_table",
+        "offset" = "initial"
     );
     ```
 
@@ -188,8 +190,8 @@ The user executing this SQL command must have at least the following privileges:
             "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
             "driver_url" = "mysql-connector-java-8.0.25.jar",
             "driver_class" = "com.mysql.cj.jdbc.Driver",
-            "user" = "root",
-            "password" = "123456",
+            "user" = "<sync-user>",
+            "password" = "<sync-password>",
             "database" = "test",
             "include_tables" = "user_info,order_info",
             "offset" = "initial"
@@ -208,8 +210,8 @@ The user executing this SQL command must have at least the following privileges:
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "include_tables" = "test_tbls", 

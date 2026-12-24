@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/database/ALTER-DATABASE",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/database/ALTER-DATABASE.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/database/ALTER-DATABASE.md",
+    "sourceCommit": "b207a93551a3705652bc261639e3eec7fd738c7a",
+    "sourceHash": "490b086658a5794e05609dc9f83c841856cc7f77c5975c63bb24401cc3dae42e",
+    "sourceTechnicalHash": "291b7710b79594bea608ed879208e0eb548d276fb5053e2ce10a85da475781f7",
+    "targetHash": "38b9ea73fa35ea07ea6becdaaeafc50758e7324d4070b3b820c54b89679fc14f",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-26T19:44:07.141Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "c18426fc5374af5b67eedce528caddcb35cc2f3264ed1f944b4969bfca28764c",
+      "previousTargetHash": "b4753fb599ac184d55d8690602307dc3e21b2e62f7590a3fc32b0e89c2dd6b3b",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 2,
+        "totalLines": 65,
+        "ratio": 0.03076923076923077
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "490b086658a5794e05609dc9f83c841856cc7f77c5975c63bb24401cc3dae42e",
+      "targetHash": "38b9ea73fa35ea07ea6becdaaeafc50758e7324d4070b3b820c54b89679fc14f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

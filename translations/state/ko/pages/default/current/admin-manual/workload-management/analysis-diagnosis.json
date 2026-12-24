@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/workload-management/analysis-diagnosis",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/workload-management/analysis-diagnosis.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+    "sourceTechnicalHash": "cb86d5b98233ef3f12eb9194a2e106df694b15f9780f4656bfa3a9a3e2ecc413",
+    "targetHash": "692ba52f0d10ae438d3dfb0a1f5cc954693029c68a791b8bff7b1415fcd9fdff",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-12T00:15:25.890Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+      "targetHash": "692ba52f0d10ae438d3dfb0a1f5cc954693029c68a791b8bff7b1415fcd9fdff",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "5d1054036d01ebb61a6ce1afad005add6a766854"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "824dde8acec8e32f4c7ea7bce4fe19cb7850d5d9"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "connection-integration/arrow-flight-sql",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/connection-integration/arrow-flight-sql.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/connection-integration/arrow-flight-sql.md",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "e5edd01d5366a87e93a8a4b509bf2f1403b280c8edebc1c02a671941826375e4",
+    "sourceTechnicalHash": "77f05d49f8909944e8a8518c3b1a45942e5fa3224020e1fb29bc0276a6e73c53",
+    "targetHash": "f645b7e5be93a512527fd0b3271f45a630f0648968eba3ffa0f6238d04c6014e",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-22T05:05:36.911Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e5edd01d5366a87e93a8a4b509bf2f1403b280c8edebc1c02a671941826375e4",
+      "targetHash": "f645b7e5be93a512527fd0b3271f45a630f0648968eba3ffa0f6238d04c6014e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/arrow-flight-sql.md",
+        "blob": "c311bffc04d6d2113dc501d2901e7e92c6b9c32c"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/arrow-flight-sql.md",
+        "blob": "cc4d0ca8a95fafadd23368d93ec16930bde86f44"
+      }
+    }
+  }
+}

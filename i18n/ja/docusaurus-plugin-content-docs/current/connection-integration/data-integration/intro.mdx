@@ -1,0 +1,300 @@
+---
+{
+    "title": "データ統合",
+    "language": "ja",
+    "description": "Apache Doris を BI、データ同期、ストリーム処理、ログのオブザーバビリティ、開発・管理、データモデリングの各種ツールと連携させます。"
+}
+---
+
+import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
+
+# データ統合 {#data-integration}
+
+Apache Doris は、データエコシステムの幅広いツールと連携できます。ユースケースに合ったツールを選ぶことで、データの可視化、データの移行と同期、リアルタイム取り込み、ログやオブザーバビリティデータの分析、データベースの開発と管理、データモデリングと変換に Doris を活用できます。
+
+## BI とビジュアル分析 {#bi-and-visual-analytics}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="Apache Superset"
+    icon="/images/next/connection-integration/data-integration/logos/apache-superset.png"
+    description="Superset で Doris のデータソースを設定し、セルフサービス分析を行い、チャートやダッシュボードを作成する"
+    link="./apache-superset"
+/>
+
+<GettingStartedCard
+    title="Metabase"
+    icon="/images/next/connection-integration/data-integration/logos/metabase.svg"
+    description="Metabase Doris Driver を使って Doris に対してクエリを実行し、インタラクティブな分析ダッシュボードを作成する"
+    link="./metabase"
+/>
+
+<GettingStartedCard
+    title="FineBI"
+    icon="/images/next/connection-integration/data-integration/logos/finebi.svg"
+    description="FineBI を Doris に接続し、データモデリング、多次元分析、ダッシュボードの作成を行う"
+    link="./finebi"
+/>
+
+<GettingStartedCard
+    title="Power BI"
+    icon="/images/next/connection-integration/data-integration/logos/powerbi.svg"
+    description="Doris コネクタを使い、Power BI Desktop から Doris のデータに対してクエリを実行するか、データをインポートする"
+    link="./powerbi"
+/>
+
+<GettingStartedCard
+    title="Tableau"
+    icon="/images/next/connection-integration/data-integration/logos/tableau.svg"
+    description="Tableau 公式の MySQL コネクタを使って Doris にアクセスし、Doris のデータを可視化する"
+    link="./tableau"
+/>
+
+<GettingStartedCard
+    title="QuickSight"
+    icon="/images/next/connection-integration/data-integration/logos/quicksight.svg"
+    description="AWS QuickSight の MySQL データソースを使用して、ダイレクトクエリモードまたはインポートモードで Doris に接続する"
+    link="./quicksight"
+/>
+
+<GettingStartedCard
+    title="Quick BI"
+    icon="/images/next/connection-integration/data-integration/logos/quickbi.png"
+    description="Alibaba Cloud Quick BI で Doris のデータソースとデータセットを作成し、ビジュアル分析レポートを作成する"
+    link="./quickbi"
+/>
+
+<GettingStartedCard
+    title="Smartbi"
+    icon="/images/next/connection-integration/data-integration/logos/smartbi.jpeg"
+    description="Smartbi と Doris を連携させ、データ接続、モデリング、ビジュアル分析を行う"
+    link="./smartbi"
+/>
+</div>
+
+## データベースの開発と管理 {#database-development-and-management}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="DataGrip"
+    icon="/images/next/connection-integration/data-integration/logos/datagrip.svg"
+    description="DataGrip の MySQL データソースを使って Doris に接続し、内部カタログと外部カタログに対してクエリを実行し、各カタログを管理する"
+    link="./datagrip"
+/>
+
+<GettingStartedCard
+    title="DBeaver"
+    icon="/images/next/connection-integration/data-integration/logos/dbeaver.svg"
+    description="DBeaver の MySQL ドライバーを使って Doris に接続し、SQL クエリを実行したり、データベースを GUI で管理したりする"
+    link="./dbeaver"
+/>
+
+<GettingStartedCard
+    title="CloudDM"
+    icon="/images/next/connection-integration/data-integration/logos/clouddm.svg"
+    description="CloudDM で Doris のデータソースを管理する。クエリの実行、ビジュアル編集、アクセス制御、データベースの CI/CD に対応"
+    link="./clouddm"
+/>
+
+<GettingStartedCard
+    title="LibreDB Studio"
+    icon="/images/next/connection-integration/data-integration/logos/libredb-studio.svg"
+    description="LibreDB Studio の MySQL 接続タイプで Doris に接続し、ブラウザーから内部カタログを参照して SQL を実行する"
+    link="./libredb-studio"
+/>
+
+<GettingStartedCard
+    title="DBine"
+    icon="/images/next/connection-integration/data-integration/logos/dbine.svg"
+    description="DBine の Apache Doris 接続タイプで Doris に接続し、デスクトップアプリから内部カタログを参照して SQL を実行する"
+    link="./dbine"
+/>
+</div>
+
+## データ移行・同期と一括データロード {#data-migration-synchronization-and-bulk-loading}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="CloudCanal"
+    icon="/images/next/connection-integration/data-integration/logos/cloudcanal.svg"
+    description="CloudCanal を使って、MySQL、Oracle、PostgreSQL、SQL Server などのデータソースから Doris にデータを移行または同期する"
+    link="./cloudcanal"
+/>
+
+<GettingStartedCard
+    title="OLake"
+    icon="/images/next/connection-integration/data-integration/logos/olake.svg"
+    description="OLake Go で CDC を使い、業務用データベースのデータを Apache Iceberg テーブルに複製した後、Iceberg Catalog 経由で Doris からそのテーブルに対してクエリを実行する"
+    link="./olake"
+/>
+
+<GettingStartedCard
+    title="DataX Doriswriter"
+    icon="/images/next/connection-integration/data-integration/logos/datax.jpg"
+    description="DataX Doriswriter を使い、Stream Load 経由でさまざまなデータソースから Doris にデータを同期する"
+    link="./datax"
+/>
+
+<GettingStartedCard
+    title="Kettle Doris Plugin"
+    icon="/images/next/connection-integration/data-integration/logos/kettle.png"
+    description="Kettle のジョブで Doris プラグインを使用し、処理済みのデータを Stream Load 経由で Doris に書き込む"
+    link="./kettle"
+/>
+
+<GettingStartedCard
+    title="SeaTunnel Doris Sink"
+    icon="/images/next/connection-integration/data-integration/logos/seatunnel.png"
+    description="SeaTunnel Doris Sink を使って分散データ同期を行う。リアルタイム同期と厳密に一度だけの書き込みに対応"
+    link="./seatunnel"
+/>
+
+<GettingStartedCard
+    title="Doris Streamloader"
+    icon="/images/next/connection-integration/data-integration/logos/doris.png"
+    description="Doris Streamloader を使って複数のファイルを Stream Load で並列に取り込む。中断した転送の再開にも対応"
+    link="./doris-streamloader"
+/>
+
+<GettingStartedCard
+    title="Spark Load"
+    icon="/images/next/connection-integration/data-integration/logos/spark.png"
+    description="外部の Spark リソースを使って大量の履歴データの前処理とデータロードを行い、Doris クラスターの取り込み負荷を軽減する"
+    link="./spark-load"
+/>
+
+<GettingStartedCard
+    title="Hive UDF"
+    icon="/images/next/connection-integration/data-integration/logos/hive.svg"
+    description="Hive テーブル内で Bitmap と HLL を直接生成・計算し、Hive Catalog または Spark Load を使って Doris へのデータロードを行う。"
+    link="./hive-udf"
+/>
+
+<GettingStartedCard
+    title="CocoIndex"
+    icon="/images/next/connection-integration/data-integration/logos/cocoindex.svg"
+    description="CocoIndex を使い、テキストチャンクとその埋め込みを、ベクトルインデックスと転置インデックスを備えた Doris テーブルにデータロードし、ソースファイルの変更に合わせてテーブルを同期する"
+    link="./cocoindex"
+/>
+</div>
+
+## ストリーミング取り込みとビッグデータ処理 {#streaming-ingestion-and-big-data-computing}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="Flink Doris Connector"
+    icon="/images/next/connection-integration/data-integration/logos/flink.png"
+    description="Flink から Doris のデータを読み書きする。ストリーム書き込みとバッチ書き込み、Lookup Join、Flink CDC によるデータベース全体の同期に対応"
+    link="./flink-doris-connector/overview"
+/>
+
+<GettingStartedCard
+    title="Spark Doris Connector"
+    icon="/images/next/connection-integration/data-integration/logos/spark.png"
+    description="Spark から RDD、DataFrame、または Spark SQL を使って Doris のデータを読み書きする。バッチ書き込みとストリーミング書き込みに対応"
+    link="./spark-doris-connector"
+/>
+
+<GettingStartedCard
+    title="Doris Kafka Connector"
+    icon="/images/next/connection-integration/data-integration/logos/kafka.png"
+    description="Kafka Connect を使って、Kafka トピックのデータを Doris に継続的に書き込む"
+    link="./doris-kafka-connector"
+/>
+
+<GettingStartedCard
+    title="AutoMQ Load"
+    icon="/images/next/connection-integration/data-integration/logos/automq.png"
+    description="Doris Routine Load を使って AutoMQ の Kafka 互換トピックからデータを読み取り、リアルタイムで取り込む"
+    link="./automq"
+/>
+</div>
+
+## ロギングとオブザーバビリティ {#logging-and-observability}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="Filebeat"
+    icon="/images/next/connection-integration/data-integration/logos/filebeat.svg"
+    description="Beats の Doris 出力プラグインを使ってログ、メトリクス、または監査データを収集し、リアルタイムで Doris に書き込む"
+    link="./beats"
+/>
+
+<GettingStartedCard
+    title="Fluent Bit"
+    icon="/images/next/connection-integration/data-integration/logos/fluentbit.svg"
+    description="Fluent Bit Doris Output Plugin を使ってログを収集し、Stream Load 経由で Doris に書き込む"
+    link="./fluentbit"
+/>
+
+<GettingStartedCard
+    title="Logstash"
+    icon="/images/next/connection-integration/data-integration/logos/logstash.svg"
+    description="Logstash の Doris 出力プラグインを使ってログを収集・前処理し、リアルタイムで Doris に書き込む"
+    link="./logstash"
+/>
+
+<GettingStartedCard
+    title="LoongCollector"
+    icon="/images/next/connection-integration/data-integration/logos/loongcollector.png"
+    description="LoongCollector Doris Flusher を使ってログを収集・処理し、そのデータを Doris に書き込む"
+    link="./loongcollector"
+/>
+
+<GettingStartedCard
+    title="OpenTelemetry"
+    icon="/images/next/connection-integration/data-integration/logos/opentelemetry.svg"
+    description="OpenTelemetry のログ、トレース、メトリクスを Doris にエクスポートし、まとめて分析する"
+    link="./opentelemetry"
+/>
+
+<GettingStartedCard
+    title="Vector"
+    icon="/images/next/connection-integration/data-integration/logos/vector.svg"
+    description="Vector Doris Sink を使ってログ、メトリクス、トレースデータを収集・変換し、Doris に転送する"
+    link="./vector"
+/>
+
+<GettingStartedCard
+    title="Langfuse on Doris"
+    icon="/images/next/connection-integration/data-integration/logos/langfuse.svg"
+    description="Doris を分析バックエンドとして Langfuse をデプロイし、LLM アプリケーションのオブザーバビリティデータを分析する"
+    link="./langfuse"
+/>
+</div>
+
+## データモデリングと SQL アクセス {#data-modeling-and-sql-access}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="dbt アダプター"
+    icon="/images/next/connection-integration/data-integration/logos/dbt.svg"
+    description="dbt-for-apache-doris を使って Doris で dbt モデルを実行し、ELT の変換処理とデータモデリングを行う"
+    link="./dbt-doris-adapter"
+/>
+
+<GettingStartedCard
+    title="Kyuubi"
+    icon="/images/next/connection-integration/data-integration/logos/kyuubi.png"
+    description="Apache Kyuubi の JDBC Engine を使い、SQL クエリのデータソースとして Doris を連携させる"
+    link="./kyuubi"
+/>
+
+<GettingStartedCard
+    title="SQLGlot"
+    icon="/images/next/connection-integration/data-integration/logos/sqlglot.png"
+    description="SQLGlot を使って PostgreSQL、ClickHouse、Hive などの SQL 方言を Doris SQL に変換し、Doris 向けの HTTP 変換サービスを開発する"
+    link="./sqlglot"
+/>
+</div>
+
+{/* Official wordmark: https://github.com/tobymao/sqlglot/blob/main/sqlglot.png.
+    Keep the original asset; display its left-hand symbol in the square card icon. */}
+<style>{`
+    .getting-started-card img[src$="/logos/sqlglot.png"] {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        object-position: left center;
+    }
+`}</style>

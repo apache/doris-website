@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "fca1474c6ef0323bfaa854c660130eb629b35e6a1ccce6bbef2569b4420e5d4c",
+    "sourceTechnicalHash": "849b9ab86eed35db03e72fa8377cec3c0f562c20766fbb10797f5972b6e63918",
+    "targetHash": "a672863d5155a883fd2a4cecd6014bc5e068e9d526ecc10f7a63b1c3c564b442",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T23:45:54.140Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "fca1474c6ef0323bfaa854c660130eb629b35e6a1ccce6bbef2569b4420e5d4c",
+      "targetHash": "a672863d5155a883fd2a4cecd6014bc5e068e9d526ecc10f7a63b1c3c564b442",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
+        "blob": "96c8b3a09b40fdbabb918b707d767df2315717fb"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate.md",
+        "blob": "545522e304f271457b0ea9a6488e915e2ce45e98"
+      }
+    }
+  }
+}

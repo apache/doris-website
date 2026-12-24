@@ -55,15 +55,16 @@ Install the base dependencies with Homebrew:
 
 ```Shell
 brew install automake autoconf libtool pkg-config texinfo coreutils gnu-getopt \
-python@3 cmake ninja ccache bison byacc gettext wget pcre maven llvm@20 openjdk@17 npm
+python@3 cmake ninja ccache bison byacc gettext wget pcre maven llvm@22 llvm@20 openjdk@17 npm
 ```
+
+> Both LLVM versions are needed. `llvm@22` compiles the BE (LLVM 22.1.8 is the first release whose AddressSanitizer runtime starts on macOS 26.4 and later). `llvm@20` compiles the third-party libraries when they are built from source: `thirdparty/build-thirdparty.sh` stops if it is missing, and `build.sh` starts such a build by itself when `thirdparty/installed` lacks a library it needs. The build scripts find both through Homebrew, so neither has to be added to `PATH`.
 
 > The arm64 version of brew on macOS does not include JDK 8 by default, so `openjdk@17` is recommended. If you need JDK 8, install [Zulu JDK 8](https://www.azul.com/downloads/?version=java-8-lts&os=macos&package=jdk#zulu) manually. Maven can also be downloaded separately from the [Maven website](https://maven.apache.org/download.cgi) and configured via environment variables.
 
 Some dependencies on Apple Silicon also require manual environment variable configuration:
 
 ```Shell
-export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
 export PATH="/opt/homebrew/opt/bison/bin:$PATH"
 export PATH="/opt/homebrew/opt/texinfo/bin:$PATH"
 ln -s -f /opt/homebrew/bin/python3 /opt/homebrew/bin/python
@@ -177,6 +178,38 @@ Next, configure debugging in your IDE:
 - [BE Development Environment Setup - CLion](../developer-guide/be-clion-dev) (see "Option 2: Local Development on macOS")
 
 ## FAQ
+
+### CMake Cannot Find OpenMP
+
+When compiling BE, CMake may fail to find OpenMP and report the following errors:
+
+```text
+Could NOT find OpenMP_C (missing: OpenMP_C_FLAGS OpenMP_C_LIB_NAMES)
+fatal error: 'omp.h' file not found
+```
+
+Install `libomp`, then check that its Homebrew installation contains `omp.h`:
+
+```Shell
+brew install libomp
+LIBOMP_PREFIX="$(brew --prefix libomp)"
+test -f "${LIBOMP_PREFIX}/include/omp.h"
+```
+
+Add the following environment variables to `custom_env.sh` in the Doris source root:
+
+```Shell
+LIBOMP_PREFIX="$(brew --prefix libomp)"
+export CPPFLAGS="-I${LIBOMP_PREFIX}/include ${CPPFLAGS:-}"
+export CFLAGS="-I${LIBOMP_PREFIX}/include ${CFLAGS:-}"
+export CXXFLAGS="-I${LIBOMP_PREFIX}/include ${CXXFLAGS:-}"
+export LDFLAGS="-L${LIBOMP_PREFIX}/lib ${LDFLAGS:-}"
+export EXTRA_CXX_FLAGS="-I${LIBOMP_PREFIX}/include ${EXTRA_CXX_FLAGS:-}"
+```
+
+The `be/CMakeLists.txt` file resets `CMAKE_C_FLAGS` and `CMAKE_CXX_FLAGS`, so CMake's OpenMP checks may not receive `CPPFLAGS`, `CFLAGS`, or `CXXFLAGS`. `EXTRA_CXX_FLAGS` passes the `libomp` include path to the BE build and is required for this workaround.
+
+`custom_env.sh` is a local build configuration file. Do not commit it to the repository.
 
 ### Compilation Fails Due to Node.js Version Too High
 

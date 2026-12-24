@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+    "sourceCommit": "a2bcddf826c9e91dbfb4e4c7451179446deed5d3",
+    "sourceHash": "60828ccfa1abd4c7c363446d5a65ab269801e09d3e279e092d22e932b0551a09",
+    "sourceTechnicalHash": "86fcefb8afe917f81601cda800812bbd752fe939f870f624193e856d6daa25ce",
+    "targetHash": "7f62814c02b8262a9be06322b7396e4d2b89c5ed422e53fe682965ef927d3570",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-19T05:20:32.792Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "60828ccfa1abd4c7c363446d5a65ab269801e09d3e279e092d22e932b0551a09",
+      "targetHash": "7f62814c02b8262a9be06322b7396e4d2b89c5ed422e53fe682965ef927d3570",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1000\",\"132\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"5\",\"5\",\"5\",\"5\",\"5\",\"5\",\"7.1\",\"7.3.69\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1000\",\"132\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"20\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"5\",\"5\",\"5\",\"5\",\"5\",\"5\",\"7.1\",\"7.3.69\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"fdb-single-config\"]; received [\"inlineCode\",null,null,\"fdb-system\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"fdb-system\"]; received [\"inlineCode\",null,null,\"fdb-single-config\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 7: expected [\"inlineCode\",null,null,\"fdb-single-config\"]; received [\"inlineCode\",null,null,\"fdb-system\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"fdb-system\"]; received [\"inlineCode\",null,null,\"fdb-single-config\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+        "blob": "34bedcb9b4525b99021742671fc6bff50cea6272"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+        "blob": "8788faa3126c0451aabffe862a8d9a01b73b028c"
+      }
+    }
+  }
+}

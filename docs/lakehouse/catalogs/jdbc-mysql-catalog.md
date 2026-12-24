@@ -20,6 +20,10 @@ To connect to a MySQL database, you need:
 
 * Network connection between each Doris FE and BE node and the MySQL server, with the default port being 3306.
 
+### JDBC URL restrictions
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, the FE checks local file import options in MySQL URLs when you create a Catalog or change its effective JDBC URL. By default, `allowLoadLocalInfile` and `allowUrlInLocalInfile` must be disabled, and `allowLoadLocalInfileInPath` must be empty. Before upgrading, remove these options from the connection string to avoid errors when recreating or altering a Catalog. See [jdbc_mysql_restricted_url_parameters](../../admin-manual/config/fe-config.md#jdbc_mysql_restricted_url_parameters).
+
 ## Connecting to MySQL
 
 ```sql
@@ -78,7 +82,7 @@ When mapping MySQL, a Database in Doris corresponds to a Database in MySQL. A Ta
 | decimal(P, S)                        | decimal(P, S)              |                                                                                |
 | unsigned decimal(P, S)               | decimal(P + 1, S) / string | If it exceeds the maximum precision supported by Doris, it will be handled by String. Note that when this type is mapped to String, it only supports queries and cannot write to MySQL. |
 | date                                 | date                       |                                                                                |
-| timestamp(S) | datetime(S) / timestamptz(S) | Controlled by the `enable.mapping.timestamp_tz` property (supported since version 4.0.3). By default, it is set to `false`, in which case it is mapped to `datetime`; when set to `true`, it is mapped to the `timestamptz` type. |
+| timestamp(S) | TIMESTAMPTZ(S) | Since 4.1.5, this type always maps to `TIMESTAMPTZ(S)`. The `enable.mapping.timestamp_tz` property is retained for compatibility; setting it to `false` no longer restores the `DATETIME` mapping. Precision is capped at 6, so higher precision is lost. Earlier versions allow the property to select the legacy mapping. |
 | datetime(S)                          | datetime(S)                |                                                                                |
 | year                                 | smallint                   | Doris does not support the year type, so the year type is mapped to smallint.                                       |
 | time                                 | string                     | Doris does not support the time type, so the time type is mapped to string.                                         |
@@ -89,8 +93,30 @@ When mapping MySQL, a Database in Doris corresponds to a Database in MySQL. A Ta
 | enum                                 | string                     |                                                                                |
 | bit                                  | boolean / string           | Doris does not support the bit type, so the bit type is mapped to boolean when bit(1), and to string in other cases.                |
 | tinytext, text, mediumtext, longtext | string                     |                                                                                |
-| blob, mediumblob, longblob, tinyblob, binary, varbinary | string/varbinary                     |  Controlled by the `enable.mapping.varbinary` property of Catalog (supported since 4.0.2). The default is `false`, which maps to `string`; when `true`, it maps to `varbinary` type.                                                                              |
+| blob, mediumblob, longblob, tinyblob, binary, varbinary | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. The `enable.mapping.varbinary` property is retained for compatibility; setting it to `false` no longer restores the `STRING` mapping. Earlier versions allow the property to select the legacy mapping. |
+| MariaDB native `UUID`; remote Doris `UUID` | UUID | Dev version; recognized from the native type name, not from CHAR/BINARY values. Remote Doris UUID ARRAY elements are mapped recursively. |
 | other                                | UNSUPPORTED                |                                                                                |
+
+### UUID sources {#uuid-sources}
+
+MySQL itself has no native UUID column type. A CHAR column containing UUID text or a BINARY(16) column keeps its existing mapping. The dev version additionally recognizes native UUID metadata from MariaDB and a remote Doris server accessed through this MySQL-protocol Catalog.
+
+For MariaDB native UUID (server 10.7 or newer), use MariaDB Connector/J with `uuidAsString=false`. The regression-qualified combination is MariaDB 10.11 and Connector/J 3.5.8 (`org.mariadb.jdbc.Driver`); the older MariaDB 10.4 server has no native UUID. Install the driver in the operator-managed Doris JDBC driver directory, and create the Catalog with your endpoint and credentials:
+
+```sql
+CREATE CATALOG mariadb_uuid PROPERTIES (
+    'type' = 'jdbc',
+    'jdbc_url' = 'jdbc:mariadb://mariadb.example.com:3306/uuid_demo?uuidAsString=false',
+    'user' = '<user>',
+    'password' = '<password>',
+    'driver_url' = 'mariadb-java-client-3.5.8.jar',
+    'driver_class' = 'org.mariadb.jdbc.Driver'
+);
+```
+
+`DESC` on an existing native UUID source column reports Doris `uuid`, and reads return canonical UUID text or SQL NULL. Scalar UUID writes bind canonical text and SQL NULL. Remote Doris ARRAY reads preserve UUID elements recursively, including nested arrays and NULLs; that read mapping does not add generic JDBC ARRAY writes.
+
+MariaDB UUID ordering and the set of accepted UUID values differ from Doris. UUID ranges and comparisons with literals MariaDB cannot represent therefore remain in Doris. Non-identity scalar UUID casts, such as `CAST(u AS STRING)`, also remain local rather than losing their cast during remote filtering. These guards conservatively apply to the MySQL-protocol path, including remote Doris; residual filters withhold source LIMIT, which can increase transferred rows. See [external UUID upgrades](../../sql-manual/basic-element/sql-data-types/uuid.md#external-catalogs-and-upgrades).
 
 ## Appendix
 

@@ -134,6 +134,10 @@ Query OK, 4 rows affected (0.25 sec)
 {'status':'COMMITTED', 'txnId':'10088'}
 ```
 
+:::tip
+To continuously replicate operational databases (for example PostgreSQL or MySQL) into Iceberg tables queried by Doris, you can use [OLake Go](https://olake.io/), an open-source EL platform that writes to Apache Iceberg with CDC support. See the [OLake integration guide](../../connection-integration/data-integration/olake.md).
+:::
+
 ### 05 Data Query
 
 - Simple query
@@ -220,10 +224,10 @@ mysql> SELECT * FROM iceberg.nyc.taxis;
 6 rows in set (0.11 sec)
 ```
 
-Use the `iceberg_meta` table function to query the snapshot information of the table:
+Use the `$snapshots` system table to query the snapshot information of the table (before version 4.1.4, the `iceberg_meta()` table function could also be used; it has been removed since version 4.1.4):
 
 ```
-mysql> select * from iceberg_meta("table" = "iceberg.nyc.taxis", "query_type" = "snapshots");
+mysql> select * from iceberg.nyc.taxis$snapshots;
 +---------------------+---------------------+---------------------+-----------+-----------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | committed_at        | snapshot_id         | parent_id           | operation | manifest_list                                                                                             | summary                                                                                                                                                                                                                                                        |
 +---------------------+---------------------+---------------------+-----------+-----------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+

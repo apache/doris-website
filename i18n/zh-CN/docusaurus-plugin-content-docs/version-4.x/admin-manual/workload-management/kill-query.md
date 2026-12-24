@@ -52,18 +52,22 @@ SHOW PROCESSLIST;
 - `Id`：Connection ID，连接的唯一标识。
 - `QueryId`：Query ID，显示最近执行或正在执行的 SQL 的唯一标识。
 
-**默认行为**：`SHOW PROCESSLIST` 仅显示当前连接的 FE 节点上的会话，不包含其他 FE 节点。若需查看所有 FE 节点的会话，先设置以下变量再执行查询：
+**默认行为**：从 4.0.0 开始，`SHOW PROCESSLIST` 显示所有 FE 节点上的会话，`FE` 列表示会话所在的 FE 节点。若只需查看当前连接的 FE 节点上的会话，先设置以下变量再执行查询：
 
 ```sql
-SET show_all_fe_connection = true;
+SET fetch_all_fe_for_system_table = false;
 SHOW PROCESSLIST;
 ```
 
-也可通过 `information_schema` 系统表查看，该表默认显示所有 FE 节点的会话，无需额外设置：
+4.0.0 之前的版本中，`SHOW PROCESSLIST` 默认仅显示当前 FE 节点上的会话，对应的变量为 `show_all_fe_connection`（默认值为 `false`）。`information_schema.processlist` 同样受该变量控制。
+
+也可通过 `information_schema` 系统表查看，自 4.0.0 起该表默认显示所有 FE 节点的会话，无需额外设置：
 
 ```sql
 SELECT * FROM information_schema.processlist;
 ```
+
+`information_schema.processlist` 同样受该变量控制。如果在当前会话中执行过 `SET fetch_all_fe_for_system_table = false`，该表也只显示当前 FE 节点上的会话；需要先执行 `SET fetch_all_fe_for_system_table = true;` 才能再次查看所有 FE 节点。
 
 ### 通过 Trace ID 标识查询
 
@@ -85,7 +89,7 @@ SET session_context = "trace_id:your_trace_id";
 也可在单条查询语句中通过 Hint 设置，无需修改会话变量：
 
 ```sql
-SELECT /*+SET_VAR(session_context=trace_id:your_trace_id)*/ * FROM table ...;
+SELECT /*+SET_VAR(session_context="trace_id:your_trace_id")*/ * FROM table ...;
 ```
 
 ## 执行 KILL 操作
@@ -153,7 +157,7 @@ KILL 55;
 - 在查询语句中内嵌 Hint（适合连接池复用场景）：
 
     ```sql
-    SELECT /*+SET_VAR(session_context=trace_id:your_trace_id)*/ * FROM table ...;
+    SELECT /*+SET_VAR(session_context="trace_id:your_trace_id")*/ * FROM table ...;
     ```
 
 绑定后，可在任意时刻通过以下命令取消该查询：

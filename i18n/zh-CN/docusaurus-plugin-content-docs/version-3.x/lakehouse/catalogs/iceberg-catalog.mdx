@@ -223,6 +223,7 @@ ORDER BY entry_name;
 * [华为云 OBS](../storages/huawei-obs.md)
 
 * [MINIO](../storages/minio.md)
+* [SeaweedFS](../storages/seaweedfs.md)
 
 > 注意：不同 Doris 版本所支持的服务类型和参数略有区别，请参阅【基础示例】章节。
 
@@ -640,7 +641,7 @@ Iceberg 的元数据层级关系是 Catalog -> Namespace -> Table。其中 Names
                 'glue.endpoint' = 'https://glue.ap-northeast-1.amazonaws.com',
                 'glue.access_key' = '<ak>',
                 'glue.secret_key' = '<sk>',
-                's3.endpoint' = 's3.ap-northeast-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-northeast-1.amazonaws.com',
                 's3.region' = 'ap-northeast-1',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
@@ -1292,7 +1293,7 @@ Iceberg 的元数据层级关系是 Catalog -> Namespace -> Table。其中 Names
                 'iceberg.catalog.type' = 'hadoop',
                 'warehouse' = 's3://selectdb-qa-datalake-test-hk/refactor-test/iceberg-fs-s3-warehouse',
                 's3.region' = 'ap-east-1',
-                's3.endpoint' = 's3.ap-east-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
             );
@@ -2207,9 +2208,13 @@ DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 
 * **压缩格式**
 
-    * Parquet：snappy、zstd（默认）、plain（plain 即不采用压缩）。
+  下表适用于通过 Doris 建表和写入数据时选择的压缩格式，`plain` 表示不压缩。
 
-    * ORC：snappy、zlib（默认）、zstd、plain（plain 即不采用压缩）。
+  | Doris 版本 | Parquet | ORC |
+  | --- | --- | --- |
+  | 3.x | `snappy`、`zstd`（默认）、`plain` | `snappy`、`zlib`（默认）、`zstd`、`plain` |
+
+  通过 Iceberg 表属性 `write.parquet.compression-codec` 或 `write.orc.compression-codec` 选择对应文件格式的压缩方式，建表时也可以在 `PROPERTIES` 中设置。Doris 还识别旧属性 `compression-codec`，其优先级高于这两个按文件格式指定的属性。
 
 * **存储介质**
 

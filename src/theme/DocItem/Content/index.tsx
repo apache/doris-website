@@ -1,10 +1,14 @@
 import React from 'react';
 import clsx from 'clsx';
 import {ThemeClassNames} from '@docusaurus/theme-common';
-import {useDoc} from '@docusaurus/plugin-content-docs/client';
+import {useDoc, useDocsVersion} from '@docusaurus/plugin-content-docs/client';
 import Heading from '@theme/Heading';
 import MDXContent from '@theme/MDXContent';
 import type {Props} from '@theme/DocItem/Content';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { isFallbackSource, isTranslatedLocale } from '@site/src/utils/localization';
+import {docTranslation} from '@site/src/utils/translation';
+import {useContentRouteData} from '@site/src/utils/contentRoute';
 
 /**
  Title can be declared inside md content or declared through
@@ -28,8 +32,20 @@ function useSyntheticTitle(): string | null {
 
 export default function DocItemContent({children}: Props): JSX.Element {
   const syntheticTitle = useSyntheticTitle();
+  const {pluginId} = useDocsVersion();
+  const {metadata} = useDoc();
+  const {i18n: {currentLocale}} = useDocusaurusContext();
+  const page = useContentRouteData();
+  const contentLanguage = page?.contentLocale ?? (isTranslatedLocale(currentLocale)
+    ? docTranslation(metadata)?.contentLocale ?? (isFallbackSource(metadata.source, currentLocale) ? 'en' : currentLocale)
+    : currentLocale);
+
+  if (pluginId === 'course') {
+    return <div className="course-doc-content" lang={contentLanguage}><MDXContent>{children}</MDXContent></div>;
+  }
+
   return (
-    <div className={clsx(ThemeClassNames.docs.docMarkdown, 'markdown')}>
+    <div className={clsx(ThemeClassNames.docs.docMarkdown, 'markdown')} lang={contentLanguage}>
       {syntheticTitle && (
         <header>
           <Heading as="h1">{syntheticTitle}</Heading>

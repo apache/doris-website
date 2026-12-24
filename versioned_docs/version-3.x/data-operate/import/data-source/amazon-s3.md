@@ -57,7 +57,7 @@ LOAD LABEL s3_load_2022_04_01
 WITH S3
 (
     "provider" = "S3",
-    "s3.endpoint" = "s3.us-west-2.amazonaws.com",  
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",  
     "s3.region" = "us-west-2",
     "s3.access_key" = "<your-ak>",
     "s3.secret_key" = "<your-sk>"
@@ -128,13 +128,15 @@ DISTRIBUTED BY HASH(user_id) BUCKETS 10;
 
 ### Step 3: Load data using TVF
 
+This example uses access keys. Starting with Doris 3.0.6, you can [import with an IAM role](../import-way/insert-into-manual.md#s3-iam-role) by replacing `s3.access_key` and `s3.secret_key` in `S3()` with `s3.role_arn`. If the trust policy requires an external ID, also set `s3.external_id`.
+
 ```sql
 INSERT INTO test_s3load
 SELECT * FROM S3
 (
     "uri" = "s3://your_bucket_name/s3load_example.csv",
     "format" = "csv",
-    "s3.endpoint" = "s3.us-west-2.amazonaws.com",
+    "s3.endpoint" = "https://s3.us-west-2.amazonaws.com",
     "s3.region" = "us-west-2",
     "s3.access_key" = "<your-ak>",
     "s3.secret_key" = "<your-sk>",
@@ -170,4 +172,4 @@ mysql> select * from test_s3load;
 10 rows in set (0.04 sec)
 ```
 
-Doris also supported `AWS Assume Role` for S3 Load and TVF, please refer to [AWS integration](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-authentication).
+From Doris 3.0.6 onward, S3 Load and TVF both support AWS AssumeRole. For role permissions and trust policies, see [AWS authentication and authorization](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-authentication).

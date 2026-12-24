@@ -61,6 +61,8 @@ Currently supports export through Broker process, or through S3/HDFS protocol.
 - `line_delimiter`: Line delimiter, only used for CSV related formats. Starting from version 1.2, supports multi-byte separators, such as: "\\x01", "abc".
 - `max_file_size`: Single file size limit, if the result exceeds this value, it will be split into multiple files, `max_file_size` value range is [5MB, 2GB], default is `1GB`. (When specifying export as ORC file format, the actual split file size will be a multiple of 64MB, for example: if `max_file_size = 5MB` is specified, it will actually be split by 64 MB; if `max_file_size = 65MB` is specified, it will actually be split by 128 MB)
 - `delete_existing_files`: Default is `false`, if specified as `true`, it will first delete all files under the directory specified by `file_path`, then export data to that directory. For example: "file_path" = "/user/tmp", will delete all files and directories under "/user/"; "file_path" = "/user/tmp/", will delete all files and directories under "/user/tmp/".
+- `file_name_padding` (optional): An integer from 0 to 10 that sets the minimum width of each writer’s file sequence numbers. The default is `0` (no padding). Available since 4.1.6 and 4.2.0. With `5`, the first CSV file ends in `_00000.csv`. Longer numbers are never truncated.
+
 - `file_suffix`: Specify the suffix of the exported file, if this parameter is not specified, the default suffix of the file format will be used.
 - `compress_type`: When specifying the exported file format as Parquet / ORC file, you can specify the compression method used by Parquet / ORC file. Parquet file format can specify compression methods as SNAPPY, GZIP, BROTLI, ZSTD, LZ4 and PLAIN, default value is SNAPPY. ORC file format can specify compression methods as PLAIN, SNAPPY, ZLIB and ZSTD, default value is ZLIB. This parameter is supported starting from version 2.1.5. (PLAIN means no compression). Starting from version 3.1.1, supports specifying compression algorithms for CSV format, currently supports "plain", "gz", "bz2", "snappyblock", "lz4block", "zstd".
 
@@ -112,6 +114,8 @@ Users executing this SQL command must have at least the following permissions:
 |:------------|:-------------|:-------------------------------|
 | SELECT_PRIV | Database     | Requires read permissions on database and table. |
 
+Since 4.1.5, Parquet export defaults `enable_int96_timestamps` to `false`, using logical `INT64` timestamps. Set it explicitly to `true` when a reader requires INT96. The property accepts only `true` or `false`. See [Parquet](../../../../lakehouse/file-formats/parquet.md) for date and timezone semantics.
+
 ## Notes
 
 ### Data Type Mapping
@@ -130,9 +134,11 @@ Users executing this SQL command must have at least the following permissions:
    | bigint                  | bigint    |
    | largeInt                | string    |
    | date                    | string    |
-   | datev2                  | string    |
+   | datev2                  | date      |
    | datetime                | string    |
    | datetimev2              | timestamp |
+   | timestamptz | timestamp with local time zone (ORC TIMESTAMP_INSTANT; preserves instant semantics since 4.1.5) |
+   | varbinary | binary |
    | float                   | float     |
    | double                  | double    |
    | char / varchar / string | string    |

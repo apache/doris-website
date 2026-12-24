@@ -12,10 +12,17 @@
         "rds_replication",
         "Publication",
         "dbz_publication",
+        "publication_name",
         "CDC 同步"
     ]
 }
 ---
+
+:::caution 实验性功能
+
+Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
+
+:::
 
 <!-- 知识类型: 操作步骤 / 配置参数 -->
 <!-- 适用场景: 部署前检查 / 环境准备 -->
@@ -43,7 +50,7 @@ Doris 持续导入支持从 **Amazon RDS PostgreSQL 14 及以上版本** 同步�
 2. 创建并配置自定义参数组（若未开启）
 3. 将参数组应用到实例并重启
 4. 创建 Doris 同步用户并授权
-5. 创建供 Doris 订阅的 Publication
+5. 根据 Doris 版本配置 Publication
 
 ---
 
@@ -118,10 +125,12 @@ SHOW rds.logical_replication;
 
 **目的**：创建专用于 Doris 持续导入的数据库账号，并授予所需的读权限与复制权限。
 
+请将 `<sync-user>` 和 `<sync-password>` 替换为自定义的同步用户名和密码。创建 Doris 持续导入作业时，数据源参数 `user` 和 `password` 必须与此处的用户名和密码一致。
+
 ### 1. 创建用户
 
 ```sql
-CREATE USER doris_sync PASSWORD '<password>';
+CREATE USER "<sync-user>" PASSWORD '<sync-password>';
 ```
 
 ### 2. 授予 Schema 访问权限
@@ -129,15 +138,15 @@ CREATE USER doris_sync PASSWORD '<password>';
 以 `public` Schema 为例，请根据实际需要替换为目标 Schema：
 
 ```sql
-GRANT USAGE ON SCHEMA "public" TO doris_sync;
-GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO doris_sync;
-ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO doris_sync;
+GRANT USAGE ON SCHEMA "public" TO "<sync-user>";
+GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO "<sync-user>";
+ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO "<sync-user>";
 ```
 
 ### 3. 授予复制权限
 
 ```sql
-GRANT rds_replication TO doris_sync;
+GRANT rds_replication TO "<sync-user>";
 ```
 
 :::tip
@@ -155,23 +164,20 @@ Amazon RDS PostgreSQL 使用 `rds_replication` 角色来授予复制权限，而
 
 ---
 
-## 步骤五：创建 Publication
+## 步骤五：配置 Publication
 
 <!-- 知识类型: 操作步骤 / 配置参数 -->
 
-**目的**：创建 Doris 订阅所使用的 Publication。
+默认情况下，无需手动创建 Publication。未设置 `publication_name` 时，Doris 会使用同步账号创建名为 `doris_pub_<job_id>` 的 Publication，并在删除作业时清理，因此同步账号需要具有创建 Publication 的权限。
 
-执行以下 SQL：
+如果在创建 Streaming Job 时显式设置 `publication_name`，则需要预先创建同名 Publication。自定义 Publication 必须包含作业同步的全部源表，并由用户负责维护和清理。例如：
 
 ```sql
-CREATE PUBLICATION dbz_publication FOR ALL TABLES;
+CREATE PUBLICATION doris_pub_custom
+FOR TABLE public.orders, public.customers;
 ```
 
-:::caution
-目前 Doris 仅支持名为 `dbz_publication` 的 Publication，且必须为 `FOR ALL TABLES`，暂不支持自定义 Publication 名称或仅指定部分表。
-:::
-
-> **备注**：如果同步用户拥有 superuser 权限（如 `rds_superuser` 角色），Doris 会在任务启动时自动创建该 Publication，无需手动执行此步骤。
+创建作业时配置 `"publication_name" = "doris_pub_custom"`。名称只能包含小写字母、数字和下划线，不能以数字开头，最长 63 个字符。
 
 ---
 
@@ -185,7 +191,7 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 
 **Q2：可以使用其他名称的 Publication 吗？**
 
-不可以。Doris 当前仅支持名为 `dbz_publication` 的 Publication，且必须为 `FOR ALL TABLES`。
+可以通过 `publication_name` 指定自定义名称，但必须在创建作业前创建该 Publication，并确保其包含所有同步表。
 
 **Q3：是否必须使用 `rds_replication` 角色？**
 
@@ -193,7 +199,7 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 
 **Q4：是否一定要手动创建 Publication？**
 
-不一定。如果同步用户拥有 `rds_superuser` 等 superuser 权限，Doris 会自动创建 `dbz_publication`，可省略 [步骤五](#步骤五创建-publication)。
+省略 `publication_name` 时 Doris 会自动创建和管理默认 Publication，仅使用自定义 Publication 时需要预先创建。详见[步骤五](#步骤五配置-publication)。
 
 ---
 
@@ -206,5 +212,6 @@ CREATE PUBLICATION dbz_publication FOR ALL TABLES;
 | `SHOW rds.logical_replication;` 仍为 `off` | 参数组未绑定到实例 / 未重启 | 检查实例是否使用了新的参数组，并执行重启 |
 | 创建用户报权限错误 | 当前账号权限不足 | 使用具有创建用户权限的管理员账号执行 |
 | `GRANT rds_replication` 报错 | 当前账号无权授予该角色 | 使用 `rds_superuser` 账号或具备授予权限的账号执行 |
-| Doris 任务报 Publication 不存在 | 未创建 `dbz_publication` 或权限不足 | 手动执行 [步骤五](#步骤五创建-publication)，或为同步用户授予 superuser 权限 |
+| 创建默认 Publication 失败 | 同步账号缺少创建 Publication 的权限 | 为同步账号授予所需权限，或由管理员预先创建自定义 Publication 并配置 `publication_name` |
+| 自定义 Publication 不存在 | 配置了 `publication_name`，但未预先创建同名 Publication | 按[步骤五](#步骤五配置-publication)创建 Publication，或删除 `publication_name` 配置以使用 Doris 自动管理的默认 Publication |
 | 修改参数后未生效 | 未选择 **Apply immediately** 或未重启 | 重新执行 [步骤三](#步骤三应用参数组并重启) |

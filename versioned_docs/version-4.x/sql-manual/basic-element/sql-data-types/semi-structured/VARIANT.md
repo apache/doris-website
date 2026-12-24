@@ -1,7 +1,7 @@
 ---
 {
     "title": "VARIANT",
-    "language": "en-US",
+    "language": "en",
     "description": "The VARIANT type stores semi-structured JSON data. It can contain different primitive types (integers, strings, booleans, etc.), one-dimensional arrays, and nested objects. On write, Doris infers the structure and type of sub-paths based on JSON paths and performs Subcolumnization on frequent paths, exposing them as independent columnar subcolumns for both flexibility and performance."
 }
 ---
@@ -36,6 +36,15 @@ CREATE TABLE IF NOT EXISTS ${table_name} (
 PROPERTIES("replication_num" = "1");
 ```
 
+A top-level VARIANT column name cannot contain a dot (`.`), even inside backticks. For example, `` `v.x` VARIANT `` is invalid. JSON field names inside a VARIANT value can contain dots. See [Keep dotted keys distinct](#keep-dotted-keys-distinct).
+
+`CREATE TABLE` checks the top-level column name. Starting with 4.1.6 and 4.2.0 in their respective series, `ALTER TABLE` also checks the name for `ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN`. For example, Doris rejects the following statement.
+
+```sql
+ALTER TABLE ${table_name} ADD COLUMN `v.x` VARIANT;
+-- ERROR: Cannot use `VARIANT` type column named with a `.` character: v.x
+```
+
 Constrain certain paths with a Schema Template (see “Extended types”):
 
 ```sql
@@ -53,7 +62,7 @@ PROPERTIES("replication_num" = "1");
 ### Query syntax
 
 ```sql
--- Access nested fields (returns VARIANT; explicit or implicit CAST is required for aggregation/comparison)
+-- Nested fields return VARIANT. Supported operations depend on the execution format.
 SELECT v['properties']['title'] FROM ${table_name};
 
 -- CAST to a concrete type before aggregation
@@ -66,6 +75,59 @@ SELECT *
 FROM ${table_name}
 WHERE ARRAY_CONTAINS(CAST(v['tags'] AS ARRAY<TEXT>), 'Doris');
 ```
+
+### Keep dotted keys distinct
+
+Since 4.2.0, you can set the table property `variant_escape_dots_in_keys=true` when creating an OLAP table. The property applies to every VARIANT column in the table. For example, a log can contain both a top-level key named `a.b` and a key `b` inside an object named `a`. The legacy encoding treats the dot as a path separator, which can cause the two paths to collide.
+
+:::caution Upgrade order
+
+Upgrade every FE and BE first. In compute-storage decoupled deployments, upgrade the Meta Service as well. Keep `enable_variant_escape_dots_in_keys=false` throughout the rolling upgrade. After creating a table with the new encoding, you cannot downgrade or add older nodes that lack support for it.
+
+:::
+
+#### Create and query a table
+
+Enable `enable_variant_v2` on each FE before enabling [enable_variant_escape_dots_in_keys](../../../../admin-manual/config/fe-config.md#enable_variant_escape_dots_in_keys). Both default to `false`. The second setting also **changes the default for new tables with VARIANT columns**. Set `"variant_escape_dots_in_keys" = "false"` explicitly at creation to keep the legacy encoding. Existing tables retain their original encoding.
+
+Run the following example in an existing database with privileges to create a table, load data, and query it. Use `PARSE_TO_VARIANT` to parse JSON text into an object so Doris does not store it as a plain string.
+
+```sql
+CREATE TABLE dotted_keys (id INT, v VARIANT)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES
+    (1, PARSE_TO_VARIANT('{"a.b":1,"a":{"b":2},"a%2Eb":3}'));
+
+SELECT v['a.b'] AS dotted, v['a']['b'] AS nested_value, v['a%2Eb'] AS literal_percent
+FROM dotted_keys;
+```
+
+```text
++--------+--------------+-----------------+
+| dotted | nested_value | literal_percent |
++--------+--------------+-----------------+
+| 1      | 2            | 3               |
++--------+--------------+-----------------+
+```
+
+#### Query keys and storage paths
+
+Use the original key inside square brackets. Schema Template paths, the `field_pattern` index property, and field paths in `SEARCH` use the stored encoding. Within each key, encode `%` as `%25` and a literal dot as `%2E`. Dots between levels remain separators. `DESC` displays these storage paths when `describe_extend_variant_column=true`.
+
+| JSON input | SQL expression | Storage path |
+| --- | --- | --- |
+| `{"a.b":1}` | `v['a.b']` | `a%2Eb` |
+| `{"a":{"b":2}}` | `v['a']['b']` | `a.b` |
+| `{"a%2Eb":3}` | `v['a%2Eb']` | `a%252Eb` |
+
+#### Restrictions and migration
+
+- Set `variant_escape_dots_in_keys` only at table creation. Column properties and `ALTER TABLE ... SET` cannot change it. To migrate, create a new table and reload from a source that still preserves the original keys. Changing a setting cannot recover a literal dot that was already interpreted as a separator.
+- CTAS inherits escaping from an OLAP source that uses it unless you set the property explicitly. All OLAP base tables of an asynchronous materialized view that have VARIANT columns must agree on the setting, and any explicit value on the view must match.
+- Escaping is incompatible with `variant_enable_nested_group=true`. Reading the VARIANT columns still requires V2 execution. Turning off `enable_variant_v2` breaks those reads and writes to the table.
 
 ## Primitive types
 
@@ -105,7 +167,7 @@ Tip: Non-standard JSON types such as date/time will be stored as strings unless 
 Besides primitive types, VARIANT supports the following extended types via Schema Template:
 
 - Number (extended)
-  - Decimal: Decimal32 / Decimal64 / Decimal128 / Decimal256
+  - Decimal: Decimal32 / Decimal64 / Decimal128. Decimal256 is available only in V1 templates. See the restriction below.
   - LargeInt
 - Datetime
 - Timestamptz
@@ -114,7 +176,9 @@ Besides primitive types, VARIANT supports the following extended types via Schem
 - Boolean
 - ARRAY&lt;T&gt; (T can be any of the above, one-dimensional only)
 
-Note: Predefined Schema can only be specified at table creation. ALTER is currently not supported (future versions may support adding new subcolumn definitions, but changing an existing subcolumn type is not supported).
+Starting with 4.1.6 and 4.2.0 in their respective series, the maximum `DECIMAL` precision in a VARIANT V2 Schema Template is 38, including array elements. At table creation, Doris accepts `DECIMAL(38, 2)` but rejects `DECIMAL(39, 2)` and `ARRAY<DECIMAL(76, 2)>` with `Decimal256 is not supported in VARIANT templates`, even with `enable_decimal256` enabled. If you need higher precision, use a separate Decimal256 column. This restriction does not apply to V1 templates.
+
+Specify the schema when creating the table. You cannot modify it with `ALTER TABLE`.
 
 Example:
 
@@ -238,6 +302,7 @@ If you need strict types (for stable indexing and storage), declare them via Sch
 VARIANT supports BloomFilter and Inverted Index on subpaths.
 - High-cardinality equality/IN filters: prefer BloomFilter (sparser index, better write performance).
 - Tokenization/phrase/range search: use Inverted Index and set proper `parser`/`analyzer` properties.
+- Keyword searches across the whole column: use a [VARIANT values index](../../../../table-design/index/inverted-index/variant-values-index.md) in Doris 4.2 or later.
 
 ```sql
 ...  
@@ -248,7 +313,7 @@ SELECT * FROM tbl WHERE v['id'] = 12345678;
 SELECT * FROM tbl WHERE v['id'] IN (1, 2, 3);
 ```
 
-Once an inverted index is created on a VARIANT column, all subpaths inherit the same index properties (e.g., parser):
+With an ordinary inverted index on a VARIANT column, all subpaths inherit the same index properties (e.g., parser):
 
 ```sql
 CREATE TABLE IF NOT EXISTS tbl (
@@ -295,6 +360,20 @@ SELECT * FROM tbl WHERE v['pattern_1'] = 'Doris';
 ```
 
 Note: 2.1.7+ supports only InvertedIndex V2 properties (fewer files, lower write IOPS; suitable for disaggregated storage/compute). 2.1.8+ removes offline Build Index.
+
+Since Doris 4.1.5, norms can be disabled with the index property or BE config below.
+
+Tokenized indexes on VARIANT paths write BM25 norms by default, costing one byte per row per path, including rows with no value for that path. For paths used only for filtering, disable norms with `"norms" = "false"`. Without `field_pattern`, this property applies to all subpaths covered by the index:
+
+```sql
+CREATE TABLE IF NOT EXISTS tbl (
+    k BIGINT,
+    v VARIANT<'body_*' : STRING>,
+    INDEX idx_body(v) USING INVERTED PROPERTIES("parser" = "english", "field_pattern" = "body_*", "norms" = "false")
+);
+```
+
+Disabling norms leaves `MATCH` filtering unchanged. BM25 scoring on a tokenized index fails if it reads a segment without norms. In 4.1.5, the BE setting `inverted_index_skip_norms_for_variant=true` overrides an explicit `"norms" = "true"`. Starting with 4.1.6 and 4.2.0 in their respective series, explicit index properties take precedence. You can skip norms by default on the BE and set `"norms" = "true"` only for paths that need scoring. This change does not restore norms in existing segments. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property).
 
 ### When indexes don’t work
 
@@ -389,8 +468,27 @@ Sorting applies at every level — top-level keys become `a`, `b`, `c`, and the 
 
 ## Supported operations and CAST rules
 
-- VARIANT cannot be compared/operated directly with other types; comparisons between two VARIANTs are not supported either.
-- For comparison, filtering, aggregation, and ordering, CAST subpaths to concrete types (explicitly or implicitly).
+Since 4.2.0, values that use Variant V2 execution support equality joins, grouping, sorting, and deduplication directly. For internal tables and values produced by `PARSE_TO_VARIANT`, check that the FE executing the query has `enable_variant_v2=true` (default `false`). With the old execution format, cast the value to a concrete type first. [Iceberg V3](../../../../lakehouse/catalogs/iceberg-catalog.mdx) Variant columns use V2 execution directly.
+
+| Operation | Variant V2 behavior |
+| --- | --- |
+| Equality and joins | Two VARIANT values support `=`, `!=`, and null-safe `<=>`. Object field order does not affect equality. |
+| Grouping and deduplication | Supports `GROUP BY`, `DISTINCT`, `COUNT(DISTINCT ...)`, `UNION DISTINCT`, `INTERSECT`, and `EXCEPT`. |
+| Sorting and windows | Supports `ORDER BY`, Top N, and window `PARTITION BY` and `ORDER BY`. |
+| Range comparisons and arithmetic | Cast a root value before using `>` or `<` or doing arithmetic. Support for sorting does not extend to range predicates. |
+
+With `enable_variant_v2` enabled, the two objects below form one group. The query returns one row with `events = 2`.
+
+```sql
+WITH logs AS (
+    SELECT PARSE_TO_VARIANT('{"id":1,"region":"east"}') AS v
+    UNION ALL
+    SELECT PARSE_TO_VARIANT('{"region":"east","id":1}')
+)
+SELECT COUNT(*) AS events FROM logs GROUP BY v;
+```
+
+Cast subpaths as shown below when you need a specific numeric precision, date format, or array element type.
 
 ```sql
 -- Explicit CAST
@@ -403,7 +501,6 @@ SELECT * FROM tbl WHERE v['bool'];
 SELECT * FROM tbl WHERE v['str'] MATCH 'Doris';
 ```
 
-- VARIANT itself cannot be used directly in ORDER BY, GROUP BY, as a JOIN KEY, or as an aggregate argument; CAST subpaths instead.
 - Strings can be implicitly converted to VARIANT.
 
 | VARIANT         | Castable | Coercible |
@@ -463,6 +560,7 @@ See the “Configuration” section below for the full property list.
 
 - **Wide tables optimization**: For wide tables with a large number of dynamic sub-columns (e.g., more than 2000 columns) generated by the `VARIANT` type, it is highly recommended to enable **Storage Format V3** by specifying `"storage_format" = "V3"` in the table `PROPERTIES`. This decouples column metadata from the Segment Footer, speeding up file opening and reducing memory overhead.
 - JSON key length ≤ 255.
+- Use [`PARSE_TO_VARIANT`](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) and [`TRY_PARSE_TO_VARIANT`](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) (supported since 4.1.4) to explicitly convert a JSON string to VARIANT. The difference is that the former reports an error when parsing fails, while the latter returns NULL.
 - Cannot be a primary key or sort key.
 - Cannot be nested within other types (e.g., `Array<Variant>`, `Struct<Variant>`).
 - Outside DOC mode, reading the entire VARIANT column scans all subpaths. For very wide columns, direct `SELECT variant_col` is generally not recommended unless DOC mode is enabled. If a column has many subpaths, consider storing the original JSON string in an extra STRING/JSONB column for whole-object searches like `LIKE`:

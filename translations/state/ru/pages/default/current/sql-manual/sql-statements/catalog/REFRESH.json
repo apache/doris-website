@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/catalog/REFRESH",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/catalog/REFRESH.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/catalog/REFRESH.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "0bf25e55830ead231f45018b7b78ddfa87038f1da861ef599e9f461f2f0c6c04",
+    "sourceTechnicalHash": "c0b2876ef4b95c7b1fbb188fab0136384db73aabf97927c5d8b7a11ccabcf2bd",
+    "targetHash": "f428bd275d14d7cc3231fbef220eb767d6f167dd02c77018b4920dcb200b9b19",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T16:32:48.021Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "0bf25e55830ead231f45018b7b78ddfa87038f1da861ef599e9f461f2f0c6c04",
+      "targetHash": "f428bd275d14d7cc3231fbef220eb767d6f167dd02c77018b4920dcb200b9b19",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/catalog/REFRESH.md",
+        "blob": "39d7af29146fbb268f2276cbca3a536a72ec4c29"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/catalog/REFRESH.md",
+        "blob": "ae5afc7d333651250e88d1767c2a1f7f99b09966"
+      }
+    }
+  }
+}

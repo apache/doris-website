@@ -2,7 +2,7 @@
 {
     "title": "EMBED",
     "language": "zh-CN",
-    "description": "根据输入文本生成语义嵌入向量，用于表示文本的语义信息，可用于相似度计算、检索等场景。"
+    "description": "根据文本、图像、视频或音频输入生成嵌入向量。"
 }
 ---
 
@@ -27,31 +27,206 @@ under the License.
 
 ## 描述
 
-根据输入文本生成语义嵌入向量，用于表示文本的语义信息，可用于相似度计算、检索等场景。
+根据文本或多模态输入生成嵌入向量，可用于相似度计算、检索等场景。
+
+:::note
+多模态 Embedding 自 Apache Doris 4.1.4 版本起支持。自 Apache Doris 4.2.1 版本起，多模态 JSON 输入支持内联 `text`（`content_type = "text"`），并支持通过 `ARRAY<JSON>` 进行单行融合多模态 Embedding。
+:::
+
+生成多模态嵌入向量时，可以传入描述图像、视频、音频文件或内联文本的 JSON 对象；也可以传入 `ARRAY<JSON>` 将同一行内的多种模态融合为单个向量。使用某种媒体类型前，请确认配置的 AI Provider 和模型支持该类型。
+
+### 支持多模态 Embedding 的 Provider
+
+| Provider | 支持的媒体类型 | 融合多模态（`ARRAY<JSON>`） |
+| --- | --- | --- |
+| `voyageai` | 图像（`image/`）、视频（`video/`）、文本（`text`） | 不支持 |
+| `qwen` | 图像（`image/`）、视频（`video/`）、文本（`text`） | 支持 |
+| `jina` | 图像（`image/`）、视频（`video/`）、文本（`text`） | 不支持 |
+| `gemini` | 图像（`image/`）、视频（`video/`）、音频（`audio/`）、文本（`text`） | 不支持 |
+
+其他 Provider 调用多模态 Embedding 会报错 `<provider> does not support multimodal Embed feature.`；传入 Provider 不支持的媒体类型会报错 `<provider> only supports <types> multimodal embed, got <type>`；对不支持融合多模态的 Provider 调用 `ARRAY<JSON>` 融合多模态会报错 `<provider> does not support fused multimodal Embed feature.`。
+
+使用 `ARRAY<JSON>` 融合多模态时，每个数组对应一行输入，不能为空数组，且不能包含 `NULL` 或非 JSON 对象元素。
 
 ## 语法
 
+自 4.1.5 版本起，AI Resource 支持为文本和多模态 Embedding 分别配置 `ai.embed.*` 与 `ai.embed.mm.*` 模型组。文本输入依次选择文本 Embedding 组、通用组；`JSON` 与 `ARRAY<JSON>`（4.2.1 起）多模态输入依次选择多模态 Embedding 组、文本 Embedding 组、通用组。配置要求见 [AI 资源配置](../overview.md#embedding-专用模型配置415-起)。
+
 
 ```sql
-EMBED([<resource_name>], <text>)
+EMBED([<resource_name>], <input>)
 ```
 
 ## 参数
 
-|    参数    | 说明 |
-| ---------- | -------- |
-| `<resource_name>`| 指定的资源名称|
-| `<text>`   | 生成嵌入向量的文本 |
+| 参数 | 描述 |
+| ---- | ---- |
+| `<resource_name>` | 可选。用于生成嵌入向量的 AI Resource 名称。省略时，Doris 使用会话变量 `default_ai_resource` 指定的资源。 |
+| `<input>` | 需要生成嵌入向量的内容。文本嵌入传入字符串，多模态嵌入传入 JSON 对象，融合多模态嵌入传入 `ARRAY<JSON>`。 |
+
+多模态 JSON 对象包含以下字段：
+
+| 字段 | 是否必需 | 说明 |
+| ---- | -------- | ---- |
+| `uri` | 传入 `image/`、`video/`、`audio/` 时必需 | `http://` 或 `https://` URL，或者格式为 `s3://<bucket>/<key>` 的 S3 兼容存储 URI。 |
+| `content_type` | 是 | 媒体的 MIME 类型。以 `image/`、`video/` 或 `audio/` 开头的值，或 `"text"`（不区分大小写）会被识别，且 AI Provider 和模型必须支持对应的媒体类型。 |
+| `text` | 当 `content_type` 为 `"text"` 时必需 | 需要向量化的内联文本内容，必须为非空字符串。 |
+| `endpoint` | 使用 S3 兼容存储 URI 时必需 | S3 兼容存储的 Endpoint。 |
+| `region` | 使用 S3 兼容存储 URI 时必需 | 对象存储所在的 Region。 |
+| `ak` | 否 | 使用 AK/SK 鉴权时的 Access Key。 |
+| `sk` | 否 | 使用 AK/SK 鉴权时的 Secret Key。 |
+| `role_arn` | 否 | 使用 IAM Role 鉴权时的 Role ARN。 |
+| `external_id` | 否 | Assume Role 时使用的 External ID。 |
+
+使用 HTTP 或 HTTPS URL 时，只需提供 `uri` 和 `content_type`。使用 S3 兼容存储 URI 时，Doris 会根据对象存储凭证生成预签名 URL，支持 AK/SK 和 IAM Role 两种鉴权方式。
+
+预签名 URL 的有效期由会话变量 `file_presigned_url_ttl_seconds` 控制，单位为秒，默认 `3600`（1 小时）。如果媒体文件较大、Provider 拉取耗时较长，可以适当调大：
+
+```sql
+SET file_presigned_url_ttl_seconds = 7200;
+```
+
+自 4.1.5 起，文本输入的 `EMBED` 优先使用资源中完整的 `ai.embed.*` 连接配置组，未配置时使用通用 `ai.*`。JSON 多模态输入依次选择 `ai.embed.mm.*`、`ai.embed.*`、通用 `ai.*`。每组包含 `endpoint`、`provider_type`、`model_name` 和 `api_key`（`LOCAL` 可以省略）。选择以完整配置组为单位，选中的 provider 和模型需要支持输入类型。仅包含 embedding 配置的资源可以用于对应的 `EMBED` 调用。更早版本使用通用配置组。参见 [Embedding 专用配置](../../../../ai/ai-function-overview.md#embedding-专用配置)。
 
 ## 返回值
 
-返回类型为 ARRAY<FLOAT> 代表所生成的向量
+返回类型为 `ARRAY<FLOAT>`，表示生成的嵌入向量。
 
-当输入值为 NULL 时返回 NULL
+当输入值为 NULL 时返回 NULL。
 
-结果为大模型生成，所以返回内容并不固定
+向量的维度和值由 AI Provider 和模型决定。
 
-## 示例
+## 控制批量请求大小
+
+自 4.1.2 起，会话变量 [embed_max_batch_size](../../../basic-element/session-variables.md#embed_max_batch_size) 限制单次向量化请求携带的输入条数，默认 `5`，必须是正整数。在 4.2.0 中，该上限适用于文本和支持批处理的多模态调用。它不控制并发请求数，也不改变返回向量的维度。
+
+如果模型服务每次只接受一条输入，请在同一会话中执行 `SET embed_max_batch_size = 1;` 后再运行下方示例。执行 `SHOW VARIABLES LIKE 'embed_max_batch_size';` 可核对当前值。
+
+## 多模态示例
+
+以下示例为可通过 HTTPS URL 访问的图像生成嵌入向量：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST('{
+            "uri": "https://example.com/images/product.png",
+            "content_type": "image/png"
+        }' AS JSON)
+    )
+) AS image_embedding_dimension;
+```
+
+```text
++---------------------------+
+| image_embedding_dimension |
++---------------------------+
+|                      2560 |
++---------------------------+
+```
+
+以下示例使用 AK/SK 鉴权，从 S3 兼容对象存储读取视频并生成嵌入向量：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST('{
+            "uri": "s3://example-bucket/videos/demo.mp4",
+            "content_type": "video/mp4",
+            "endpoint": "s3.us-east-1.amazonaws.com",
+            "region": "us-east-1",
+            "ak": "<access_key>",
+            "sk": "<secret_key>"
+        }' AS JSON)
+    )
+) AS video_embedding_dimension;
+```
+
+```text
++---------------------------+
+| video_embedding_dimension |
++---------------------------+
+|                      2560 |
++---------------------------+
+```
+
+也可以使用 IAM Role 代替 AK/SK 进行鉴权。以下示例生成图像嵌入向量：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST('{
+            "uri": "s3://example-bucket/images/product.png",
+            "content_type": "image/png",
+            "endpoint": "s3.us-east-1.amazonaws.com",
+            "region": "us-east-1",
+            "role_arn": "arn:aws:iam::<account_id>:role/<role_name>",
+            "external_id": "<external_id>"
+        }' AS JSON)
+    )
+) AS image_embedding_dimension;
+```
+
+```text
++---------------------------+
+| image_embedding_dimension |
++---------------------------+
+|                      3072 |
++---------------------------+
+```
+
+在多模态 JSON 对象中直接传入内联文本（`content_type = "text"`）：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST('{
+            "content_type": "text",
+            "text": "多模态向量模型"
+        }' AS JSON)
+    )
+) AS text_embedding_dimension;
+```
+
+```text
++--------------------------+
+| text_embedding_dimension |
++--------------------------+
+|                     2560 |
++--------------------------+
+```
+
+传入 `ARRAY<JSON>` 将同一行内的多个模态融合为单个向量：
+
+```sql
+SELECT ARRAY_SIZE(
+    EMBED(
+        'multimodal_embed_resource',
+        CAST(
+            json_array(
+                CAST('{"content_type": "text", "text": "多模态向量模型"}' AS JSON),
+                CAST('{"content_type": "image/jpeg", "uri": "https://example.com/images/product.jpg"}' AS JSON)
+            ) AS ARRAY<JSON>
+        )
+    )
+) AS fused_embedding_dimension;
+```
+
+```text
++---------------------------+
+| fused_embedding_dimension |
++---------------------------+
+|                      2560 |
++---------------------------+
+```
+
+以上结果仅供参考，实际的嵌入向量维度取决于配置的 Provider 和模型。
+
+## 文本示例
 
 下表模拟某公司的行为手册
 

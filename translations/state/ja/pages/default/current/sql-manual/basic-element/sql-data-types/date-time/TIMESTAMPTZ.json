@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/basic-element/sql-data-types/date-time/TIMESTAMPTZ",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/basic-element/sql-data-types/date-time/TIMESTAMPTZ.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/date-time/TIMESTAMPTZ.md",
+    "sourceCommit": "48ab8eca35a73841773f7a8f585aeeddaf6ffe56",
+    "sourceHash": "5d681284b1b855e7895307d5113c32fd17e8bd1bd3f265a6192e2f1d9810b003",
+    "sourceTechnicalHash": "a8ea19d07012ebddc26b63bd0ade524b370c645d92002e13705a30215820fbde",
+    "targetHash": "b9c35fde5815bd6fe6de8fb0622f814210dc3eb6eaecc04e2a3a8da8c08eee3c",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-21T02:54:26.857Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "5d681284b1b855e7895307d5113c32fd17e8bd1bd3f265a6192e2f1d9810b003",
+      "targetHash": "b9c35fde5815bd6fe6de8fb0622f814210dc3eb6eaecc04e2a3a8da8c08eee3c",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

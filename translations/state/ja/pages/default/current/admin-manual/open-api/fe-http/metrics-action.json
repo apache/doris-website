@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/open-api/fe-http/metrics-action",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/open-api/fe-http/metrics-action.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/open-api/fe-http/metrics-action.md",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "00a891855877c6c6e6a159d2b53f91effd34d4d2790c7d6acf70e56e0d8477d8",
+    "sourceTechnicalHash": "931e4989063bc9366e40ccc7bc99b5a14fc75ed8de64b169837b88d202546671",
+    "targetHash": "e44db21a7a7f4f6ede796e224fd5b81d9a8932081e544d068bd5a5980fc54b77",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-17T18:37:23.548Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "00a891855877c6c6e6a159d2b53f91effd34d4d2790c7d6acf70e56e0d8477d8",
+      "targetHash": "e44db21a7a7f4f6ede796e224fd5b81d9a8932081e544d068bd5a5980fc54b77",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/open-api/fe-http/metrics-action.md",
+        "blob": "fc63270923eea78ae0322a008d1f129c3814a0df"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/open-api/fe-http/metrics-action.md",
+        "blob": "501e057757fe4348e9ad9d00b538612912481dde"
+      }
+    }
+  }
+}

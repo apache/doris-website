@@ -44,6 +44,8 @@ There are two ways to view the configuration items of FE:
 
 ## Set configuration items
 
+Since version 4.1.5, `SHOW FRONTEND CONFIG` and configuration export endpoints mask nonempty sensitive values as `********`, including `initial_root_password`, TLS private key passwords, HTTPS Key Store passwords, and MySQL SSL certificate passwords. Empty values remain empty to indicate that they are unset. Masking does not change the effective configuration.
+
 There are two ways to configure FE configuration items:
 
 1. Static configuration
@@ -124,6 +126,23 @@ IsMutable：true
 
 The tryLock timeout configuration of catalog lock.  Normally it does not need to change, unless you need to test something.
 
+#### `datasource_sensitive_property_pattern`
+
+Supported since Doris 4.2.0. Versions 4.0, 4.1, and 3.x do not support the full set of masking rules.
+
+- Type: string
+- IsMutable: true
+- MasterOnly: false (FE-local)
+- Default:
+
+```text
+password|passwd|secret|token|credential|access[._-]?key|api[._-]?key
+```
+
+A case-insensitive regex searched in data-source property names and URL query names when masking supported output. Its matches are combined with built-in and registered secret rules. `(?!)` disables only this supplemental expression; an empty expression matches every name. Invalid expressions are rejected during startup, custom configuration loading and runtime updates.
+
+Apply the same setting to every serving FE. Runtime SQL changes are not persistent; use `fe.conf` or a documented persistent configuration mechanism for restarts and new FEs. See [Catalog Property Masking](../../lakehouse/catalog-property-masking.md#configure-additional-names) for examples, scope and URI rules.
+
 #### `enable_bdbje_debug_mode`
 
 Default：false
@@ -138,9 +157,13 @@ Set the maximum acceptable clock skew between non-master FE to Master FE host. T
 
 #### `metadata_failure_recovery`
 
-Default：false
+Since 2.0.2, this is not a configuration item, and setting it in `fe.conf` has no effect. It is a startup option of FE instead:
 
-If true, FE will reset bdbje replication group(that is, to remove all electable nodes info)  and is supposed to start as Master.  If all the electable nodes can not start, we can copy the meta data to another node and set this config to true to try to restart the FE..
+```shell
+sh bin/start_fe.sh --daemon --metadata_failure_recovery
+```
+
+With this option, FE resets the BDB JE replication group (removes all other electable nodes) and starts as the Master. Use it only when no Master can be elected, and start FE without it afterwards: every start with it resets the group again. On Kubernetes, see [Start FE in metadata_failure_recovery Mode](../../install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation.md#start-fe-in-metadata_failure_recovery-mode).
 
 #### `txn_rollback_limit`
 
@@ -328,6 +351,22 @@ Default：true
 
 For forward compatibility, will be removed later. check token when download image file.
 
+#### `fe_meta_auth_token`
+
+Default: "" (empty string)
+
+IsMutable: false
+
+Cluster token used to authenticate the FE meta-service HTTP endpoints (`image`, `role`, `check`, `put`, `journal_id`, and so on) between FE nodes. Added in version 4.0.8 in the Doris 4.0 series and in version 4.1.4 in the 4.1 series.
+
+When set to a non-empty value, these endpoints additionally require the caller to present a matching token header on top of the existing node-host check, which prevents non-members of the cluster from reaching the FE metadata endpoints. Leaving it empty keeps the legacy node-host-only behavior, so existing clusters and rolling upgrades are unaffected.
+
+:::caution Note
+
+This configuration must be identical on **all FEs** and must be written into `fe.conf` before enabling it. Otherwise FEs reject each other's metadata requests and metadata synchronization fails.
+
+:::
+
 #### `enable_multi_tags`
 
 Default: false
@@ -360,7 +399,61 @@ Is it possible to dynamically configure: true
 
 Is it a configuration item unique to the Master FE node: false
 
+### TSO (Timestamp Oracle)
+
+<version since="dev">
+
+</version>
+
+TSO is enabled by `enable_feature_changelog`, which defaults to false and cannot be changed dynamically. The following TSO parameters are currently supported; see [TSO](../cluster-management/tso.md) for usage and caveats.
+
+| Parameter | Type | Default | Mutable | Master only | Description |
+| --- | --- | --- | --- | --- | --- |
+| `tso_service_update_interval_ms` | int | `50 ms` | false | true | Interval between allocation-window update checks. |
+| `tso_max_update_retry_count` | int | `3` | true | true | Maximum attempts to update the TSO state. |
+| `tso_max_get_retry_count` | int | `10` | true | true | Maximum attempts to allocate a TSO before reporting failure. |
+| `tso_service_window_duration_ms` | int | `1000 ms` | true | true | Duration of the reserved allocation window; also bounds the periodic persistence interval. |
+| `tso_clock_backward_startup_threshold_ms` | long | `1800000 ms` | true | true | Maximum tolerated difference between the replayed window end and the system clock during startup calibration. |
+| `tso_time_offset_debug_mode` | int | `0 ms` | true | false | Clock offset for testing only; do not use for normal operation. |
+| `enable_tso_forward_when_counter_full` | boolean | `true` | true | true | Advance the physical component by 1 ms when the logical counter exceeds half its capacity and wall-clock progress is insufficient. |
+
 ### Service
+
+#### `skip_localhost_auth_check`
+
+Default: false (development version and 4.1.6), true (4.1.5 and 4.2.0)
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+In the 4.1 series, local password checks are enabled by default starting in 4.1.6. When set to `true`, the FE skips MySQL password checks for `root` and `admin` connecting from `127.0.0.1`. On clusters that use secure initialization, local MySQL recovery also supports `::1`. Before upgrading, configure credentials for local maintenance scripts. Enable this setting temporarily only to [reset a password](../auth/authentication/internal.md). Then set it explicitly to `false` and restart the affected FE.
+
+#### `mysql_caching_sha2_password_clients`
+
+Default: `auto`
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Controls how Doris authenticates [MySQL clients](../../connection-integration/mysql-proto.mdx) that advertise `caching_sha2_password`. The storage format of existing passwords stays the same.
+
+| Value | Behavior |
+| --- | --- |
+| `auto` | Performs full authentication if the client advertises this plugin and reports a major version of 9 or later in `_client_version`. Otherwise, switches to `mysql_native_password`. |
+| `all` | Performs full authentication for every client that advertises this plugin. |
+| `none` | Preserves the previous behavior by switching to `mysql_native_password`. |
+
+#### `arrow_flight_deferred_query_idle_timeout_second`
+
+Default: 3600 (seconds)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.1.5. An Arrow Flight SQL query that scans external tables in batches must retain its FE Coordinator after returning `GetFlightInfo`, so that BEs can continue fetching splits when the client reads results through `DoGet`. This setting limits how long such a query in an idle session retains resources. The period starts at query start and is never shorter than the query's execution timeout. On expiry, the Coordinator, Workload Group queue slot, and `active_queries` entry are released, but the session remains open and is still governed by `wait_timeout`. Set to `0` to disable this deadline.
 
 #### `query_port`
 
@@ -678,6 +771,12 @@ Default：2
 
 The max number work threads of http upload submitter
 
+:::caution Behavior change (4.1.4)
+
+The `/api/upload` endpoints were removed in version 4.1.4, and this configuration item was removed along with them. See [Upload Action](../open-api/fe-http/upload-action).
+
+:::
+
 ### Query Engine
 
 #### `default_max_query_instances`
@@ -753,16 +852,6 @@ IsMutable：true
 MasterOnly：true
 
 Time to update global partition information in memory
-
-#### `enable_concurrent_update`
-
-Default：false
-
-IsMutable：false
-
-MasterOnly：true
-
-Whether to enable concurrent update
 
 #### `lower_case_table_names`
 
@@ -921,6 +1010,36 @@ IsMutable：true
 
 Limit on the number of expr children of an expr tree.  Exceed this limit may cause long analysis time while holding database read lock.
 
+#### `statistics_sql_max_scanners_concurrency`
+
+Default: 1
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Limits scanner concurrency per internal table scan instance for [statistics collection](../../query-acceleration/optimization-technology-principle/statistics.md) SQL. Specify an integer from `0` to `256`. Set to `0` to inherit the global value of `max_scanners_concurrency`.
+
+#### `statistics_sql_max_file_scanners_concurrency`
+
+Default: 1
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Limits scanner concurrency per file scan instance for [statistics collection](../../query-acceleration/optimization-technology-principle/statistics.md) SQL. Specify an integer from `0` to `256`. Set to `0` to inherit the global value of `max_file_scanners_concurrency`.
+
+#### `stats_fetch_queue_size`
+
+Default: 100000
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Sets the maximum number of tasks queued to load the statistics cache on this FE. Specify a positive integer. When the queue is full, the FE rejects new load requests and treats the requested statistics as unknown. Monitor the cumulative rejection count with [the FE metric](../maint-monitor/metrics.md) `doris_fe_stats_cache_load_rejected`. Restart the FE for changes to take effect.
+
 #### `be_exec_version`
 
 Used to define the serialization format for passing blocks between fragments.
@@ -935,7 +1054,7 @@ Note that we should always keep the value of this variable between `BeExecVersio
 
 #### `max_be_exec_version`
 
-The latest data version currently supported, cannot be modified, and should be consistent with the `BeExecVersionManager::max_be_exec_version` in the BE of the matching version.
+The highest data version the FE supports. This read-only value must match `BeExecVersionManager::max_be_exec_version` on the corresponding BE. The development version uses `21`. Versions 4.1.5, 4.1.6, and 4.2.0 use `13`, `17`, and `14`, respectively. In a mixed-version cluster, choose a `be_exec_version` supported by every BE. For example, a cluster with a 4.2.0 BE cannot use `17`. Using `TIMESTAMP_NS` requires `be_exec_version` of at least `14`.
 
 #### `min_be_exec_version`
 
@@ -985,6 +1104,36 @@ This variable is a session variable, and the session level takes effect.
 * Description: **Only for the table of the AGG model**, when the variable is true, when the user query contains aggregate functions such as count(distinct c1), if the type of the c1 column itself is bitmap, count distinct will be rewritten It is bitmap_union_count(c1). When the type of the c1 column itself is hll, count distinct will be rewritten as hll_union_agg(c1) If the variable is false, no overwriting occurs..
 
 ### Load And Export
+
+#### `streaming_cdc_max_snapshot_parallelism`
+
+Default: 16
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Supported since versions 4.1.6 and 4.2.0. Limits the number of splits that can be scheduled in parallel for each snapshot task in CDC jobs that create destination tables automatically. Values below 1 are treated as 1. The limit applies even when `snapshot_parallelism` is set explicitly. See [Continuous Load](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md).
+
+#### `streaming_cdc_fetch_splits_batch_size`
+
+Default: 16 (100 before 4.1.5)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Number of splits fetched per Streaming CDC request. Version 4.1.5 lowers the default from 100 to 16 to reduce the size of each request.
+
+#### `max_export_history_job_num`
+
+Default: 1000
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Cleanup threshold for EXPORT job history. Since version 4.1.5, cleanup removes only `FINISHED` / `CANCELLED` jobs and preserves running jobs, so active jobs can cause the total number of records to exceed this value.
 
 #### `enable_pipeline_load`
 
@@ -1458,6 +1607,78 @@ Default：5 （s）
 
 The load scheduler running interval. A load job will transfer its state from PENDING to LOADING to FINISHED.  The load scheduler will transfer load job from PENDING to LOADING while the txn callback will transfer load job from LOADING to FINISHED.  So a load job will cost at most one interval to finish when the concurrency has not reached the upper limit.
 
+#### `s3_load_endpoint_white_list`
+
+Default: empty
+
+Is it possible to dynamically configure: false
+
+The whitelist of endpoints that S3 Load is allowed to use. Multiple values are separated by commas, for example `s3_load_endpoint_white_list=a,b,c`. An empty value means that no whitelist is set.
+
+:::caution Behavior change (4.1.4)
+
+For security reasons, starting from version 4.1.4 this configuration item **can no longer be modified dynamically**. It can only be set in `fe.conf` and takes effect after restarting FE; it can no longer be changed with `ADMIN SET FRONTEND CONFIG`.
+
+:::
+
+#### `resource_group_load_success_quorum`
+
+Default: empty
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Added in version 4.1.4. Sets, per resource group (that is, the Location Tag of the BEs), the **minimum number of replicas that must be written successfully** in that group when a load transaction commits.
+
+The value is a comma-separated list in which each item has the format `<resource_group>:<min_success_replicas>`, where `<min_success_replicas>` is a non-negative integer. For example:
+
+```properties
+resource_group_load_success_quorum=group_a:2,group_b:1
+```
+
+When a transaction commits, if the number of replicas written successfully in a configured resource group is lower than the configured value, the transaction fails to commit. Resource groups that do not appear in the configuration are not checked. Malformed items are ignored and a warning is printed to `fe.log`.
+
+Use this configuration in multi-data-center or multi-availability-zone deployments to make sure that a load is considered successful only after a given number of replicas have been written in the specified data center.
+
+#### `enable_adaptive_random_bucket_load`
+
+Default: true
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Added in version 4.1.4. Whether to enable adaptive random bucket load.
+
+When enabled, FE sends tablet location information to the BEs, and each BE uses it to work out the set of local buckets for which it holds the primary replica. Once the amount of data written to a single tablet exceeds a threshold (200 MB by default), writes are rotated among the local buckets. This lowers the memory pressure of loading and improves the load throughput of randomly bucketed (`DISTRIBUTED BY RANDOM`) tables, and it applies uniformly to all load methods.
+
+This feature is also constrained by the BE configurations `enable_table_memtable_flush_backpressure` and `table_memtable_flush_pending_count_limit`. See [BE Configuration](./be-config).
+
+#### `enable_forward_group_commit_stream_load_to_follower`
+
+Default: false
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Added in version 4.1.4. Whether to forward Stream Load requests that use Group Commit to a Follower FE.
+
+When enabled, Stream Load requests in Group Commit mode are forwarded round robin to a Follower FE, which spreads the batching pressure across multiple FEs.
+
+Note that forwarding is not supported when the `light_schema_change` property of the target table is `false`; such requests fail with an error.
+
+#### `streaming_job_snapshot_offset_persist_interval_sec`
+
+Default: 300 (s)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Added in version 4.1.4. The minimum interval, in seconds, between two offset persistences during the full snapshot phase of a Streaming Job (continuous load job). A smaller value reduces the amount of data that has to be replayed after the job restarts, but increases the frequency of metadata writes.
+
 #### `label_keep_max_second`
 
 Default：`3 * 24 * 3600`  (3 day)
@@ -1605,6 +1826,16 @@ Whether to enable stream load profile
 
 ### Log
 
+#### `query_audit_always_on`
+
+Default: false
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.2.0. To enforce MySQL query auditing, set this option to `true` in `fe.conf` on every FE and restart each FE. You cannot disable auditing at runtime while this setting is in effect. See [Keeping query auditing enabled](../audit-plugin.md#keeping-query-auditing-enabled).
+
 #### `log_roll_size_mb`
 
 Default：1024  （1G）
@@ -1727,13 +1958,27 @@ Default: false
 
 If true, will compress fe.audit.log by gzip
 
-#### `nereids_trace_log_dir`
-
-Default: DorisFE.DORIS_HOME_DIR + "/log/nereids_trace"
-
-Used to specify the directory of the nereids trace log
-
 ### Storage
+
+#### `enable_light_index_change`
+
+Default: true
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Enables lightweight index changes. In compute-storage coupled deployments, [dropping inverted index files by partition](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md) requires this setting. The operation is supported in the 4.1 series starting in 4.1.6 and in the development version. Version 4.2.0 does not support this operation.
+
+#### `inverted_index_storage_format`
+
+Default: `V3`
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Default storage format for new inverted indexes. Since version 4.2.0, Doris also supports [SNII](../../table-design/index/inverted-index/overview.md#store-inverted-indexes-in-snii-format). To enable it for an individual table, set the table property of the same name. Since version 4.1.5, creating V1 inverted indexes and dynamically setting this configuration to `V1` are prohibited. If the effective value in `fe.conf` or `fe_custom.conf` is `V1`, FE refuses to start; change it to `V2` or `V3` before upgrading. Existing V1 tables remain readable but cannot have more inverted indexes added. Recreate the table in V2 or V3 format if you need new indexes.
 
 #### `min_replication_num_per_tablet`
 
@@ -2287,7 +2532,87 @@ MasterOnly：true
 
 In order not to wait too long for create table(index), set a max timeout.
 
+#### `autobucket_min_buckets`
+
+Default: 3 (was 1 before 4.0.8 / 4.1.4)
+
+IsMutable: true
+
+MasterOnly: true
+
+The minimum bucket number produced by the auto bucketing strategy (`DISTRIBUTED BY ... BUCKETS AUTO`).
+
+**Starting from version 4.0.8 in the Doris 4.0 series and version 4.1.4 in the 4.1 series, the default value changed from `1` to `3`.** The old default made small partitions fall back to a single bucket, which gave insufficient parallelism and data distribution. After the change, auto bucketing never produces fewer than 3 buckets. The change only affects newly created partitions; the bucket number of existing partitions is unchanged.
+
+#### `autobucket_max_buckets`
+
+Default: 128
+
+IsMutable: true
+
+MasterOnly: true
+
+The maximum bucket number produced by the auto bucketing strategy. A computed result larger than this value is capped at this value.
+
 ### External Table
+
+#### `s3_client_http_scheme`
+
+Default: `https`
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Added in version 4.2.0. Sets the scheme for S3 endpoints that omit it. Valid values are `http` and `https`. An explicit scheme takes precedence. Check the corresponding BE and Meta Service settings as well. See [S3 storage](../../lakehouse/storages/s3.md).
+
+#### `jdbc_mysql_restricted_url_parameters`
+
+Default: `allowLoadLocalInfile,allowUrlInLocalInfile,allowLoadLocalInfileInPath`
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since versions 4.1.6 and 4.2.0. Restricts parameters in the effective connection URL when you create or alter a [MySQL JDBC Catalog](../../lakehouse/catalogs/jdbc-mysql-catalog.md). The first two parameters in the default list accept only values that disable them. The third accepts only an empty value. Doris rejects any additional parameters you add to the list.
+
+#### `enable_external_meta_cache_manual_miss_load`
+
+Default: true
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Since 4.1.3 in the 4.1 series, the FE loads missing external metadata outside the internal cache lock by default to avoid blocking metadata replay. In 4.1.6 and 4.2.0, entries registered by external data source engines always use this approach, even when the setting is `false`. The current development version retains this setting for compatibility. Changing it does not affect connector cache loading.
+
+#### `jdbc_driver_url_white_list`
+
+Default: empty
+
+Is it possible to dynamically configure: false
+
+The whitelist of `driver_url` values that are allowed when creating a JDBC catalog. Multiple values are separated by commas, for example `jdbc_driver_url_white_list=a,b,c`. An empty value means that no whitelist is set.
+
+:::caution Behavior change (4.1.4)
+
+For security reasons, starting from version 4.1.4 this configuration item **can no longer be modified dynamically**. It can only be set in `fe.conf` and takes effect after restarting FE; it can no longer be changed with `ADMIN SET FRONTEND CONFIG`.
+
+:::
+
+#### `force_sqlserver_jdbc_encrypt_false`
+
+Default: false
+
+Is it possible to dynamically configure: false
+
+Whether to force the `encrypt` parameter of a SQLServer JDBC catalog to `false`.
+
+:::caution Behavior change (4.1.4)
+
+This configuration turns off transport encryption for SQLServer JDBC, so it is a security-sensitive switch. Starting from version 4.1.4 it **can no longer be modified dynamically**; it can only be set in `fe.conf` and takes effect after restarting FE.
+
+:::
 
 #### `file_scan_node_split_num`
 
@@ -2341,13 +2666,23 @@ Is it a configuration item unique to the Master FE node: true
 
 #### `max_external_cache_loader_thread_pool_size`
 
-Maximum thread pool size for loading external meta cache.
+Maximum number of threads for loading the external metadata cache. In the development version, `external_scan_split_threads` controls split production separately.
 
-Default: 10
+Default: 64
 
 Is it possible to dynamically configure: false
 
 Is it a configuration item unique to the Master FE node: false
+
+#### `external_scan_split_threads`
+
+Default: 64
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+In the development version, this positive integer controls the number of workers that generate external scan splits. For partition batches, [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) can further limit the producer count per scan.
 
 #### `max_external_file_cache_num`
 
@@ -2387,6 +2722,16 @@ Default：10
 fe will call es api to get es index shard info every es_state_sync_interval_secs
 
 ### External Resources
+
+#### `ai_resource_allowed_user`
+
+Default: `*`
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.1.5. Restricts the user identity allowed to create AI Resources. `*` adds no identity restriction, but the existing privilege checks still apply. Other values use the `'user'@'host'` format and must match the current user identity. Changes require an FE restart.
 
 #### `dpp_hadoop_client_path`
 
@@ -2551,6 +2896,16 @@ IsMutable：true
 MasterOnly：true
 
 The max number of snapshots assigned to a upload task during the backup process, the default value is 10.
+
+#### `restore_reset_index_id`
+
+Default: false
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Deprecated in the 4.1 series starting in 4.1.6 and retained for compatibility. Restoring a table preserves secondary index IDs regardless of this setting so that BEs can locate the existing inverted index files. Versions 4.1.5 and 4.2.0 still reassign IDs when set to `true`. Keep the default value.
 
 #### `restore_download_snapshot_batch_size`
 
@@ -2750,6 +3105,86 @@ Used to control the interval at which ProfileManager performs profile garbage co
 
 ### Compute and Storage Disaggregated Mode
 
+#### `enable_notify_be_after_load_txn_commit`
+
+Default: true (false before 4.2.0)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Enabled by default since version 4.2.0. After a load transaction commits, the FE notifies BEs to make temporary rowsets visible if tablet commit information is available. An incomplete lazy commit does not trigger the notification. Use this option together with the BE setting `enable_cloud_make_rs_visible_on_be`.
+
+#### `enable_partition_inverted_index_storage_format_rollout`
+
+Default: false
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Added in version 4.2.0. When enabled, the `partition.inverted_index_storage_format` table property sets the inverted index format (`V2`, `V3`, or `SNII`) for new partitions. When disabled, Doris ignores the property. Existing partitions retain their format. **Once enabled dynamically, this option cannot be disabled dynamically.** Check that all nodes support the target format before enabling it.
+
+#### `cloud_edit_log_roll_interval_second`
+
+Default: 3600 (seconds)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Supported since version 4.1.5. Time-based Edit Log roll interval in compute-storage decoupled mode, to advance periodic checkpoints even when metadata writes are infrequent. The interval is checked when a log entry is appended; no independent timer forces a roll when there are no new entries. Nonpositive values disable time-based rolling. Rolling based on the number of log entries remains enabled.
+
+#### `cloud_version_syncer_interval_second`
+
+Default: 60 (seconds, 20 before 4.1.5)
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Interval at which all FEs synchronize table and partition versions in the background in compute-storage decoupled mode. Background synchronization requires `cloud_enable_version_syncer=true` and at least one global/default table or partition version cache TTL set to `Long.MAX_VALUE`; caches with finite TTLs refresh lazily on reads. Version 4.1.5 raises the default interval from 20 to 60 seconds to reduce Meta Service requests. Changes require an FE restart.
+
+#### `cloud_get_version_task_batch_size`
+
+Default: 200 (2000 before 4.1.5)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Maximum number of tables or partitions in one Get Version batch during version synchronization in compute-storage decoupled mode. Version 4.1.5 lowers the default from 2000 to 200 to reduce request size.
+
+#### `cloud_version_syncer_get_version_retry_times`
+
+Default: 3
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.1.5. Maximum number of attempts to fetch table or partition versions during background synchronization in compute-storage decoupled mode, including the initial request. The default permits up to 3 total attempts, rather than 3 retries after the first request. This setting is independent of the Meta Service RPC retry settings for foreground queries.
+
+#### `cloud_warm_up_job_scheduler_interval_millisecond`
+
+Default: 1000 (milliseconds)
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Cache warm-up job scheduling interval. Since version 4.1.5, dynamic updates require a value greater than `0`; otherwise they return `cloud_warm_up_job_scheduler_interval_millisecond must be greater than 0`.
+
+#### `max_active_cloud_warm_up_job`
+
+Default: 10
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Number of cache warm-up jobs scheduled concurrently. Since version 4.1.5, dynamic updates also resize the warm-up executor. Nonpositive values pause scheduling of new warm-up work.
+
 #### `cluster_id`
 
 Default：-1
@@ -2767,3 +3202,129 @@ Description:  The mode in which FE runs. `cloud` indicates the decoupled storage
 Default: ""
 
 Endpoints of the meta service should be specified in the format 'host1:port,host2:port'. This configuration is necessary for the storage and compute disaggregated mode.
+
+#### `enable_group_commit_streamload_be_forward`
+
+Default: false
+
+IsMutable: true
+
+Whether to enable Stream Load BE forwarding for Group Commit in compute-storage decoupled mode. It only takes effect in decoupled mode and when the request uses Group Commit.
+
+When enabled, FE redirects the Stream Load request to the `_stream_load_forward` endpoint, and the BE that receives it forwards the request to the target BE for that table. This prevents a load balancer from scattering Group Commit batching for the same table.
+
+The configuration of the same name must be enabled on both FE and BE. **Starting from version 4.0.8 in the Doris 4.0 series and version 4.1.4 in the 4.1 series, the BE-side `_stream_load_forward` endpoint is gated by the BE configuration: it returns `403 Forbidden` when disabled, and once enabled, requests must pass authentication and hold the global `LOAD` privilege.** See [Group Commit](../../data-operate/import/load-best-practices/group-commit-manual) and [BE Configuration](./be-config).
+
+#### `default_get_version_from_ms_timeout_second`
+
+Default: 30 (s)
+
+Is it possible to dynamically configure: false
+
+The timeout for FE to get a version from the Meta Service.
+
+:::caution Behavior change (4.1.4)
+
+The default value changed from `3` seconds to `30` seconds in version 4.1.4. Previously, when the Meta Service was jittering or under heavy load, a 3-second timeout easily made queries fail outright; the larger value greatly reduces such sporadic failures.
+
+:::
+
+#### `cloud_snapshot_handler_interval_second`
+
+Default: 10 (development version and 4.1.6), 3600 (4.1.5 and 4.2.0)
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: false
+
+Polling interval in seconds for the snapshot handler in compute-storage decoupled mode. This setting takes effect only with a working snapshot handler implementation. The default open-source handler runs no snapshot jobs. Reducing the interval does not enable automatic snapshots.
+
+#### `enable_cloud_replica_stale_route_clean`
+
+Default: true
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Since 4.1.4, the FE removes primary and secondary routes to deleted BEs during image loading and tablet balancing to reduce FE memory usage and image size. Since 4.1.6 and 4.2.0, each FE also cleans these routes after replaying a batch of BE removal records. Set to `false` to disable cleanup. Queries still ignore stale routes.
+
+#### `cloud_tablet_rebalancer_stale_route_clean_start_time`
+
+Default: `00:00`
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Supported since versions 4.1.6 and 4.2.0. Use with `cloud_tablet_rebalancer_stale_route_clean_end_time` to restrict when the tablet rebalancer can remove stale routes. Requires `enable_cloud_replica_stale_route_clean`. Specify times in `HH:mm` format. A window can span midnight, for example from `23:00` to `06:00`. Equal start and end times or an invalid time allow cleanup at any time.
+
+#### `cloud_tablet_rebalancer_stale_route_clean_end_time`
+
+Default: `00:00`
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: true
+
+Supported since versions 4.1.6 and 4.2.0. End of the tablet rebalancer’s cleanup window in `HH:mm` format. The window does not restrict cleanup during image loading or journal replay.
+
+#### `enable_cloud_colocate_consistent_hash`
+
+Default: false (true before 4.1.6 and 4.2.0)
+
+Is it possible to dynamically configure: false
+
+Is it a configuration item unique to the Master FE node: true
+
+Supported since 4.0.8 in the 4.0 series and 4.1.4 in the 4.1 series. In compute-storage decoupled mode, `true` uses rendezvous hashing to place Colocate table buckets and `false` uses modulo placement. To retain rendezvous hashing after an upgrade, explicitly set this option to `true` in `fe.conf` and restart the FE.
+
+#### `meta_service_rpc_rate_limit_enabled`
+
+Default: true (false before 4.1.5)
+
+Is it possible to dynamically configure: true
+
+Added in version 4.1.4. Whether to evaluate QPS rate limiting for FE-to-Meta-Service RPCs. Enabled by default since version 4.1.5, together with `meta_service_rpc_rate_limit_dry_run`, so the default behavior only records estimated waits and rejections without delaying or rejecting requests. To enforce rate limiting, keep this setting `true` and set dry-run to `false`.
+
+#### `meta_service_rpc_rate_limit_dry_run`
+
+Default: true
+
+Is it possible to dynamically configure: true
+
+Is it a configuration item unique to the Master FE node: false
+
+Supported since version 4.1.5. Only takes effect when `meta_service_rpc_rate_limit_enabled=true`. When `true`, evaluates rate limiting and records metrics without waiting or rejecting requests. When `false`, enforces the configured QPS, burst window, and wait timeout. Wait metrics in dry-run mode represent the estimated waiting time.
+
+#### `meta_service_rpc_rate_limit_default_qps_per_core`
+
+Default: 50
+
+Is it possible to dynamically configure: true
+
+Added in version 4.1.4. The default QPS allowed per CPU core for Meta Service RPC methods that are not configured individually in `meta_service_rpc_rate_limit_qps_per_core_config`. A value less than or equal to `0` means no rate limiting.
+
+#### `meta_service_rpc_rate_limit_qps_per_core_config`
+
+Default: `getPartitionVersion:500;getTableVersion:500;getTabletStats:50;beginTxn:50`
+
+Is it possible to dynamically configure: true
+
+Added in version 4.1.4. Per-core QPS limits configured individually for Meta Service RPC methods, in the format `method1:qps1;method2:qps2`. A value less than or equal to `0` means that the method is not rate limited.
+
+#### `meta_service_rpc_rate_limit_burst_seconds`
+
+Default: 2 (s)
+
+Is it possible to dynamically configure: true
+
+Added in version 4.1.4. The length of the burst window for Meta Service RPC rate limiting, in seconds. The long-term average QPS is unchanged, but bursts are allowed within this window.
+
+#### `meta_service_rpc_rate_limit_wait_timeout_ms`
+
+Default: 1000 (ms)
+
+Is it possible to dynamically configure: true
+
+Added in version 4.1.4. The maximum time to wait when an RPC is rate limited, in milliseconds. A value of `0` means no waiting, so the request fails fast.

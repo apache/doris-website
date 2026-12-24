@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "4561e3a88039dac3f27bfc601f0fd58caf2773eaae2552055080be863d264c50",
+    "sourceTechnicalHash": "cc4bb32ea444933f2547dac44d0523bb04332e86a9db56bb48cd7dd3e1a07697",
+    "targetHash": "1162833ddb9b7e3743758b70241954a45a76957ff854eb71ae5104c06c000018",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T21:28:44.552Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "4561e3a88039dac3f27bfc601f0fd58caf2773eaae2552055080be863d264c50",
+      "targetHash": "1162833ddb9b7e3743758b70241954a45a76957ff854eb71ae5104c06c000018",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance.md",
+        "blob": "2a526a04edf1bdbd2b275e402c82579c451dfa9b"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance.md",
+        "blob": "b117e0ed00614b7f3abfe2f6081d5d1ee85785b0"
+      }
+    }
+  }
+}

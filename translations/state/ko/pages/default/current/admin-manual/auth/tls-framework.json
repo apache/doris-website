@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/auth/tls-framework",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/auth/tls-framework.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/auth/tls-framework.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8c1f206becf5a9dec4dba810e6435c61becfb6564e56aad0a9d6b4397cdbbb06",
+    "sourceTechnicalHash": "76205bf326d2435596618fe064f95efd916ef20c7fc9331a926dbc48b52adb01",
+    "targetHash": "44e71d7197007ba3a0aaca6cae3a20e8e6a9865b7ba510374ff71e90699c203e",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-12T00:12:34.929Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "8c1f206becf5a9dec4dba810e6435c61becfb6564e56aad0a9d6b4397cdbbb06",
+      "targetHash": "44e71d7197007ba3a0aaca6cae3a20e8e6a9865b7ba510374ff71e90699c203e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/auth/tls-framework.md",
+        "blob": "fdda6bda76c49a7c5d3db5a52c31871cfba31730"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/auth/tls-framework.md",
+        "blob": "4e1f9c122eb1900071530a09bee310bd533bbb3c"
+      }
+    }
+  }
+}

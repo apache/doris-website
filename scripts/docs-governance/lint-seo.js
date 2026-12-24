@@ -288,7 +288,10 @@ function lintSitemap(rootDir, manifest) {
       makeFinding('warning', 'seo-sitemap-filename', sourcePath, 1, 'Docusaurus sitemap should emit sitemap.xml.'),
     );
   }
-  if (!/\/search/.test(raw) || !/\/zh-CN\/search/.test(raw) || !/\/ja\/search/.test(raw)) {
+  // Localized search routes are either listed one by one or derived from the
+  // enabled locales through a locale prefix, as in `${prefix}/search`.
+  const excludesLocalizedSearch = /\/zh-CN\/search/.test(raw) || /\$\{[^}]+\}\/search/.test(raw);
+  if (!/\/search/.test(raw) || !excludesLocalizedSearch) {
     findings.push(
       makeFinding(
         'warning',
@@ -326,7 +329,7 @@ function lintSitemap(rootDir, manifest) {
   if (sitemapPath) {
     const sitemapUrls = extractSitemapUrls(readIfExists(rootDir, sitemapPath) || '');
     const normalizedUrls = new Set(sitemapUrls.map((url) => url.replace(/\/+$/, '')));
-    if (sitemapUrls.some((url) => /\/(?:zh-CN\/|ja\/)?search\/?$/i.test(new URL(url).pathname))) {
+    if (sitemapUrls.some((url) => /\/(?:zh-CN\/)?search\/?$/i.test(new URL(url).pathname))) {
       findings.push(
         makeFinding('warning', 'seo-sitemap-search-url', sitemapPath, 1, 'Built sitemap includes a search page URL.'),
       );

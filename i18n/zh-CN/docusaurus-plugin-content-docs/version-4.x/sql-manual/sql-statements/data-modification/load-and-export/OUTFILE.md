@@ -61,6 +61,8 @@ INTO OUTFILE "<file_path>"
 - `line_delimiter`: 行分隔符，只用于 CSV 相关格式。在 1.2 版本开始支持多字节分隔符，如："\\x01", "abc"。
 - `max_file_size`: 单个文件大小限制，如果结果超过这个值，将切割成多个文件，`max_file_size` 取值范围是[5MB, 2GB], 默认为 `1GB`。（当指定导出为 OCR 文件格式时，实际切分文件的大小将是 64MB 的倍数，如：指定 `max_file_size = 5MB`, 实际将以 64 MB 为切分；指定 `max_file_size = 65MB`, 实际将以 128 MB 为切分）
 - `delete_existing_files`: 默认为 `false`，若指定为 `true`，则会先删除 `file_path` 指定的目录下的所有文件，然后导出数据到该目录下。例如："file_path" = "/user/tmp", 则会删除"/user/"下所有文件及目录；"file_path" = "/user/tmp/", 则会删除"/user/tmp/"下所有文件及目录。
+- `file_name_padding`：可选整数，指定每个写入实例生成的文件序号的最小位数，范围为 `0` 到 `10`，默认 `0` 表示不补零。4.1.6 / 4.2.0 起支持。设为 `5` 时，首个 CSV 文件以 `_00000.csv` 结尾。超过指定位数的序号不会被截断。
+
 - `file_suffix`: 指定导出文件的后缀，若不指定该参数，将使用文件格式的默认后缀。
 - `compress_type`：当指定导出的文件格式为 Parquet / ORC 文件时，可以指定 Parquet / ORC 文件使用的压缩方式。Parquet 文件格式可指定压缩方式为 SNAPPY，GZIP，BROTLI，ZSTD，LZ4 及 PLAIN，默认值为 SNAPPY。ORC 文件格式可指定压缩方式为 PLAIN，SNAPPY，ZLIB 以及 ZSTD，默认值为 ZLIB。该参数自 2.1.5 版本开始支持。（PLAIN 就是不采用压缩）。自 3.1.1 版本开始，支持对 CSV 格式指定压缩算法，目前支持 "plain", "gz", "bz2", "snappyblock", "lz4block", "zstd"。
 
@@ -112,6 +114,8 @@ Outfile 语句返回的结果，各个列的含义如下：
 |:------------|:------------|:--------------|
 | SELECT_PRIV | 库（Database） | 需要对数据库、表的读权限。 |
 
+自 4.1.5 版本起，Parquet 导出的 `enable_int96_timestamps` 默认 `false`，使用逻辑 INT64；确需兼容 INT96 时显式设置为 `true`。该属性只接受 `true` / `false`。日期与时区语义见 [Parquet](../../../../lakehouse/file-formats/parquet.md#时间戳与日期兼容性415-起)。
+
 ## 注意事项
 
 ### 数据类型映射
@@ -130,9 +134,11 @@ Outfile 语句返回的结果，各个列的含义如下：
    | bigint                  | bigint    |
    | largeInt                | string    |
    | date                    | string    |
-   | datev2                  | string    |
+   | datev2                  | date |
    | datetime                | string    |
    | datetimev2              | timestamp |
+   | timestamptz | timestamp with local time zone（ORC TIMESTAMP_INSTANT；4.1.5 起保留时间点语义） |
+   | varbinary | binary |
    | float                   | float     |
    | double                  | double    |
    | char / varchar / string | string    |

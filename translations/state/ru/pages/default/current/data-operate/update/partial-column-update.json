@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/update/partial-column-update",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/update/partial-column-update.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/update/partial-column-update.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "d35b5c1a1377213079ec3f415166f846dece32b8c64a390db34081e7a87a0302",
+    "sourceTechnicalHash": "5392e59ed3f65c9a126658a6a65509df895436a189927ddc19c2c83856fde969",
+    "targetHash": "92acf3841d4c88202d7dedce23d2a66714567d0e715928c9d7369d0a9a0d319d",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T16:39:05.295Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "d35b5c1a1377213079ec3f415166f846dece32b8c64a390db34081e7a87a0302",
+      "targetHash": "92acf3841d4c88202d7dedce23d2a66714567d0e715928c9d7369d0a9a0d319d",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/update/partial-column-update.md",
+        "blob": "5779fb0c6d33d4da2ff8948fbbc7efe2ffd37cc9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/update/partial-column-update.md",
+        "blob": "cb1ce2fa08a30d4dcf588fe7cf8a3e2db14ea2b2"
+      }
+    }
+  }
+}

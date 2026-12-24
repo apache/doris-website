@@ -1,41 +1,48 @@
 ---
 {
     "title": "ARRAY_SORT",
-    "language": "en-US",
-    "description": "If no lambda function is specified, the array elements are sorted in ascending order. Otherwise,"
+    "language": "en",
+    "description": "Sorts array elements in ascending order by default. If you supply a lambda comparator, its return values determine the sort order."
 }
 ---
 
-## Function
+<a id="function"></a>
 
-If no lambda function is specified, the array elements are sorted in ascending order. Otherwise, sorting is performed according to the lambda function.
+## Description
 
-## Syntax
-
-- `ARRAY_SORT(arr)`
-- `ARRAY_SORT(lambda, arr)`
-
-## Parameters
-
-- `lambda`: A `lambda` expression used to define sorting rules, whose return value should be -1, 0, or 1 (representing less than, less than or equal to, and greater than respectively).
-- `arr`: `ARRAY<T>`, where `T` can be numeric, boolean, string, datetime, IP, etc. Multi-dimensional arrays are supported, but all array elements (no matter how deeply nested) must be of the supported types.
-
-## Return value
-
-- If it does not contain a `lambda` expression
-  - Returns `ARRAY<T>` of the same type as the input.
-  - `NULL` elements are placed at the beginning of the returned array.
-- If it contains a `lambda` expression, sort according to the lambda expression and return an `ARRAY<T>` of the same type as the input.
+Sorts array elements in ascending order by default. If you supply a lambda comparator, its return values determine the sort order.
 
 ## Usage notes
 
-- If it does not contain a `lambda` expression
-  - If the input is `NULL`, returns `NULL`; if the input is an empty array `[]`, returns an empty array.
-  - `ARRAY_SORT` sorts in ascending order, while `ARRAY_REVERSE_SORT` sorts in descending order.
-- If containing a `lambda` expression
-  - The value of the `lambda` expression shall be -1, 0, or 1. Should a `NULL` value exist, it shall be explicitly stated whether the `NULL` value is to be placed before or after the array.
+For descending order without a comparator, use `ARRAY_REVERSE_SORT`.
 
-## Examples
+Since 4.2.0, the comparator must return the integer `-1`, `0`, or `1`. Returning `NULL` or any other value raises an error. A subtraction such as `x - y` may produce an invalid value. Use `CASE WHEN x < y THEN -1 WHEN x > y THEN 1 ELSE 0 END` and handle any `NULL` elements before comparing the values.
+
+## Syntax
+
+```sql
+ARRAY_SORT(<arr>)
+ARRAY_SORT(<lambda>, <arr>)
+```
+
+## Parameters
+
+| Parameter | Description |
+| --- | --- |
+| `<arr>` | ARRAY whose elements can be numeric, boolean, string, datetime, IP, or other supported types. Multi-dimensional arrays are supported, but all nested elements must be of these supported types. |
+| `<lambda>` | Optional comparator that accepts two elements and returns -1, 0, or 1 when the first element is less than, equal to, or greater than the second. |
+
+## Return Value
+
+Returns an `ARRAY<T>` of the same type as the input. A `NULL` input returns `NULL`, and an empty array returns an empty array.
+
+By default, `NULL` elements appear first. If you supply a comparator, it determines the order of all elements, including `NULL`.
+
+In the Doris 4.1 series since 4.1.5, a comparator that references an outer lambda argument or another column explicitly reports an error. The comparator may use only its own two arguments, and a lambda nested inside it cannot capture those comparator arguments. This restriction does not affect ordinary nested lambda capture in `ARRAY_MAP`.
+
+<a id="examples"></a>
+
+## Example
 
 1. Basic: `NULL` elements are placed at the beginning of the returned array
 

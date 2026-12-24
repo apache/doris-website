@@ -2,11 +2,11 @@
 {
     "title": "HTTP",
     "language": "en",
-    "description": "Apache Doris HTTP table-valued function (TVF) enables direct SQL queries on any HTTP/HTTPS endpoint data, including REST API responses, remote data files, and Hugging Face datasets. Supports JSON, CSV, Parquet, ORC format parsing."
+    "description": "Apache Doris HTTP table-valued function (TVF) enables SQL queries on data from permitted HTTP/HTTPS endpoints, including REST API responses, remote data files, and Hugging Face datasets. Supports JSON, CSV, Parquet, ORC format parsing."
 }
 ---
 
-HTTP table-valued-function (TVF) allows users to read data returned from any HTTP endpoint as if accessing relational table format data. As long as the returned data is in a supported format, it can be queried and analyzed directly via SQL. Currently supports `csv/csv_with_names/csv_with_names_and_types/json/parquet/orc` data formats.
+The HTTP table-valued function (TVF) lets you query data from permitted HTTP endpoints as a table. It supports `csv`, `csv_with_names`, `csv_with_names_and_types`, `json`, `parquet`, and `orc`.
 
 Typical use cases include:
 
@@ -17,6 +17,8 @@ Typical use cases include:
 :::note
 Supported since version 4.0.2.
 :::
+
+Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, the FE also applies its SSRF checker to requests for remote file sizes when the checker is enabled. If a metadata request is denied, check the file URL and the addresses the cluster permits.
 
 ## Syntax
 

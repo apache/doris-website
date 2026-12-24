@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/storages/seaweedfs",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/storages/seaweedfs.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/storages/seaweedfs.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "4d25825e4ddd857431d7c1c14e20011f9ae4ad8851ffce2dc1d44ff23db2852c",
+    "sourceTechnicalHash": "d756c447312cb5d71f4355ec94317110350d52f41aa1523a49168ec3bc564d93",
+    "targetHash": "c2adc5dc846493109847e99373da69b5b604b5326e927ca55f780af1444d9b11",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T14:40:33.294Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "4d25825e4ddd857431d7c1c14e20011f9ae4ad8851ffce2dc1d44ff23db2852c",
+      "targetHash": "c2adc5dc846493109847e99373da69b5b604b5326e927ca55f780af1444d9b11",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 2: expected [\"inlineCode\",null,null,\"weed\"]; received [\"link\",\"../best-practices/doris-seaweedfs.md\",null]\nprotected node 3: expected [\"link\",\"../best-practices/doris-seaweedfs.md\",null]; received [\"inlineCode\",null,null,\"weed\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/storages/seaweedfs.md",
+        "blob": "68daddf2d93284598db5b9652b14b9f43f63c27a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/seaweedfs.md",
+        "blob": "4d1e75828a9f37d5771d9627d088dc69af806420"
+      }
+    }
+  }
+}

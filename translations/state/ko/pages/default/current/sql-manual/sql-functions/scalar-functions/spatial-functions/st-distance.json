@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "37df0c0feb67eae021d27f7a8b3352c6c5b5232a654ed573d9c009fc1c59b658",
+    "sourceTechnicalHash": "beaba0942b86dcd24e73d98d785d04dcdf8694aec600768f25b3d2b6252d08a0",
+    "targetHash": "98b658abccbfce1a685e4d76835ffacb33b40595d9e14b3df4b901afc821ce6b",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T00:55:02.251Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "37df0c0feb67eae021d27f7a8b3352c6c5b5232a654ed573d9c009fc1c59b658",
+      "targetHash": "98b658abccbfce1a685e4d76835ffacb33b40595d9e14b3df4b901afc821ce6b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"0\",\"5.0.0\"]; received [\"0\",\"0\",\"0\",\"0\",\"1\",\"2\",\"5.0.0\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md",
+        "blob": "25695ead5b9e521ad0da18015385fddd480f737e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md",
+        "blob": "406106d0d726754344f5ef09d935124148fbf608"
+      }
+    }
+  }
+}

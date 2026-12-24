@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/maxcompute-catalog",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/maxcompute-catalog.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/maxcompute-catalog.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "eb790dfa4a9c92a19832e27423515dcc99ca3fa206c4bc08bc55d491ffc91d1e",
+    "sourceTechnicalHash": "0a25b2ba2e49d8b747e14d12cd2fb91cfcd2a5c400fbdca76e31385ebc067496",
+    "targetHash": "9cbf28ce124834643287448fd0ce01002e9fdeddc77c4b1df0fcf92f1c003601",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-13T01:25:23.832Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "eb790dfa4a9c92a19832e27423515dcc99ca3fa206c4bc08bc55d491ffc91d1e",
+      "targetHash": "9cbf28ce124834643287448fd0ce01002e9fdeddc77c4b1df0fcf92f1c003601",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 181: expected [\"inlineCode\",null,null,\"mc.enable.namespace.schema\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 182: expected [\"inlineCode\",null,null,\"true\"]; received [\"inlineCode\",null,null,\"mc.enable.namespace.schema\"]\nprotected node 200: expected [\"inlineCode\",null,null,\"mc.endpoint\"]; received [\"inlineCode\",null,null,\"mc.odps_endpoint\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/maxcompute-catalog.md",
+        "blob": "4c9b12037669cf91c5baef8ad8a8fccc61e6140f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/maxcompute-catalog.md",
+        "blob": "195adc59c312f40751ec7b32fe6a67ce24693e35"
+      }
+    }
+  }
+}

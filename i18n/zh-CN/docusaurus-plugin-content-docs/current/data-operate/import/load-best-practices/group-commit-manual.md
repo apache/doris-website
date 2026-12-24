@@ -465,7 +465,7 @@ curl --location-trusted -u {user}:{passwd} -T data.csv -H "group_commit:sync_mod
 
 <!-- 知识类型: 配置参数 -->
 
-当满足时间间隔（默认为 10 秒）或数据量（默认为 64 MB）其中一个条件时，会自动提交数据。这两个参数需要配合使用，建议根据实际场景进行调优。
+提交间隔（默认 10 秒）或累计数据量达到阈值（默认 128 MB）时，任一条件满足都会触发提交。请根据实际场景调整这两个表级阈值。
 
 ### 修改提交间隔
 
@@ -487,11 +487,17 @@ ALTER TABLE dt SET ("group_commit_interval_ms" = "2000");
 
 ### 修改提交数据量
 
-Group Commit 的默认提交数据量为 64 MB，用户可以通过修改表的配置调整：
+**版本说明：**
+
+- 表属性 `group_commit_data_bytes` 从 Doris 2.1.0 引入时，默认值即为 134217728 字节（128 MB）。
+- 3.x、4.x 和 dev 均沿用该默认值。
+- BE 参数 `group_commit_queue_mem_limit` 的默认值为 64 MB，用于队列内存背压控制，与提交触发阈值是不同的配置项。
+
+Group Commit 的默认提交数据量触发阈值为 128 MB，用户可以通过修改表配置进行调整：
 
 ```sql
-# 修改提交数据量为 128MB
-ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
+# 将提交数据量触发阈值设为 256 MB
+ALTER TABLE dt SET ("group_commit_data_bytes" = "268435456");
 ```
 
 **参数调整建议：**
@@ -501,7 +507,7 @@ ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
 | 较小阈值（如 32 MB） | 内存占用更少，适合资源受限的环境 | 提交批次较小，吞吐量可能受限 |
 | 较大阈值（如 256 MB） | 批量提交效率更高，系统吞吐量更大 | 占用更多内存 |
 
-建议根据系统内存资源和数据可靠性要求来权衡。如果内存充足且追求更高吞吐，可以适当增加到 128 MB 或更大。
+建议根据系统内存资源和数据可靠性要求来权衡。如果内存充足且追求更高吞吐，可以适当增加到 256 MB 或更大。
 
 ## 相关系统配置
 
@@ -516,6 +522,58 @@ ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
     group_commit_wal_path=/data1/storage/wal;/data2/storage/wal;/data3/storage/wal
     ```
 
+### 存算分离模式下的 Stream Load 转发
+
+存算分离模式下，如果 Stream Load 请求经过负载均衡器随机分发，同一张表的请求会落到不同的 BE 节点，Group Commit 无法有效攒批。开启 BE 转发后，收到请求的 BE 会将其再次转发到该表对应的目标 BE 节点，保证同一张表的请求最终汇聚到同一个 BE。
+
+| 配置项 | 位置 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enable_group_commit_streamload_be_forward` | FE | `false` | 是否开启 Stream Load BE 转发。仅在存算分离模式且请求使用 Group Commit 时生效 |
+| `enable_group_commit_streamload_be_forward` | BE | `false` | 是否允许访问 BE 上的 `/api/{db}/{table}/_stream_load_forward` 转发接口。**Doris 4.0 系列自 4.0.8 版本起新增，4.1 系列自 4.1.4 版本起新增** |
+
+使用该能力时，需要在 FE 和 BE 上**同时**将该配置设置为 `true`。
+
+:::caution 版本行为变更（4.0.8 / 4.1.4）
+
+Doris 4.0 系列自 4.0.8 版本起、4.1 系列自 4.1.4 版本起，BE 的 `_stream_load_forward` 接口有两项收敛：
+
+- 接口受 BE 配置 `enable_group_commit_streamload_be_forward` 控制。配置为 `false`（默认）时，访问该接口返回 `403 Forbidden`，提示 `Stream load forward is disabled`。
+- 配置开启后，访问该接口还需要通过认证，并要求全局 `LOAD` 权限。
+
+升级前如果只在 FE 上开启了该功能，升级后转发会失败。请在所有 BE 的 `be.conf` 中补充 `enable_group_commit_streamload_be_forward=true`，并确认导入使用的账号具备 `LOAD` 权限。
+
+:::
+
+### 转发到 Follower FE
+
+> 自 4.1.4 版本开始支持。
+
+除了上面的 BE 转发之外，还可以让 FE 把使用 Group Commit 的 Stream Load 请求以轮询方式转发到 Follower FE，从而把攒批压力分散到多个 FE 上。
+
+| 配置项 | 位置 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enable_forward_group_commit_stream_load_to_follower` | FE | `false` | 是否把 Group Commit 模式的 Stream Load 请求轮询转发到 Follower FE |
+
+注意：目标表的 `light_schema_change` 属性为 `false` 时不支持该转发，会直接报错。
+
+### WAL 数量限制
+
+> 自 4.1.4 版本开始支持。
+
+`async_mode` 的 Group Commit 会先把数据写入 WAL，再异步回放。如果 WAL 回放持续失败，WAL 文件会不断堆积并占满磁盘。自 4.1.4 版本起，BE 新增配置 `group_commit_max_wal_num_per_table` 对单表的 WAL 数量做限制。
+
+| 配置项 | 位置 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `group_commit_max_wal_num_per_table` | BE | `10` | 单张表允许存在的 Group Commit WAL 文件数量上限，`0` 表示不限制。支持动态修改 |
+
+超过上限后，该表的 `async_mode` Group Commit 导入会被拒绝，返回 `EXCEEDED_LIMIT` 错误，错误信息形如：
+
+```text
+Too many group commit async WALs for table <table_name>
+```
+
+出现该错误时，说明 WAL 回放遇到了问题（例如表结构变更、磁盘故障等），需要先排查并恢复 WAL 回放，而不是简单调大该配置。
+
 ## 使用限制
 
 ### Group Commit 退化场景
@@ -529,7 +587,13 @@ ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
 
 - Group Commit 不保证提交顺序，建议使用 Sequence 列来保证数据一致性。
 
+### 执行类型变化
+
+4.1 系列自 4.1.6 起，执行类型不同的导入请求使用独立的 Group Commit 队列。若 FE 在生成执行计划期间切换了类型表示，导入可能报 `Group Commit execution types changed while creating the plan`。请在配置稳定后重试该请求。
+
 ### WAL 限制
+
+自 4.1.5 版本起，回放时可将 WAL 尾部未完整写出的长度或负载视为文件结束；完整数据块即使尾部校验字段未完整写出，也可继续回放。未写完的尾部记录不会被当作完整数据恢复，缺失或损坏的 WAL 仍不能提供数据完整性保证。
 
 - `async_mode` 写入会将数据写入 WAL，成功后删除，失败时通过 WAL 恢复。
 - WAL 文件是单副本存储的，如果对应磁盘损坏或文件误删可能导致数据丢失。
@@ -791,7 +855,7 @@ ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
 
 **Q2：开启 `async_mode` 后，数据多久可以查询到？**
 
-- 数据可见延迟由表属性 `group_commit_interval_ms`（默认 10 秒）和 `group_commit_data_bytes`（默认 64 MB）共同决定，先满足任一条件即提交。
+- 数据可见延迟由表属性 `group_commit_interval_ms`（默认 10 秒）和 `group_commit_data_bytes`（默认提交触发阈值为 128 MB）共同决定，先满足任一条件即触发提交。
 
 **Q3：`async_mode` 何时会自动退化为 `sync_mode`？**
 

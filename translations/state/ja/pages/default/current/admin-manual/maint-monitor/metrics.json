@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/maint-monitor/metrics",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/maint-monitor/metrics.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/maint-monitor/metrics.md",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "de4cb252c54d7acf146712792de7efe09a9b4a5c50ecf7dbe5c05846d28fb0ba",
+    "sourceTechnicalHash": "c09dec86ac0546257355a90fd7ed1b6d8b537ae77ac08f94e6a7130f03a7c093",
+    "targetHash": "d8fe537620287ba3d2a15c87e95f2c276aa860aa0c250766961653792d766db9",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-22T04:42:08.751Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "de4cb252c54d7acf146712792de7efe09a9b4a5c50ecf7dbe5c05846d28fb0ba",
+      "targetHash": "d8fe537620287ba3d2a15c87e95f2c276aa860aa0c250766961653792d766db9",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/maint-monitor/metrics.md",
+        "blob": "941b2bad1a0d4bf422b47412552b5f3640f3f193"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/maint-monitor/metrics.md",
+        "blob": "48eda4d4df0bfa962e4f0f6d40542799849e1392"
+      }
+    }
+  }
+}

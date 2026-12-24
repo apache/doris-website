@@ -2,28 +2,35 @@
 {
     "title": "SHOW CHARSET",
     "language": "en",
-    "description": "The \"SHOW CHARSET\" command is used to display the character sets available in the current database management system and some properties associated "
+    "description": "View the character set and collation with SHOW CHARSET or SHOW CHARACTER SET and filter the result with LIKE or WHERE."
 }
 ---
 
 ## Description
 
-The "SHOW CHARSET" command is used to display the character sets available in the current database management system and some properties associated with each character set.
-
-These properties may include the name of the character set, default collation, maximum byte length, etc. A list of character sets supported on the system and their details can be viewed by running the "SHOW CHARSET" command.
+`SHOW CHARSET` and `SHOW CHARACTER SET` are equivalent. They display the server character set, its description, the collation for the current session, and the maximum bytes per character. Without a filter, the statement returns one row.
 
 ## Syntax
+
 ```sql
-SHOW CHARSET
+SHOW { CHARSET | CHARACTER SET } [ LIKE '<pattern>' | WHERE <condition> ];
 ```
 
+## Optional Parameters
+
+Starting with 4.1.6 / 4.2.0, you can use one of the following filters. If no row matches, Doris returns an empty result.
+
+- `LIKE` matches only the character set name and ignores case. `%` matches any number of characters and `_` matches one character.
+- `WHERE` can reference any column listed below. Enclose `Default collation` in backticks because its name contains a space.
+
 ## Return Value
-| column name | description |
-| -- |-------------|
-| Charset | Character Set         |
-| Description | Description          |
-| Default Collation | Default collation name      |
-| Maxlen | Maximum byte length      |
+
+| Column | Description |
+| --- | --- |
+| Charset | Character set name |
+| Description | Character set description |
+| Default collation | The current session's `collation_connection` value |
+| Maxlen | Maximum bytes per character |
 
 ## Examples
 
@@ -39,3 +46,14 @@ SHOW CHARSET;
 +---------+---------------+-------------------+--------+
 ```
 
+Filter by character set name. In the session shown above, this statement still returns the `utf8mb4` row.
+
+```sql
+SHOW CHARACTER SET LIKE 'UTF8%';
+```
+
+Filter by collation and maximum bytes per character. This query returns one row in the same session. Changing the length condition to `Maxlen > 4` returns an empty result.
+
+```sql
+SHOW CHARSET WHERE `Default collation` = 'utf8mb4_0900_bin' AND Maxlen = 4;
+```

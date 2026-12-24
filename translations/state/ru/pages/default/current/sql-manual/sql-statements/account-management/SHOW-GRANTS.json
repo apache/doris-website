@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/account-management/SHOW-GRANTS",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/account-management/SHOW-GRANTS.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/account-management/SHOW-GRANTS.md",
+    "sourceCommit": "a2bcddf826c9e91dbfb4e4c7451179446deed5d3",
+    "sourceHash": "65b134c21479039540efbc0128fafc759fd9469bbd5a78d530ff2965965dbac0",
+    "sourceTechnicalHash": "012cbeba28d3c2b57fc82cd96cf0956cdaffae1c44bddd6fdf7442a806d0120b",
+    "targetHash": "ab17c6607d1ef2176f096d6f60889ca5016cb73d355a56eff0a1d07c533c0403",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-19T07:07:52.599Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "65b134c21479039540efbc0128fafc759fd9469bbd5a78d530ff2965965dbac0",
+      "targetHash": "ab17c6607d1ef2176f096d6f60889ca5016cb73d355a56eff0a1d07c533c0403",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 13: expected [\"inlineCode\",null,null,\"user_identity\"]; received [\"inlineCode\",null,null,\"CREATE USER\"]\nprotected node 14: expected [\"inlineCode\",null,null,\"CREATE USER\"]; received [\"inlineCode\",null,null,\"user_identity\"]\nprotected node 15: expected [\"inlineCode\",null,null,\"user_identity\"]; received [\"link\",\"./SHOW-ROLES.md\",null]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/account-management/SHOW-GRANTS.md",
+        "blob": "67bfe7553d7b38dbac7516d683fd7a54daba2f1d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/account-management/SHOW-GRANTS.md",
+        "blob": "d066737eaf30ed49d0a01509ef8b19932b5c8c50"
+      }
+    }
+  }
+}

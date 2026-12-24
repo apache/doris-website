@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/spatial-functions/st-within",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "a899da2155ab7d613e2089a9545bd36924354906a3c8031de6c7e729a967bbd3",
+    "sourceTechnicalHash": "bb0095625652356c7e8e66016414c9b1b144df62453cf8bb402380454692a0a0",
+    "targetHash": "d52e8b1cbea4e5f75ec816902fd1492d673379fd71411a3828390a177974b515",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T01:03:43.501Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "a899da2155ab7d613e2089a9545bd36924354906a3c8031de6c7e729a967bbd3",
+      "targetHash": "d52e8b1cbea4e5f75ec816902fd1492d673379fd71411a3828390a177974b515",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
+        "blob": "b9322fbf4b7cca8a2641ff2879e3c6f94b4e916e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md",
+        "blob": "2511b03eca8328cd393d533a87ab79dedcc30de7"
+      }
+    }
+  }
+}

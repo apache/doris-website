@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "query-acceleration/optimization-technology-principle/topn-optimization",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/query-acceleration/optimization-technology-principle/topn-optimization.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/query-acceleration/optimization-technology-principle/topn-optimization.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "c669bbfe9185c5469857baece695a17b0d81ce2b448ba5137cbae4ec9bd721b7",
+    "sourceTechnicalHash": "3a1a752bd64c4d727b18ef33bc342ab74dd217d936c286000e7fd334b8a0dcff",
+    "targetHash": "881516a0a8ce781fe3f6446c0a04a999899891e55daae7ccca9e2f225d393276",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T14:46:40.426Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c669bbfe9185c5469857baece695a17b0d81ce2b448ba5137cbae4ec9bd721b7",
+      "targetHash": "881516a0a8ce781fe3f6446c0a04a999899891e55daae7ccca9e2f225d393276",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/query-acceleration/optimization-technology-principle/topn-optimization.md",
+        "blob": "bea580ba71aabfb88e864c184046509a3a8b0a50"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/query-acceleration/optimization-technology-principle/topn-optimization.md",
+        "blob": "e765ff800ca4ec808462ae008ec4178434cdb7da"
+      }
+    }
+  }
+}

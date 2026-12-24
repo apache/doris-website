@@ -27,8 +27,8 @@ cdc_stream(
     "jdbc_url" = "<jdbc_url>",
     "driver_url" = "<driver_url>",
     "driver_class" = "<driver_class>",
-    "user" = "<user>",
-    "password" = "<password>",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "<database>",
     "table" = "<table>"
     [, "<optional_property_key>" = "<optional_property_value>" [, ...] ]
@@ -43,8 +43,8 @@ cdc_stream(
 | `jdbc_url`     | JDBC 连接串，如 `jdbc:mysql://127.0.0.1:3306` 或 `jdbc:postgresql://127.0.0.1:5432/postgres` |
 | `driver_url`   | JDBC 驱动 jar 包路径                                          |
 | `driver_class` | JDBC 驱动类名，MySQL 为 `com.mysql.cj.jdbc.Driver`，PostgreSQL 为 `org.postgresql.Driver` |
-| `user`         | 数据库用户名                                                  |
-| `password`     | 数据库密码                                                    |
+| `user`         | 源端同步账号的用户名。MySQL 用户名不包含 `@主机` 部分。       |
+| `password`     | 该同步账号的密码。                                            |
 | `database`     | 数据库名                                                      |
 | `table`        | 需要同步的表名                                                |
 
@@ -53,6 +53,9 @@ cdc_stream(
 | 参数                 | 默认值  | 描述                                                         |
 |----------------------|---------|--------------------------------------------------------------|
 | `schema`             | -       | Schema 名称，PostgreSQL 必填                                  |
+| `offset`             | latest  | `latest`：仅增量；`initial`：全量 + 增量；另支持 `snapshot`、`earliest`（仅 MySQL）、或一个 JSON 形式的 binlog/LSN 位点 |
+| `snapshot_split_size`  | 40960（4.1.4 之前为 8096）    | split 的大小（行数），全量同步时表会被切分成多个 split |
+| `snapshot_parallelism` | 1       | 全量阶段的并行度，即单次 Task 最多调度的 split 数量 |
 
 ## 注意事项
 
@@ -61,6 +64,8 @@ cdc_stream(
 3. 使用 MySQL 类型时，需要在 MySQL 端开启 Binlog（`binlog_format=ROW`）。
 4. 使用 PostgreSQL 类型时，需要开启逻辑复制（`wal_level=logical`）。
 5. 支持 exactly-once 语义。
+
+自 4.1.5 版本起，配合 Streaming Job 使用时，CDC 操作以作业创建者身份检查 Doris 权限，且失败任务不会走普通任务的自动重试流程。详见[持续导入的身份与失败处理](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#cdc-任务身份与失败处理415-起)。
 
 ## 示例
 
@@ -76,10 +81,11 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
+      "offset" = "initial"
   )
   ```
 
@@ -95,11 +101,12 @@ cdc_stream(
       "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
       "driver_url" = "postgresql-42.5.1.jar",
       "driver_class" = "org.postgresql.Driver",
-      "user" = "postgres",
-      "password" = "postgres",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "postgres",
       "schema" = "public",
       "table" = "source_table",
+      "offset" = "initial"
   )
   ```
 
@@ -116,9 +123,10 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
+      "offset" = "initial"
   )
   ```

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/database/ALTER-DATABASE",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/database/ALTER-DATABASE.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/database/ALTER-DATABASE.md",
+    "sourceCommit": "b207a93551a3705652bc261639e3eec7fd738c7a",
+    "sourceHash": "490b086658a5794e05609dc9f83c841856cc7f77c5975c63bb24401cc3dae42e",
+    "sourceTechnicalHash": "291b7710b79594bea608ed879208e0eb548d276fb5053e2ce10a85da475781f7",
+    "targetHash": "12c1b67bf9f96cae5f816f58268b23d20ef9df44637da2935113cf3f45d2d09b",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-26T18:10:13.737Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "490b086658a5794e05609dc9f83c841856cc7f77c5975c63bb24401cc3dae42e",
+      "targetHash": "12c1b67bf9f96cae5f816f58268b23d20ef9df44637da2935113cf3f45d2d09b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

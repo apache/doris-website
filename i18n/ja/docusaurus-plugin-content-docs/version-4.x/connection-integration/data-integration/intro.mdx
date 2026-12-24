@@ -1,0 +1,268 @@
+---
+{
+    "title": "データ統合",
+    "language": "ja",
+    "description": "Apache DorisをBI、データ同期、ストリーム処理、ログのオブザーバビリティ、開発管理、データモデリングの各種ツールと統合します。"
+}
+---
+
+import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
+
+# データ統合 {#data-integration}
+
+Apache Dorisは、幅広いデータエコシステムのツールとの連携に対応しています。用途に合ったツールを選ぶことで、Dorisをデータ可視化、データ移行と同期、リアルタイム取り込み、ログとオブザーバビリティの分析、データベースの開発と管理、データモデリングと変換に活用できます。
+
+## BIとビジュアル分析 {#bi-and-visual-analytics}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="Apache Superset"
+    icon="/images/next/connection-integration/data-integration/logos/apache-superset.png"
+    description="SupersetにDorisデータソースを設定し、セルフサービス分析、グラフの作成、ダッシュボードの構築を行います"
+    link="./apache-superset"
+/>
+
+<GettingStartedCard
+    title="Metabase"
+    icon="/images/next/connection-integration/data-integration/logos/metabase.svg"
+    description="Metabase Doris Driverを通じてDorisにクエリを実行し、対話型の分析ダッシュボードを構築します"
+    link="./metabase"
+/>
+
+<GettingStartedCard
+    title="FineBI"
+    icon="/images/next/connection-integration/data-integration/logos/finebi.svg"
+    description="FineBIをDorisに接続し、データモデリング、多次元分析、ダッシュボードの構築を行います"
+    link="./finebi"
+/>
+
+<GettingStartedCard
+    title="Power BI"
+    icon="/images/next/connection-integration/data-integration/logos/powerbi.svg"
+    description="Dorisコネクタを通じて、Power BI DesktopでDorisのデータにクエリを実行するか、データをインポートします"
+    link="./powerbi"
+/>
+
+<GettingStartedCard
+    title="Tableau"
+    icon="/images/next/connection-integration/data-integration/logos/tableau.svg"
+    description="公式のTableau MySQLコネクタを通じてDorisにアクセスし、Dorisのデータを可視化します"
+    link="./tableau"
+/>
+
+<GettingStartedCard
+    title="QuickSight"
+    icon="/images/next/connection-integration/data-integration/logos/quicksight.svg"
+    description="AWS QuickSightのMySQLデータソースを使用し、直接クエリモードまたはインポートモードでDorisに接続します"
+    link="./quicksight"
+/>
+
+<GettingStartedCard
+    title="Quick BI"
+    icon="/images/next/connection-integration/data-integration/logos/quickbi.png"
+    description="Alibaba Cloud Quick BIでDorisのデータソースとデータセットを作成し、ビジュアル分析レポートを構築します"
+    link="./quickbi"
+/>
+
+<GettingStartedCard
+    title="Smartbi"
+    icon="/images/next/connection-integration/data-integration/logos/smartbi.jpeg"
+    description="SmartbiをDorisと統合し、データ接続、モデリング、ビジュアル分析を行います"
+    link="./smartbi"
+/>
+</div>
+
+## データベースの開発と管理 {#database-development-and-management}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="DataGrip"
+    icon="/images/next/connection-integration/data-integration/logos/datagrip.svg"
+    description="DataGripのMySQLデータソースを使用してDorisに接続し、内部カタログと外部カタログへのクエリ実行と管理を行います"
+    link="./datagrip"
+/>
+
+<GettingStartedCard
+    title="DBeaver"
+    icon="/images/next/connection-integration/data-integration/logos/dbeaver.svg"
+    description="DBeaverのMySQLドライバーを通じてDorisに接続し、SQLクエリの実行と視覚的なデータベース管理を行います"
+    link="./dbeaver"
+/>
+
+<GettingStartedCard
+    title="CloudDM"
+    icon="/images/next/connection-integration/data-integration/logos/clouddm.svg"
+    description="CloudDMでDorisのデータソースを管理します。クエリ、視覚的な編集、アクセス制御、データベースのCI/CDに対応しています"
+    link="./clouddm"
+/>
+
+<GettingStartedCard
+    title="LibreDB Studio"
+    icon="/images/next/connection-integration/data-integration/logos/libredb-studio.svg"
+    description="LibreDB StudioのMySQL接続タイプを使用してDorisに接続し、内部カタログの参照とブラウザーからのSQL実行を行います"
+    link="./libredb-studio"
+/>
+
+<GettingStartedCard
+    title="DBine"
+    icon="/images/next/connection-integration/data-integration/logos/dbine.svg"
+    description="DBineのApache Doris接続タイプを使用してDorisに接続し、内部カタログの参照とデスクトップアプリからのSQL実行を行います"
+    link="./dbine"
+/>
+</div>
+
+## データ移行、同期、一括データロード {#data-migration-synchronization-and-bulk-loading}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="CloudCanal"
+    icon="/images/next/connection-integration/data-integration/logos/cloudcanal.svg"
+    description="CloudCanalを使用し、MySQL、Oracle、PostgreSQL、SQL ServerなどのソースからDorisへデータを移行または同期します"
+    link="./cloudcanal"
+/>
+
+<GettingStartedCard
+    title="DataX Doriswriter"
+    icon="/images/next/connection-integration/data-integration/logos/datax.jpg"
+    description="DataX Doriswriterを使用し、Stream Loadを通じてさまざまなソースのデータをDorisに同期します"
+    link="./datax"
+/>
+
+<GettingStartedCard
+    title="Kettle Doris Plugin"
+    icon="/images/next/connection-integration/data-integration/logos/kettle.png"
+    description="KettleジョブでDorisプラグインを使用し、処理済みのデータをStream Loadを通じてDorisに書き込みます"
+    link="./kettle"
+/>
+
+<GettingStartedCard
+    title="SeaTunnel Doris Sink"
+    icon="/images/next/connection-integration/data-integration/logos/seatunnel.png"
+    description="SeaTunnel Doris Sinkを使用して分散データ同期を行います。リアルタイム同期とexactly-once書き込みに対応しています"
+    link="./seatunnel"
+/>
+
+<GettingStartedCard
+    title="Doris Streamloader"
+    icon="/images/next/connection-integration/data-integration/logos/doris.png"
+    description="Doris Streamloaderを使用し、転送の再開に対応した複数ファイル・高並列のStream Loadインポートを行います"
+    link="./doris-streamloader"
+/>
+
+<GettingStartedCard
+    title="Spark Load"
+    icon="/images/next/connection-integration/data-integration/logos/spark.png"
+    description="外部のSparkリソースを使用して大規模な履歴データを前処理してデータロードし、Dorisクラスターへのインポート負荷を軽減します"
+    link="./spark-load"
+/>
+
+<GettingStartedCard
+    title="Hive UDF"
+    icon="/images/next/connection-integration/data-integration/logos/hive.svg"
+    description="Hiveテーブル内でBitmapとHLLを直接生成・計算し、Hive CatalogまたはSpark Loadを通じてDorisにデータロードします。"
+    link="./hive-udf"
+/>
+</div>
+
+## ストリーミング取り込みとビッグデータ処理 {#streaming-ingestion-and-big-data-computing}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="Flink Doris Connector"
+    icon="/images/next/connection-integration/data-integration/logos/flink.png"
+    description="FlinkでDorisのデータを読み書きします。ストリーム書き込みとバッチ書き込み、Lookup Join、Flink CDCに基づくデータベース全体の同期に対応しています"
+    link="./flink-doris-connector"
+/>
+
+<GettingStartedCard
+    title="Spark Doris Connector"
+    icon="/images/next/connection-integration/data-integration/logos/spark.png"
+    description="RDD、DataFrame、Spark SQLを通じてSparkでDorisのデータを読み書きします。バッチ書き込みとストリーミング書き込みに対応しています"
+    link="./spark-doris-connector"
+/>
+
+<GettingStartedCard
+    title="Doris Kafka Connector"
+    icon="/images/next/connection-integration/data-integration/logos/kafka.png"
+    description="Kafka Connectを使用し、KafkaトピックのデータをDorisに継続的に書き込みます"
+    link="./doris-kafka-connector"
+/>
+
+<GettingStartedCard
+    title="AutoMQ Load"
+    icon="/images/next/connection-integration/data-integration/logos/automq.png"
+    description="Doris Routine Loadを使用してAutoMQのKafka互換トピックからデータを読み取り、リアルタイムで取り込みます"
+    link="./automq"
+/>
+</div>
+
+## ログ収集とオブザーバビリティ {#logging-and-observability}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="Filebeat"
+    icon="/images/next/connection-integration/data-integration/logos/filebeat.svg"
+    description="Beats Doris output pluginを使用してログ、メトリクス、監査データを収集し、Dorisにリアルタイムで書き込みます"
+    link="./beats"
+/>
+
+<GettingStartedCard
+    title="Fluent Bit"
+    icon="/images/next/connection-integration/data-integration/logos/fluentbit.svg"
+    description="Fluent Bit Doris Output Pluginを使用してログを収集し、Stream Loadを通じてDorisに書き込みます"
+    link="./fluentbit"
+/>
+
+<GettingStartedCard
+    title="Logstash"
+    icon="/images/next/connection-integration/data-integration/logos/logstash.svg"
+    description="Logstash Doris output pluginを使用してログを収集・前処理し、Dorisにリアルタイムで書き込みます"
+    link="./logstash"
+/>
+
+<GettingStartedCard
+    title="LoongCollector"
+    icon="/images/next/connection-integration/data-integration/logos/loongcollector.png"
+    description="LoongCollector Doris Flusherを使用してログを収集・処理し、データをDorisに書き込みます"
+    link="./loongcollector"
+/>
+
+<GettingStartedCard
+    title="OpenTelemetry"
+    icon="/images/next/connection-integration/data-integration/logos/opentelemetry.svg"
+    description="OpenTelemetryのログ、トレース、メトリクスをDorisにエクスポートし、統合的に分析します"
+    link="./opentelemetry"
+/>
+
+<GettingStartedCard
+    title="Vector"
+    icon="/images/next/connection-integration/data-integration/logos/vector.svg"
+    description="Vector Doris Sinkを使用してログ、メトリクス、トレースデータを収集・変換し、Dorisに送ります"
+    link="./vector"
+/>
+
+<GettingStartedCard
+    title="Langfuse on Doris"
+    icon="/images/next/connection-integration/data-integration/logos/langfuse.svg"
+    description="Dorisを分析バックエンドとしてLangfuseをデプロイし、LLMアプリケーションのオブザーバビリティを分析します"
+    link="./langfuse"
+/>
+</div>
+
+## データモデリングとSQLアクセス {#data-modeling-and-sql-access}
+
+<div className="cards-grid">
+<GettingStartedCard
+    title="dbt Adapter"
+    icon="/images/next/connection-integration/data-integration/logos/dbt.svg"
+    description="dbt-for-apache-dorisを使用してDorisでdbtモデルを実行し、ELT変換とデータモデリングを行います"
+    link="./dbt-doris-adapter"
+/>
+
+<GettingStartedCard
+    title="Kyuubi"
+    icon="/images/next/connection-integration/data-integration/logos/kyuubi.png"
+    description="Apache KyuubiのJDBC Engineを使用し、DorisをSQLクエリのデータソースとして統合します"
+    link="./kyuubi"
+/>
+</div>

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/array-functions/array-map",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/array-functions/array-map.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/array-functions/array-map.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "a8bc63b027723b1e51d6762d0361e99562832db9197cf04e8c1ca9d6ba98aadc",
+    "sourceTechnicalHash": "ce6509401d74193f803fbe2e142d718b277c76fd500d6e63d3686474d4089403",
+    "targetHash": "b81ed3aaf55f25350302de019edd019692d5872b95188694f0f8a05c87d76be9",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-13T08:46:33.398Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "a8bc63b027723b1e51d6762d0361e99562832db9197cf04e8c1ca9d6ba98aadc",
+      "targetHash": "b81ed3aaf55f25350302de019edd019692d5872b95188694f0f8a05c87d76be9",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 6: expected [\"html\",\"<t></t>\"]; received [\"inlineCode\",null,null,\"ARRAY<T>\"]\nprotected node 7: expected [\"link\",\"../../../basic-element/sql-data-types/uuid.md\",null]; received [\"inlineCode\",null,null,\"T\"]\nprotected node 8: expected [\"html\",\"<r></r>\"]; received [\"link\",\"../../../basic-element/sql-data-types/uuid.md\",null]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/array-functions/array-map.md",
+        "blob": "f3805816b1a52a4c543d811a669862aa9e0837ff"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/array-functions/array-map.md",
+        "blob": "3d5704728a2f309f3157fa6f54e85af98df30fd1"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/workload-management/workload-group-bind-compute-group",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/workload-management/workload-group-bind-compute-group.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group-bind-compute-group.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "61b28f47007c70a2ca93024842804b26077fe8e5d1d23b250f086d97433b1f6a",
+    "sourceTechnicalHash": "7fb134fac18355aef8cfe6f89461ff5dcccbd162e571b48a12a2f693dc5c52fb",
+    "targetHash": "2403d422b34937ac0f08eb4e3dc3009bb35923eed5e4d16d8f215c427538ed27",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-12T00:31:54.860Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "61b28f47007c70a2ca93024842804b26077fe8e5d1d23b250f086d97433b1f6a",
+      "targetHash": "2403d422b34937ac0f08eb4e3dc3009bb35923eed5e4d16d8f215c427538ed27",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/workload-group-bind-compute-group.md",
+        "blob": "d6b622d54cd1232524ee4401ca187aacacc4e824"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/workload-group-bind-compute-group.md",
+        "blob": "f8eab309623311325c9f4746581a19853e26e388"
+      }
+    }
+  }
+}

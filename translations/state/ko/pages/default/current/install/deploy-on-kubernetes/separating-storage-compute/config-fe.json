@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "install/deploy-on-kubernetes/separating-storage-compute/config-fe",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-fe.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-fe.md",
+    "sourceCommit": "a2bcddf826c9e91dbfb4e4c7451179446deed5d3",
+    "sourceHash": "53fc5de5000e746bf98d8372e29ffcc79f0d5c81b036b3d2a9ea0347eb2181a2",
+    "sourceTechnicalHash": "6286a25eb69f384aa687536bf0f7e52e13f3eddedf9318d1386f36a51510bad7",
+    "targetHash": "97095f8ff87088602913b4ba6eba684580d7d8ade10892e2dd5b3b6ea33a2842",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-19T05:52:11.670Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "53fc5de5000e746bf98d8372e29ffcc79f0d5c81b036b3d2a9ea0347eb2181a2",
+      "targetHash": "97095f8ff87088602913b4ba6eba684580d7d8ade10892e2dd5b3b6ea33a2842",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 51: expected [\"inlineCode\",null,null,\"LoadBalancer\"]; received [\"inlineCode\",null,null,\"feSpec.service\"]\nprotected node 52: expected [\"inlineCode\",null,null,\"feSpec.service\"]; received [\"inlineCode\",null,null,\"LoadBalancer\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 14: expected [\"inlineCode\",null,null,\"-Xmx\"]; received [\"inlineCode\",null,null,\"-Xms\"]\nprotected node 15: expected [\"inlineCode\",null,null,\"-Xms\"]; received [\"inlineCode\",null,null,\"-Xmx\"]\nprotected node 51: expected [\"inlineCode\",null,null,\"LoadBalancer\"]; received [\"inlineCode\",null,null,\"feSpec.service\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 14: expected [\"inlineCode\",null,null,\"-Xmx\"]; received [\"inlineCode\",null,null,\"-Xms\"]\nprotected node 15: expected [\"inlineCode\",null,null,\"-Xms\"]; received [\"inlineCode\",null,null,\"-Xmx\"]\nprotected node 51: expected [\"inlineCode\",null,null,\"LoadBalancer\"]; received [\"inlineCode\",null,null,\"feSpec.service\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 51: expected [\"inlineCode\",null,null,\"LoadBalancer\"]; received [\"inlineCode\",null,null,\"feSpec.service\"]\nprotected node 52: expected [\"inlineCode\",null,null,\"feSpec.service\"]; received [\"inlineCode\",null,null,\"LoadBalancer\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-fe.md",
+        "blob": "be92731be18686ce9c9d08ba60aec39976cbcd91"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-fe.md",
+        "blob": "a27adc12bffa25b98f5d2b5030ea9f0957162749"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/file-formats/text",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/file-formats/text.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/file-formats/text.md",
+    "sourceCommit": "e3308dcaf8a63cccb98bd71edd1edb12eb046c94",
+    "sourceHash": "b0454d3adc274983c959879a01eff59c3b3a7b58933dc4031d1071ffa06909da",
+    "sourceTechnicalHash": "38e8b9dee888148ea8b72082ce3aa939cd5bf6f26a1dc675f308bdb89e2f8041",
+    "targetHash": "9b62783b8d6d94fd28507af1ed0d24caa81b9082dd29f4b0e6c77ec009611ec1",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-23T07:15:27.002Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "b0454d3adc274983c959879a01eff59c3b3a7b58933dc4031d1071ffa06909da",
+      "targetHash": "9b62783b8d6d94fd28507af1ed0d24caa81b9082dd29f4b0e6c77ec009611ec1",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 22: expected [\"inlineCode\",null,null,\"Using Arrays\"]; received [\"inlineCode\",null,null,\"배열 사용(Using Arrays)\"]\nprotected node 24: expected [\"inlineCode\",null,null,\"Promoting a Scalar to an Array\"]; received [\"inlineCode\",null,null,\"스칼라를 배열로 승격(Promoting a Scalar to an Array)\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/text.md",
+        "blob": "cf164565ceaeb461105f15d50d9d5b9f0bfe31a7"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/text.md",
+        "blob": "1857de649a1bb587da994016170b0a8ebc6de0e6"
+      }
+    }
+  }
+}

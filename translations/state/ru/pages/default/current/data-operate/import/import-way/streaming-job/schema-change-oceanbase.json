@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/schema-change-oceanbase",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "64a02033c2c50818293fd6af3941af3121d7ae4120915bd769daff16f9c7f24f",
+    "sourceTechnicalHash": "c40752ab72c5bca2eea5cc52ef7492e172290281b8a856a5a4da5ba607b9740a",
+    "targetHash": "f3e533693ab309c9036f8d49bcce516d457e0322f855a1c436acd51c629fc3d0",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T16:22:28.644Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "64a02033c2c50818293fd6af3941af3121d7ae4120915bd769daff16f9c7f24f",
+      "targetHash": "f3e533693ab309c9036f8d49bcce516d457e0322f855a1c436acd51c629fc3d0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
+        "blob": "bca09493e85488a014bd57dbd75f5eea149fdbac"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
+        "blob": "acd7ded43c31c628ec3e11e8ad41754338242147"
+      }
+    }
+  }
+}

@@ -98,7 +98,7 @@ Before using ANN indexes, confirm the following conditions:
 | Check item | Requirement |
 |---|---|
 | Doris version | `>= 4.0.0` |
-| Table model | Only `DUPLICATE KEY` is supported |
+| Table model | `DUPLICATE KEY`; `UNIQUE KEY` requires merge-on-write to be enabled (supported since version 4.1.4) |
 | Vector column type | `ARRAY<FLOAT> NOT NULL` |
 | Dimension consistency | The dimension of ingested vectors must match the index `dim` |
 
@@ -177,7 +177,8 @@ IVF-specific parameters (shared by `ivf` and `ivf_on_disk`):
 
 | Parameter | Default | Description |
 |---|---|---|
-| `nlist` | `1024` | Number of cluster centroids |
+| `ivf_cluster_rows` | `384` when `nlist` is omitted | Target nonempty vectors per cluster in each Segment (1 to 65536) |
+| `nlist` | Not set with adaptive sizing | Optional fixed cluster count; cannot be combined with `ivf_cluster_rows` |
 
 Example of creating the index after the table:
 
@@ -282,18 +283,18 @@ In a unit-vector space, cosine sorting is equivalent to inner product sorting.
 | Index type | Tuning parameter | Effect |
 |---|---|---|
 | HNSW | `hnsw_ef_search` | Larger value yields higher recall and higher latency |
-| IVF | `nprobe` or `ivf_nprobe` (depending on version) | Larger value yields higher recall |
+| IVF | `ivf_nprobe_ratio` by default, or a positive `ivf_nprobe` override | Probing more lists can improve recall but increases latency |
 
 ```sql
 SET hnsw_ef_search = 100;
-SET nprobe = 128;
+SET ivf_nprobe_ratio = 0.1;
 SET optimize_index_scan_parallelism = true;
 ```
 
 ### Build Recommendations
 
 1. For large-scale data, run compaction first, then trigger the final index build
-2. Control the segment scale to avoid impacting recall when segments are too large
+2. If using a fixed `nlist`, check recall after Segment sizes change
 3. Run A/B benchmarks on multiple parameter sets against the same dataset
 
 ### Capacity Estimation
@@ -345,7 +346,7 @@ Investigate in this order:
 | Investigation direction | Recommendation |
 |---|---|
 | HNSW parameters | Increase `max_degree`, `ef_construction`, `hnsw_ef_search` |
-| IVF probe parameters | Increase `nprobe` / `ivf_nprobe` |
+| IVF probe parameters | Increase `ivf_nprobe_ratio`, or set a positive `ivf_nprobe` |
 | Segment scale | Rebuild the index after compaction |
 
 ### High Query Latency
@@ -373,7 +374,7 @@ Investigate in this order:
 
 **Q1: Can ANN indexes be used on UNIQUE KEY or AGGREGATE KEY tables?**
 
-No. ANN indexes **only support the DUPLICATE KEY model**.
+Since version 4.1.4, ANN indexes support the **DUPLICATE KEY** model and the **UNIQUE KEY** model with **merge-on-write** enabled (`enable_unique_key_merge_on_write = "true"`). Merge-on-read UNIQUE KEY tables and AGGREGATE KEY tables are still unsupported. Versions before 4.1.4 support only the DUPLICATE KEY model.
 
 **Q2: Can ANN indexes and inverted indexes be created at the same time?**
 

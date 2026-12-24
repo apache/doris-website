@@ -19,6 +19,10 @@ This document introduces the support for reading and writing ORC file formats in
 
 ## Supported Compression Formats
 
+### Reading
+
+Reading existing files supports the following codecs.
+
 * uncompressed
 * snappy
 * lz4
@@ -26,7 +30,24 @@ This document introduces the support for reading and writing ORC file formats in
 * lzo
 * zlib
 
+### Writing
+
+| Write entry point | Supported codecs |
+| --- | --- |
+| Hive / Iceberg Catalog | `plain`, `snappy`, `zlib`, `zstd`, `lz4` (since 4.1.3) |
+| OUTFILE / EXPORT | `plain`, `snappy`, `zlib`, `zstd` |
+
+`plain` means no compression. For Catalog write configuration and defaults, see [Hive Catalog](../catalogs/hive-catalog.mdx) and [Iceberg Catalog](../catalogs/iceberg-catalog.mdx). OUTFILE / EXPORT selects the codec with the `compress_type` property.
+
 ## Parameters
+
+### Timestamp and Date Compatibility (Since 4.1.5)
+
+Since 4.1.5, ORC `TIMESTAMP` represents wall-clock time without a time zone, while `TIMESTAMP_INSTANT` represents an instant and maps to `TIMESTAMPTZ`. Reads round nanoseconds to microseconds. Out-of-range values and invalid nanosecond values produce errors.
+
+When writing ORC, some negative fractional timestamps immediately before the Unix epoch cannot be represented without data loss. Doris returns `ORC cannot represent pre-epoch timestamp fractions in [-0.999, 0) seconds without data loss; use Parquet for these values`. Use Parquet for data containing these values.
+
+DATE files written with the old Doris encoding and containing `0000-01-01` through `0000-02-28` require explicit migration. See [Year-Zero DATE File Migration](../../admin-manual/cluster-management/upgrade.md#year-zero-date-file-migration).
 
 ### Session Variables
 

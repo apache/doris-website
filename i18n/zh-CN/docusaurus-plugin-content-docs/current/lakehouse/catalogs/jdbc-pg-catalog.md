@@ -74,17 +74,17 @@ CREATE CATALOG postgresql_catalog PROPERTIES (
 | char(N)                                 | char(N)                |                                                                 |
 | varchar/text                            | string                 |                                                                 |
 | timestamp(S)              | datetime(S)            |                                                                 |
-|timestamptz(S)| datetime(s) / timestamptz(s)| properties 中 `enable.mapping.timestamp_tz` (4.0.3 后开始支持) 属性控制，默认为 `false`, 则映射到 `datetime`; 为 `true` 时，则映射到 `timestamptz` 类型                                                                               |
+|timestamptz(S)| TIMESTAMPTZ(S) | 自 4.1.5 版本起固定映射为 `TIMESTAMPTZ(S)`，`enable.mapping.timestamp_tz` 仅作为兼容标记，设为 `false` 不再恢复 `DATETIME` 映射。精度最高为 6，超过的部分会丢失。4.1.5 之前可通过该属性选择旧映射。 |
 | date                                    | date                   |                                                                 |
 | json/jsonb                              | string                 | 为了更好的读取与计算性能均衡，Doris 会将 JSON 类型映射为 STRING 类型。                   |
 | time                                    | string                 | Doris 不支持 time 类型，time 类型会被映射为 string。                          |
 | interval                                | string                 |                                                                 |
 | point/line/lseg/box/path/polygon/circle | string                 |                                                                 |
 | cidr/inet/macaddr                       | string                 |                                                                 |
-| uuid                                    | string                 |                                                                 |
+| uuid | UUID | dev 版本映射为原生 UUID，包括 PostgreSQL 数组中的 UUID 元素。 |
 | bit                                     | boolean / string       | Doris 不支持 bit 类型，bit 类型会在 bit(1) 时被映射为 boolean，其他情况下映射为 string。 |
-| bytea | varbinary | 由 properties 中 `enable.mapping.varbinary` (4.0.2 后开始支持) 属性控制。默认为 `false`, 则映射到 `string`; 为 `true` 时，则映射到 `varbinary` 类型。|
-| array                                   | array                  | 关于数组类型的映射方式，请参与下面的说明。 |
+| bytea | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`，`enable.mapping.varbinary` 仅作为兼容标记，设为 `false` 不再恢复 `STRING` 映射。4.1.5 之前可通过该属性选择旧映射。 |
+| array                                   | array                  | 关于数组类型的映射方式，请参阅下方说明。 |
 | other                                   | UNSUPPORTED            |                                                                 |
 
 - 数组类型
@@ -93,19 +93,15 @@ CREATE CATALOG postgresql_catalog PROPERTIES (
 
     ```
     col1 text[]
-    col2 in4[][]
+    col2 int4[][]
     ```
 
-    但无法从 PostgreSQL 元数据中直接获取数组的维度，比如 `text[]` 有可能是一维数组，也有可能是二维数组。数组的维度，只有在写入数据后，才能确定。
+    自 4.1.6 / 4.2.0 起，Doris 读取 PostgreSQL 系统表 `pg_attribute` 中的 `attndims` 获取声明的维度。即使表为空或整列均为 NULL，也能按声明映射数组。例如，`int4[][]` 映射为 `ARRAY<ARRAY<INT>>`。如果元数据没有提供有效维度（如 `attndims = 0`），该列仍映射为 `UNSUPPORTED`。
 
-    而 Doris 必须显式声明数组的维度。因此，只有 PostgreSQL 对应的数组列中有数据，Doris 才能正确映射，否则，数组列会被映射为 `UNSUPPORTED`。
+    4.1.5 需要根据列中的非空数据推断数组维度，空表或全为 NULL 的列可能被映射为 `UNSUPPORTED`。
 
 ## 附录
 
 ### 时区问题
 
-由于 Doris 不支持带时区的时间戳类型，所以在读取 PostgreSQL 的 timestampz 类型时，Doris 会将其映射为 DATETIME 类型，且会在读取时转换成本地时区的时间。
-
-且由于在 JDBC 类型 Catalog 读取数据时，BE 的 Java 部分使用 JVM 时区。JVM 时区默认为 BE 部署机器的时区，这会影响 JDBC 读取数据时的时区转换。
-
-为了确保时区一致性，建议在 `be.conf` 的 `JAVA_OPTS` 中设置 JVM 时区与 Doris session 的 `time_zone` 一致。
+自 4.1.5 起，PostgreSQL 的 `timestamptz` 映射为 Doris 的 `TIMESTAMPTZ`，保留时间点语义。请通过会话变量 `time_zone` 设置显示时区。无时区的 `timestamp` 映射为 `DATETIME`。

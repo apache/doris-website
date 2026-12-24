@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/data-source/migrate-data-from-other-oltp",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/data-source/migrate-data-from-other-oltp.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/data-source/migrate-data-from-other-oltp.md",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "788625d514be426589fa800ce373139a4f82468bd8273bc8d0e94db008e90ab3",
+    "sourceTechnicalHash": "b5fbef965d020dbd97694dbfa67b0bc75f976fb75fb3487f39e4df343406231d",
+    "targetHash": "de3645c96763fc10c68b05c693aa02b064bc742bc9408b129253bbf1e87865d0",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-17T21:06:52.438Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "788625d514be426589fa800ce373139a4f82468bd8273bc8d0e94db008e90ab3",
+      "targetHash": "de3645c96763fc10c68b05c693aa02b064bc742bc9408b129253bbf1e87865d0",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/data-source/migrate-data-from-other-oltp.md",
+        "blob": "0f4ec55803e4530c5825e7639ddcde405fa98084"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/data-source/migrate-data-from-other-oltp.md",
+        "blob": "fb4caa4e90b982c6a1b2b9f25818019f8a43b468"
+      }
+    }
+  }
+}

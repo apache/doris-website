@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/continuous-load-overview",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "5e964ac100ffe3001275efcd2eceb5483846505d9f363c717e62e98ce9d24ceb",
+    "sourceTechnicalHash": "576867adecf17ba75bcfb2b2737495e9034d9de1a585d6aebe78dddf236449e5",
+    "targetHash": "a23a57fad840696b17f50e2f7a17960621aca6f3b1a1f2902602582dbd3b1c75",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T14:07:42.497Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "5e964ac100ffe3001275efcd2eceb5483846505d9f363c717e62e98ce9d24ceb",
+      "targetHash": "a23a57fad840696b17f50e2f7a17960621aca6f3b1a1f2902602582dbd3b1c75",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
+        "blob": "7ff82fcacd25e1ba88dc7a8e604d7643d89dbed4"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-overview.md",
+        "blob": "ef0169c51c1f5269820683a1c4b0f396ed64f2f3"
+      }
+    }
+  }
+}

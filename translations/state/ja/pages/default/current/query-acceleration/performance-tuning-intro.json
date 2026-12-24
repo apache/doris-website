@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "query-acceleration/performance-tuning-intro",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/query-acceleration/performance-tuning-intro.mdx",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/query-acceleration/performance-tuning-intro.mdx",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "14eedb13eec8c946d85c915c170d763c83ace7d8b8f3ade106d1e1d57ed7215c",
+    "sourceTechnicalHash": "cb1aa9e7ef937dcf8e2d4a79081fbc307a534865c1bb36e077d0e135d8db1e03",
+    "targetHash": "17e3e563a27643ef66c409d0e2d1f654765248f008070bea64b92a166ee42c22",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T05:00:59.455Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "14eedb13eec8c946d85c915c170d763c83ace7d8b8f3ade106d1e1d57ed7215c",
+      "targetHash": "17e3e563a27643ef66c409d0e2d1f654765248f008070bea64b92a166ee42c22",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/query-acceleration/performance-tuning-intro.mdx",
+        "blob": "de1dddc5f484885faacdddf3ac9464b1c43d0f5d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/query-acceleration/performance-tuning-intro.mdx",
+        "blob": "1f0a8803725512faabf6819a0b898f78e4c539a2"
+      }
+    }
+  }
+}

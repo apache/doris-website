@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/storages/aliyun-oss",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/storages/aliyun-oss.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/storages/aliyun-oss.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "6ab8cec66ff32300449077b479621765ddc4cda1c8de868c2b658c65d1369519",
+    "sourceTechnicalHash": "ab850ba37ae75208b6e62f75c47492f5f80c44409abbbd30c7040e8657a8f6de",
+    "targetHash": "843f85c5a6588c3717d57d7e75a585479be211826974cb3b62e17271748a36c5",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T14:36:53.035Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6ab8cec66ff32300449077b479621765ddc4cda1c8de868c2b658c65d1369519",
+      "targetHash": "843f85c5a6588c3717d57d7e75a585479be211826974cb3b62e17271748a36c5",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/storages/aliyun-oss.md",
+        "blob": "064077d86efbf70e36b3f89817628cf1643ffc5a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/aliyun-oss.md",
+        "blob": "1a1358b09dc879557ae1e2f5cc2c84708c2fd1d1"
+      }
+    }
+  }
+}

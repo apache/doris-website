@@ -1,4 +1,4 @@
-import { Pagination } from 'swiper';
+import { Pagination } from 'swiper/modules';
 import React, { useCallback, useRef, useState } from 'react';
 import usePhone from '../../hooks/use-phone';
 import { Swiper, SwiperClass, SwiperSlide } from 'swiper/react';

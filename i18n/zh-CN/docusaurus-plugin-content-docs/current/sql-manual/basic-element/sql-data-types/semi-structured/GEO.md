@@ -7,7 +7,7 @@
 ---
 
 :::info
-本文档所述的 GEO 类型，在 Doris 中并非一种实际的数据类型，而是基于 String/Varchar 类型存储的特定格式数据及配套函数用法。
+本页介绍使用 `STRING` 或 `VARCHAR` 保存空间数据的函数。从 Doris 5.0.0 起，还可以在 Iceberg V3 Parquet 表中直接使用 `GEOMETRY` 和 `GEOGRAPHY` 列，详见 [Iceberg V3 空间类型](../../../../lakehouse/catalogs/iceberg-catalog.mdx#iceberg-spatial-types)。
 :::
 
 
@@ -291,7 +291,7 @@ select st_astext(st_circle(X,Y,R)) from simple_circle;
 
 ## Doris中对Geo类型的约束
 ### 索引
-因为doris并未直接实现Geo这种类型，而是用wkt,wkb来存储和转换，所以并不能通过索引技术对GEO类型的查询进行加速。
+对于本页示例中用字符串列保存的 WKT 和 WKB，Doris 不支持在这些值上建立空间索引。
 精度
 
 在wkt转化为GEO输出时，只能保证13位精准度
@@ -319,6 +319,20 @@ mysql> select ST_AsText(ST_GeomFromWKB(ST_AsBinary(ST_Point(24.7,3.1415926535897
 
 
 ## Geo类型常见的使用用途和方式
+### 按 H3 网格聚合位置数据
+
+:::caution 实验性功能（Experimental）
+
+H3 函数仅在 Doris 4.2.0 之后的版本中支持。
+
+:::
+
+可以将附近的点归入同一 H3 网格单元，按单元编号统计订单数或设备数。H3 函数的坐标顺序为**纬度、经度**，与 `ST_POINT(经度, 纬度)` 的参数顺序相反。
+
+- [H3_LAT_LNG_TO_CELL](../../../sql-functions/scalar-functions/spatial-functions/h3-lat-lng-to-cell.md) 将坐标和分辨率转换为 `BIGINT` 单元编号。
+- [H3_CELL_TO_LAT_LNG](../../../sql-functions/scalar-functions/spatial-functions/h3-cell-to-lat-lng.md) 返回单元中心坐标。
+- [H3_CELL_TO_BOUNDARY](../../../sql-functions/scalar-functions/spatial-functions/h3-cell-to-boundary.md) 返回按边界排列的顶点坐标，适合绘制网格。
+
 ### 计算地球上两点之间的距离
 计算北京到上海的距离，北京经度和纬度是（116.4074, 39.9042），上海的经度和纬度是（121.4737, 31.2304)，可以通过下面这个函数来计算两个地方之间的距离。
 

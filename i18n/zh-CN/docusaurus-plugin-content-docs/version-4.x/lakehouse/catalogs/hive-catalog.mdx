@@ -58,6 +58,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   MetaStoreProperties 部分用于填写 Metastore 元数据服务连接和认证信息。具体可参阅【支持的元数据服务】部分。
 
+  自 4.1.6 / 4.2.0 起，若 FE 启用了 SSRF 检查器，创建 Hive Metastore Catalog 或更改连接地址时，FE 会检查各个 Metastore 端点。请在 `hive.metastore.uris`、`uri` 或 `metastore.thrift.uris` 中直接填写地址，不能使用 `${...}` 占位符。修改已有 Catalog 时若仍有此类占位符，即使本次只修改其他属性也会报错。
+
 * `{StorageProperties}`
 
   StorageProperties 部分用于填写存储系统相关的连接和认证信息。具体可参阅【支持的存储系统】部分。
@@ -89,15 +91,16 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
 ### 缓存属性配置（4.1.x+） {#meta-cache-unified-model}
 
-各引擎 cache entry 使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity}`。
+各引擎 cache entry 使用统一的配置键格式：`meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`。`max-weight` 当前只适用于部分已接入估算器的模块，详见[外表元数据缓存内存管理](../external-meta-cache-memory-management)。
 
 | 属性 | 示例 | 含义 |
 |---|---|---|
 | `enable` | `true/false` | 是否启用该缓存模块。 |
 | `ttl-second` | `600`、`0`、`-1` | `0` 表示关闭缓存（即刻生效，可用于查看最新数据）；`-1` 表示永不过期；其他正整数表示按访问时间计算 TTL（秒）。 |
-| `capacity` | `10000` | 最大缓存条目数（按条目数量计）。`0` 表示关闭。 |
+| `capacity` | `10000` | 按条目数计算的最大容量。启用 `max-weight` 后不再同时作为条目数上限，但 `0` 仍会关闭缓存。 |
+| `max-weight` | `1GB` | 自 Doris 4.1.4 起支持。可选的估算保留内存上限。Hive 当前仅 `partition_values` 支持；`0` 会关闭该模块。 |
 
-**生效逻辑说明：** 只有当 `enable=true` 且 `ttl-second != 0` 且 `capacity > 0` 时，该模块缓存才会生效。
+**生效逻辑说明：** 只有当 `enable=true`、`ttl-second != 0`、`capacity > 0`，并且 `max-weight` 未配置或不为 `0` 时，该模块缓存才会生效。
 
 ### 缓存模块 {#meta-cache-unified-modules}
 
@@ -136,7 +139,7 @@ Hive Catalog 包含以下缓存模块：
 * **性能优化**：对于元数据变动不频繁的场景，建议适当增大 `capacity` 和 `ttl-second` 以减少对 Hive Metastore 和文件系统的访问压力。
 
 :::caution
-**Hive Catalog 注意事项**：Hive 的 `meta.cache.hive.*` 属性修改**不支持热生效**。修改配置后，必须重建 Catalog 或重启 FE 节点才能应用新的缓存配置。
+**Hive Catalog 注意事项**：从 Doris 4.1.4 开始，Catalog 属性修改成功后会重置 Catalog 执行上下文，并清理该 Catalog 路由到的所有元数据缓存引擎中已初始化的条目；下一次访问使用新的上下文和配置重建。已经开始的查询不受影响。
 :::
 
 ### 可观测性 {#meta-cache-unified-observability}
@@ -202,6 +205,10 @@ ORDER BY entry_name;
 > 
 > 不同 Doris 版本所支持的服务类型和参数略有区别，请参考【基础示例】章节。
 
+### Parquet INT96 写入端时区（4.1.5 起）
+
+可选 Catalog 属性 `hive.parquet.time-zone` 用于指定读取 Parquet INT96 时的写入端时区。默认为空字符串，保留墙上时间；非空时使用 IANA 时区或 `-12:00` 至 `+14:00` 的 UTC 偏移，接受 `UTC` / `GMT`，拒绝 `CST` / `PRC` 等短别名。例如 `"hive.parquet.time-zone" = "Asia/Shanghai"`。INT96 没有时区注解，不应根据读取端的会话时区推测写入端时区。详见 [Parquet](../file-formats/parquet.md#时间戳与日期兼容性415-起)。
+
 ### 支持的数据格式
 
 * Hive
@@ -226,27 +233,7 @@ ORDER BY entry_name;
 
 ## 列类型映射
 
-| Hive Type     | Doris Type    | Comment                   |
-| ------------- | ------------- | ------------------------- |
-| boolean       | boolean       |                           |
-| tinyint       | tinyint       |                           |
-| smallint      | smallint      |                           |
-| int           | int           |                           |
-| bigint        | bigint        |                           |
-| date          | date          |                           |
-| timestamp     | datetime(6)   | 固定映射到精度为 6 的 datetime     |
-| float         | float         |                           |
-| double        | double        |                           |
-| decimal(P, S) | decimal(P, S) | 如果未指定精度，默认为 decimal(9, 0) |
-| char(N)       | char(N)       |                           |
-| varchar(N)    | varchar(N)    |                           |
-| string        | string        |                           |
-| binary        | string/varbinary| 由 properties 中 `enable.mapping.varbinary` (4.0.2 后开始支持) 属性控制。默认为 `false`, 则映射到 `string`; 为 `true` 时，则映射到 `varbinary` 类型。|
-| timestamp with local time zone| datetime/timestamptz | 由 properties 中 `enable.mapping.timestamp_tz` (4.0.3 后开始支持) 属性控制，默认为 `false`, 则映射到 `datetime`; 为 `true` 时，则映射到 `timestamptz` 类型 |
-| array         | array         |                           |
-| map           | map           |                           |
-| struct        | struct        |                           |
-| other         | unsupported   |                           |
+请参阅[Hive 与 Doris 数据类型映射](hive-catalog/doris-type-mapping.md)，了解 Doris 4.2 的完整映射表、精度和不支持的类型。
 
 ## 基础示例
 ### Hive Metastore
@@ -518,7 +505,7 @@ ORDER BY entry_name;
                 'type' = 'hms',
                 'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
                 's3.region' = 'ap-east-1',
-                's3.endpoint' = 's3.ap-east-1.amazonaws.com',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com',
                 's3.access_key' = '<ak>',
                 's3.secret_key' = '<sk>'
             );
@@ -756,6 +743,14 @@ SELECT * FROM hive_ctl.hive_db.hive_tbl LIMIT 10;
   +------------+-------------+
   ```
 
+:::caution 版本行为变更（4.1.4）
+
+自 4.1.4 版本起，Hive 目录式分区中的默认分区标记 `__HIVE_DEFAULT_PARTITION__` 会被解析为真正的 **NULL** 值，而不再编码为字符串 `\N`。同时，分区路径中真实存储的字符串 `\N` 会被原样保留为数据。
+
+4.1.4 之前这两种情况无法区分，查询结果中都会显示为 `\N`。升级后，`WHERE <partition_col> IS NULL` 才能正确匹配 Hive 默认分区。
+
+:::
+
 ### 查询 Hive 事务表
 
 Hive Transactional 表是 Hive 中支持 ACID 语义的表。详情可见 [Hive Transactions](https://cwiki.apache.org/confluence/display/Hive/Hive+Transactions)。
@@ -783,36 +778,82 @@ Hive Transactional 表是 Hive 中支持 ACID 语义的表。详情可见 [Hive 
 
 * Session 变量
 
-  | 参数名称  | 描述  | 默认值 | 版本 |
+  | 参数名称  | 默认值 | 描述 | 版本 |
   | ----------| ---- | ---- | --- |
   | `hive_parquet_use_column_names` | `true` | Doris 在读取 Hive 表 Parquet 数据类型时，默认会根据 Hive 表的列名从 Parquet 文件中找同名的列来读取数据。当该变量为 `false` 时，Doris 会根据 Hive 表中的列顺序从 Parquet 文件中读取数据，与列名无关。类似于 Hive 中的 `parquet.column.index.access` 变量。该参数只适用于顶层列名，对 Struct 内部无效。 | 2.1.6+, 3.0.3+ |
   | `hive_orc_use_column_names`     | `true` | 与 `hive_parquet_use_column_names` 类似，针对的是 Hive 表 ORC 数据类型。类似于 Hive 中的 `orc.force.positional.evolution` 变量。  | 2.1.6+, 3.0.3+ |
+
+### 调整分片生成速度 {#hive-split-settings}
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.1 起，可以通过以下会话变量调整 Hive 批量扫描的分片生成并发度和首个分片的等待时间。
+
+- 当分区很多、并发列举文件给存储服务带来压力时，可用 [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) 限制每个扫描并行生成分片的任务数。默认值 `0` 沿用 FE 的并发上限。
+- 如果生成首个分片耗时超过 30 秒，可在排查存储访问延迟后调整 [first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms)。增加该值不会延长语句执行超时。
+
+例如，以下设置将单次扫描的分片生成任务限制为最多 8 个，等待首个分片的时间最长为 60 秒。两项设置均只对当前会话生效。
+
+```sql
+SET split_producer_parallelism = 8;
+SET first_split_wait_timeout_ms = 60000;
+```
 
 ## 写入操作
 
 可以通过 INSERT 语句将数据写入到 Hive 表中。支持写入到由 Doris 创建的 Hive 表，或者 Hive 中已存在的且格式支持的表。
 
-对于分区表，会根据数据，自动写入到对应分区，或者创建新的分区。目前不支持指定分区写入。
+对于分区表，会根据数据写入对应分区，或者创建新分区。自 4.1.5 版本起，也支持通过 `PARTITION (列名 = 字面量)` 指定静态分区，或者混合使用静态和动态分区列。静态分区列不要重复放入 INSERT 的目标列列表或 SELECT / VALUES 输出中；剩余动态分区列仍由输入数据提供。
 
 ### INSERT INTO
 
-INSERT 操作会将数据以追加的方式写入到目标表中。当前不支持指定分区写入。
+INSERT 操作会将数据以追加的方式写入到目标表中。
 
 ```sql
-INSERT INTO hive_tbl values (val1, val2, val3, val4);
+INSERT INTO hive_tbl VALUES (val1, val2, val3, val4);
 INSERT INTO hive_ctl.hive_db.hive_tbl SELECT col1, col2 FROM internal.db1.tbl1;
 
-INSERT INTO hive_tbl(col1, col2) values (val1, val2);
-INSERT INTO hive_tbl(col1, col2, partition_col1, partition_col2) values (1, 2, "beijing", "2023-12-12");
+INSERT INTO hive_tbl(col1, col2) VALUES (val1, val2);
+INSERT INTO hive_tbl(col1, col2, partition_col1, partition_col2) VALUES (1, 2, "beijing", "2023-12-12");
+```
+
+自 4.1.5 版本起，支持写入数据到静态分区，或者静态分区和动态分区混合使用：
+
+```sql
+-- Full Static Partition
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+VALUES (val1, val2);
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+SELECT col1, col2 FROM source_table;
+
+-- Hybrid Partition Mode: "partition_col1" is static, "partition_col2" comes from SELECT dynamically
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30')
+VALUES (val1, val2, partition_val2);
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30')
+SELECT col1, col2, partition_col2 FROM source_table;
 ```
 
 ### INSERT OVERWRITE
 
-INSERT OVERWRITE 会使用新的数据完全覆盖原有表中的数据。当前不支持指定分区写入。
+INSERT OVERWRITE 会使用新的数据完全覆盖原有表中的数据。
 
 ```sql
-INSERT OVERWRITE TABLE VALUES(val1, val2, val3, val4)
+INSERT OVERWRITE TABLE hive_tbl VALUES(val1, val2, val3, val4);
 INSERT OVERWRITE TABLE hive_ctl.hive_db.hive_tbl(col1, col2) SELECT col1, col2 FROM internal.db1.tbl1;
+```
+
+自 4.1.5 版本起，支持覆盖静态分区，或者静态分区和动态分区混合使用：
+
+```sql
+-- Full Static Partition
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+VALUES (val1, val2);
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+SELECT col1, col2 FROM source_table;
+
+-- Hybrid Partition Mode: "partition_col1" is static, "partition_col2" comes from SELECT dynamically
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
+VALUES (val1, val2, partition_val2);
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
+SELECT col1, col2, partition_col2 FROM source_table;
 ```
 
 INSERT OVERWRITE 的语义与 Hive 一致，有如下行为：
@@ -821,7 +862,41 @@ INSERT OVERWRITE 的语义与 Hive 一致，有如下行为：
 
 * 当目的表是非分区表，而源表是空表是，目的表会被清空。
 
-* 当前不支持指定分区写入，因此 INSERT OVERWRITE 为根据源表中的数值，自动处理对应的目的表分区。如果目的表是分区表，则只会覆盖涉及到的分区，不涉及的分区，数据无变化。
+* 自 4.1.5 版本起，支持指定静态分区以及静态和动态分区混合写入。但是即便指定了静态分区，如果查询内容为空，则指定的分区也不会被清理。
+
+**静态分区完整示例（4.1.5 起）**
+
+先配置本页所述的 Hive Catalog，并准备已有的 `hive_ctl.hive_db` 数据库，以及建表、写入和查询权限；用于写入的 Catalog 需已设置 `fs.defaultFS`。下面混合使用静态日期和动态地区，再仅覆盖其中一个完整静态分区：
+
+```sql
+CREATE TABLE hive_ctl.hive_db.static_write_demo (
+    id INT,
+    dt STRING,
+    region STRING
+)
+ENGINE=HIVE
+PARTITION BY LIST (dt, region) ()
+PROPERTIES ("file_format" = "parquet");
+
+INSERT INTO hive_ctl.hive_db.static_write_demo PARTITION (dt='2026-10-01')
+VALUES (1, 'beijing'), (2, 'shanghai');
+
+INSERT OVERWRITE TABLE hive_ctl.hive_db.static_write_demo
+PARTITION (dt='2026-10-01', region='beijing') VALUES (3);
+
+SELECT id, dt, region FROM hive_ctl.hive_db.static_write_demo ORDER BY id;
+```
+
+```text
++----+------------+----------+
+| id | dt         | region   |
++----+------------+----------+
+|  2 | 2026-10-01 | shanghai |
+|  3 | 2026-10-01 | beijing  |
++----+------------+----------+
+```
+
+静态分区值必须是字面量；不能重复指定同一分区键，也不能将静态分区列重复放入 INSERT 的显式列列表。静态键名按不区分大小写匹配，不存在的分区列会报错。
 
 ### CTAS
 
@@ -1018,11 +1093,17 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
 
 * **压缩格式**
 
-  * Parquet：snappy（默认）、zstd、plain。（Plain 就是不采用压缩）
+  下表适用于通过 Doris 建表和写入数据时选择的压缩格式，`plain` 表示不压缩。
 
-  * ORC：snappy、zlib（默认）、zstd、plain。（Plain 就是不采用压缩）
+  | Doris 版本 | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x、4.1.0–4.1.2 | `snappy`（默认）、`zstd`、`plain` | `snappy`、`zlib`（默认）、`zstd`、`plain` |
+  | 4.1.3 及后续 4.1 版本 | `snappy`（默认）、`zstd`、`plain`、`lz4` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
+  | 4.2.0 起 | `snappy`（默认）、`zstd`、`plain`、`lz4`、`gzip` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
 
-  * Text：gzip、defalte、bzip2、zstd、lz4、lzo、snappy、plain（默认）。（Plain 就是不采用压缩）
+  Hive Text 写入支持 `gzip`、`bzip2`、`zstd`、`lz4`、`snappy`、`plain`（默认）。读取已有文件的压缩支持范围见 [Text/CSV/JSON](../file-formats/text.md)。
+
+  使用 Doris 建表时通过 `compression` 属性选择压缩格式。写入已有 Hive 表时，Doris 分别读取表属性 `parquet.compression`、`orc.compress` 和 `text.compression`。
 
 * **存储介质**
 

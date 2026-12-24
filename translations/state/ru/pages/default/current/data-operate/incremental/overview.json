@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/incremental/overview",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/incremental/overview.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/incremental/overview.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "3a7ad52b92fc05b27a224a95cb822ada96eead34b2dd4a4d350929b6e4b79f7c",
+    "sourceTechnicalHash": "e73454f8c622a0d85dbe11a4813224124595f0b980b82d962fa272905babf8e0",
+    "targetHash": "0988f2001c5035b99e4b95d7604530527550c49a0a60c49a54d99b866fd477d2",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T16:31:53.223Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "3a7ad52b92fc05b27a224a95cb822ada96eead34b2dd4a4d350929b6e4b79f7c",
+      "targetHash": "0988f2001c5035b99e4b95d7604530527550c49a0a60c49a54d99b866fd477d2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/incremental/overview.md",
+        "blob": "21ff9fcf1b74ef5a3e21c2c03dea75420a8abbf3"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/incremental/overview.md",
+        "blob": "6ae154c5110da8f891eec1666dec5ce34bb1e164"
+      }
+    }
+  }
+}

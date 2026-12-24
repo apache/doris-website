@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "install/deploy-on-kubernetes/integrated-storage-compute/access-cluster",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "08e18764799e1dbb4dc56f85479e6961e6bbc81b4ae624a2f58391e78e91b32f",
+    "sourceTechnicalHash": "50bcbc28b1340b04663d4294b5bae3b527e0310563683e9fe2990d013ce2ed89",
+    "targetHash": "ffe8965cff750a45579e44f2947d13c7d8854a6d7eeedc9d21b6babce2b1cac2",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T04:43:14.059Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "08e18764799e1dbb4dc56f85479e6961e6bbc81b4ae624a2f58391e78e91b32f",
+      "targetHash": "ffe8965cff750a45579e44f2947d13c7d8854a6d7eeedc9d21b6babce2b1cac2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
+        "blob": "5977c8588fa674aaa21404c703838bc1978a1f1c"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
+        "blob": "5074b886e702c08e1f4eae386759096d39c18a6b"
+      }
+    }
+  }
+}

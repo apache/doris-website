@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "key-features/kafka-cdc-integration",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/key-features/kafka-cdc-integration.mdx",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/key-features/kafka-cdc-integration.mdx",
+    "sourceCommit": "fe9ae60e37c3fbfd2aa15819a6db04c140a96c02",
+    "sourceHash": "3704001c4488039942bd25e09cdd3306a66effc9d37cf2c12236d8a4841b3237",
+    "sourceTechnicalHash": "ac921bf44f460496e176d3500e5c41175ec120c874f9c36d7227f72331af3040",
+    "targetHash": "f0c6a9ece5c15e93571692828229cefd992f1d140fbac61d878b0ed7a182fb8b",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-23T22:29:32.017Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "069040d369e31122d3f64af3d83bd5241c1ebdf55dd13623131c42446b93e145",
+      "previousTargetHash": "9fc2383b9fe7544a909f0ce00e6b74b5892a110e23ec750917b0d969daa29e26",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 105,
+        "ratio": 0.009523809523809525
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "3704001c4488039942bd25e09cdd3306a66effc9d37cf2c12236d8a4841b3237",
+      "targetHash": "f0c6a9ece5c15e93571692828229cefd992f1d140fbac61d878b0ed7a182fb8b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

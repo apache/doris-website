@@ -16,7 +16,7 @@ Use this guide when you are deciding how to model a new `VARIANT` workload. It h
 - If the JSON is very wide, should I start with default behavior, sparse columns, or DOC mode?
 - Which settings should I leave at defaults, and which ones should I change first?
 
-If you already know you want `VARIANT` and only need syntax or type rules, go to [VARIANT](./VARIANT). If you want the smallest runnable import example, go to [Import Variant Data](../../../../data-operate/import/complex-types/variant).
+If you already know you want `VARIANT` and only need syntax or type rules, go to [VARIANT](./VARIANT.md). If you want the smallest runnable import example, go to [Import Variant Data](../../../../data-operate/import/complex-types/variant.md). To understand how subcolumns and sparse encoding store data, and how to set the properties for each scenario, see [VARIANT Storage and Tuning](./variant-storage-tuning.md).
 
 :::tip Why choose VARIANT
 `VARIANT` keeps JSON flexible, but Doris can still apply Subcolumnization to frequently used paths. That lets common filters, aggregations, and path-level indexes work well without freezing the whole document schema in advance. On very wide JSON, storage-layer optimizations keep Subcolumnization practical at much larger path counts.
@@ -34,7 +34,7 @@ If you already know you want `VARIANT` and only need syntax or type rules, go to
 Prefer static columns when these conditions dominate:
 
 - The schema is stable and known in advance.
-- Core fields are regularly used as join keys, sort keys, or tightly controlled typed columns.
+- Core fields are regularly used as join keys, sort keys, or tightly controlled typed columns. VARIANT values can be joined and sorted, but typed columns are faster and keep typed semantics.
 - The main requirement is to archive raw JSON, not to analyze by path.
 
 ## Four Questions First
@@ -60,7 +60,7 @@ You have a wide-JSON problem when path count keeps growing and starts to create 
 
 ## Key Concepts
 
-Before reading the storage modes below, make sure these terms are clear. Each is explained in 2-3 lines; for implementation details, see [VARIANT](./VARIANT).
+Before reading the storage modes below, make sure these terms are clear. Each is explained in 2-3 lines; for implementation details, see [VARIANT](./VARIANT.md).
 
 **Subcolumnization.** When data is written into a `VARIANT` column, Doris automatically discovers JSON paths and extracts hot paths as independent columnar subcolumns for efficient analytics.
 
@@ -76,15 +76,15 @@ Before reading the storage modes below, make sure these terms are clear. Each is
 
 As shown above, hot paths (such as `user_id`, `page`) stay as independent columnar subcolumns with full analytics speed, while thousands of long-tail paths converge into shared sparse storage. The threshold is controlled by `variant_max_subcolumns_count`.
 
-**Sparse sharding.** When the long-tail path count is very large, a single sparse column can become a read bottleneck. Sparse sharding distributes long-tail paths by hash across multiple physical columns (`variant_sparse_hash_shard_count`), so they can be scanned in parallel.
+**Sparse sharding.** When the long-tail path count is very large, a single sparse column can become a read bottleneck. Sparse sharding distributes long-tail paths by hash across multiple physical columns (`variant_doc_hash_shard_count`), so they can be scanned in parallel.
 
 <img src="/images/variant/variant-sparse-sharding.png" alt="Sparse Sharding: Parallel Read for Long-Tail Paths" width="720" />
 
-**DOC mode.** Delays Subcolumnization at write time and additionally stores the original JSON as a map-format stored field (the **doc map**). This gives fast ingest and efficient whole-document return at the cost of extra storage. Subcolumnization still happens later during compaction.
+**DOC mode.** Additionally stores the original JSON as a map-format stored field (the **doc map**), which whole-document queries read directly, at the cost of extra storage. As in the default mode, Subcolumnization is controlled by `variant_max_subcolumns_count` and `variant_doc_materialization_min_rows`: once a data file reaches the row threshold, at most `variant_max_subcolumns_count` paths are extracted. With a larger row threshold, small batches only write the doc map, which speeds up ingest, and Subcolumnization is deferred to later compaction.
 
 <img src="/images/variant/variant-doc-mode.png" alt="DOC Mode: Deferred Extraction + Fast Document Return" width="700" />
 
-As illustrated above, during write the JSON is preserved as-is into a Doc Store for fast ingest. Subcolumns are extracted later during compaction. At read time, path-based queries (e.g. `SELECT v['user_id']`) read from materialized subcolumns at full columnar speed, while whole-document queries (`SELECT v`) read directly from the Doc Store without reconstructing from subcolumns.
+As illustrated above, during write the JSON is preserved as-is into a Doc Store for fast ingest. When a row threshold is set, subcolumns are extracted later during compaction. At read time, path-based queries (e.g. `SELECT v['user_id']`) read from materialized subcolumns at full columnar speed, while whole-document queries (`SELECT v`) read directly from the Doc Store without reconstructing from subcolumns.
 
 DOC mode has three distinct read paths depending on whether the queried path has been materialized:
 
@@ -107,8 +107,8 @@ Use the table below to pick a starting point, then read the matching section.
 | | Typical scenario | Recommended mode | Key configuration |
 |---|---|---|---|
 | **A** | Event logs, audit logs | Default VARIANT + V3 | Keep defaults |
-| **B** | Advertising / telemetry / user profiles (wide, hot paths few) | Sparse + V3 | `variant_max_subcolumns_count`, `variant_sparse_hash_shard_count` |
-| **C** | Model output / trace / archives (ingest-first or whole-doc return) | DOC mode + V3 | `variant_enable_doc_mode`, `variant_doc_materialization_min_rows` |
+| **B** | Advertising / telemetry / user profiles (wide, hot paths few) | Sparse + V3 | `variant_max_subcolumns_count`, `variant_doc_hash_shard_count` |
+| **C** | Model output / trace / archives (ingest-first or whole-doc return) | DOC mode + V3 | `variant_enable_doc_mode`, `variant_doc_materialization_min_rows`, `variant_doc_hash_shard_count` |
 | **D** | Orders / payments / devices (key paths need stable types) | Schema Template + A or B | Define only key paths |
 
 ### Default Mode
@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS telemetry_wide (
         'region' : STRING,
         properties(
             'variant_max_subcolumns_count' = '2048',
-            'variant_sparse_hash_shard_count' = '64'
+            'variant_doc_hash_shard_count' = '64'
         )
     >
 )
@@ -211,7 +211,9 @@ Use it when ingest throughput is the first priority, the workload frequently nee
 
 Watch for:
 - DOC mode is not the default answer for every wide-JSON workload. If hot-path analytics dominates, sparse columns usually fit better.
-- DOC mode and sparse columns are mutually exclusive. They cannot be enabled at the same time.
+- DOC mode can be set together with `variant_max_subcolumns_count` and `variant_doc_hash_shard_count`; see [VARIANT Storage and Tuning](./variant-storage-tuning.md).
+- The default shard count of DOC mode (`variant_doc_hash_shard_count`) is `1`. When queries often read paths of very wide JSON that are not materialized yet, set the shard count explicitly, such as `64` in the example above.
+- Apart from `DROP`, `RENAME`, and comment changes, a column that has a Schema Template cannot be altered, so its `variant_doc_materialization_min_rows` cannot change later. Choose the value when you create the table.
 
 ### Schema Template
 
@@ -243,6 +245,7 @@ Use it when only a few fields are business-critical and those paths need stricte
 Watch for:
 - Do not turn the whole JSON schema into a static template. That defeats the point of `VARIANT`.
 - Schema Template should cover key paths only; the rest stays dynamic.
+- The Schema Template cannot be changed after the column is created. Decide the key paths before you load production data.
 
 ## Performance
 
@@ -277,7 +280,8 @@ Key takeaways:
 ### Query Phase
 
 - **Do not use `SELECT *` as the main query pattern for very wide `VARIANT` columns.** Without DOC mode, `SELECT *` or `SELECT variant_col` must reconstruct large JSON from all subcolumns, which is much slower than specifying paths like `SELECT v['path']`.
-- **Always CAST subpaths when the query depends on type.** Type inference may not match expectations. If `v['id']` is actually stored as STRING but you compare with an integer literal, indexes will not be used and the result may be wrong.
+- **CAST subpaths to their stored type in filters.** A comparison such as `v['id'] = 123` casts the path implicitly and is evaluated row by row, so zone maps, BloomFilter, and indexes are not used. Write `CAST(v['id'] AS BIGINT) = 123`, with the type the path is stored as (check it with `DESC` after `SET describe_extend_variant_column = true`). A string path compared with a string literal needs no CAST.
+- **Know which comparison you get.** Comparing a path with a literal casts the path to a type chosen from the literal. Comparing two VARIANT values, or grouping, joining, or sorting by a VARIANT value, uses VARIANT semantics instead: numbers sort before strings, and `1` never equals `"1"`. See [Comparison, grouping, and ordering](./VARIANT.md#comparison-grouping-and-ordering).
 
 ### Operations Phase
 
@@ -290,11 +294,11 @@ Key takeaways:
 After creating a table, use this minimal sequence to verify everything works:
 
 ```sql
--- Insert sample data
+-- Insert sample data. INSERT stores a plain string as a VARIANT string, so parse the JSON text.
 INSERT INTO event_log VALUES
-    ('2025-01-01 10:00:00', 1001, 'click', '{"page": "home", "user_id": 42, "duration_ms": 320}'),
-    ('2025-01-01 10:00:01', 1002, 'purchase', '{"item": "widget", "price": 9.99, "user_id": 42}'),
-    ('2025-01-01 10:00:02', 1003, 'click', '{"page": "search", "user_id": 99, "query": "doris variant"}');
+    ('2025-01-01 10:00:00', 1001, 'click', PARSE_TO_VARIANT('{"page": "home", "user_id": 42, "duration_ms": 320}')),
+    ('2025-01-01 10:00:01', 1002, 'purchase', PARSE_TO_VARIANT('{"item": "widget", "price": 9.99, "user_id": 42}')),
+    ('2025-01-01 10:00:02', 1003, 'click', PARSE_TO_VARIANT('{"page": "search", "user_id": 99, "query": "doris variant"}'));
 
 -- Verify data
 SELECT payload['user_id'], payload['page'] FROM event_log;
@@ -303,13 +307,13 @@ SELECT payload['user_id'], payload['page'] FROM event_log;
 SET describe_extend_variant_column = true;
 DESC event_log;
 
--- Check per-row types
-SELECT variant_type(payload) FROM event_log;
+-- Check the type of one path, row by row
+SELECT variant_type(payload['user_id']) FROM event_log;
 ```
 
 ## Related Reading
 
-- [VARIANT](./VARIANT)
-- [Import Variant Data](../../../../data-operate/import/complex-types/variant)
-- [Storage Format V3](../../../../table-design/storage-format)
+- [VARIANT](./VARIANT.md)
+- [Import Variant Data](../../../../data-operate/import/complex-types/variant.md)
+- [Storage Format V3](../../../../table-design/storage-format.md)
 - [SEARCH Function](../../../../table-design/index/inverted-index/search-function.md)

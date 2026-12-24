@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "850caa1d56b123a3e082319af37c0811bc1e6db3efc6b757f441dbb48bbc490d",
+    "sourceTechnicalHash": "872f37bc9d799a1c2dfb25ace01716447f258467bd35dd45371be3bba38da642",
+    "targetHash": "a434a94d274d9707c247964d503c56a11658074533bf0f9604acd8e45ff822a6",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T14:27:14.928Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "850caa1d56b123a3e082319af37c0811bc1e6db3efc6b757f441dbb48bbc490d",
+      "targetHash": "a434a94d274d9707c247964d503c56a11658074533bf0f9604acd8e45ff822a6",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
+        "blob": "532363496975c729e81441b84e450993fb396cd6"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
+        "blob": "cae69cd06b6b091b318cc319983a9d77b487fcbc"
+      }
+    }
+  }
+}

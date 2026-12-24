@@ -1,5 +1,7 @@
+import { translate } from '@docusaurus/Translate';
 import React, { JSX } from 'react';
 import './DeploymentSection.scss';
+import {DeploymentDiagram} from './DeploymentDiagram';
 
 type DeploymentTone = 'green' | 'ink';
 
@@ -12,7 +14,6 @@ interface DeploymentCardItem {
     };
     subtitle: string;
     image: {
-        src: string;
         alt: string;
     };
     cta: {
@@ -25,34 +26,32 @@ const DEPLOYMENT_CARDS: DeploymentCardItem[] = [
     {
         tone: 'green',
         title: {
-            first: 'Compute',
-            second: 'Storage',
-            accent: 'COUPLED',
+            first: translate({ id: "homepage.deployment.001", message: "Compute" }),
+            second: translate({ id: "homepage.deployment.002", message: "Storage" }),
+            accent: translate({ id: "homepage.deployment.003", message: "COUPLED" }),
         },
-        subtitle: 'Classic MPP, with compute and storage co-located on each node for maximum local I/O and the lowest query latency.',
+        subtitle: translate({ id: "homepage.deployment.004", message: "Classic MPP, with compute and storage co-located on each node for maximum local I/O and the lowest query latency." }),
         image: {
-            src: '/images/next/home-page/cs-coupled.jpg',
-            alt: 'Apache Doris compute-storage coupled mode architecture diagram',
+            alt: translate({ id: "homepage.deployment.005", message: "Apache Doris compute-storage coupled mode architecture diagram" }),
         },
         cta: {
-            label: 'Deploy Now!',
+            label: translate({ id: "homepage.deployment.006", message: "Deploy Now!" }),
             href: '/docs/dev/install/intro',
         },
     },
     {
         tone: 'ink',
         title: {
-            first: 'Compute',
-            second: 'Storage',
-            accent: 'DECOUPLED',
+            first: translate({ id: "homepage.deployment.001", message: "Compute" }),
+            second: translate({ id: "homepage.deployment.002", message: "Storage" }),
+            accent: translate({ id: "homepage.deployment.007", message: "DECOUPLED" }),
         },
-        subtitle: 'Cloud-native architecture with stateless compute groups over shared object storage. Scale compute on demand and isolate workloads from one another.',
+        subtitle: translate({ id: "homepage.deployment.008", message: "Cloud-native architecture with stateless compute groups over shared object storage. Scale compute on demand and isolate workloads from one another." }),
         image: {
-            src: '/images/next/home-page/cs-decoupled.jpg',
-            alt: 'Apache Doris compute-storage decoupled mode architecture diagram',
+            alt: translate({ id: "homepage.deployment.009", message: "Apache Doris compute-storage decoupled mode architecture diagram" }),
         },
         cta: {
-            label: 'Deploy Now!',
+            label: translate({ id: "homepage.deployment.006", message: "Deploy Now!" }),
             href: '/docs/dev/install/intro',
         },
     },
@@ -75,7 +74,7 @@ function DeploymentCard({ card }: { card: DeploymentCardItem }): JSX.Element {
                 </a>
             </div>
             <div className="deployment-next__visual">
-                <img className="deployment-next__visual-image" src={card.image.src} alt={card.image.alt} />
+                <DeploymentDiagram decoupled={card.tone === 'ink'} title={card.image.alt} />
             </div>
         </article>
     );
@@ -83,15 +82,14 @@ function DeploymentCard({ card }: { card: DeploymentCardItem }): JSX.Element {
 
 export function DeploymentSection(): JSX.Element {
     return (
-        <section className="deployment-next">
+        <section id="deployment" className="deployment-next" aria-labelledby="deployment-next-title">
             <div className="home-next-container">
                 <div className="deployment-next__header">
-                    <div className="deployment-next__eyebrow">Deployment</div>
-                    <h2 className="deployment-next__headline">
-                        <span className="deployment-next__headline-line">Choose Your Architecture</span>
+                    <div className="deployment-next__eyebrow">{translate({ id: "homepage.deployment.010", message: "Deployment" })}</div>
+                    <h2 className="deployment-next__headline" id="deployment-next-title">
+                        <span className="deployment-next__headline-line">{translate({ id: "homepage.deployment.011", message: "Choose Your Architecture" })}</span>
                         <span className="deployment-next__headline-line deployment-next__headline-line--accent">
-                            One Engine, Two Modes
-                        </span>
+                            {translate({ id: "homepage.deployment.012", message: "One Engine, Two Modes" })}</span>
                     </h2>
                 </div>
 

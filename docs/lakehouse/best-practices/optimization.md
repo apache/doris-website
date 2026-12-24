@@ -32,11 +32,24 @@ The cache feature is disabled by default. Please refer to the [Data Cache](../da
 
 Since version 4.0.2, cache warmup functionality is supported, which can further actively utilize data cache to improve query performance.
 
+## External Split Spreading
+
+In development builds that support external split spreading, repeated queries for the same remote file split can be spread across eligible BEs. Consider enabling it when those queries saturate one BE while other eligible BEs have spare capacity.
+
+```sql
+-- Enable automatic spreading for the current session.
+SET external_scan_consistent_hash_spread_num = 0;
+```
+
+The default value `1` preserves the original scheduling. Spreading does not use live BE CPU usage or guarantee a throughput multiplier, and can increase cache copies and warmup reads. Compare throughput using the same query, cache state and resources. See [`external_scan_consistent_hash_spread_num`](../../sql-manual/basic-element/session-variables.md#external_scan_consistent_hash_spread_num) for candidate limits, locality rules and reset commands.
+
 ## HDFS Read Optimization
 
 Please refer to the **HDFS IO Optimization** section in the [HDFS Documentation](../storages/hdfs.md).
 
 ## Split Count Limit
+
+In 4.2.0, the defaults for `num_partitions_in_batch_mode` and `num_files_in_batch_mode` changed from `1024` to `1`. These thresholds determine when Doris starts fetching scan ranges in batches. They do not limit the total number of files a query can read. See [external table scan session variables](../../sql-manual/basic-element/session-variables.md#num_partitions_in_batch_mode).
 
 When querying external tables (Hive, Iceberg, Paimon, etc.), Doris splits files into multiple splits for parallel processing. In some scenarios, especially when there are a large number of small files, too many splits may be generated, leading to:
 
@@ -61,6 +74,23 @@ SET max_file_split_num = 0;
 ```
 
 When this limit is set, Doris dynamically calculates the minimum split size to ensure the split count does not exceed the specified limit.
+
+## File Scanner V2
+
+> Supported since version 4.1.4.
+
+File Scanner V2 is the new execution engine for scanning external table files. It covers the Parquet, ORC, CSV and JSON formats, as well as reads on table formats such as Hive, Iceberg, Paimon and Hudi. Compared with the previous scanner, it improves data pruning, concurrent splitting and memory usage.
+
+In 4.2.0, the `enable_file_scanner_v2` session variable controls whether to use this scanner and defaults to `true`. The development version always uses File Scanner V2 for file scans. Setting this variable to `false` cannot restore the old scanner and may prevent vector searches. Keep the default value.
+
+### Data Pruning Behavior
+
+File Scanner V2 **always performs safe partition pruning and expression ZoneMap pruning**, and is no longer controlled by the session variables below.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `enable_runtime_filter_partition_prune` | `true` | Whether to enable Runtime Filter partition pruning. File Scanner V2 always enables safe partition pruning, so setting it to `false` has no effect on it |
+| `enable_expr_zonemap_filter` | `true` (`false` before 4.2.0) | Whether to enable expression ZoneMap filtering. File Scanner V2 always enables safe expression ZoneMap filtering |
 
 ## Merge IO Optimization
 

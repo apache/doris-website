@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/paimon-catalog",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/paimon-catalog.mdx",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/catalogs/paimon-catalog.mdx",
+    "sourceCommit": "82ccae858254f24b1b3a85f181ec289e386d33ae",
+    "sourceHash": "09e66ae723ba8d6d8fd67bbdfd7a693dc38a071ae93ade685e70769d12b9f2c9",
+    "sourceTechnicalHash": "04feaa6546552ae91b90328754f3d7b30e000dfad6d142269fa1a0d66fd026d8",
+    "targetHash": "f5081ee43c054dfd08e3e5f3ef21cf5702f21fe6f9529888f78a0fe8581c0f36",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-20T20:42:30.483Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "6a7b4396b3108e9d2cb349f4b81873e8ccbfdff39879d71c4016b9d4a2e3b681",
+      "previousTargetHash": "75e0e319e191c8f77a60e8e4e2c33871914e522312c8eb2d87fe72a9257927a8",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 25,
+        "totalLines": 1434,
+        "ratio": 0.017433751743375175
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "09e66ae723ba8d6d8fd67bbdfd7a693dc38a071ae93ade685e70769d12b9f2c9",
+      "targetHash": "f5081ee43c054dfd08e3e5f3ef21cf5702f21fe6f9529888f78a0fe8581c0f36",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    }
+  }
+}

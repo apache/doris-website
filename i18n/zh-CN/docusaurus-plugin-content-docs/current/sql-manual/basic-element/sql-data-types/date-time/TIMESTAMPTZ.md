@@ -15,8 +15,7 @@ TIMESTAMPTZ 是 Doris 中用于存储带时区信息的日期时间数据类型�
 - SQL Server 使用 DATETIMEOFFSET
 - 其他一些数据库使用 TIMESTAMP WITH LOCAL TIME ZONE
 
-根据 SQL 标准，单独的 TIMESTAMP 类型不应携带时区信息（等同于 TIMESTAMP WITHOUT TIME ZONE）。考虑到用户习惯和使用便捷性，Doris 选择使用 TIMESTAMPTZ 这个更加简洁的命名来表示带时区的时间戳类型。
-注意目前 Doris 没有一个单独的 TIMESTAMP 类型，实际上用户完全可以使用 DATETIME 来存储时间。
+根据 SQL 标准，单独的 TIMESTAMP 类型不应携带时区信息（等同于 TIMESTAMP WITHOUT TIME ZONE）。考虑到用户习惯和使用便捷性，Doris 选择使用 TIMESTAMPTZ 这个更加简洁的命名来表示带时区的时间戳类型。Doris 没有单独的 `TIMESTAMP` 类型：不带时区且需要较大日期范围时使用 `DATETIME`，需要固定纳秒精度时使用 [`TIMESTAMP_NS`](./TIMESTAMP-NS.md)。
 
 TIMESTAMPTZ 的取值范围与 DATETIME 相同，为 `[0000-01-01 00:00:00.000000, 9999-12-31 23:59:59.999999]`。
 TIMESTAMPTZ 支持指定精度，格式为 TIMESTAMPTZ(p)，其中 `p` 表示精度，取值范围为 `[0, 6]`，默认值为 0。换句话说，TIMESTAMPTZ 等同于 TIMESTAMPTZ(0)。
@@ -37,11 +36,15 @@ TIMESTAMPTZ 的实现并非在每行数据中单独存储时区信息，而是�
 - 当输入字符串包含时区信息（如 `"2020-01-01 00:00:00+03:00"`）时，Doris 会使用该时区信息进行转换。
 - 当输入字符串不包含时区信息（如 `"2020-01-01 00:00:00"`）时，Doris 会使用当前会话的时区设置进行转换。
 
+自 4.1.5 版本起，历史 IANA 时区若含秒级偏移，输出会保留为 `+HH:MM:SS`，而不丢弃偏移秒数。输入时间戳中的数字偏移与会话固定偏移是不同约束：输入偏移的小时小于 `24`、分和秒小于 `60`；会话固定偏移仍限制在 `-12:00` 至 `+14:00`。转换到会话时区后，若本地年份超出 `0` 至 `9999`，输出会报错。自 4.1.6 / 4.2.0 起，FE 直接返回的常量结果也执行这一检查，并保留历史时区的秒级偏移。若遇到 `TIMESTAMPTZ local year is outside [0, 9999]`，请核对会话时区与时间点是否跨越了年份边界。
+
+自 4.1.5 版本起，Catalog 的外部带时区时间类型固定映射为 `TIMESTAMPTZ`，兼容标记 `enable.mapping.timestamp_tz=false` 不能恢复旧的 `DATETIME` 映射。Arrow Flight SQL 使用带时区注解的 Arrow Timestamp 传输时间点，查询 Schema 采用会话时区（`Z` 规范化为 `UTC`），`DATETIME` 则使用无时区 Timestamp。
+
 ### 存储与使用
 
 在 Doris 中，一个 TIMESTAMPTZ 类型字段占用 8 字节存储空间。
 
-TIMESTAMPTZ 与 DATETIME 类型之间支持相互转换，转换过程中会根据时区进行适当调整。TIMESTAMPTZ 支持隐式转换为 DATETIME，这使得不直接支持 TIMESTAMPTZ 的函数也能处理此类型的数据。
+TIMESTAMPTZ 支持与 DATETIME 和 TIMESTAMP_NS 相互转换，转换过程中会根据时区进行适当调整。TIMESTAMP_NS 转换为 TIMESTAMPTZ 时，会从纳秒精度四舍五入到目标 TIMESTAMPTZ 精度。
 
 ## 举例
 

@@ -23,7 +23,6 @@ According to the above rules, as time progresses, a total of 4 partitions will a
 
 When using dynamic partitioning, the following rules must be followed:
 
-* Dynamic partitioning will fail when used simultaneously with Cross-Cluster Replication (CCR).
 * Dynamic partitioning only supports Range type partitions on DATE/DATETIME columns.
 * Dynamic partitioning only supports a single partition key.
 
@@ -68,12 +67,13 @@ When using the ALTER TABLE statement to modify dynamic partitioning, the changes
 In the example below, the ALTER TABLE statement is used to modify a non-dynamic partitioned table to a dynamic partitioned table:
 
 ```sql
-CREATE TABLE test_dynamic_partition(
+CREATE TABLE test_partition(
     order_id    BIGINT,
     create_dt   DATE,
     username    VARCHAR(20)
 )
 DUPLICATE KEY(order_id)
+PARTITION BY RANGE(create_dt) ()
 DISTRIBUTED BY HASH(order_id) BUCKETS 10;
 
 ALTER TABLE test_partition SET (
@@ -209,4 +209,3 @@ PROPERTIES (
     "dynamic_partition.reserved_history_periods"="[2020-06-01,2020-06-20],[2020-10-31,2020-11-15]"
 );
 ```
-

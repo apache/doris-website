@@ -76,12 +76,22 @@ Time zone values can be given in several formats. The following are the standard
 | Type | Example | Description |
 | --- | --- | --- |
 | Standard named time zone | `Asia/Shanghai`, `America/Los_Angeles`, `Etc/GMT+3` | Sourced from the [local time zone data](#time-zone-data-source) |
-| Standard offset format | `+02:30`, `-10:00` | Special offsets such as `+12:03` are not supported |
+| Standard offset format | `+02:30`, `-10:00` | Since 4.2.0, valid offsets depend on the context. See the table below. |
 | Abbreviated time zone | `GMT`, `UTC` | Equivalent to the `+00:00` time zone |
 | Abbreviated time zone | `CST` | Equivalent to the `Asia/Shanghai` time zone |
 | Single letter Z | `Z` | Represents the Zulu time zone, equivalent to the `+00:00` time zone |
 
-In addition, letter parsing is case-insensitive.
+Since 4.2.0, the FE and BE apply the same checks to numeric offsets. The rules for offsets without a prefix depend on where you use them. Use the full offset format with a sign and a colon.
+
+| Context | Offset range | Examples and restrictions |
+| --- | --- | --- |
+| Session `time_zone` | `-12:00` to `+14:00` | Minutes can range from 00 to 59 as long as the offset stays within the limits. `+12:03` is valid. |
+| `DATETIME` string | `-14:00` to `+14:00` | Minutes must be 00, 30, or 45. Seconds are not allowed. `+12:03` is invalid. |
+| `TIMESTAMPTZ` string | `-18:00` to `+18:00` | Seconds are allowed. At 18 hours, minutes and seconds must both be zero. |
+
+Offsets prefixed with `UTC` or `GMT` follow the session offset limits.
+
+When setting the session `time_zone`, use the standard capitalization for region names, such as `Asia/Shanghai`. Aliases such as `CST`, `UTC`, and `GMT` are case-insensitive.
 
 :::caution Note
 Because of implementation differences, some other formats are currently supported in certain ingestion methods. **Production environments must not rely on formats that are not listed here. Their behavior may change at any time.** Watch the changelog of each release for related updates.
@@ -93,7 +103,7 @@ Because of implementation differences, some other formats are currently supporte
 
 The time zone affects the values returned by time functions such as `NOW()` and `CURTIME()`, as well as the time values shown in `SHOW LOAD` and `SHOW BACKENDS`.
 
-However, it does **not** affect the `LESS THAN` values of time-typed partition columns in `CREATE TABLE`, and it does not affect the displayed values of data stored as `DATE` or `DATETIME` types.
+However, it does **not** affect the `LESS THAN` values of time-typed partition columns in `CREATE TABLE`, and it does not affect the displayed values of data stored as `DATE`, `DATETIME`, or `TIMESTAMP_NS` types.
 
 Functions affected by the time zone:
 
@@ -107,9 +117,9 @@ Functions affected by the time zone:
 
 ### Effect on Time Types
 
-#### DATE / DATETIME Types
+#### DATE / DATETIME / TIMESTAMP_NS Types
 
-For the `DATE` and `DATETIME` types, time zone conversion is supported during data ingestion:
+For the `DATE`, `DATETIME`, and `TIMESTAMP_NS` types, time zone conversion is supported during data ingestion. `TIMESTAMP_NS` follows the same time-zone-naive storage rule as `DATETIME`, while preserving nine fractional-second digits:
 
 - **Data with time zone**: For example, given `2020-12-12 12:12:12+08:00` and a Stream Load header `timezone` of `+00:00`, the actual value stored in Doris is `2020-12-12 04:12:12`.
 - **Data without time zone**: For example, `2020-12-12 12:12:12` is treated as an absolute time, and no conversion occurs.
@@ -164,7 +174,7 @@ Time zone issues involve three main factors:
 2. **Ingestion time zone**: the header `timezone` specified during Stream Load, Broker Load, and similar ingestion methods.
 3. **Data time zone**: the time-zone literal in the data (for example, the `+08:00` in `2023-12-12 08:00:00+08:00`).
 
-Doris currently supports ingesting data from any time zone into Doris. Because Doris time types such as `DATETIME` do not carry time zone information internally and the stored data does not change with the time zone after ingestion, time data ingested into Doris falls into two categories:
+Doris currently supports ingesting data from any time zone into Doris. Because time types such as `DATETIME` and `TIMESTAMP_NS` do not carry time zone information internally and the stored data does not change with the time zone after ingestion, time data ingested into Doris falls into two categories:
 
 1. **Absolute time**
 
@@ -295,7 +305,7 @@ After all the above operations are completed on the BE machine, **the correspond
 
 ### Q: After changing `time_zone`, the query results for existing data change unexpectedly?
 
-Types such as `DATETIME` do not carry time zone information internally, and changing the cluster time zone after ingestion does not change the stored values. Confirm the cluster time zone before use, set `time_zone`, and do not change it afterward.
+Types such as `DATETIME` and `TIMESTAMP_NS` do not carry time zone information internally, and changing the cluster time zone after ingestion does not change the stored values. Confirm the cluster time zone before use, set `time_zone`, and do not change it afterward.
 
 ### Q: The time offset of Stream Load ingested data does not match expectations?
 

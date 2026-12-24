@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "compute-storage-decoupled/file-cache/file-cache",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/compute-storage-decoupled/file-cache/file-cache.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/compute-storage-decoupled/file-cache/file-cache.md",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "71f22b5698dfe40f78abcc1c5df33d6ea58cf5ac8ac401d379548fb88cd83e62",
+    "sourceTechnicalHash": "44e3927361aa5200020307e99aaeeae13511780bbb56b8cdcba70a2ad0597ccf",
+    "targetHash": "94731af24ff7ff78316d81b2cf39d6ef842ef3d91eb8929992f57861306f96f8",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-22T04:54:08.815Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "71f22b5698dfe40f78abcc1c5df33d6ea58cf5ac8ac401d379548fb88cd83e62",
+      "targetHash": "94731af24ff7ff78316d81b2cf39d6ef842ef3d91eb8929992f57861306f96f8",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 229: expected [\"inlineCode\",null,null,\"total_size\"]; received [\"inlineCode\",null,null,\"file_cache_path\"]\nprotected node 230: expected [\"inlineCode\",null,null,\"file_cache_path\"]; received [\"inlineCode\",null,null,\"total_size\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/file-cache/file-cache.md",
+        "blob": "168580fb3cc03c85514a7870d34d39e484631c02"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/file-cache/file-cache.md",
+        "blob": "80f25ec8a69d78de20134c80b64b6b7833140185"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "connection-integration/mysql-proto",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/connection-integration/mysql-proto.mdx",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
+    "sourceCommit": "68bbfd7175bdbbcff8dd29887fa84bb1e726c330",
+    "sourceHash": "229857762bd02dba6bd92c7651187c852e6d7424db503b8d12b2b537d4184a25",
+    "sourceTechnicalHash": "51f4d4798f1ac4061aa82c1d9de476c040669359313d9e9113d753ade64b2d4a",
+    "targetHash": "53c4e6b4f5dc9eb7c338959aeec927ecd35aa55dde3f28aa16dcf55d095c35ab",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-22T05:07:14.651Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "229857762bd02dba6bd92c7651187c852e6d7424db503b8d12b2b537d4184a25",
+      "targetHash": "53c4e6b4f5dc9eb7c338959aeec927ecd35aa55dde3f28aa16dcf55d095c35ab",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/mysql-proto.mdx",
+        "blob": "308103327f5e844093f8e96df13325c87e6262d1"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
+        "blob": "89c6177a646d62bafea228aa4463d3d2aecc4bf8"
+      }
+    }
+  }
+}

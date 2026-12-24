@@ -22,7 +22,7 @@ STRUCT 类型用于将多个字段组合成一个结构体，每个字段可以�
 - `STRUCT` 类型之间的转换取决于内部的类型之间是否能转换(名字不影响转换)，`STRUCT`类型不能转成其他类型。
   - 字符串类型可以转换成`STRUCT`类型（通过解析的形式，解析失败返回 NULL）。
 - `STRUCT` 类型在`AGGREGATE`表模型中只支持`REPLACE`和`REPLACE_IF_NOT_NULL`，**在任何表模型中都无法作为KEY列，无法作为分区分桶列。**
-- `STRUCT`类型的列不支持比较或者算数运算，**不支持`ORDER BY`和`GROUP BY`操作，不支持作为`JOIN KEY`，不支持在`DELETE`语句中使用**。
+- `STRUCT`类型的列不支持比较或者算数运算，包括`IN`和`NOT IN`，**不支持`ORDER BY`和`GROUP BY`操作，不支持作为`JOIN KEY`，不支持在`DELETE`语句中使用**。
 - `STRUCT`类型的列不支持建立任何索引。
   
 ## 类型构造
@@ -86,27 +86,50 @@ STRUCT 类型用于将多个字段组合成一个结构体，每个字段可以�
 
 ## 元素访问
 
-- 使用`STRUCT_ELEMENT(struct, k/field_name)`访问`STRUCT`内部的某一个子列。
-  - k表征位置，从1开始。
-  - `filed_name` 是`STRUCT`的子列的名字。
+可以通过以下等价方式访问 `STRUCT` 内部的某一个子列：
+
+- `ELEMENT_AT(struct, k/field_name)` 函数。
+
+- 下标运算符 `struct[k]` / `struct['field_name']`。
+
+- 点运算符 `struct_col.field_name`（仅适用于 `STRUCT` 列）。
+
+其中 k 表征位置（常量，从 1 开始），`field_name` 是子列的名字（字符串常量）。字段名按**大小写不敏感**匹配。访问不存在的字段名或越界的位置会报错。
+
+:::caution
+因业界其他数据库和查询引擎均无此函数，`STRUCT_ELEMENT` 自 4.1.3 版本起已移除，请改用 `ELEMENT_AT` 或下标 / 点运算符。
+:::
+
+- 使用 `ELEMENT_AT` 或下标运算符按位置或字段名访问。
+
   ```SQL
-  SELECT STRUCT_ELEMENT(NAMED_STRUCT("name", "Jack", "id", 1728923), 1);
+  SELECT ELEMENT_AT(NAMED_STRUCT("name", "Jack", "id", 1728923), 1);
 
-  +----------------------------------------------------------------+
-  | STRUCT_ELEMENT(NAMED_STRUCT("name", "Jack", "id", 1728923), 1) |
-  +----------------------------------------------------------------+
-  | Jack                                                           |
-  +----------------------------------------------------------------+
-  
+  +------------------------------------------------------------+
+  | ELEMENT_AT(NAMED_STRUCT('name', 'Jack', 'id', 1728923), 1) |
+  +------------------------------------------------------------+
+  | Jack                                                       |
+  +------------------------------------------------------------+
 
-  SELECT STRUCT_ELEMENT(NAMED_STRUCT("name", "Jack", "id", 1728923), "id");
-  
-  +-------------------------------------------------------------------+
-  | STRUCT_ELEMENT(NAMED_STRUCT("name", "Jack", "id", 1728923), "id") |
-  +-------------------------------------------------------------------+
-  |                                                           1728923 |
-  +-------------------------------------------------------------------+
+  SELECT NAMED_STRUCT("name", "Jack", "id", 1728923)['id'];
+
+  +--------------------------------------------------+
+  | NAMED_STRUCT('name', 'Jack', 'id', 1728923)['id'] |
+  +--------------------------------------------------+
+  |                                          1728923 |
+  +--------------------------------------------------+
   ```
+
+- 对于 `STRUCT` 列，使用点运算符按名字访问子列，并支持嵌套访问，如 `s.a.b`。
+
+  ```SQL
+  -- 表中有一个 STRUCT 列：s STRUCT<a: INT, b: DOUBLE>
+  SELECT s.a, s.b FROM struct_table;
+
+  -- 嵌套 STRUCT 列：s STRUCT<s: STRUCT<s: STRUCT<s: INT>>>
+  SELECT s.s.s.s FROM nested_struct_table;
+  ```
+
 ## 示例
 
 - 嵌套复杂类型
@@ -140,20 +163,20 @@ STRUCT 类型用于将多个字段组合成一个结构体，每个字段可以�
     STRUCT('2021-01-01 00:00:00', '2021-01-02 00:00:00', STRUCT(100, 50))
   ));
 
-  -- 查询
-  SELECT STRUCT_ELEMENT(STRUCT_ELEMENT(struct_complex, 'basic_info'), 'name')  FROM struct_table order by id;
-  +----------------------------------------------------------------------+
-  | STRUCT_ELEMENT(STRUCT_ELEMENT(struct_complex, 'basic_info'), 'name') |
-  +----------------------------------------------------------------------+
-  | John                                                                 |
-  +----------------------------------------------------------------------+
+  -- 查询（嵌套 struct 字段访问使用点运算符）
+  SELECT struct_complex.basic_info.name FROM struct_table order by id;
+  +--------------------------------+
+  | struct_complex.basic_info.name |
+  +--------------------------------+
+  | John                           |
+  +--------------------------------+
 
-  SELECT STRUCT_ELEMENT(STRUCT_ELEMENT(STRUCT_ELEMENT(struct_complex, 'metadata'), 'stats'), 'views') FROM struct_table order by id;
-  +----------------------------------------------------------------------------------------------+
-  | STRUCT_ELEMENT(STRUCT_ELEMENT(STRUCT_ELEMENT(struct_complex, 'metadata'), 'stats'), 'views') |
-  +----------------------------------------------------------------------------------------------+
-  |                                                                                          100 |
-  +----------------------------------------------------------------------------------------------+
+  SELECT struct_complex.metadata.stats.views FROM struct_table order by id;
+  +-------------------------------------+
+  | struct_complex.metadata.stats.views |
+  +-------------------------------------+
+  |                                 100 |
+  +-------------------------------------+
   ```
 
 - 修改类型

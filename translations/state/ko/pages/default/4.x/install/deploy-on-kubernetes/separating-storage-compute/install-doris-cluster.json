@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceHash": "de97f7d0b2319c502aa33ebe6553d92e0db0a546233e3838aae400d89a2cc5a7",
+    "sourceTechnicalHash": "97f2a3eebc1eee23ab8e7492c0b5469f4d5f3b9615b17b26a47ba9ab483147df",
+    "targetHash": "82406df7ebb34466e7236410a1e590cb8cbb126d8f3bd2d090123d4ecf3ed180",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-13T21:54:42.414Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "de97f7d0b2319c502aa33ebe6553d92e0db0a546233e3838aae400d89a2cc5a7",
+      "targetHash": "82406df7ebb34466e7236410a1e590cb8cbb126d8f3bd2d090123d4ecf3ed180",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"5\",\"5\",\"5\",\"5\",\"5\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4\",\"5\",\"5\",\"5\",\"5\",\"5\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\",\"8\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"AVAILABLE\"]; received [\"inlineCode\",null,null,\"kubectl get fdb\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"kubectl get fdb\"]; received [\"inlineCode\",null,null,\"AVAILABLE\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+        "blob": "19846e3aa259958a1031a63310830e81abd9e25e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/install-doris-cluster.md",
+        "blob": "0ed0d2c753390f3940b12b96945419ff2852d331"
+      }
+    }
+  }
+}

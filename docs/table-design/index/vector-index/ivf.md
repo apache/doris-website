@@ -46,7 +46,7 @@ This article answers the following questions:
 
 - What is the IVF index? Why does it accelerate vector retrieval?
 - How do you create, build, and drop an IVF index in Apache Doris?
-- How do you choose key parameters such as `nlist` and `nprobe` to balance recall and performance?
+- How do you choose `ivf_cluster_rows`, `nlist`, and probe settings to balance recall and performance?
 - What factors affect recall? How do you avoid performance degradation?
 
 ## Quick Navigation
@@ -127,8 +127,7 @@ CREATE TABLE sift_1M (
   INDEX ann_index (embedding) USING ANN PROPERTIES(
       "index_type"="ivf",
       "metric_type"="l2_distance",
-      "dim"="128",
-      "nlist"="1024"
+      "dim"="128"
   )
 ) ENGINE=OLAP
 DUPLICATE KEY(id) COMMENT "OLAP"
@@ -292,7 +291,7 @@ The core metric of vector search is recall. **Any performance figure is meaningf
 
 This section discusses items 1 and 3. Vector quantization is covered in other documents.
 
-### Index Hyperparameters: nlist and nprobe
+### Index and Query Parameters
 
 IVF uses key parameters during index building and at query time:
 
@@ -308,10 +307,16 @@ IVF uses key parameters during index building and at query time:
 
 | Parameter | Purpose | Effect | Doris default |
 | --- | --- | --- | --- |
-| `nlist` | Number of clusters (inverted lists) | A larger value gives finer granularity and faster search, but increases clustering cost and makes neighbors more likely to be scattered across different clusters | 1024 |
-| `nprobe` | Number of clusters probed at query time | A larger value gives higher recall and higher latency; a smaller value is faster but more likely to miss results | 64 |
+| `ivf_cluster_rows` | Target nonempty vectors per inverted list in each Segment | Doris sets the list count to `max(1, round(nonempty_vectors / ivf_cluster_rows))`, capped by the BE setting `ann_index_ivf_max_nlist`. Valid range: 1 to 65536. Cannot be combined with `nlist`. | 384 when `nlist` is omitted |
+| `nlist` | Fixed list count for every Segment | Optional alternative to `ivf_cluster_rows`. A fixed count may be poorly matched to Segments of different sizes. | Not set when adaptive sizing is used |
+| `ivf_nprobe` | Absolute number of lists to probe | A positive value overrides `ivf_nprobe_ratio`. `-1` enables proportional probing. | `-1` |
+| `ivf_nprobe_ratio` | Fraction of each Segment's lists to probe when `ivf_nprobe = -1` | Doris probes `max(1, ceil(ratio * actual_segment_nlist))` lists. Valid range: 0 to 1; a ratio of 0 still probes one list. | `0.05` |
 
-**Measured results on the SIFT_1M dataset**:
+For example, a Segment with 100,000 nonempty vectors and the default `ivf_cluster_rows=384` gets about 260 lists; the default 5% ratio probes 13 of them. `ann_index_ivf_max_nlist` defaults to 65536 and is mutable on the BE. It caps only list counts derived from `ivf_cluster_rows`, not an explicitly configured `nlist`.
+
+To use a fixed probe count, run `SET ivf_nprobe = 64;`. To return to proportional probing, run `SET ivf_nprobe = -1;` and, if needed, adjust the fraction with `SET ivf_nprobe_ratio = 0.1;`. More lists can improve recall at the cost of latency. Validate the trade-off on your data.
+
+**Measured results on the SIFT_1M dataset with explicitly fixed `nlist` and `ivf_nprobe`** (these are benchmark settings, not current defaults):
 
 | nlist | nprobe | recall@100 |
 | --- | --- | --- |
@@ -355,13 +360,13 @@ Data in a Doris internal table is organized in the following hierarchy:
 
 Like inverted indexes, vector indexes operate at Segment granularity. The Segment size is controlled by the BE configuration items `write_buffer_size` and `vertical_compaction_max_segment_size`. During loading or Compaction, when the memtable accumulates to a certain size, it is flushed to a Segment file, and a vector index is built for that Segment (multiple index columns produce multiple indexes).
 
-Each combination of IVF index parameters can effectively cover only a limited amount of data. **When the number of rows in a Segment exceeds a threshold, recall drops.**
+With an explicitly fixed `nlist`, larger Segments can reduce recall at the same probe count. The default `ivf_cluster_rows` sizes lists for each Segment, including Segments rebuilt by Compaction; proportional probing then follows that Segment's actual list count. Recall still depends on data distribution, training quality, and the chosen probe ratio.
 
 > Tip: Use `SHOW TABLETS FROM <table>` to check the Compaction status of a table. Open the corresponding URL to see the number of Segments.
 
 ### Effect of Compaction on Recall
 
-Compaction merges multiple small Segments into larger ones, which makes index parameters that were tuned for smaller data sizes ineffective and reduces recall.
+Compaction merges small Segments into larger ones. Fixed `nlist` and probe counts tuned for small Segments may then need retuning; adaptive list sizing and proportional probing adjust to the rebuilt Segment size.
 
 **Best practice**: Trigger a FULL COMPACTION before running `BUILD INDEX`. Building the index on fully merged Segments has two benefits:
 
@@ -433,13 +438,13 @@ NUM_PER_BATCH=1000000 python3 -m vectordbbench doris --host 127.0.0.1 --port 903
 IVF is suitable for large-scale scenarios that have sufficient memory and need to balance build cost with query latency. HNSW has an advantage in query latency but a higher memory footprint. See the [HNSW documentation](./hnsw.md) for details.
 
 **Q2: Why is recall still low after `BUILD INDEX`?**
-Common causes include: `nprobe` is set too low, Segments are too large so the index does not cover them well, or FULL COMPACTION was not run before BUILD. See [Recall Optimization](#recall-optimization).
+Common causes include: too few lists are probed, an explicit fixed `nlist` is poorly matched to Segment sizes, or FULL COMPACTION was not run before BUILD. See [Recall Optimization](#recall-optimization).
 
 **Q3: Why run a cold query before high-concurrency queries?**
 The IVF index must be fully loaded into memory to accelerate queries. The cold query warms the cache by loading the index from disk into memory, which avoids performance degradation on the first online query.
 
-**Q4: Does the default `nlist` value of 1024 need to be adjusted?**
-Doris defaults to `nlist=1024` and `nprobe=64`, which work for most medium-sized datasets. Adjust based on your actual data size and recall requirements following [Hyperparameter Selection in Practice](#hyperparameter-selection-in-practice).
+**Q4: How are the default list and probe counts chosen?**
+Doris defaults to `ivf_cluster_rows=384` when `nlist` is omitted. Each Segment derives its own list count, and `ivf_nprobe=-1` with `ivf_nprobe_ratio=0.05` probes 5% of those lists, rounded up to at least one. Set an explicit `nlist` for fixed list sizing or a positive `ivf_nprobe` for a fixed probe count. Tune recall and latency as described in [Hyperparameter Selection in Practice](#hyperparameter-selection-in-practice).
 
 **Q5: Does `DROP INDEX` release memory immediately?**
 `DROP INDEX` removes the index definition, and the index files are cleaned up afterwards. During parameter tuning, use it together with the `CREATE INDEX` and `BUILD INDEX` workflow.
@@ -452,7 +457,7 @@ Doris defaults to `nlist=1024` and `nprobe=64`, which work for most medium-sized
 
 | Symptom | Possible cause | Solution |
 | --- | --- | --- |
-| Recall is significantly lower than expected | `nprobe` is too low / Segments are too large / FULL COMPACTION was not run | Increase `nprobe`; run FULL COMPACTION before BUILD; adjust `nlist` |
+| Recall is significantly lower than expected | Too few lists are probed / fixed `nlist` is poorly matched to Segment sizes / FULL COMPACTION was not run | Increase `ivf_nprobe_ratio` or set a positive `ivf_nprobe`; run FULL COMPACTION before BUILD; consider adaptive list sizing |
 | First query has very high latency, subsequent queries are normal | The index has not yet been loaded into memory (cold load) | Run a cold query to warm up before high-concurrency queries |
 | BE memory is tight and query performance degrades | The index does not fully reside in memory, causing frequent IO | Expand BE memory; consider using quantization compression to reduce memory usage |
 | `BUILD INDEX` does not finish for a long time | The task is asynchronous and the data volume is large | Check progress with `SHOW BUILD INDEX WHERE TableName = "<tbl>"` |

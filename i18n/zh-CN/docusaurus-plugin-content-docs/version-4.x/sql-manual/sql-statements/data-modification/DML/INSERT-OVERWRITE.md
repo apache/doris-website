@@ -10,6 +10,8 @@
 
 该语句的功能是重写表或表的某些分区
 
+自 4.1.6 / 4.2.0 起，向 Doris 内部 OLAP 表写入时，指定 `PARTITION (列名=值)` 会报错。请使用已有分区的名称，如 `PARTITION (p1, p2)`，并在写入数据中提供分区列的值。使用 `INSERT OVERWRITE` 时也可用 `PARTITION (*)` 自动检测需要覆盖的分区。
+
 ```sql
 INSERT OVERWRITE table table_name
     [ PARTITION (p1, ... | *) ]

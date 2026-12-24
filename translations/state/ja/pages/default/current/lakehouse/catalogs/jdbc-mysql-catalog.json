@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/jdbc-mysql-catalog",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/jdbc-mysql-catalog.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-mysql-catalog.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "7868b9e567d85e8ae7bae9806c6c4cc4b20d840b20438c20cc086642d307b32b",
+    "sourceTechnicalHash": "c7b517f9af29d2ddaa2b5ccdfa04d46b84a40a5d9c6c52fd438ccb6fb594e186",
+    "targetHash": "97a24d24630b2c9c29d5cd74a44ac93994fe0cfd36b811d6584e6bb87d501797",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T19:21:15.727Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "7868b9e567d85e8ae7bae9806c6c4cc4b20d840b20438c20cc086642d307b32b",
+      "targetHash": "97a24d24630b2c9c29d5cd74a44ac93994fe0cfd36b811d6584e6bb87d501797",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-mysql-catalog.md",
+        "blob": "7a0cf05bd7a592ad4cac6edfd0e31aa78a03bd9a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-mysql-catalog.md",
+        "blob": "6a21018fe2b0b8ef12b2798db2eba26eb6694d2b"
+      }
+    }
+  }
+}

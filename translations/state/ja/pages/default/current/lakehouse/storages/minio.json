@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/storages/minio",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/storages/minio.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/storages/minio.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "aa6e42f0fc16a91b7d948119516254664bbcd918b125c11c210bd4a16faf057e",
+    "sourceTechnicalHash": "74ee1b7ffb1d30f400ffb26dc611a2dc0b3902a536958ef1709e18b802268559",
+    "targetHash": "f43c8089d45d19a4c34889a9a55f2fe5ee0d89b7c191d41d28a3c2bc08d7da02",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T04:47:53.997Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "aa6e42f0fc16a91b7d948119516254664bbcd918b125c11c210bd4a16faf057e",
+      "targetHash": "f43c8089d45d19a4c34889a9a55f2fe5ee0d89b7c191d41d28a3c2bc08d7da02",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/storages/minio.md",
+        "blob": "b47f76133463c2ea8d046faca7fabcaec36abd06"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/storages/minio.md",
+        "blob": "dc4351680c8b7b4f0857b3c2efe9a9faf112c799"
+      }
+    }
+  }
+}

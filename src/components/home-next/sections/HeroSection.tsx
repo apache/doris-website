@@ -1,10 +1,15 @@
+import { localizedAiLabels } from '@site/src/utils/localization';
+import { translate } from '@docusaurus/Translate';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import React, { JSX, useState, useEffect, useMemo, useRef } from 'react';
 import { StarGreenIcon } from '@site/src/components/Icons/star-green-icon';
+import { buildCommunityEntryUrl, getCommunityName } from '@site/src/components/slack-redirect/slack-attribution.logic';
+import { TelegramIcon } from '@site/src/components/Icons/telegram';
 import './HeroSection.scss';
 
 // ─── SVG atoms ───────────────────────────────────────────────────────────────
 
-function LightningSvg({ size = 24, color = '#FFD23F' }: { size?: number; color?: string }): JSX.Element {
+function LightningSvg({ size = 24, color = 'var(--brand-accent)' }: { size?: number; color?: string }): JSX.Element {
     return (
         <svg
             className="hero-next-lightning"
@@ -160,8 +165,7 @@ function SqlCard({ rendered, isDone, activeLine, runState, onRun, onReset }: Sql
                             <LightningSvg size={14} />
                             {runState === 'executing' && (
                                 <span className="hn-sql-card__result-text" role="status" aria-live="polite">
-                                    EXECUTING QUERY ...
-                                </span>
+                                    {translate({ id: "homepage.hero.002", message: "EXECUTING QUERY ..." })}</span>
                             )}
                             {runState === 'done' && (
                                 <span className="hn-sql-card__result-time">0.043s</span>
@@ -173,22 +177,20 @@ function SqlCard({ rendered, isDone, activeLine, runState, onRun, onReset }: Sql
                             type="button"
                             className="hn-sql-card__run hn-sql-card__run--reset"
                             onClick={onReset}
-                            aria-label="Reset"
+                            aria-label={translate({ id: "homepage.hero.004", message: "Reset" })}
                         >
                             <span className="hn-sql-card__run-glyph" aria-hidden="true">↺</span>
-                            RESET
-                        </button>
+                            {translate({ id: "homepage.hero.005", message: "RESET" })}</button>
                     ) : (
                         <button
                             type="button"
                             className={`hn-sql-card__run${runState === 'ready' ? ' hn-sql-card__run--pulse' : ''}`}
                             onClick={onRun}
                             disabled={runState !== 'ready'}
-                            aria-label="Run query"
+                            aria-label={translate({ id: "homepage.hero.007", message: "Run query" })}
                         >
                             <span className="hn-sql-card__run-glyph" aria-hidden="true">▶</span>
-                            RUN
-                        </button>
+                            {translate({ id: "homepage.hero.008", message: "RUN" })}</button>
                     )}
                 </div>
             </div>
@@ -253,7 +255,7 @@ function ResultTable(): JSX.Element {
             </div>
             <div className="hn-result-table__footer">
                 <LightningSvg size={13} color="#0F1A14" />
-                <span className="hn-result-table__footer-text">3 docs · scanned 18.4M vectors</span>
+                <span className="hn-result-table__footer-text">{translate({ id: "homepage.hero.015", message: "3 docs · scanned 18.4M vectors" })}</span>
             </div>
         </div>
     );
@@ -304,8 +306,7 @@ function SqlEditorPanel(): JSX.Element {
                     <div className="hero-next__perf-pill">
                         <LightningSvg size={14} color="#0F1A14" />
                         <span>
-                            <strong>Structured, full-text, and vector</strong> search, all in one SQL.
-                        </span>
+                            <strong>{translate({ id: "homepage.hero.016", message: "Structured, full-text, and vector" })}</strong> {translate({ id: "homepage.hero.017", message: " search, all in one SQL." })}</span>
                     </div>
                 )}
             </div>
@@ -355,20 +356,17 @@ function SearchResults(): JSX.Element {
     return (
         <div className="hn-search-results">
             <div className="hn-search-results__head">
-                <span className="hn-search-results__head-label">RESULT · 5 DOCS · RANKED</span>
+                <span className="hn-search-results__head-label">{translate({ id: "homepage.hero.020", message: "RESULT · 5 DOCS · RANKED" })}</span>
                 <span className="hn-search-results__legend">
                     <span className="hn-search-results__legend-chip">
                         <i className="hn-search-results__dot hn-search-results__dot--text" />
-                        Full-text
-                    </span>
+                        {translate({ id: "homepage.hero.021", message: "Full-text" })}</span>
                     <span className="hn-search-results__legend-chip">
                         <i className="hn-search-results__dot hn-search-results__dot--vec" />
-                        Vector
-                    </span>
+                        {translate({ id: "homepage.hero.022", message: "Vector" })}</span>
                     <span className="hn-search-results__legend-chip">
                         <i className="hn-search-results__dot hn-search-results__dot--str" />
-                        Filter
-                    </span>
+                        {translate({ id: "homepage.hero.023", message: "Filter" })}</span>
                 </span>
             </div>
             <div className="hn-search-results__rows">
@@ -441,11 +439,11 @@ interface DragState {
 
 const NODES_3D: GraphNode[] = [
     { id: 'docs',   pos: [ 0.00,  0.00,  0.00], r: 22, color: '#FAF6EE' },
-    { id: 'ai',     pos: [ 0.85,  0.55, -0.30], r: 18, color: '#2DDFA8' },
+    { id: 'ai',     pos: [ 0.85,  0.55, -0.30], r: 18, color: 'var(--brand-primary-glow)' },
     { id: 'rag',    pos: [-0.80,  0.50,  0.40], r: 16, color: '#FF8FA3' },
     { id: 'search', pos: [ 0.55, -0.75,  0.55], r: 18, color: '#7DD3FF' },
     { id: 'vec',    pos: [-0.65, -0.55, -0.55], r: 14, color: '#C7B5FF' },
-    { id: 'embed',  pos: [ 0.10,  0.85,  0.70], r: 14, color: '#FFD23F' },
+    { id: 'embed',  pos: [ 0.10,  0.85,  0.70], r: 14, color: 'var(--brand-accent)' },
 ];
 
 const EDGES_3D: Array<[GraphNodeId, GraphNodeId]> = [
@@ -534,7 +532,7 @@ function NodeGraph(): JSX.Element {
     return (
         <div className="hn-node-graph">
             <div className="hn-node-graph__head">
-                <span className="hn-node-graph__head-label">KNOWLEDGE GRAPH</span>
+                <span className="hn-node-graph__head-label">{translate({ id: "homepage.hero.027", message: "KNOWLEDGE GRAPH" })}</span>
             </div>
             <div
                 className={`hn-node-graph__canvas${drag ? ' hn-node-graph__canvas--dragging' : ''}`}
@@ -547,8 +545,8 @@ function NodeGraph(): JSX.Element {
                 <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" className="hn-node-graph__svg" aria-hidden="true">
                     <defs>
                         <radialGradient id="hn-node-graph-floor" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stopColor="rgba(255,210,63,0.10)" />
-                            <stop offset="70%" stopColor="rgba(255,210,63,0)" />
+                            <stop offset="0%" stopColor="rgb(var(--brand-accent-rgb) / 0.10)" />
+                            <stop offset="70%" stopColor="rgb(var(--brand-accent-rgb) / 0)" />
                         </radialGradient>
                     </defs>
                     <ellipse cx="50" cy="58" rx="36" ry="6" fill="url(#hn-node-graph-floor)" />
@@ -568,7 +566,7 @@ function NodeGraph(): JSX.Element {
                                 y1={pointA.y}
                                 x2={pointB.x}
                                 y2={pointB.y}
-                                stroke={active ? '#FFD23F' : 'rgba(245,239,228,1)'}
+                                stroke={active ? 'var(--brand-accent)' : 'var(--brand-cream)'}
                                 strokeOpacity={opacity}
                                 strokeWidth={active ? 0.45 : 0.22}
                                 vectorEffect="non-scaling-stroke"
@@ -596,7 +594,7 @@ function NodeGraph(): JSX.Element {
                                 opacity: depthAlpha,
                                 zIndex: Math.round((z + 2) * 100),
                                 boxShadow: isHovered
-                                    ? '0 0 0 3px rgba(255,210,63,0.55), 0 8px 22px rgba(255,210,63,0.45)'
+                                    ? '0 0 0 3px rgb(var(--brand-accent-rgb) / 0.55), 0 8px 22px rgb(var(--brand-accent-rgb) / 0.45)'
                                     : `0 ${4 * scale}px ${10 * scale}px rgba(0,0,0,${0.35 * scale})`,
                             }}
                             onPointerEnter={() => {
@@ -638,7 +636,7 @@ function BarChart(): JSX.Element {
     return (
         <div className="hn-bar-chart">
             <div className="hn-bar-chart__head">
-                <span className="hn-bar-chart__head-label">QUERIES / DAY</span>
+                <span className="hn-bar-chart__head-label">{translate({ id: "homepage.hero.033", message: "QUERIES / DAY" })}</span>
                 <span className="hn-bar-chart__head-num">
                     <span className="hn-bar-chart__head-val">2.4M</span>
                     <span className="hn-bar-chart__head-delta">▲ 12%</span>
@@ -668,9 +666,9 @@ function BarChart(): JSX.Element {
                 ))}
             </div>
             <div className="hn-bar-chart__foot">
-                <span className="hn-bar-chart__foot-chip"><i style={{ background: '#FFD23F' }} />P50 18ms</span>
-                <span className="hn-bar-chart__foot-chip"><i style={{ background: '#2DDFA8' }} />P99 43ms</span>
-                <span className="hn-bar-chart__foot-chip"><i style={{ background: '#C7B5FF' }} />error 0.00%</span>
+                <span className="hn-bar-chart__foot-chip"><i style={{ background: 'var(--brand-accent)' }} />P50 18ms</span>
+                <span className="hn-bar-chart__foot-chip"><i style={{ background: 'var(--brand-primary-glow)' }} />P99 43ms</span>
+                <span className="hn-bar-chart__foot-chip"><i style={{ background: '#C7B5FF' }} />{translate({ id: "homepage.hero.039", message: "error 0.00%" })}</span>
             </div>
         </div>
     );
@@ -686,8 +684,8 @@ function NodeGraphAndBars(): JSX.Element {
 }
 
 const REPORT_SLIDES = [
-    { label: 'Show search results' },
-    { label: 'Show knowledge graph and query chart' },
+    { label: translate({ id: "homepage.hero.040", message: "Show search results" }) },
+    { label: translate({ id: "homepage.hero.041", message: "Show knowledge graph and query chart" }) },
 ];
 
 function ReportCarousel(): JSX.Element {
@@ -730,7 +728,7 @@ function ReportCarousel(): JSX.Element {
             >
                 <NodeGraphAndBars />
             </div>
-            <div className="hn-report-carousel__dots" role="tablist" aria-label="Switch report animation">
+            <div className="hn-report-carousel__dots" role="tablist" aria-label={translate({ id: "homepage.hero.044", message: "Switch report animation" })}>
                 {REPORT_SLIDES.map((slide, index) => (
                     <button
                         key={slide.label}
@@ -847,6 +845,8 @@ function MascotWithEyes(): JSX.Element {
 // ─── HeroSection ─────────────────────────────────────────────────────────────
 
 export function HeroSection(): JSX.Element {
+    const { i18n: { currentLocale } } = useDocusaurusContext();
+    const communityName = getCommunityName(currentLocale);
     return (
         <section className="hero-next">
             {/* Layered backgrounds */}
@@ -856,8 +856,8 @@ export function HeroSection(): JSX.Element {
                 <svg viewBox="0 0 600 600" width="600" height="600">
                     <path
                         d="M340 60 L160 340 L290 340 L240 540 L440 240 L310 240 L370 60 Z"
-                        fill="rgba(255, 210, 63, 0.08)"
-                        stroke="rgba(255, 210, 63, 0.25)"
+                        fill="rgb(var(--brand-accent-rgb) / 0.08)"
+                        stroke="rgb(var(--brand-accent-rgb) / 0.25)"
                         strokeWidth="2"
                     />
                 </svg>
@@ -868,54 +868,46 @@ export function HeroSection(): JSX.Element {
                 {/* ── Left column ── */}
                 <div className="hero-next__left">
                     <div className="hero-next__intro">
-                        <h1 className="hero-next__title">
+                        <h1 className="hero-next__title" lang="en" aria-label="Lightning Fast Analytics and Search Database">
                             <span className="hero-next__title-line">Lightning</span>
                             <span className="hero-next__title-line hero-next__title-fast">
                                 <span className="hero-next__title-accent">Fast</span>
                                 <LightningSvg size={56} />
                             </span>
                             <span className="hero-next__title-line hero-next__title-line--mascot-host">
-                                <span className="hero-next__title-accent">Analytics</span> and
-                                <MascotWithEyes />
+                                <span className="hero-next__title-accent">Analytics</span> and<MascotWithEyes />
                             </span>
                             <span className="hero-next__title-line">
-                                <span className="hero-next__title-accent">Search</span> Database
-                            </span>
+                                <span className="hero-next__title-accent">Search</span> Database</span>
                         </h1>
 
                         <p className="hero-next__sub">
-                            Apache Doris is an open-source, real-time database for modern analytics
-                            and AI. Run it shared-nothing on bare metal, or disaggregated on
-                            cloud object storage.
-                        </p>
+                            {translate({ id: "homepage.hero.055", message: "Give your applications and AI agents fresh data, fast insights, and relevant context. Apache Doris is your open-source data foundation for the AI era." })}</p>
 
                         <div className="hero-next__ctas">
                             <a className="hero-next__btn hero-next__btn--yellow" href={GET_STARTED_HREF}>
-                                Get Started
-                            </a>
+                                {translate({ id: "homepage.hero.056", message: "Get Started" })}</a>
                             <button
                                 type="button"
                                 className="hero-next__btn hero-next__btn--primary"
-                                onClick={() => {
-                                    // Reuse the Kapa modal trigger bound to the
-                                    // navbar Ask Me button via docusaurus.config.js
-                                    // (data-modal-override-open-selector).
-                                    document.getElementById('navbar-ask-ai-btn')?.click();
-                                }}
-                                aria-label="Ask Me"
+                                aria-label={translate({ id: "homepage.hero.057", message: "Ask Me" })}
+                                aria-busy="false"
+                                aria-disabled="false"
+                                data-kapa-trigger
+                                suppressHydrationWarning
                             >
                                 <StarGreenIcon />
-                                Ask Me
+                                <span data-kapa-label {...localizedAiLabels()} aria-live="polite" suppressHydrationWarning>
+                                    {translate({ id: "homepage.hero.057", message: "Ask Me" })}</span>
                             </button>
                             <a
                                 className="hero-next__btn hero-next__btn--ghost"
-                                href="https://doris.apache.org/slack"
+                                href={buildCommunityEntryUrl({ locale: currentLocale, medium: 'website', content: 'homepage_hero' })}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                <SlackIcon />
-                                Join Slack
-                            </a>
+                                {communityName === 'Telegram' ? <TelegramIcon width="14" height="14" /> : <SlackIcon />}
+                                {translate({ id: "homepage.hero.058", message: "Join Slack" })}</a>
                         </div>
                     </div>
                 </div>

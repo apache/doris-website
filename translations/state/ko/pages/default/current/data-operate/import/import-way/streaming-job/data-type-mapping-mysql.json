@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/import/import-way/streaming-job/data-type-mapping-mysql",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+    "sourceTechnicalHash": "4f98665b9652503fffff02ddc8c8ff7038cbd90f0d476184bd5998d85450647b",
+    "targetHash": "bbfc1f5a15d2cc7c6cdc18481bc195f985c9abca139553bee502470ac9b291ab",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T15:01:18.831Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+      "targetHash": "bbfc1f5a15d2cc7c6cdc18481bc195f985c9abca139553bee502470ac9b291ab",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]; received [\"0\",\"0\",\"1\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 25: expected [\"inlineCode\",null,null,\"YEAR\"]; received [\"inlineCode\",null,null,\"tinyInt1isBit=true\"]\nprotected node 26: expected [\"inlineCode\",null,null,\"tinyInt1isBit=true\"]; received [\"inlineCode\",null,null,\"YEAR\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+        "blob": "107038dee6487dc2641ab829f374f58a71b5af89"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+        "blob": "b351b86b5302d924f2ce5a22af4e4f7aab6749fc"
+      }
+    }
+  }
+}

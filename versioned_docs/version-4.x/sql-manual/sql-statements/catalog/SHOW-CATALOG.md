@@ -10,6 +10,10 @@
 
 Shows properties of specified catalog
 
+## Property Masking
+
+Since Doris 4.2.0, the shared masking policy displays sensitive properties as `*XXX` and omits some internal properties. Doris masks explicit JDBC connection strings in full and removes user info, secret parameters, and signatures from ordinary URIs. See [Catalog property masking rules](../../../lakehouse/catalog-property-masking.md). The example below illustrates this policy. Earlier versions such as 4.0, 4.1, and 3.x may behave differently.
+
 ## Syntax
 
 ```sql
@@ -43,7 +47,7 @@ The name of the catalog to be displayed.
    ```sql
    show catalog test_mysql;
    ```
-   ```sql
+   ```text
       +----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------+
    | Key            | Value                                                                                                                                               |
    +----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -51,7 +55,7 @@ The name of the catalog to be displayed.
    | create_time    | 2025-02-17 17:21:13.099                                                                                                                             |
    | driver_class   | com.mysql.cj.jdbc.Driver                                                                                                                            |
    | driver_url     | mysql-connector-j-8.3.0.jar                                                                                                                         |
-   | jdbc_url       | jdbc:mysql://127.0.0.1:3306/db                                                                                                                      |
+   | jdbc_url       | *XXX                                                                                                                                                |
    | password       | *XXX                                                                                                                                                |
    | type           | jdbc                                                                                                                                                |
    | use_meta_cache | true                                                                                                                                                |

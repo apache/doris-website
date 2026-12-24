@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/file-formats/orc",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/file-formats/orc.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/file-formats/orc.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "132f2888ebd4aeb8dbe26cc5f5f168c786bc387bf4b4936ba0954a2bb1f51e12",
+    "sourceTechnicalHash": "34b2816e29b7516c8e600a24a0a405282f8f753ee8d301beb2f37d2a1df0c8ae",
+    "targetHash": "413fc04e1a469f6b9c92a6673b8783aa3445cea3aa82adfc2215c20f81fa0c29",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T18:52:04.406Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "132f2888ebd4aeb8dbe26cc5f5f168c786bc387bf4b4936ba0954a2bb1f51e12",
+      "targetHash": "413fc04e1a469f6b9c92a6673b8783aa3445cea3aa82adfc2215c20f81fa0c29",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/orc.md",
+        "blob": "90e77a4f827346f748b79719f51f89c231788dca"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/orc.md",
+        "blob": "ad776127d6a73d1cf8458fa429c55ce2c538db2c"
+      }
+    }
+  }
+}

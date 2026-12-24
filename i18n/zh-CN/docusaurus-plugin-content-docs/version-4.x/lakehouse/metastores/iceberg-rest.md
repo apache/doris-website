@@ -14,13 +14,16 @@
 | --- | --- | --- | --- | --- | 
 | iceberg.rest.uri | uri | 指定 Rest 服务地址 | - | 是 |
 | warehouse | warehouse | 指定 iceberg warehouse | - | 是 |
-| iceberg.rest.security.type | | 指定 Rest 服务认证方式，支持 `oauth2`，默认为 `none`，即无认证 | `none` | 否 |
+| iceberg.rest.security.type | | 指定 REST 服务认证方式，支持 `none`（无认证）、`oauth2`，自 4.1.6 / 4.2.0 起还支持 `google` | `none` | 否 |
 | iceberg.rest.oauth2.token | | 当使用 `oauth2` 认证方式时，指定 bearer token | - | 否 |
 | iceberg.rest.oauth2.scope | | 当使用 `oauth2` 认证方式时，指定用户授权后能够访问的资源范围和权限级别。| - | 否 |
 | iceberg.rest.oauth2.credential | | `oauth2` 凭证，用于访问 `server-uri` 获取 token | - | 否 |
 | iceberg.rest.oauth2.server-uri | | 用于获取 `oauth2` token 的 uri 地址，配合 `iceberg.rest.oauth2.credential` 使用 | - | 否 |
 | iceberg.rest.vended-credentials-enabled | | 是否启用 `vended-credentials` 功能。启用后，会同 rest 服务端获取访问存储系统的凭证信息，如 `access-key` 和 `secret-key`，不再需要手动指定。需要 rest 服务端本身支持该能力。| `false` | 否 |
-| iceberg.rest.nested-namespace-enabled | | （自 3.1.2+ 版本支持）是否启用对 Nested Namespace 的支持。默认为 `false`。如果为 `true`，则 Nested Namespace 会被打平作为 Database 名称显示，如 `parent_ns.child_ns`。某些 Rest Catalog 服务不支持 Nested Namespace，如 AWS Glue，责改参数需设置为 `false` | 否 |
+| iceberg.rest.drop-with-purge-enabled | | 布尔类型。删除表时是否同时请求删除数据和元数据文件。设置为 `false` 时，仅从 Catalog 中移除表，保留文件。从 4.1 系列的 4.1.6 版本和 4.2.0 版本起支持。 | `true` | 否 |
+| iceberg.rest.nested-namespace-enabled | | （自 3.1.2+ 版本支持）是否启用对 Nested Namespace 的支持。默认为 `false`。如果为 `true`，则 Nested Namespace 会被打平作为 Database 名称显示，如 `parent_ns.child_ns`。某些 Rest Catalog 服务不支持 Nested Namespace，如 AWS Glue，此时该参数需设置为 `false` | `false` | 否 |
+| `iceberg.rest.io-impl` | | 4.1.6 / 4.2.0 起支持。指定 Iceberg FileIO 实现类的完整类名。未指定时由 Catalog 选择实现 | 不设置 | 否 |
+| `iceberg.rest.google.user-project` | | 自 4.1.6 / 4.2.0 起支持。Google REST 服务的计费项目 ID，通过 `x-goog-user-project` 请求头传递 | 不设置 | 否 |
 
 > 注：
 >
@@ -29,6 +32,38 @@
 > 2. 3.1.0 之前的版本，请使用曾用名。
 >
 > 3. AWS Glue Rest Catalog 请参阅 [AWS Glue 文档](./aws-glue.md)
+
+### Google 认证
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，可设置 `"iceberg.rest.security.type" = "google"` 启用 Google REST 服务认证。`iceberg.rest.google.user-project` 仅指定计费项目，不授予对象访问权限。
+
+在 4.1.6 中，使用服务端的应用默认凭据（ADC）。不能通过 Catalog 属性 `gcp.auth.credentials-path` 指定本地文件。若显式提供 `gcp.auth.credentials-json`，只接受 `service_account` 类型的凭据。请分别确认 REST 服务和数据文件的访问权限。4.2.0 的 GCS 存储访问配置见 [GCP IAM](../storages/gcs.md#gcp-iam)。
+
+### 排查 HTTP 401
+
+自 4.1.6 / 4.2.0 起，使用 Catalog 自身身份发起的 REST 请求收到 HTTP 401 时，Doris 会重建客户端并重试一次。若重试仍失败，请检查 Catalog 的认证配置和凭据有效期。使用用户委托凭据的请求不会通过重建 Catalog 客户端重试，请检查对应用户的凭据。
+
+## 删除表时保留文件
+
+从 4.1 系列的 4.1.6 版本和 4.2.0 版本起支持。
+
+对于 Iceberg REST Catalog，`iceberg.rest.drop-with-purge-enabled` 是可选的布尔类型属性，默认值为 `true`：
+
+- `true`：删除表时，请求同时删除数据和元数据文件。
+- `false`：删除表时，仅从 REST Catalog 中移除表，保留数据和元数据文件。
+
+以下示例假定 REST Catalog 和表已存在，且执行用户具有 Catalog 的 `ALTER_PRIV` 权限和表的 `DROP_PRIV` 权限：
+
+```sql
+ALTER CATALOG iceberg_rest SET PROPERTIES (
+    "iceberg.rest.drop-with-purge-enabled" = "false"
+);
+DROP TABLE iceberg_rest.example_db.example_table;
+```
+
+删除成功后，Catalog 中不再注册该表，但存储中的文件仍然保留。保留文件的生命周期需要另行管理。
+
+该属性也控制 `DROP DATABASE ... FORCE` 执行的逐表删除操作。它仅适用于 Iceberg REST Catalog，不会授予额外的 Doris 或 REST 服务权限。
 
 ## Nested Namespace
 
@@ -198,3 +233,22 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
         's3.region' = 'us-west-2'
     );
     ```
+
+- 连接 SeaweedFS Rest Catalog
+
+    ```sql
+    CREATE CATALOG seaweedfs_iceberg PROPERTIES (
+        'type' = 'iceberg',
+        'iceberg.catalog.type' = 'rest',
+        'uri' = 'http://<seaweedfs_host>:8181',
+        'warehouse' = 's3://<table_bucket_name>',
+        'credential' = '<ak>:<sk>',
+        's3.access_key' = '<ak>',
+        's3.secret_key' = '<sk>',
+        's3.endpoint' = 'http://<seaweedfs_host>:8333',
+        's3.region' = 'us-west-2',
+        'use_path_style' = 'true'
+    );
+    ```
+
+    SeaweedFS 的 Table Bucket 同时提供两部分能力：内置的 Iceberg REST Catalog 提供表元数据，Table Bucket 本身以 Parquet 文件存储表数据，二者共用同一个 S3 网关。完整教程见[与 SeaweedFS 集成](../best-practices/doris-seaweedfs.md)。

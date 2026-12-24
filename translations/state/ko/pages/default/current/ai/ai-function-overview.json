@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "ai/ai-function-overview",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/ai/ai-function-overview.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/ai/ai-function-overview.md",
+    "sourceCommit": "12cfb3bd72049510d2e81003f71149c3abbafab2",
+    "sourceHash": "91152b7907fa1d964a158b297e85421a6613d513594fa2d1e88093e2c932b7c4",
+    "sourceTechnicalHash": "b87076536524979dbbe9fb3033c1997fe84df80fdac4fa9036782af6c356934b",
+    "targetHash": "72e2dee67fb13eb22e05552627ea5ead314e72a6b88813383ed6a0fdee526b75",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-10-30T06:35:23.384Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "91152b7907fa1d964a158b297e85421a6613d513594fa2d1e88093e2c932b7c4",
+      "targetHash": "72e2dee67fb13eb22e05552627ea5ead314e72a6b88813383ed6a0fdee526b75",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"api_key\"]; received [\"inlineCode\",null,null,\"LOCAL\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"LOCAL\"]; received [\"inlineCode\",null,null,\"api_key\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Capability definition -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 기능 정의 -->\"]\nprotected node 19: expected [\"html\",null,null,\"<!-- Knowledge type: Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- 지식 유형: 구성 매개변수 -->\"]\nprotected node 20: expected [\"html\",null,null,\"<!-- Applicable scenario: Connecting to an external LLM service -->\"]; received [\"html\",null,null,\"<!-- 적용 시나리오: 외부 LLM 서비스 연결 -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"api_key\"]; received [\"inlineCode\",null,null,\"LOCAL\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"LOCAL\"]; received [\"inlineCode\",null,null,\"api_key\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 28: expected [\"inlineCode\",null,null,\"api_key\"]; received [\"inlineCode\",null,null,\"LOCAL\"]\nprotected node 29: expected [\"inlineCode\",null,null,\"LOCAL\"]; received [\"inlineCode\",null,null,\"api_key\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/ai/ai-function-overview.md",
+        "blob": "2c9244c096db7bdc0eb7cf88879189995498e3db"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/ai/ai-function-overview.md",
+        "blob": "7a1fe9d9c1975283547ee72a6f9cac72e4eb1be9"
+      }
+    }
+  }
+}

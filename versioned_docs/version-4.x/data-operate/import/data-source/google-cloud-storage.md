@@ -39,9 +39,11 @@ Recommendations:
 Prepare the following information before importing:
 
 - Google Cloud Storage bucket name (`your_bucket_name`).
-- Access credentials: Access Key and Secret Key.
-- GCS Endpoint and Region (for example, `storage.us-west2.rep.googleapis.com` and `US-WEST2`).
+- The examples below use a matching HMAC access key and secret key. Since 4.2.0, you can also use [GCP IAM](../../../lakehouse/storages/gcs.md#gcp-iam) with Application Default Credentials (ADC), a Compute Engine instance service account, or service account impersonation.
+- The GCS endpoint and region for the HMAC examples (for example, `storage.us-west2.rep.googleapis.com` and `US-WEST2`).
 - A deployed and accessible Apache Doris cluster.
+
+To use GCP IAM in the examples below, keep `"provider" = "GCP"`, use a `gs://` path, and remove `s3.access_key` and `s3.secret_key`. Set `gs.credential_provider_type` to `DEFAULT` or `COMPUTE_ENGINE`. See the [TVF and load examples](../../../lakehouse/storages/gcs.md#quick-start).
 
 ## Method 1: Import with S3 Load (Asynchronous)
 
@@ -105,7 +107,7 @@ Key parameters:
 
 | Parameter | Description |
 |------|------|
-| `provider` | Object storage provider. For GCS, this is fixed at `GCP` |
+| `provider` | Object storage provider. This example explicitly sets it to `GCP` |
 | `s3.endpoint` | GCS S3-compatible access endpoint |
 | `s3.region` | Region where the GCS bucket is located |
 | `s3.access_key` | GCS access key ID |
@@ -196,7 +198,7 @@ Key parameters:
 |------|------|
 | `uri` | S3 URI of the file in object storage |
 | `format` | File format, such as `csv`, `parquet`, or `orc` |
-| `provider` | Object storage provider. For GCS, this is fixed at `GCP` |
+| `provider` | Object storage provider. This example explicitly sets it to `GCP` |
 | `s3.endpoint` | GCS S3-compatible access endpoint |
 | `s3.region` | Region where the GCS bucket is located |
 | `s3.access_key` | GCS access key ID |
@@ -237,7 +239,7 @@ mysql> select * from test_s3load;
 
 **Q1: What value should the `provider` parameter use?**
 
-When importing from Google Cloud Storage, `provider` must be set to `GCP` so that Doris accesses GCS through its S3-compatible protocol.
+We recommend setting `"provider" = "GCP"` explicitly when loading data from GCS. You cannot use `"provider" = "S3"` with native GCP authentication properties.
 
 **Q2: How do I choose between S3 Load and S3 TVF?**
 

@@ -329,9 +329,21 @@ STOP ROUTINE LOAD FOR testdb.example_routine_load_csv;
 
 在**存算分离模式**下，Routine Load 的 Compute Group 选择逻辑按优先级如下：
 
-1. 选择 `use db@cluster` 语句指定的 Compute Group；
-2. 选择用户属性 `default_compute_group` 指定的 Compute Group；
-3. 从当前用户有权限的 Compute Group 中选择一个。
+1. 自 4.1.5 版本起，优先使用作业属性 `"compute_group" = "<计算组名>"` 显式绑定的 Compute Group；
+2. 未声明该属性时，选择 `use db@cluster` 语句指定的 Compute Group；
+3. 选择用户属性 `default_compute_group` 指定的 Compute Group；
+4. 从当前用户有权限的 Compute Group 中选择一个。
+
+`compute_group` 是可选字符串属性，默认不声明。它仅支持存算分离模式，要求计算组已存在，且创建者有其 `USAGE` 权限。`DEFAULT`（不区分大小写）是保留值，不能用于绑定。显式绑定优先于会话选组；每次任务运行前还会重新检查计算组和任务所有者权限。组不存在时任务可暂停并等待恢复；权限被撤销时应先恢复授权，再手动恢复作业。
+
+在下文的 `CREATE ROUTINE LOAD` 示例中，可将该配置加入 `PROPERTIES`：
+
+```sql
+PROPERTIES (
+    "compute_group" = "cg_ingest",
+    "desired_concurrent_number" = "3"
+)
+```
 
 在**存算一体模式**下，选择用户属性 `resource_tags.location` 中指定的 Compute Group。如果用户属性中未指定，则使用名为 `default` 的 Compute Group。
 
@@ -444,23 +456,30 @@ PROPERTIES ("<key1>" = "<value1>"[, "<key2>" = "<value2>" ...])
 
 `job_properties` 子句具体参数选项如下：
 
+**版本说明：**
+
+- `max_batch_size` 的校验上限从 Doris 2.1.1 起由 1 GB 提高到 10 GB。
+- 默认值从 Doris 2.1.5 和 3.0.0 起由 100 MB 提高到 1 GB。
+- 3.x、4.x 和 dev 均使用 10 GB 的上限和 1 GB 的默认值。
+
 | 参数 | 说明 |
 | ---- | ---- |
 | desired_concurrent_number | <p>默认值：256</p><p>单个导入子任务（load task）期望的并发度。在导入过程中，期望的子任务并发度可能不等于实际并发度。实际并发度通过以下公式计算：</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`，其中：</p><p>- `topic_partition_num`：Kafka Topic 的 partition 数量；</p><p>- `desired_concurrent_number`：设置的参数大小；</p><p>- `max_routine_load_task_concurrent_num`：FE 中设置的 Routine Load 最大任务并行度参数。</p> |
 | max_batch_interval | 每个子任务的最大运行时间，单位是秒，必须大于 0，默认值为 60(s)。`max_batch_interval`/`max_batch_rows`/`max_batch_size` 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
 | max_batch_rows | 每个子任务最多读取的行数。必须大于等于 200000，默认 20000000。`max_batch_interval`/`max_batch_rows`/`max_batch_size` 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
-| max_batch_size | 每个子任务最多读取的字节数。单位是字节，范围是 100MB 到 1GB，默认 1G。`max_batch_interval`/`max_batch_rows`/`max_batch_size` 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
+| max_batch_size | 每个子任务最多读取的字节数。单位是字节，范围是 100 MB 到 10 GB（104857600 ~ 10737418240 字节，含边界值），默认 1G。`max_batch_interval`/`max_batch_rows`/`max_batch_size` 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
 | max_error_number | 采样窗口内允许的最大错误行数，必须大于等于 0，默认 0（即不允许有错误行）。采样窗口为 `max_batch_rows * 10`。如果采样窗口内错误行数大于 `max_error_number`，则会导致例行作业被暂停，需要人工介入检查数据质量问题，可通过 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 命令中的 `ErrorLogUrls` 检查数据的质量问题。被 where 条件过滤掉的行不算错误行。 |
 | strict_mode | 是否开启严格模式，默认关闭。严格模式表示对于导入过程中的列类型转换进行严格过滤。开启后，非空原始数据的列类型变换如果结果为 NULL 则会被过滤。<p>过滤策略：</p><p>- 某衍生列（由函数转换生成而来），Strict Mode 对其不产生影响；</p><p>- 当列类型需要转换，错误的数据类型将被过滤掉，可在 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 的 `ErrorLogUrls` 中查看；</p><p>- 对于导入的某列类型包含范围限制的，如果原始数据能正常通过类型转换但无法通过范围限制的，strict mode 对其不产生影响。例如类型是 `decimal(1,0)`，原始数据为 10，则属于可以通过类型转换但不在列声明的范围内。详细内容参考[严格模式](../../../data-operate/import/handling-messy-data#严格模式)。</p> |
 | timezone | 指定导入作业所使用的时区。默认为使用 Session 的 timezone 参数。该参数会影响所有导入涉及的与时区有关的函数结果。 |
 | format | 指定导入数据格式，默认是 CSV，支持 JSON 格式。 |
+| compute_group | 自 4.1.5 版本起支持。可选字符串，默认不声明；仅存算分离模式支持，显式绑定执行计算组。需要对应计算组的 `USAGE` 权限，不接受保留值 `DEFAULT`。 |
 | jsonpaths | 当导入数据格式为 JSON 时，可以通过 `jsonpaths` 指定抽取 JSON 数据中的字段。例如：`"jsonpaths" = "[\"$.userid\",\"$.username\",\"$.age\",\"$.city\"]"` |
 | json_root | 当导入数据格式为 JSON 时，可以通过 `json_root` 指定 JSON 数据的根节点。Doris 将通过 `json_root` 抽取根节点的元素进行解析。默认为空。例如：`"json_root" = "$.RECORDS"` |
 | strip_outer_array | 当导入数据格式为 JSON 时，`strip_outer_array` 为 true 表示 JSON 数据以数组的形式展现，数据中的每一个元素将被视为一行数据。默认值是 false。通常 Kafka 中的 JSON 数据可能以数组形式表示，即在最外层中包含中括号 `[]`，此时可以指定 `"strip_outer_array" = "true"`。如以下数据会被解析成两行：`[{"user_id":1,"name":"Emily","age":25},{"user_id":2,"name":"Benjamin","age":35}]` |
 | send_batch_parallelism | 用于设置发送批量数据的并行度。如果并行度的值超过 BE 配置中的 `max_send_batch_parallelism_per_job`，那么作为协调点的 BE 将使用 `max_send_batch_parallelism_per_job` 的值。 |
 | load_to_single_tablet | 支持一个任务只导入数据到对应分区的一个 tablet，默认值为 false。该参数只允许在对带有 random 分桶的 olap 表导数的时候设置。 |
 | partial_columns | 指定是否开启部分列更新功能。默认值为 false。该参数只允许在表模型为 Unique 且采用 Merge on Write 时设置。一流多表不支持此参数。具体参考文档[部分列更新](../../../data-operate/update/partial-column-update.md)。 |
-| unique_key_update_mode | 指定 Unique Key 表的更新模式。可选值：<ul><li>`UPSERT`（默认）：标准的整行插入或更新操作。</li><li>`UPDATE_FIXED_COLUMNS`：部分列更新，所有行更新相同的列。等同于 `partial_columns=true`。</li><li>`UPDATE_FLEXIBLE_COLUMNS`：灵活部分列更新，每行可以更新不同的列。需要 JSON 格式且表必须设置 `enable_unique_key_skip_bitmap_column=true`。不能与 `jsonpaths`、`fuzzy_parse`、`COLUMNS` 子句或 `WHERE` 子句一起使用。</li></ul>详情参考[部分列更新](../../../data-operate/update/partial-column-update#灵活部分列更新)。 |
+| unique_key_update_mode | 指定 Unique Key 表的更新模式（4.0 系列自 Doris 4.0.4 起支持；4.1.0 及后续版本支持）。可选值：<ul><li>`UPSERT`（默认）：标准的整行插入或更新操作。</li><li>`UPDATE_FIXED_COLUMNS`：部分列更新，所有行更新相同的列。等同于 `partial_columns=true`。</li><li>`UPDATE_FLEXIBLE_COLUMNS`：灵活部分列更新，每行可以更新不同的列。需要 JSON 格式且表必须设置 `enable_unique_key_skip_bitmap_column=true`。不能与 `jsonpaths`、`fuzzy_parse` 或 `COLUMNS` 子句一起使用。</li></ul>详情参考[部分列更新](../../../data-operate/update/partial-column-update#灵活列更新)。 |
 | partial_update_new_key_behavior | 在 Unique Merge on Write 表上进行部分列更新时，对新插入行的处理方式。有两种类型 `APPEND`、`ERROR`。<br/>- `APPEND`：允许插入新行数据；<br/>- `ERROR`：插入新行时导入失败并报错。 |
 | max_filter_ratio | 采样窗口内允许的最大过滤率。必须在大于等于 0 到小于等于 1 之间。默认值是 1.0，表示可以容忍任何错误行。采样窗口为 `max_batch_rows * 10`。如果采样窗口内错误行数/总行数大于 `max_filter_ratio`，则会导致例行作业被暂停，需要人工介入检查数据质量问题。被 where 条件过滤掉的行不算错误行。 |
 | enclose | 指定包围符。当 CSV 数据字段中含有行分隔符或列分隔符时，为防止意外截断，可指定单字节字符作为包围符起到保护作用。例如列分隔符为 `,`，包围符为 `'`，数据为 `a,'b,c'`，则 `b,c` 会被解析为一个字段。 |
@@ -562,6 +581,16 @@ Routine Load 作业共有 5 种状态，状态之间的转换关系如下：
 | `PAUSED` | 作业被暂停，未终止 | 手动 `PAUSE ROUTINE LOAD`，或异常自动暂停 | `NEED_SCHEDULE`（手动 `RESUME` 或自动恢复）/ `CANCELLED` |
 | `STOPPED` | 作业已停止，**无法重启** | `STOP ROUTINE LOAD` | 终态 |
 | `CANCELLED` | 作业已取消 | 库表删除等异常 | 终态 |
+
+### 在导入时加密数据
+
+自 4.1.3 起，Routine Load 的 `COLUMNS` 子句可引用已创建的 ENCRYPTKEY。确保作业账号可以使用该密钥。源数据的第三列通过临时列 `tmp_data` 传入，目标列 `encrypted_data` 保存密文的 Base64 文本。
+
+```sql
+COLUMNS(id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key)))
+```
+
+相同的表达式也可以用于 [Stream Load 列映射](./stream-load-manual.md#在列映射中引用加密密钥)。
 
 ## 导入示例
 
@@ -1450,6 +1479,10 @@ Routine Load 作业共有 5 种状态，状态之间的转换关系如下：
     ```
 
 #### 灵活部分列更新
+
+:::info Routine Load 版本支持
+Routine Load 的 `unique_key_update_mode` 属性（包括通过 `UPDATE_FLEXIBLE_COLUMNS` 进行灵活部分列更新）在 4.0 系列中自 Doris 4.0.4 起支持，并在 4.1.0 及后续版本中支持。3.x 和 4.0.0–4.0.3 的 Routine Load 不支持 `unique_key_update_mode`（固定列部分更新请使用 `partial_columns=true`）。Stream Load 路径自 3.1.0 引入灵活更新，不表示这些旧版本中的 Routine Load 也支持该能力。
+:::
 
 本示例演示如何使用灵活部分列更新，其中每行可以更新不同的列。这在 **CDC 场景**中非常有用，因为变更记录可能包含不同的字段。
 

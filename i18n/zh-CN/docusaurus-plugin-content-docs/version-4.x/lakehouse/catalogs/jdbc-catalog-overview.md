@@ -68,6 +68,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
       3. Http 地址。如：`https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.3.0/mysql-connector-j-8.3.0.jar` 系统会从这个 Http 地址下载 Driver 文件。仅支持无认证的 Http 服务。  
 
 
+      自 4.1.5 版本起，不带协议的驱动地址只能是匹配 `[A-Za-z0-9._-]+.jar` 的文件名；URL 解码后的路径不得包含 `..` 父目录段。该校验也覆盖 `ALTER CATALOG`，以及 Iceberg / Paimon JDBC Catalog 的驱动地址。驱动安全目录和白名单检查仍然生效。
+
   * 可选属性
 
       | 参数名称                              | 默认值     | 说明                                                                                                                |
@@ -102,6 +104,10 @@ SELECT * FROM mysql_tbl LIMIT 10;
 -- 3. use full qualified name to query
 SELECT * FROM mysql_ctl.mysql_db.mysql_tbl LIMIT 10;
 ```
+
+### 表中含不支持的列类型
+
+自 4.1.6 / 4.2.0 起，如果表的所有列都映射为 `UNSUPPORTED`，即使只执行 `COUNT(*)`，也可能收到 `No supported columns available to scan` 错误。请先用 `DESC` 查看列映射。只有部分列不受支持时，可以显式选择其余列。若需要读取不受支持的列，可在源数据库创建视图，将这些列转换为 Doris 支持的类型，再通过 JDBC Catalog 查询该视图。
 
 ### 查询优化
 

@@ -2,41 +2,46 @@
 {
     "title": "REGEXP_REPLACE_ONE",
     "language": "zh-CN",
-    "description": "REGEXPREPLACEONE 函数是一个强大的工具，用于对给定字符串执行正则表达式匹配。它允许您查找并替换字符串中首次出现的特定模式。"
+    "description": "REGEXP_REPLACE_ONE 用指定的字符串替换正则表达式的第一个匹配项。"
 }
 ---
 
 ## 描述
 
-REGEXP_REPLACE_ONE 函数是一个强大的工具，用于对给定字符串执行正则表达式匹配。它允许您查找并替换字符串中首次出现的特定模式。
+`REGEXP_REPLACE_ONE` 用 `repl` 替换输入字符串中符合正则表达式 `pattern` 的第一个匹配项。
 
-在处理文本数据时，您经常需要根据特定规则操作字符串。正则表达式提供了一种灵活高效的方式来定义这些规则。此函数接受一个字符串 str、一个正则表达式模式 pattern 和一个替换字符串 repl。然后，它会在 str 中搜索首个匹配pattern的部分，并将其替换为repl。
-
-需要注意的是，在处理字符集匹配时，应使用 Utf-8 标准字符类。这确保函数能够正确识别和处理来自不同语言的各种字符。
-
-如果 'pattern' 参数不符合正则表达式，则抛出错误
-
-支持的字符匹配种类 : https://github.com/google/re2/wiki/Syntax
+无效的常量正则表达式会报错。4.1 系列自 4.1.6 起，执行时从列中读取到无法编译的正则表达式也会报错，导致查询失败。4.1.5 和 4.2.0 对这种列值返回 NULL。
 
 ## 语法
 
 ```sql
-REGEXP_REPLACE_ONE(<str>, <pattern>, <repl>)
+REGEXP_REPLACE_ONE(<str>, <pattern>, <repl> [, <options>])
 ```
 
 ## 参数
 
 | 参数 | 描述 |
-| -- | -- |
-| `<str>` | 此参数为字符串类型。表示要执行正则表达式匹配的字符串。这是您想要修改的目标字符串。|
-| `<pattern>` | 此参数也为字符串类型。它是一个正则表达式模式。函数将在 <str> 字符串中搜索此模式的首次出现。|
-| `<repl>` | 这也是一个字符串参数。它包含将替换 <str> 中首个匹配 <pattern> 部分的字符串。|
+| --- | --- |
+| `<str>` | 输入字符串，类型为 VARCHAR 或 STRING。 |
+| `<pattern>` | 正则表达式字符串，支持 [RE2 语法](https://github.com/google/re2/wiki/Syntax)。 |
+| `<repl>` | 替换字符串。可用 `\1`、`\2` 等引用捕获组，在 SQL 字符串中写作 `'\\1'`、`'\\2'`。 |
+| `<options>` | 可选字符串常量。4.1.6 要求使用字符串字面量。4.2.0 也接受常量表达式。默认按常规规则处理替换文本的转义。`'IGNORE_INVALID_ESCAPE'` 可忽略替换文本中的无效转义，不会忽略非法正则表达式。 |
 
 ## 返回值
 
-函数返回替换操作后的结果字符串。返回类型为 Varchar。如果 <str> 中没有部分匹配 <pattern>，则返回原始的 <str>。
+返回 VARCHAR 或 STRING。未找到匹配项时返回原字符串。`str`、`pattern` 或 `repl` 为 NULL 时返回 NULL。
 
 ## 示例
+
+使用第四个参数处理替换文本中的无效转义。
+
+```sql
+SELECT REGEXP_REPLACE_ONE('abc', 'b', '\\}', 'IGNORE_INVALID_ESCAPE');
+```
+
+```text
+a}c
+```
 
 将首个空格替换为连字符,在此示例中，输入字符串 <str> 为 'a b c'，正则表达式模式 <pattern> 为单个空格 ' '，替换字符串 <repl> 为连字符 '-'。函数在字符串 'a b c' 中搜索首个空格，并将其替换为连字符。因此输出为 'a-b c'。
 

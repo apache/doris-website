@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/file-formats/parquet",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/file-formats/parquet.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/file-formats/parquet.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "59619533c0e9ab52f9b5f51e1675a5dc512cd4a15359e5438d7c5ae70dc3e8ae",
+    "sourceTechnicalHash": "adf169563e26c67ffd5d393626f320a27af88c5ef1a1ebc2723926316f6f576d",
+    "targetHash": "cb424a7a7ca87254552fbb3c7e3a5de816e6975b0d668a497fcde5e039570e5c",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T18:55:00.376Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "59619533c0e9ab52f9b5f51e1675a5dc512cd4a15359e5438d7c5ae70dc3e8ae",
+      "targetHash": "cb424a7a7ca87254552fbb3c7e3a5de816e6975b0d668a497fcde5e039570e5c",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/parquet.md",
+        "blob": "57884444360a5e7f6d66d7b9f60858ba74cee806"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/parquet.md",
+        "blob": "654ee485549ba035759a5586b0763dafa8d3b931"
+      }
+    }
+  }
+}

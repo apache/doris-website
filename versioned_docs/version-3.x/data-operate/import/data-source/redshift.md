@@ -16,22 +16,22 @@ During the process of migrating Redshift, it is usually necessary to use object 
 
 ## Data type mapping
 
-| Redshift         | Doris          | Comment                 |
-| ---------------- | -------------- | -------------------- |
-| SMALLINT         | SMALLINT       |                      |
-| INTEGER          | INT            |                      |
-| BIGINT           | BIGINT         |                      |
-| DECIMAL          | DECIMAL        |                      |
-| REAL             | FLOAT          |                      |
-| DOUBLE PRECISION | DOUBLE         |                      |
-| BOOLEAN          | BOOLEAN        |                      |
-| CHAR             | CHAR           |                      |
-| VARCHAR          | VARCHAR/STRING | VARCHAR maximum length is 65535 |
-| DATE             | DATE           |                      |
-| TIMESTAMP        | DATETIME       |                      |
-| TIME/TIMEZ       | STRING         |                      |
-| SUPER            | VARIANT        |                      |
-| OTHER            | UNSUPPORTED    |                      |
+|     Redshift     |     Doris      |             Comment             |
+| ---------------- | -------------- | ------------------------------- |
+| SMALLINT         | SMALLINT       |                                 |
+| INTEGER          | INT            |                                 |
+| BIGINT           | BIGINT         |                                 |
+| DECIMAL          | DECIMAL        |                                 |
+| REAL             | FLOAT          |                                 |
+| DOUBLE PRECISION | DOUBLE         |                                 |
+| BOOLEAN          | BOOLEAN        |                                 |
+| CHAR             | CHAR           |                                 |
+| VARCHAR          | VARCHAR/STRING | VARCHAR maximum length is 65533 |
+| DATE             | DATE           |                                 |
+| TIMESTAMP        | DATETIME       |                                 |
+| TIME/TIMETZ      | STRING         |                                 |
+| SUPER            | VARIANT        |                                 |
+| OTHER            | UNSUPPORTED    |                                 |
 
 ## 1. Create Table
 
@@ -126,7 +126,7 @@ LOAD LABEL sales_data_2025_04_08
 WITH S3
 (
     "provider" = "S3",
-    "s3.endpoint" = "s3.ap-southeast-1.amazonaws.com",
+    "s3.endpoint" = "https://s3.ap-southeast-1.amazonaws.com",
     "s3.access_key" = "<ak>",
     "s3.secret_key"="<sk>",
     "s3.region" = "ap-southeast-1"

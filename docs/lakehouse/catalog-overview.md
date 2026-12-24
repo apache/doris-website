@@ -27,6 +27,10 @@ Data catalogs are primarily applicable to the following three types of scenarios
 
 This article uses [Iceberg Catalog](./catalogs/iceberg-catalog) as an example to introduce the basic operations of data catalogs. For detailed introductions to different data catalogs, please refer to the corresponding data catalog documentation.
 
+## Sensitive Property Masking
+
+Since Doris 4.2.0, a common policy masks passwords, access keys, tokens, JDBC connection strings, and URL credentials in supported displays, audit logs, and lineage records. Doris still uses the original values at runtime. See [Catalog Property Masking](./catalog-property-masking.md) for the rules, version differences, configuration, and limitations.
+
 ## Creating a Data Catalog
 
 Create an Iceberg Catalog using the `CREATE CATALOG` statement.
@@ -36,7 +40,7 @@ CREATE CATALOG iceberg_catalog PROPERTIES (
     'type' = 'iceberg',
     'iceberg.catalog.type' = 'hadoop',
     'warehouse' = 's3://bucket/dir/key',
-    's3.endpoint' = 's3.us-east-1.amazonaws.com',
+    's3.endpoint' = 'https://s3.us-east-1.amazonaws.com',
     's3.access_key' = 'ak',
     's3.secret_key' = 'sk'
 );
@@ -360,3 +364,15 @@ Dropping an external data catalog from Doris does not delete the actual data. It
 ## Permission Management
 
 Permission management for databases and tables in external data catalogs is the same as for internal tables. For details, refer to the [Authentication and Authorization](../admin-manual/auth/authentication-and-authorization.md) documentation.
+
+## External Table Partition Validation (Since 4.1.5)
+
+Since 4.1.5, external table creation validates the Catalog partition model before converting the partition definition:
+
+| Catalog | Supported definition | Unsupported definition |
+| --- | --- | --- |
+| Hive | `PARTITION BY LIST` using existing column names | RANGE, partition expressions, and explicit partition values |
+| Paimon / MaxCompute | Partition keys specified by column name | Partition function expressions and explicit partition values |
+| Iceberg | Supported column or transform partition definitions | Explicit partition values in Doris internal-table syntax |
+
+Do not reuse internal-table definitions that enumerate partition values for external tables. For example, Hive creates partitions from the data written, so you do not need to list `VALUES IN (...)` in advance.

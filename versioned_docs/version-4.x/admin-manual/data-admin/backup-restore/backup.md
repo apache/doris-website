@@ -121,7 +121,7 @@ WITH S3
 ON LOCATION "s3://bucket_name/s3_repo"
 PROPERTIES
 (
-    "s3.endpoint" = "s3.us-east-1.amazonaws.com",
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
     "s3.region" = "us-east-1",
     "s3.access_key" = "ak",
     "s3.secret_key" = "sk"
@@ -235,7 +235,7 @@ Create a Repository on HDFS:
 ```sql
 CREATE REPOSITORY `hdfs_repo`
 WITH hdfs
-ON LOCATION "/prefix_path/hdfs_repo"
+ON LOCATION "hdfs://127.0.0.1:9000/prefix_path/hdfs_repo"
 PROPERTIES
 (
     "fs.defaultFS" = "hdfs://127.0.0.1:9000",

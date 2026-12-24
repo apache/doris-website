@@ -44,16 +44,18 @@ The `type` property accepts only two values: `"S3"` or `"hdfs"` (case-insensitiv
 | `s3.region`      | Required   | The region of your storage bucket. (Not required if using GCP or AZURE). |
 | `s3.root.path`   | Required   | The path to store data. |
 | `s3.bucket`      | Required   | The bucket of your object storage account. (For Azure, this is the StorageAccount). |
-| `s3.access_key`  | Required   | The access key for your object storage account. (For Azure, this is the AccountName). |
-| `s3.secret_key`  | Required   | The secret key for your object storage account. (For Azure, this is the AccountKey). |
+| `s3.access_key`  | Required for key-based authentication | The access key for your object storage account. (For Azure, this is the AccountName). |
+| `s3.secret_key`  | Required for key-based authentication | The secret key for your object storage account. (For Azure, this is the AccountKey). |
 | `provider`       | Required   | The cloud provider offering the object storage service. Supported values are `COS`，`OSS`，`S3`，`OBS`，`BOS`，`AZURE`，`GCP` |
 | `use_path_style` | Optional   | Use `path-style URL` (for private deployment environments) or `virtual-hosted-style URL`(recommended for public cloud environments). Default value is true (path-style).                                                                                   |
 
 **Note:&#x20;**
 
-1. `s3.endpoint` if neither `http://` nor `https://` prefix is not provided, ​​`http`​​ will be used by default. If a prefix is explicitly specified, it will take effect with the prefix;
+1. Since 4.2.0, `s3.endpoint` defaults to HTTPS when you omit the scheme. An explicit `http://` or `https://` takes precedence. See [S3 endpoint configuration](../../../../lakehouse/storages/s3.md).
 
 2. Doris also support `AWS Assume Role` for S3 Vault(only for AWS S3 now), please refer to [AWS integration](../../../../lakehouse/storages/s3.md).
+
+Since 4.2.0, S3 vaults with `provider=GCP` support [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam). The optional string property `gs.credential_provider_type` accepts `DEFAULT` and `COMPUTE_ENGINE`. If you omit keys and other credentials, Doris uses Application Default Credentials (ADC). The optional string property `gs.impersonation_service_account` specifies the service account to impersonate. Impersonation is off by default. Storage Vaults do not support `ANONYMOUS`.
 
 ### HDFS vault
 
@@ -157,7 +159,7 @@ PROPERTIES (
 CREATE STORAGE VAULT IF NOT EXISTS s3_demo_vault
 PROPERTIES (
     "type" = "S3",                                      -- required
-    "s3.endpoint" = "s3.us-east-1.amazonaws.com",       -- required
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",       -- required
     "s3.access_key" = "xxxxxx",                         -- required,  Your S3 access key
     "s3.secret_key" = "xxxxxx",                         -- required,  Your S3 secret key
     "s3.region" = "us-east-1",                          -- required
@@ -207,6 +209,25 @@ PROPERTIES (
 ```
 
 ### 9. Create GCP storage vault
+
+Since 4.2.0, you can create a vault using ADC. Configure credentials on each node that accesses storage. Grant the corresponding identities permission to read, write, list, upload in parts, and delete objects under the target path. Replace `your-bucket` with your bucket name.
+
+```sql
+CREATE STORAGE VAULT IF NOT EXISTS gcp_iam_vault
+PROPERTIES (
+    "type" = "S3",
+    "provider" = "GCP",
+    "s3.endpoint" = "storage.googleapis.com",
+    "s3.region" = "us-east1",
+    "s3.bucket" = "your-bucket",
+    "s3.root.path" = "doris/warehouse",
+    "gs.credential_provider_type" = "DEFAULT"
+);
+
+SHOW STORAGE VAULTS;
+```
+
+The result should include `gcp_iam_vault`. To continue using HMAC keys, use the separate configuration below and omit the GCP IAM properties.
 
 ```sql
 CREATE STORAGE VAULT IF NOT EXISTS gcp_demo_vault

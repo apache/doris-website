@@ -20,32 +20,51 @@ name: Build Check
 
 on:
     pull_request:
+        types: [opened, synchronize, reopened]
+    workflow_dispatch:
+        inputs:
+            validation:
+                description: Validation scope
+                type: choice
+                options: [full, sample]
+                default: full
 
 concurrency:
     group: build-check-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
     build-and-deploy:
         name: Build Check
-        runs-on: ubuntu-latest
-        environment: Production
+        runs-on: ubuntu-22.04
+        env:
+            BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
         steps:
-            - name: Checkout ${{ github.ref }} ( ${{ github.event.pull_request.head.sha }} )
-              uses: actions/checkout@v3
+            - name: Checkout PR merge commit (${{ github.sha }})
+              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
               with:
-                ref: ${{ github.event.pull_request.head.sha }}
+                # Match the workflow's merge snapshot, including new base-branch tooling.
+                ref: ${{ github.sha }}
+                persist-credentials: false
                 fetch-depth: 0
-                  
+                # Full history is needed for merge-base/check_move, but the
+                # object database is ~1.7GB. Trees and commits are enough;
+                # checkout fetches the blobs the working tree needs.
+                filter: blob:none
+
             - name: Set up Python
-              uses: actions/setup-python@v4
+              uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c # v4
               with:
-                python-version: '3.9'
+                python-version: '3.12'
 
             - name: Use Node.js
-              uses: actions/setup-node@v3
+              uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3
               with:
                   node-version: 20
+                  cache: yarn
             
             - name: Refactor PR commits and check move
               run: |
@@ -53,207 +72,289 @@ jobs:
                 git config --global user.name "github-action-test"
           
                 # Get the base commit of the PR
-                BASE_COMMIT=$(git merge-base origin/${{ github.base_ref }} HEAD)
+                BASE_COMMIT=$(git merge-base "origin/$BASE_REF" HEAD)
     
                 # Run the Python script with the base commit range
-                python check_move.py $BASE_COMMIT
+                python check_move.py "$BASE_COMMIT"
                   
             
             - name: Run Node.js dead link checker
               run: |
-                node ./scripts/check_move.js `git rev-parse HEAD`
+                BASE_SHA=$(git merge-base "origin/$BASE_REF" HEAD)
+                node ./scripts/check_move.js --base "$BASE_SHA"
         
-            - name: Check exit code
-              run: |
-                if [ $? -ne 0 ]; then
-                    echo "Have detected not processed link changes, please fix them."
-                    exit 1
-                fi
-
             - name: Detect changed doc versions and locales
               id: detect
               run: |
-                BASE_SHA=$(git merge-base origin/${{ github.base_ref }} HEAD)
-                CHANGED_FILES=$(git diff --name-only "$BASE_SHA" HEAD)
+                BASE_SHA=$(git merge-base "origin/$BASE_REF" HEAD)
+                node scripts/i18n/check-configuration.cjs --all
+                node scripts/i18n/build-scope.cjs "$BASE_SHA"
+                node scripts/i18n/ci-plan.cjs "$BASE_SHA"
 
-                echo "=== Changed files ==="
-                echo "$CHANGED_FILES"
+            - name: Prepare swap for the localized build
+              if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample'
+              run: |
+                  sudo fallocate -l 8G /mnt/japanese-build-check-swap
+                  sudo chmod 600 /mnt/japanese-build-check-swap
+                  sudo mkswap /mnt/japanese-build-check-swap
+                  sudo swapon /mnt/japanese-build-check-swap
 
-                VERSIONS=""
-                LOCALES="en"
-                NEED_FULL_BUILD="false"
+            # Fixture validation also needs dependencies; prose-only changes do not.
+            - name: Install dependencies
+              id: install
+              if: steps.detect.outputs.validation_mode != 'skip'
+              env:
+                  NODE_OPTIONS: --max-old-space-size=8192
+              run: |
+                  npm install -g yarn
+                  yarn --frozen-lockfile
 
-                # Check each changed file and map to doc version
-                while IFS= read -r file; do
-                    case "$file" in
-                        # English Dev source (current/unreleased version)
-                        docs/*)
-                            VERSIONS="current,$VERSIONS"
-                            ;;
-                        # Chinese Dev source (current/unreleased version)
-                        i18n/zh-CN/docusaurus-plugin-content-docs/current/*)
-                            VERSIONS="current,$VERSIONS"
-                            LOCALES="en,zh-CN"
-                            ;;
-                        # English versioned docs
-                        versioned_docs/version-*/*)
-                            ver=$(echo "$file" | sed -n 's|versioned_docs/version-\([^/]*\)/.*|\1|p')
-                            VERSIONS="${ver},$VERSIONS"
-                            ;;
-                        # Chinese versioned docs
-                        i18n/zh-CN/docusaurus-plugin-content-docs/version-*/*)
-                            ver=$(echo "$file" | sed -n 's|i18n/zh-CN/docusaurus-plugin-content-docs/version-\([^/]*\)/.*|\1|p')
-                            VERSIONS="${ver},$VERSIONS"
-                            LOCALES="en,zh-CN"
-                            ;;
-                        # Per-version label translations (e.g. version-4.x.json)
-                        i18n/zh-CN/docusaurus-plugin-content-docs/version-*.json)
-                            ver=$(echo "$file" | sed -n 's|i18n/zh-CN/docusaurus-plugin-content-docs/version-\([^.]*\)\.json|\1|p')
-                            VERSIONS="${ver},$VERSIONS"
-                            LOCALES="en,zh-CN"
-                            ;;
-                        # Chinese community docs
-                        i18n/zh-CN/docusaurus-plugin-content-docs-community/*|i18n/zh-CN/code.json)
-                            LOCALES="en,zh-CN"
-                            ;;
-                        # Versioned sidebars: extract version from filename
-                        # e.g. versioned_sidebars/version-4.x-sidebars.json → 4.x
-                        versioned_sidebars/version-*-sidebars.json)
-                            ver=$(echo "$file" | sed -n 's|versioned_sidebars/version-\(.*\)-sidebars\.json|\1|p')
-                            VERSIONS="${ver},$VERSIONS"
-                            ;;
-                        # Current-version (Dev) sidebar
-                        sidebars.ts)
-                            VERSIONS="current,$VERSIONS"
-                            ;;
-                        # versions.json controls which versions are built; any change
-                        # warrants a full multi-version build.
-                        versions.json)
-                            NEED_FULL_BUILD="true"
-                            ;;
-                        # Blog and community are independent plugins, not
-                        # controlled by DOCS_VERSIONS. They are always built
-                        # regardless of version filtering.
-                        blog/*|community/*|releasenotes/*)
-                            NEED_BUILD="true"
-                            ;;
-                        # Releases i18n docs
-                        i18n/zh-CN/docusaurus-plugin-content-docs-releases/*)
-                            LOCALES="en,zh-CN"
-                            ;;
-                        # Static image assets are copied verbatim to the
-                        # build output and don't affect page rendering, so
-                        # they should NOT trigger a full rebuild on their
-                        # own. Any doc change that references these images
-                        # will trigger its own version-scoped build above.
-                        static/images/*|static/images/**)
-                            ;;
-                        # Config, source code, or other structural changes
-                        # require a full build to validate
-                        sidebarsCommunity.json|sidebarsReleases.json|docusaurus.config.js|src/*|static/*|config/*|package.json|yarn.lock|tailwind.config.js)
-                            NEED_FULL_BUILD="true"
-                            ;;
-                    esac
-                done <<< "$CHANGED_FILES"
+            # pretypecheck generates the key features module used by the site.
+            - name: Type check
+              if: steps.install.outcome == 'success'
+              run: yarn typecheck
 
-                # Build the set of versions Docusaurus actually builds:
-                # `current` (the dev/unreleased version) plus everything in versions.json.
-                # Older version dirs (e.g. version-1.2, version-2.0) may still exist on
-                # disk but be absent from versions.json — touching them must not poison
-                # onlyIncludeVersions, which would fail the build with "unknown versions".
-                ACTIVE_VERSIONS=$(jq -r '.[]' versions.json | tr '\n' ',' | sed 's/,$//')
-                ACTIVE_VERSIONS="current,${ACTIVE_VERSIONS}"
-                echo "Active versions (current + versions.json): $ACTIVE_VERSIONS"
+            - name: Restore Markdown structure parse cache
+              if: steps.detect.outputs.validation_mode != 'skip'
+              uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+              with:
+                  path: ${{ runner.temp }}/doris-i18n-structure-cache
+                  key: i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-${{ github.sha }}
+                  restore-keys: |
+                      i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-master-
+                      i18n-structure-${{ hashFiles('scripts/i18n/structure.cjs', 'scripts/i18n/build-cache.cjs', 'scripts/i18n/protection.cjs', 'scripts/i18n/code-prose.cjs', 'yarn.lock') }}-
 
-                # Deduplicate versions
-                if [ "$NEED_FULL_BUILD" = "true" ]; then
-                    # Structural changes: build all active versions
-                    DOCS_VERSIONS=""
-                    echo "Structural changes detected, will build ALL versions."
-                elif [ -n "$VERSIONS" ]; then
-                    # Only doc content changes: build only affected versions.
-                    # Intersect detected versions with the active set so that edits to
-                    # retired version dirs (e.g. version-1.2) don't break the build.
-                    RAW_VERSIONS=$(echo "$VERSIONS" | tr ',' '\n' | sort -u | grep -v '^$')
-                    DOCS_VERSIONS=""
-                    SKIPPED_VERSIONS=""
-                    for v in $RAW_VERSIONS; do
-                        if echo ",$ACTIVE_VERSIONS," | grep -q ",$v,"; then
-                            DOCS_VERSIONS="${v},$DOCS_VERSIONS"
-                        else
-                            SKIPPED_VERSIONS="${v},$SKIPPED_VERSIONS"
-                        fi
-                    done
-                    DOCS_VERSIONS=$(echo "$DOCS_VERSIONS" | sed 's/,$//')
-                    SKIPPED_VERSIONS=$(echo "$SKIPPED_VERSIONS" | sed 's/,$//')
-                    if [ -n "$SKIPPED_VERSIONS" ]; then
-                        echo "Ignoring changes to retired/unknown versions: $SKIPPED_VERSIONS"
-                    fi
-                    if [ -z "$DOCS_VERSIONS" ]; then
-                        # Everything we detected was retired/unknown; fall back to a
-                        # minimal build so the workflow still validates the site.
-                        DOCS_VERSIONS="4.x"
-                        echo "All detected versions were retired/unknown, doing minimal build with '4.x' only."
-                    else
-                        echo "Doc-only changes detected for versions: $DOCS_VERSIONS"
-                    fi
-                else
-                    # No versioned doc changes (e.g., only blog, community, or scripts).
-                    # Blog and community plugins are always compiled by Docusaurus
-                    # regardless of DOCS_VERSIONS, so we just set the minimal docs
-                    # scope to keep the build fast.
-                    DOCS_VERSIONS="4.x"
-                    echo "No doc version changes detected, doing minimal build with '4.x' only."
-                    echo "(Blog and community plugins are always built regardless.)"
-                fi
+            - name: Configure cache environment
+              if: steps.detect.outputs.validation_mode != 'skip'
+              run: |
+                  echo "DORIS_I18N_STRUCTURE_CACHE=$RUNNER_TEMP/doris-i18n-structure-cache" >> "$GITHUB_ENV"
+                  echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
 
-                # Determine locales for the build command
-                LOCALE_ARGS=""
-                IFS=',' read -ra LOCALE_ARR <<< "$LOCALES"
-                for locale in "${LOCALE_ARR[@]}"; do
-                    LOCALE_ARGS="$LOCALE_ARGS --locale $locale"
-                done
+            - name: Validate manual content and shared messages
+              if: steps.detect.outputs.validation_mode != 'skip'
+              run: |
+                  node scripts/i18n/check-configuration.cjs --all --release-history
+                  node scripts/i18n/manual-report.cjs
+                  node scripts/i18n/check-blog-translations.cjs
 
-                echo "docs_versions=$DOCS_VERSIONS" >> "$GITHUB_OUTPUT"
-                echo "locale_args=$LOCALE_ARGS" >> "$GITHUB_OUTPUT"
-                echo "need_full_build=$NEED_FULL_BUILD" >> "$GITHUB_OUTPUT"
+            - name: Translation unit tests
+              env:
+                  NODE_OPTIONS: --max-old-space-size=8192
+              if: steps.detect.outputs.translation_tests == 'true'
+              run: node --test scripts/i18n/__tests__/*.test.cjs
 
-                echo ""
-                echo "=== Build plan ==="
-                echo "  DOCS_VERSIONS:  ${DOCS_VERSIONS:-all}"
-                echo "  LOCALE_ARGS:    $LOCALE_ARGS"
-                echo "  NEED_FULL_BUILD: $NEED_FULL_BUILD"
+            - name: Tool unit tests
+              if: steps.detect.outputs.tool_tests == 'true'
+              run: node --test scripts/docs-pdf/*.test.cjs doc-tools/skills/add-release/scripts/validate-release.test.mjs
+
+            - name: Publish artifact optimization tests
+              if: steps.detect.outputs.publish_fixture == 'true'
+              env:
+                  NODE_OPTIONS: --max-old-space-size=2048
+                  DORIS_TEST_APACHE: "true"
+              run: |
+                  node --test scripts/publish/__tests__/*.test.cjs
+                  node scripts/publish/verify-fixture.cjs
+
+            - name: Verify isolated compiler outputs
+              if: steps.detect.outputs.compiler_fixture == 'true'
+              run: node scripts/i18n/verify-compiler-fixture.cjs
+
+            - name: Verify native content manifest fixture
+              if: steps.detect.outputs.content_fixture == 'true'
+              run: |
+                  ARGS=()
+                  if [ "${{ steps.detect.outputs.validation_mode }}" != "full" ]; then ARGS+=(--smoke); fi
+                  node scripts/i18n/verify-content-fixture.cjs "${ARGS[@]}"
+
+            - name: Verify documentation date fixture
+              if: steps.detect.outputs.doc_dates_fixture == 'true'
+              run: node scripts/i18n/verify-doc-dates-fixture.cjs
+
+            - name: Verify blog fixture
+              if: steps.detect.outputs.blog_fixture == 'true'
+              run: node scripts/i18n/verify-blog-fixture.cjs
+
+            - name: Verify blog automation fixture
+              if: steps.detect.outputs.blog_automation_fixture == 'true'
+              run: node scripts/i18n/verify-blog-automation-fixture.cjs
+
+            - name: Verify source revisions fixture
+              if: steps.detect.outputs.source_revisions_fixture == 'true'
+              run: node scripts/i18n/verify-source-revisions-fixture.cjs
+
+            - name: Verify release policy fixture
+              if: steps.detect.outputs.release_policy_fixture == 'true'
+              run: node scripts/i18n/verify-release-policy-fixture.cjs
+
+            - name: Workflow security boundary tests
+              run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+            - name: Translation gate for changed locales
+              if: steps.detect.outputs.validation_mode != 'skip'
+              run: |
+                  BASE_SHA=$(git merge-base "origin/$BASE_REF" HEAD)
+                  CHANGED=$(git diff --name-only "$BASE_SHA" HEAD)
+                  # A shared input can change every locale's admission result;
+                  # otherwise only locales whose own translation inputs changed
+                  # need the full inventory load.
+                  SHARED=false
+                  if printf '%s\n' "$CHANGED" | grep -qE '^(scripts/i18n/|translations/config\.json$|config/i18n\.js$|docusaurus\.config\.js$|versions\.json$|sidebars[^/]*\.(ts|json)$|versioned_sidebars/)'; then
+                      SHARED=true
+                  fi
+                  for LOCALE in $(node scripts/i18n/managed-locales.cjs --all); do
+                      if [ "$SHARED" = true ] || printf '%s\n' "$CHANGED" | grep -qE "^i18n/$LOCALE/|^translations/(state|scope|glossary|inventory|protection-exceptions)/$LOCALE([/.]|$)"; then
+                          I18N_LOCALE="$LOCALE" node scripts/i18n/pr-preflight.cjs --base "$BASE_SHA"
+                      else
+                          echo "No $LOCALE translation changes; skipping the admission gate for this locale."
+                      fi
+                  done
+
+            - name: Cache browser verification tools
+              id: playwright-cache
+              if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample' || steps.detect.outputs.publish_fixture == 'true' || steps.detect.outputs.content_fixture == 'true' || steps.detect.outputs.sampling_fixture == 'true' || steps.detect.outputs.search_fixture == 'true' || steps.detect.outputs.blog_automation_fixture == 'true' || steps.detect.outputs.source_revisions_fixture == 'true' || steps.detect.outputs.release_policy_fixture == 'true' || steps.detect.outputs.locale_entry_fixture == 'true'
+              uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+              with:
+                  path: |
+                      ${{ runner.temp }}/doris-browser-tools
+                      ${{ runner.temp }}/ms-playwright
+                  key: playwright-chromium-${{ runner.os }}-1.64.1-v1
+
+            - name: Install browser verification tools
+              if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample' || steps.detect.outputs.publish_fixture == 'true' || steps.detect.outputs.content_fixture == 'true' || steps.detect.outputs.sampling_fixture == 'true' || steps.detect.outputs.search_fixture == 'true' || steps.detect.outputs.blog_automation_fixture == 'true' || steps.detect.outputs.source_revisions_fixture == 'true' || steps.detect.outputs.release_policy_fixture == 'true' || steps.detect.outputs.locale_entry_fixture == 'true'
+              run: |
+                  DORIS_BROWSER_TOOLS="$RUNNER_TEMP/doris-browser-tools"
+                  if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ] || [ ! -x "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" ]; then
+                      npm install --prefix "$DORIS_BROWSER_TOOLS" --no-save --no-package-lock playwright@1.64.1
+                      "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+                  elif ! NODE_PATH="$DORIS_BROWSER_TOOLS/node_modules" node -e "const {chromium}=require('playwright'); chromium.launch({headless:true}).then(b=>b.close())" >/dev/null 2>&1; then
+                      "$DORIS_BROWSER_TOOLS/node_modules/.bin/playwright" install-deps chromium
+                  fi
+                  echo "NODE_PATH=$DORIS_BROWSER_TOOLS/node_modules" >> "$GITHUB_ENV"
+
+            - name: Verify CI sampling adapter
+              if: steps.detect.outputs.sampling_fixture == 'true'
+              run: node scripts/i18n/verify-ci-sampling-fixture.cjs --browser
+
+            - name: Verify search transport and recovery in Chromium
+              if: steps.detect.outputs.search_fixture == 'true'
+              run: node scripts/i18n/verify-search-transport.cjs --browser
+
+            - name: Verify five-language publishing fixture in Chromium
+              if: steps.detect.outputs.publish_fixture == 'true'
+              env:
+                  NODE_OPTIONS: --max-old-space-size=4096
+              run: |
+                  node scripts/publish/verify-fixture.cjs --verify-existing --browser
+                  node scripts/publish/verify-matomo-fixture.cjs
+
+            - name: Verify global language fixture in Chromium
+              if: steps.detect.outputs.content_fixture == 'true'
+              run: node scripts/i18n/verify-global-language.cjs --fixture --site .i18n-build/content-fixture/build --manifests .i18n-build/content-fixture/.i18n-build/content-manifests --output .i18n-build/browser-global-language-fixture.json
+            - name: Verify release-note policy fixture in Chromium
+              if: steps.detect.outputs.release_policy_fixture == 'true'
+              run: node scripts/i18n/verify-release-policy-fixture.cjs --verify-existing --browser
+
+            - name: Verify new-blog automation fixture in Chromium
+              if: steps.detect.outputs.blog_automation_fixture == 'true'
+              run: node scripts/i18n/verify-blog-automation-fixture.cjs --verify-existing --browser
+
+            - name: Verify body-only translation corrections in Chromium
+              if: steps.detect.outputs.source_revisions_fixture == 'true'
+              run: node scripts/i18n/verify-source-revisions-fixture.cjs --verify-existing --browser
+
+            - name: Verify automatic language entry in Chromium
+              if: steps.detect.outputs.locale_entry_fixture == 'true'
+              run: node scripts/i18n/verify-locale-entry-fixture.cjs
 
             - name: Build
               env:
-                  DOCS_VERSIONS: ${{ steps.detect.outputs.docs_versions }}
+                  DORIS_OPTIMIZE_PUBLISH: ${{ steps.detect.outputs.validation_mode == 'full' }}
+                  DORIS_ASSET_ORIGIN: ""
+                  DOCS_VERSIONS: ""
+                  DORIS_ENABLE_LOCALES: ${{ steps.detect.outputs.validation_enabled_locales }}
+                  PWA_SERVICE_WORKER_URL: https://doris.apache.org/sw.js
+                  NODE_OPTIONS: --max-old-space-size=8192
               run: |
-                  npm install -g yarn
-                  yarn cache clean
-                  export NODE_OPTIONS=--max-old-space-size=8192
-                  yarn
-                  yarn key-features:generate
+                  MODE="${{ steps.detect.outputs.validation_mode }}"
+                  export DOCUSAURUS_PERF_LOGGER=true
+                  if [ "$MODE" = "skip" ] || [ "$MODE" = "fixtures" ]; then
+                      echo "No real-site build required: validation mode=$MODE"
+                      exit 0
+                  fi
+                  mkdir -p .i18n-build
+                  free -m > .i18n-build/ci-memory-before.txt
+                  if [ "$MODE" = "sample" ]; then
+                      DORIS_COMPILER_MODE=parallel /usr/bin/time -v -o .i18n-build/ci-build-time.txt node scripts/i18n/build-ci-sample.cjs
+                  else
+                      /usr/bin/time -v -o .i18n-build/ci-build-time.txt yarn build:publish --locales "${{ steps.detect.outputs.validation_locales }}"
+                  fi
+                  free -m > .i18n-build/ci-memory-after.txt
 
-                  echo "Building with DOCS_VERSIONS=${DOCS_VERSIONS:-all}"
-                  PWA_SERVICE_WORKER_URL=https://doris.apache.org/sw.js yarn docusaurus build ${{ steps.detect.outputs.locale_args }}
+            - name: Report native translation coverage
+              if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample'
+              run: node scripts/i18n/manual-report.cjs --coverage
+
+            - name: Verify localized static pages
+              if: steps.detect.outputs.validation_mode == 'full' || steps.detect.outputs.validation_mode == 'sample'
+              env:
+                  NODE_OPTIONS: --max-old-space-size=8192
+                  DORIS_ASSET_ORIGIN: ""
+              run: |
+                  if [ "${{ steps.detect.outputs.validation_mode }}" = "sample" ]; then
+                      node scripts/i18n/verify-ci-sample.cjs
+                      exit 0
+                  fi
+                  # Validate resource configuration before the HTML census.
+                  node scripts/publish/verify.cjs build
+                  node scripts/i18n/verify-static.cjs --site build --all-managed
+                  if [ "${{ steps.detect.outputs.validation_mode }}" = "full" ]; then
+                      node scripts/i18n/verify-global-language.cjs --site build --output .i18n-build/browser-global-language.json
+                      node scripts/i18n/verify-first-release.cjs --site build --output .i18n-build/first-release.json
+                      for LOCALE in $(echo "${{ steps.detect.outputs.validation_enabled_locales }}" | tr ',' ' '); do
+                          node scripts/i18n/verify-doc-navigation.cjs --site build --locale "$LOCALE" --manifest ".i18n-build/manifests/${LOCALE}.json" --output ".i18n-build/browser-navigation-${LOCALE}.json"
+                          EXTRA_ARGS=()
+                          if [ "$LOCALE" = "ko" ] || [ "$LOCALE" = "ru" ]; then EXTRA_ARGS=(--themes); fi
+                          # English/Chinese checks are identical across these runs;
+                          # keep each target locale's own theme/responsive coverage.
+                          if [ "$LOCALE" = "ru" ]; then EXTRA_ARGS+=(--source-locales "en,zh-CN"); fi
+                          /usr/bin/time -v -o ".i18n-build/browser-search-${LOCALE}-time.txt" node scripts/i18n/verify-search.cjs --site build --locale "$LOCALE" --manifest ".i18n-build/manifests/${LOCALE}.json" --output ".i18n-build/browser-search-${LOCALE}.json" "${EXTRA_ARGS[@]}"
+                      done
+                  fi
                   rm -rf build
 
-            - name: Docs changed link gate
-              continue-on-error: true
-              run: |
-                  # Report-only: the bulk-rename in the new-homepage launch PR
-                  # exposes ~30 latent anchor/link issues that pre-date this
-                  # change. They're being chipped away in follow-up PRs and
-                  # should not block the launch. The full findings still write
-                  # to the report file below for audit.
-                  yarn docs:links:changed --output website-quality-governance/generated/docs-links-report.json
+            - name: Upload publish artifact measurements
+              if: always() && hashFiles('.i18n-build/ci-plan.json') != ''
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: publish-artifact-measurements
+                  include-hidden-files: true
+                  path: |
+                      .i18n-build/ci-plan.json
+                      .i18n-build/manual-drift.json
+                      .i18n-build/coverage.json
+                      .i18n-build/first-release.json
+                      .i18n-build/home-*.png
+                      .i18n-build/ci-sample/scopes/*.json
+                      .i18n-build/ci-sample/verification.json
+                      .i18n-build/ci-sampling-fixture-proof.json
+                      .i18n-build/search-transport-verification.json
+                      .i18n-build/compiler-fixture-verification.json
+                      .i18n-build/compiler-metrics/*.json
+                      .i18n-build/publish-result.json
+                      .i18n-build/build-result.json
+                      .i18n-build/content-fixture-verification.json
+                      .i18n-build/blog-automation-verification.json
+                      .i18n-build/source-revisions-verification.json
+                      .i18n-build/content-manifests/*.sizes.json
+                      .i18n-build/ci-*.txt
+                      .i18n-build/browser-*-time.txt
+                      .i18n-build/browser-*.json
+                  if-no-files-found: error
+                  retention-days: 14
 
             - name: Docs governance report
-              if: always()
+              if: always() && steps.install.outcome == 'success' && steps.detect.outputs.docs_report == 'true'
               continue-on-error: true
               run: |
-                  if [ ! -d node_modules ]; then
-                      npm install -g yarn
-                      yarn --frozen-lockfile || yarn
-                  fi
                   yarn docs:lint:changed --output website-quality-governance/generated/docs-governance-report.json

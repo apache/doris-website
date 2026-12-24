@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "sql-manual/sql-statements/cluster-management/storage-management/WARM-UP",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/sql-manual/sql-statements/cluster-management/storage-management/WARM-UP.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/cluster-management/storage-management/WARM-UP.md",
+    "sourceCommit": "bba406979506208850ce2b3aacee2f93085e355a",
+    "sourceHash": "62a6f1f322ac332e99cfa7824b2349830284bfd4161fbab610a2402fd0948c46",
+    "sourceTechnicalHash": "17b67eef11d79259c25cf93a8e21580d793553db0fc45b7863b5ae62142f2d85",
+    "targetHash": "8ef80818f9727f18a2f8ba563729446b66aeccbec2350ebbaf9b3ee0575bfb31",
+    "reviewStatus": "manual",
+    "ownership": "machine",
+    "translatedAt": "2026-11-02T05:42:31.148Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "62a6f1f322ac332e99cfa7824b2349830284bfd4161fbab610a2402fd0948c46",
+      "targetHash": "d043feca9095e670592c65725c890b07fc380fad2c0a4918114adef7d506ae14",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 14: expected [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH \\n        TABLE sales_data \\n        AND TABLE customer_info \\n        AND TABLE orders PARTITION q1_2024;\\n\"]; received [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH\\n        TABLE sales_data\\n        AND TABLE customer_info\\n        AND TABLE orders PARTITION q1_2024;\\n\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"2024\",\"4.1.5\"]; received [\"1\",\"1\",\"2024\",\"4.1.5\"]\nprotected node 14: expected [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH \\n        TABLE sales_data \\n        AND TABLE customer_info \\n        AND TABLE orders PARTITION q1_2024;\\n\"]; received [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH\\n        TABLE sales_data\\n        AND TABLE customer_info\\n        AND TABLE orders PARTITION q1_2024;\\n\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 14: expected [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH \\n        TABLE sales_data \\n        AND TABLE customer_info \\n        AND TABLE orders PARTITION q1_2024;\\n\"]; received [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH\\\\u0020\\n        TABLE sales_data\\\\u0020\\n        AND TABLE customer_info\\\\u0020\\n        AND TABLE orders PARTITION q1_2024;\\n\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 14: expected [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH \\n        TABLE sales_data \\n        AND TABLE customer_info \\n        AND TABLE orders PARTITION q1_2024;\\n\"]; received [\"code\",\"sql\",null,\"    WARM UP COMPUTE GROUP destination_group WITH\\n        TABLE sales_data\\n        AND TABLE customer_info\\n        AND TABLE orders PARTITION q1_2024;\\n\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/sql-statements/cluster-management/storage-management/WARM-UP.md",
+        "blob": "8a32fc4b69240fd586d9eef3b78093a232afbed6"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/cluster-management/storage-management/WARM-UP.md",
+        "blob": "93145042dd424fbf012a7521a46f5317647496be"
+      }
+    }
+  }
+}

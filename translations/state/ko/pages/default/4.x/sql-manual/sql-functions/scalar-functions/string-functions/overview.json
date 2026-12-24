@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "sql-manual/sql-functions/scalar-functions/string-functions/overview",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/sql-manual/sql-functions/scalar-functions/string-functions/overview.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-functions/scalar-functions/string-functions/overview.md",
+    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceHash": "d4af30d2b517c902c5a3fcadbd9a0d1b273d8ba38f44924418dd58b951f7934c",
+    "sourceTechnicalHash": "32882a30e1c4b526961b14bef9c8c267a6a6057716d66a90d9abb92f90ca704f",
+    "targetHash": "21df9755aa964b0c627a4a2bb18da7b0228b6f14ef19fbcd8e096599e022c1b3",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-14T18:05:43.055Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "d4af30d2b517c902c5a3fcadbd9a0d1b273d8ba38f44924418dd58b951f7934c",
+      "targetHash": "21df9755aa964b0c627a4a2bb18da7b0228b6f14ef19fbcd8e096599e022c1b3",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/sql-functions/scalar-functions/string-functions/overview.md",
+        "blob": "4ce7c7845b12632f3d820a3ee2083ce0f07148ad"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-functions/scalar-functions/string-functions/overview.md",
+        "blob": "2fa8966673689414e7c7d0f11dc83549a94f4d55"
+      }
+    }
+  }
+}

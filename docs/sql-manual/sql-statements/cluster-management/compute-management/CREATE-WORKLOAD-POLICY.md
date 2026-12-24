@@ -23,13 +23,14 @@ CONDITIONS(<conditions>) ACTIONS(<actions>)
 1. `<workload_policy_name>`: The name of the Workload Policy.
 
 2. `<conditions>`
+    - `username` matches the username associated with the query. Supported since 4.1.3. Only the `=` operator is supported, and the value must be nonempty.
+    - `be_scan_bytes_from_remote_storage` measures the cumulative bytes the query scans from remote storage on a single BE. Supported since 4.1.3. The threshold must be a nonnegative integer.
     - be_scan_rows: The number of rows scanned by a SQL within a single BE process. If the SQL is executed with multiple concurrencies on the BE, this is the cumulative value of the concurrent executions.
     - be_scan_bytes: The number of bytes scanned by a SQL within a single BE process. If the SQL is executed with multiple concurrencies on the BE, this is the cumulative value of the concurrent executions, in bytes.
     - query_time: The execution time of a SQL on a single BE process, in milliseconds.
     - query_be_memory_bytes: Supported since version 2.1.5. The memory usage of a SQL within a single BE process. If the SQL is executed with multiple concurrencies on the BE, this is the cumulative value of the concurrent executions, in bytes.
 
 3. `<actions>`
-    - set_session_variable: This action executes a `set_session_variable` statement. A single Policy may contain multiple `set_session_variable` actions, allowing one Policy to execute multiple session-variable updates.
     - cancel_query: Cancel the query.
 
 ## Optional Parameters
@@ -71,3 +72,13 @@ You must have at least ADMIN_PRIV permissions.
     ```sql
     create workload policy kill_big_query conditions(query_time > 3000) actions(cancel_query) properties('workload_group'='compute_group_a.wg1')
     ```
+
+4. Cancel large remote scans for a specific user.
+
+    ```sql
+    CREATE WORKLOAD POLICY limit_remote_scan
+    CONDITIONS(username = 'test_user', be_scan_bytes_from_remote_storage > 10737418240)
+    ACTIONS(cancel_query);
+    ```
+
+    Once the policy is active, it cancels a query by `test_user` if a policy check finds that the query has scanned more than 10 GiB from remote storage on any single BE. Each BE counts bytes independently. The cluster-wide total does not determine whether the policy triggers.

@@ -1,0 +1,132 @@
+---
+title: プリペアドステートメント
+description: MySQL プロトコルを介してサーバー側のプリペアドステートメントをサポートします。解析済みの実行計画をセッションごとにキャッシュし、同じクエリを繰り返す際の FE の CPU 使用量を削減します。
+keywords:
+  - プリペアドステートメント
+  - MySQL プロトコル
+  - 実行計画キャッシュ
+  - サーバー側のプリペア
+  - Apache Doris BI
+  - パラメーター化クエリ
+slug: /key-features/prepared-statement
+image: /images/next/key-features/prepared-statement.jpg
+last_update:
+  date: 2026-05-10
+  author: Apache Doris
+featureCard:
+  tags:
+    - query-acceleration
+    - performance
+---
+
+> **概要** Apache Doris は、MySQL のワイヤープロトコルを介したサーバー側のプリペアドステートメントをサポートします。JDBC URL に `useServerPrepStmts=true` を設定すると、FE はセッションごとにステートメントを一度だけ解析して実行計画を作成し、以降は `EXECUTE` のたびにその計画を再利用します。高 QPS の[ポイントクエリ](./high-concurrency-point-query)では、ショートサーキット実行によってスループットが約 4 倍になります。バッチ INSERT や同じ形式のクエリを繰り返す処理では、行ごとに構文解析や実行計画の作成を行うコストが省けます。
+
+![Apache Doris のプリペアドステートメント。MySQL プロトコルを介してサーバー側で動作し、解析済みの実行計画をセッションごとにキャッシュすることで、クエリの繰り返し実行時に FE の CPU 使用量を削減します。](/images/next/key-features/prepared-statement.jpg)
+## Apache Doris でプリペアドステートメントを使う理由 {#why}
+
+Apache Doris のプリペアドステートメントは、解析済みの実行計画をセッションごとにキャッシュし、`EXECUTE` のたびに再利用します。これにより、高 QPS のワークロードで処理コストの大半を占める FE 側の構文解析、意味解析、最適化を省けます。多くの分析エンジンでは、クエリを実行するたびに構文解析と実行計画の作成が必要です。日次レポートのジョブではこのコストは目立ちませんが、サービスが同じクエリを毎秒数千回発行するようになると、主要なボトルネックになります。たとえば、ユーザー向けのダッシュボードはクリックのたびに主キーで行を取得し、特徴量ストアは予測のたびにエンティティ ID で[ベクトル](./vector-index)を取得し、バルクデータロードでは同じ `INSERT INTO t VALUES (?, ?, ?)` を繰り返し発行します。
+
+いずれの場合も SQL テキストは同じで、パラメーターだけが変わります。呼び出しのたびに同じステートメントの構文解析と実行計画の作成を繰り返すと、FE の CPU リソースを無駄に消費します。数百 QPS になると、BE に本格的な負荷がかかる前に FE が飽和し、BE ノードを増やしても改善しません。このような場面で役立つのが PreparedStatement です。
+
+- 高 QPS では、ストレージエンジンより先に FE のプランナーがボトルネックになります。
+- 同じクエリを繰り返すと、呼び出しのたびに構文解析、意味解析、最適化、シリアライズのコストがかかります。
+- ポイントクエリの負荷を下げるためだけに、別途 KV ストアを導入するのは大がかりです。
+
+## Apache Doris のプリペアドステートメントとは {#what}
+
+Apache Doris のプリペアドステートメントは、MySQL のワイヤープロトコルにおける `COM_STMT_PREPARE` と `COM_STMT_EXECUTE` をサーバー側で実装したものです。FE が処理を担当し、セッションごとに実行計画をキャッシュします。キャッシュからの削除には `COM_STMT_CLOSE` を使います。クライアントが `useServerPrepStmts=true` を指定して接続すると、JDBC ドライバーは異なる SQL テキストごとに一度だけ `COM_STMT_PREPARE` を発行します。FE は SQL を構文解析および意味解析して得た実行計画を、ステートメント ID をキーとしてセッション内のキャッシュに格納します。以降の `EXECUTE` では、パラメーターだけをバイナリ形式で送信します。FE は受け取った値をキャッシュ済みの実行計画にバインドして実行します。
+
+**主な用語**
+
+- **`useServerPrepStmts=true`** は、MySQL Connector/J ドライバーの動作をクライアント側での文字列置換から、バイナリプロトコルによる `COM_STMT_PREPARE` と `COM_STMT_EXECUTE` のやり取りに切り替える JDBC URL の設定です。
+- **`cachePrepStmts=true`** は、プリペアドステートメントのハンドルを*クライアント側*でキャッシュするための、別の JDBC 設定です。この設定が無効だと、呼び出しのたびに `COM_STMT_PREPARE` が再発行され、高速化の効果が失われます。
+- **セッションごとのステートメントキャッシュ**は、FE 上のインメモリマップ（`ConnectContext.preparedStatementContextMap`）です。解析済みの `PrepareCommand`、`StatementContext`、および該当する場合は `ShortCircuitQueryContext` を保持します。上限は `max_prepared_stmt_count` で設定し、デフォルトは 100,000 です。
+- **プレースホルダー（`?`）**は、実行時に値をバインドする位置パラメーターです。一つのステートメントに最大 65,536 個まで指定できます。
+- **`ShortCircuitQueryContext`** は、クエリがポイントクエリのショートサーキット実行の条件を満たす場合に、プリペア済みの実行計画とともに保持される追加のキャッシュです。シリアライズ済みのディスクリプタテーブルと出力式に加え、BE が自身の構築済みデータ構造を検索するための UUID を保持します。
+
+## Apache Doris のプリペアドステートメントの仕組み {#how}
+
+Apache Doris のプリペアドステートメントの処理は五つのステップで構成されます。FE で SQL をプリペアし、条件を満たせばショートサーキット用の実行計画をキャッシュし、バイナリ形式のパラメーターを使って実行します。必要に応じて監査ログを記録し、最後にステートメントを閉じてキャッシュから削除します。
+
+1. **プリペア。** クライアントが `COM_STMT_PREPARE "SELECT ... WHERE k1 = ?"` を送信します。FE は SQL を構文解析し、Nereids で意味解析を行い、接続のマップに `PreparedStatementContext` を格納します。その後、ステートメント ID とパラメーター数を返します。
+2. **ショートサーキット実行用の情報をキャッシュ（条件を満たす場合）。** クエリの対象が単一の Unique Key テーブルで、キーを構成するすべての列に等価条件が指定されている場合、書き換えルール `LogicalResultSinkToShortCircuitPointQuery` がフラグを有効にします。FE はディスクリプタテーブルと出力式をシリアライズし、UUID をキーとする `ShortCircuitQueryContext` に格納します。
+3. **実行。** 各 `COM_STMT_EXECUTE` は、ステートメント ID、NULL ビットマップ、型コード（初回のみ）、パラメーターのバイト列を送信します。FE はパラメーターを `Literal` 値にデコードしてプレースホルダーに割り当て、キャッシュ済みの実行計画を実行します。構文解析、意味解析、最適化のやり直しは不要です。
+4. **監査（オプション）。** `enable_prepared_stmt_audit_log=true` を設定すると、パラメーター値を埋め込んで再構成したステートメントが、デバッグ用に `fe.audit.log` に記録されます。高 QPS では大量のログが出力されるため、デフォルトでは無効です。
+5. **クローズ。** `COM_STMT_CLOSE` はセッションのキャッシュから該当するエントリを削除します。接続を閉じると、マップ全体が破棄されます。
+
+## クイックスタート {#quick-start}
+
+```sql
+CREATE TABLE tbl_point_query (
+  k1 INT,
+  v1 VARCHAR(64)
+)
+UNIQUE KEY(k1)
+DISTRIBUTED BY HASH(k1) BUCKETS 1
+PROPERTIES (
+  "enable_unique_key_merge_on_write" = "true",
+  "light_schema_change" = "true",
+  "store_row_column" = "true"
+);
+```
+
+```java
+String url = "jdbc:mysql://fe-host:9030/db"
+    + "?useServerPrepStmts=true&cachePrepStmts=true"
+    + "&prepStmtCacheSize=500&prepStmtCacheSqlLimit=1024";
+
+try (Connection c = DriverManager.getConnection(url, "root", "");
+     PreparedStatement ps = c.prepareStatement(
+         "SELECT * FROM tbl_point_query WHERE k1 = ?")) {
+    ps.setInt(1, 42);
+    try (ResultSet rs = ps.executeQuery()) { /* ... */ }
+}
+```
+
+**期待される結果**
+
+二回目以降の呼び出しでは、SQL テキストの代わりに次の内容が `fe.audit.log` に記録されます。
+
+```
+Stmt=EXECUTE(-2147481418)
+```
+
+この記録から、キャッシュ済みの実行計画が再利用されていることがわかります。さらに `EXPLAIN` でスキャンノードに `SHORT-CIRCUIT` が表示されれば、実行計画の再利用とショートサーキット実行の両方が有効であることを確認できます。
+
+## Apache Doris のプリペアドステートメントが適している場面 {#when}
+
+Apache Doris のプリペアドステートメントは、Unique Key テーブルへの高 QPS のポイントクエリ、繰り返し実行するバッチ INSERT、同じクライアントが同一のステートメントを毎秒数千回発行するワークロードに適しています。単発のアドホッククエリ、サーバー側のプリペアドステートメントに十分対応していないドライバー、ショートサーキット実行で非決定的な関数を使うステートメントには適していません。
+
+**適しているケース**
+
+- 構文解析が処理コストの大半を占める、Unique Key テーブルへの高 QPS のポイントクエリ。
+- [Group Commit](./group-commit) を使うバッチ INSERT。データロード処理が同じ `INSERT INTO t VALUES (?, ?, ?)` を毎秒数千回発行する場合に適しています。
+- 特徴量の取得、ステータス確認、許可リストの照合、オンラインサービスからの読み取りなど、同じクライアントが高頻度で繰り返すクエリ。
+- Apache Doris に加えて別途 KV ストアを導入することを避けたいワークロード。
+
+**適していないケース**
+
+- 単発のアドホッククエリ。`PREPARE` の通信往復にかかるコストが、省略できる構文解析のコストを上回ります。
+- サーバー側のプリペアドステートメントに十分対応していないドライバー。たとえば、Rust の `sqlx` ドライバーでは、Apache Doris の実装との組み合わせで問題が[報告されています](https://github.com/launchbadge/sqlx/issues/3335)。バイナリプロトコルに正しく対応した MySQL Connector を使ってください。
+- `useServerPrepStmts=true` を設定し、`cachePrepStmts=true` を設定していない接続。呼び出しのたびに `COM_STMT_PREPARE` が再発行されるため、デフォルトのクライアント側モードよりも遅くなります。
+- 非決定的な関数（`NOW()`、`RAND()`）を使うステートメント。BE はキャッシュ済みのショートサーキット実行用コンテキストを再利用しないため、省けるのは構文解析のコストだけです。
+- ショートサーキットによる高速化を目的とした範囲クエリや集計クエリ。PreparedStatement で構文解析のコストは省けますが、BE は通常の分散実行計画を使います。このようなワークロードの高速化には、[データプルーニング](./data-pruning)を活用してください。
+
+## パフォーマンスと動作確認 {#performance}
+
+Doris では、FE の CPU がボトルネックとなるポイントクエリで、PreparedStatement によって[スループットが 4 倍以上向上した](../query-acceleration/high-concurrent-point-query)と報告されています。この 4 倍という数値は、[ポイントクエリの高並行処理の機能紹介](./high-concurrency-point-query)でショートサーキット実行の観点から示されている値と同じで、両方の効果を合わせたものです。高並行処理向けの最適化をすべて組み合わせると、16 コア / 64GB のマシンを使った YCSB ベンチマークで[ノードあたり 30,000 QPS 以上](https://doris.apache.org/blog/How-We-Increased-Database-Query-Concurrency-by-20-Times/)に達し、最適化を適用していないベースラインと比べて平均レイテンシが 96% 短縮されました。PreparedStatement 単独の寄与を切り分けるのは難しいため、FE がボトルネックとなる場合は、性能を見積もる際の下限を 4 倍としてください。
+
+次の二つの点で動作を確認できます。
+
+- 同じステートメントを繰り返し呼び出すと、`fe.audit.log` に SQL テキストの代わりに `Stmt=EXECUTE(stmtId)` が表示されます。
+- ポイントクエリでは、`EXPLAIN` のスキャンノードに `SHORT-CIRCUIT` が表示されます。
+
+FE の CPU が引き続きボトルネックとなる場合は、Observer ノードを増やし、JDBC の負荷分散を使います。`jdbc:mysql:loadbalance://h1,h2,h3/db?useServerPrepStmts=true&cachePrepStmts=true`
+
+## 関連ドキュメント {#further-reading}
+
+- [ポイントクエリの高並行処理（詳細ガイド）](../query-acceleration/high-concurrent-point-query)
+- [ポイントクエリの高並行処理（機能紹介）](./high-concurrency-point-query)
+- [高スループットの INSERT を実現する Group Commit](./group-commit)
+- [ポイントクエリ以外のクエリに対するデータプルーニング](./data-pruning)
+- [Unique Key](./unique-key) は、`store_row_column` と組み合わせて KV ストアのようなポイント検索に使えるテーブルモデルです。

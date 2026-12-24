@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/ai-functions/distance-functions/l2-distance-approximate",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/l2-distance-approximate.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/l2-distance-approximate.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "e550464e8d1817f5900607261cfba1954a5a488332c6502adecbbec6d9f1286e",
+    "sourceTechnicalHash": "122ddd80953d1e1e23fcb6a9b2fe4bd1215feb742d09efaf17216d879784bd1b",
+    "targetHash": "9690a3bddcad4e2f9133e1a4cc67752f300f354232ba24effa1afa8061c70c31",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T14:27:07.447Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e550464e8d1817f5900607261cfba1954a5a488332c6502adecbbec6d9f1286e",
+      "targetHash": "9690a3bddcad4e2f9133e1a4cc67752f300f354232ba24effa1afa8061c70c31",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/l2-distance-approximate.md",
+        "blob": "f862ab24a2b6654876628e334080d2edeb86cb2e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/l2-distance-approximate.md",
+        "blob": "68b5ea974f02631c02bc6858ecbc5d5103c02125"
+      }
+    }
+  }
+}

@@ -14,13 +14,16 @@ This document describes the supported parameters when connecting to and accessin
 | --- | --- | --- | --- | --- | 
 | iceberg.rest.uri | uri | Specifies the Rest service address | - | Yes |
 | warehouse | warehouse | Specifies the iceberg warehouse | - | Yes |
-| iceberg.rest.security.type | | Specifies the Rest service authentication method, supports `oauth2`, defaults to `none` (no authentication) | `none` | No |
+| iceberg.rest.security.type | | REST authentication method. Choose `none` (no authentication), `oauth2`, or `google` (supported since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series). | `none` | No |
 | iceberg.rest.oauth2.token | | Bearer token when using `oauth2` authentication | - | No |
 | iceberg.rest.oauth2.scope | | Specifies the resource scope and permission level that users can access after authorization when using `oauth2` authentication | - | No |
 | iceberg.rest.oauth2.credential | | `oauth2` credentials used to access `server-uri` to obtain token | - | No |
 | iceberg.rest.oauth2.server-uri | | URI address for obtaining `oauth2` token, used in conjunction with `iceberg.rest.oauth2.credential` | - | No |
 | iceberg.rest.vended-credentials-enabled | | Whether to enable `vended-credentials` functionality. When enabled, it will obtain storage system access credentials such as `access-key` and `secret-key` from the rest server, eliminating the need for manual specification. Requires rest server support for this capability. | `false` | No |
-| iceberg.rest.nested-namespace-enabled | | (Supported since version 3.1.2+) Whether to enable support for Nested Namespace. Default is `false`. If `true`, Nested Namespace will be flattened and displayed as Database names, such as `parent_ns.child_ns`. Some Rest Catalog services do not support Nested Namespace, such as AWS Glue, so this parameter should be set to `false` | No |
+| iceberg.rest.drop-with-purge-enabled | | Boolean. Whether dropping a table also requests deletion of its data and metadata files. Set to `false` to unregister the table while retaining its files. Supported from 4.1.6 in the 4.1 series and from 4.2.0. | `true` | No |
+| iceberg.rest.nested-namespace-enabled | | Since 3.1.2, set to `true` to display nested namespaces as flattened database names such as `parent_ns.child_ns`. Keep `false` for REST services without nested namespace support, such as AWS Glue. | `false` | No |
+| `iceberg.rest.io-impl` | | Since 4.1.6 and 4.2.0, the fully qualified class name of the Iceberg FileIO implementation. If omitted, the catalog selects the implementation. | Unset | No |
+| `iceberg.rest.google.user-project` | | Since 4.1.6 and 4.2.0, specifies the billing project ID for the Google REST service in the `x-goog-user-project` request header. | Unset | No |
 
 > Note:
 >
@@ -29,6 +32,38 @@ This document describes the supported parameters when connecting to and accessin
 > 2. For versions prior to 3.1.0, please use the legacy names.
 >
 > 3. For AWS Glue Rest Catalog, please refer to the [AWS Glue documentation](./aws-glue.md)
+
+### Google authentication
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, set `"iceberg.rest.security.type" = "google"` to authenticate to the Google REST service. The `iceberg.rest.google.user-project` property selects the billing project only and grants no access to objects.
+
+In 4.1.6, configure Application Default Credentials (ADC) on the server. You cannot specify a local file with the catalog property `gcp.auth.credentials-path`. If you supply `gcp.auth.credentials-json`, Doris accepts only `service_account` credentials. Check permissions for the REST service and the data files separately. For GCS access in 4.2.0, see [GCP IAM](../storages/gcs.md#gcp-iam).
+
+### Troubleshoot HTTP 401
+
+Since 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, if a REST request made with the catalog’s own identity returns HTTP 401, Doris rebuilds the client and retries once. If the retry fails, check the catalog authentication settings and credential expiry. For requests made with delegated user credentials, Doris does not retry by rebuilding the catalog client. Check the user's credentials instead.
+
+## Retaining Files When Dropping Tables
+
+Supported from 4.1.6 in the 4.1 series and from 4.2.0.
+
+For Iceberg REST catalogs, `iceberg.rest.drop-with-purge-enabled` is an optional Boolean property with a default value of `true`:
+
+- `true`: dropping a table requests deletion of its data and metadata files.
+- `false`: dropping a table unregisters it from the REST catalog while retaining its data and metadata files.
+
+The following example assumes an existing REST catalog and table, and a user with `ALTER_PRIV` on the catalog and `DROP_PRIV` on the table:
+
+```sql
+ALTER CATALOG iceberg_rest SET PROPERTIES (
+    "iceberg.rest.drop-with-purge-enabled" = "false"
+);
+DROP TABLE iceberg_rest.example_db.example_table;
+```
+
+After the drop succeeds, the table is no longer registered in the catalog, but its files remain in storage. You must manage the lifecycle of retained files separately.
+
+This property also controls the per-table drops performed by `DROP DATABASE ... FORCE`. It applies only to Iceberg REST catalogs and does not grant additional Doris or REST service permissions.
 
 ## Nested Namespace
 
@@ -198,3 +233,22 @@ mysql> REFRESH TABLE ice.`ns1.ns2`.tbl1;
         's3.region' = 'us-west-2'
     );
     ```
+
+- Connecting to SeaweedFS Rest Catalog
+
+    ```sql
+    CREATE CATALOG seaweedfs_iceberg PROPERTIES (
+        'type' = 'iceberg',
+        'iceberg.catalog.type' = 'rest',
+        'uri' = 'http://<seaweedfs_host>:8181',
+        'warehouse' = 's3://<table_bucket_name>',
+        'credential' = '<ak>:<sk>',
+        's3.access_key' = '<ak>',
+        's3.secret_key' = '<sk>',
+        's3.endpoint' = 'http://<seaweedfs_host>:8333',
+        's3.region' = 'us-west-2',
+        'use_path_style' = 'true'
+    );
+    ```
+
+    SeaweedFS table buckets serve the Iceberg REST catalog for table metadata and store the table data as Parquet files behind the same S3 gateway. See [Integration with SeaweedFS](../best-practices/doris-seaweedfs.md) for a full walkthrough.

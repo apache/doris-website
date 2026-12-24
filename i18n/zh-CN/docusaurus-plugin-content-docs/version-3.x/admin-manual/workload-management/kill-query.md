@@ -49,7 +49,7 @@ SET show_all_fe_connection=true;
 SELECT * FROM information_schema.processlist;
 ```
 
-`processlist` 默认会显示所有 FE 节点的会话连接，不需要额外进行设置。
+与 `SHOW PROCESSLIST` 相同，`processlist` 默认仅显示当前会话所连接到的 FE 节点上的会话连接。自 3.0.1 版本起，将 `show_all_fe_connection` 设置为 `true` 后，`processlist` 也会显示所有 FE 节点的会话连接。
 
 ### TRACE ID
 
@@ -150,7 +150,7 @@ KILL [CONNECTION] connection_id;
 	- 在查询语句中添加 Trace ID
 
 		```sql
-		SELECT /*+SET_VAR(session_context=trace_id:your_trace_id)*/ * FROM table ...;
+		SELECT /*+SET_VAR(session_context="trace_id:your_trace_id")*/ * FROM table ...;
 		```
 	
 	之后，管控工具可以通过 Trace ID 随时取消正在执行的操作。

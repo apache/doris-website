@@ -51,7 +51,9 @@ Suitable for precise phrase matching scenarios where "keywords need to be adjace
 
 #### Strict Phrase Matching
 
-Requires terms to be adjacent and in the same order. To enable index acceleration, set `"support_phrase" = "true"` in the index properties.
+Terms must be adjacent and in the same order. Set `"support_phrase" = "true"` when creating a tokenized index to store term positions for phrase matching.
+
+In the development version and 4.1.6, new tokenized indexes and indexes with a custom `normalizer` enable `support_phrase` by default. Exact-match indexes without tokenization (including `parser = "none"`) and indexes using only the built-in `lowercase` normalizer omit positions by default. Upgrading does not add positions to existing indexes. Use `SHOW CREATE TABLE` to check older indexes. If their metadata omits `support_phrase`, Doris treats it as `false`.
 
 ```sql
 SELECT * FROM table_name WHERE content MATCH_PHRASE 'keyword1 keyword2';
@@ -105,7 +107,7 @@ SELECT * FROM table_name WHERE content MATCH_PHRASE_EDGE 'search engine optim';
 
 ### Regex Matching: MATCH_REGEXP
 
-Performs regex matching on tokenized terms.
+Matches indexed terms against a regular expression. Starting with 4.1.6 and 4.2.0 in their respective series, each matching `MATCH_REGEXP` condition contributes `1` to [`score()`](./scoring.md) per row, regardless of how many terms match.
 
 ```sql
 SELECT * FROM table_name WHERE content MATCH_REGEXP '^key_word.*';

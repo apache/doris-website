@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "key-features/workload-group",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/key-features/workload-group.mdx",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+    "sourceTechnicalHash": "1302c49dc30291fa3119e7724f36ddc3175194aeb09bd12ef13829aa0abaf00c",
+    "targetHash": "507f3cc6425eda2db22c9766d499b0c7c1f5325e0f1436149a85aebe067f0f99",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-12T08:20:41.182Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "previousSourceHash": "bfea58d76f4aadd0610c9581d17d776b2e0fd167b5a14a3e3713bc43b01857be",
+      "previousTargetHash": "ae41cf01e7518d5b12dc6f7abafb6783778173da94498bdc9da0ac0325384df8",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 19,
+        "totalLines": 92,
+        "ratio": 0.20652173913043478
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "52b44d8113b72e051a9a5e324398d33c1b703cb3716a91184565d42ee399bf5b",
+      "targetHash": "507f3cc6425eda2db22c9766d499b0c7c1f5325e0f1436149a85aebe067f0f99",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/workload-group.mdx",
+        "blob": "c203e45ebff533cc20caa23d473a93e989c2cf14"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/workload-group.mdx",
+        "blob": null
+      }
+    }
+  }
+}

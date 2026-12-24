@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/basic-element/sql-data-types/string-type/STRING",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
+    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceHash": "121acf69384496fb08532142f5fea1bbf0bf9fdf17939fb1220896529f911c75",
+    "sourceTechnicalHash": "a05f5c6d042f974337f968b5f26d733b38ffc068b83130d26ea232f1ba569ab2",
+    "targetHash": "2293158648d076425e2a69821c6402830cbac0666e7d484abf4234b0c7d824bd",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-13T05:51:51.530Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "121acf69384496fb08532142f5fea1bbf0bf9fdf17939fb1220896529f911c75",
+      "targetHash": "2293158648d076425e2a69821c6402830cbac0666e7d484abf4234b0c7d824bd",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
+        "blob": "e9a585415e966917590daf2971b3f8ab7e1f1968"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
+        "blob": "7cdc529729b563e4de9337cd8f35b75f7452b2f2"
+      }
+    }
+  }
+}

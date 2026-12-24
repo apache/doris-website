@@ -19,6 +19,8 @@ This document describes the parameters required to access Microsoft Azure Blob s
 
 **Azure Blob Storage currently does not support ARM architectures.**
 
+In 4.1.6, if a storage request fails with `BE is not compiled with azure support`, check that the packages on the participating BEs include Azure support. When building 4.1.6 from source, use `DISABLE_BUILD_AZURE=OFF`.
+
 ## Configure BE CA Certificate for HTTPS
 
 Starting from Doris 3.1.5 and 4.0.5, you can explicitly configure `ca_cert_file_paths` in `be.conf` when Doris BE accesses Azure Blob Storage over HTTPS.
@@ -30,6 +32,18 @@ By default, if `ca_cert_file_paths` is not configured, Doris uses the operating 
 - The default CA file path on the BE node is invalid, or the Doris process does not have read permission on the CA file.
 - Your environment uses a self-signed certificate, a private CA, or a corporate proxy or gateway that re-signs TLS traffic.
 - You encounter errors such as `Problem with the SSL CA cert` or `curl 77: Problem with the SSL CA cert (path? access rights?)` when accessing Azure Blob Storage.
+
+> **For versions without `ca_cert_file_paths`:** The `ca_cert_file_paths` parameter is available starting from Doris 3.1.5 and 4.0.5. If you are using an older version and encounter SSL CA certificate errors, you must ensure the system CA certificates are properly installed and the CA bundle exists at `/etc/ssl/certs/ca-certificates.crt`:
+>
+> - **RHEL / CentOS / RockyLinux:**
+>   ```bash
+>   yum install -y ca-certificates
+>   update-ca-trust
+>   ln -s /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt /etc/ssl/certs/ca-certificates.crt
+>   ```
+> - **Debian / Ubuntu:** `apt-get install -y ca-certificates`
+>
+> Then restart all BE nodes. For more details on certificate issues, see [Lakehouse FAQ - Certificate Issues](../../faq/lakehouse-faq.md#certificate-issues).
 
 Example:
 

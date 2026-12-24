@@ -67,6 +67,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
       
       3. HTTP URL. For example: `https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.3.0/mysql-connector-j-8.3.0.jar`. The system will download the driver file from this HTTP address. Only supports HTTP services without authentication.
 
+      Since 4.1.5, a driver location without a URI scheme must be a file name matching `[A-Za-z0-9._-]+.jar`. The URL-decoded path must not contain a `..` parent-directory segment. This check also applies to `ALTER CATALOG` and the driver locations of Iceberg and Paimon JDBC Catalogs. Existing secure driver-directory and allowlist checks still apply.
+
   * Optional Properties
 
       | Parameter Name                | Default Value | Description                                                                                                                                   |
@@ -101,6 +103,10 @@ SELECT * FROM mysql_tbl LIMIT 10;
 -- 3. use full qualified name to query
 SELECT * FROM mysql_ctl.mysql_db.mysql_tbl LIMIT 10;
 ```
+
+### Tables with unsupported column types
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, if all columns map to `UNSUPPORTED`, even `COUNT(*)` can fail with `No supported columns available to scan`. Use `DESC` to check the column mappings. If only some columns are unsupported, select the supported columns explicitly. To query the other columns, create a view in the source database that casts them to supported types, then query the view through the JDBC catalog.
 
 ### Query Optimization
 

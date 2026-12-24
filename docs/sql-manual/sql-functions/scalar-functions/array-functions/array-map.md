@@ -30,9 +30,10 @@ array_map(lambda, ARRAY<T> arr1, [ARRAY<T> arr2, ...])
 **Supported types for T:**
 - Numeric types: TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE, DECIMAL
 - String types: CHAR, VARCHAR, STRING
-- Date and time types: DATE, DATETIME, DATEV2, DATETIMEV2
+- Date and time types: DATE, DATETIME, DATEV2, DATETIMEV2, TIMESTAMP_NS
 - Boolean type: BOOLEAN
 - IP types: IPV4, IPV6
+- UUID: [UUID](../../../basic-element/sql-data-types/uuid.md)
 - Complex types: ARRAY, MAP, STRUCT
 
 ### Return Value
@@ -70,6 +71,20 @@ SELECT array_map(x -> round(x), [1.1, 2.7, 3.3, 4.9, 5.5]);
 +--------------------------------------------------+
 | [1, 3, 3, 5, 6]                                 |
 +--------------------------------------------------+
+```
+
+Convert each integer in an array to a string, showing both the input and the mapped result:
+```sql
+SELECT
+    [1, 2, 3, 4, 5] AS c_array1,
+    array_map(x -> CAST(x AS STRING), [1, 2, 3, 4, 5]) AS mapped_array;
+```
+```text
++-----------------+---------------------------+
+| c_array1        | mapped_array              |
++-----------------+---------------------------+
+| [1, 2, 3, 4, 5] | ["1", "2", "3", "4", "5"] |
++-----------------+---------------------------+
 ```
 
 Calculate the length of each element in a string array:

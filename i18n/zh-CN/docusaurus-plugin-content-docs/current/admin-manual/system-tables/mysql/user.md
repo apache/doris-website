@@ -2,13 +2,13 @@
 {
     "title": "user",
     "language": "zh-CN",
-    "description": "查看所有用户信息"
+    "description": "查看当前账号有权访问的用户及权限信息。"
 }
 ---
 
 ## 概述
 
-查看所有用户信息
+自 4.2.0 起，具有全局 `ADMIN_PRIV` 或 `GRANT_PRIV` 的用户可查看所有账号。其他用户只能查看自己的账号，用户名相同但 Host 不同的账号分别处理。密码摘要和历史密码对所有用户均隐藏。
 
 ## 所属数据库
 
@@ -42,12 +42,12 @@
 | max_updates                            | bigint         | 永远为 0，仅用于兼容 MySQL |
 | max_connections                        | bigint         | 永远为 0，仅用于兼容 MySQL |
 | max_user_connections                   | bigint         | 允许的最大连接数量         |
-| plugin                                 | char(64)       | 永远为空，仅用于兼容 MySQL |
-| authentication_string                  | varchar(65533) | 永远为空，仅用于兼容 MySQL |
+| plugin | char(64) | 4.2.0 起，密码账号的此列为空 |
+| authentication_string | varchar(65533) | 4.2.0 起，密码账号固定显示 `***` |
 | password_policy.expiration_seconds     | varchar(32)    | 密码过期时间               |
 | password_policy.password_creation_time | varchar(32)    | 密码创建时间               |
 | password_policy.history_num            | varchar(32)    | 历史密码数量               |
-| password_policy.history_passwords      | varchar(65533) | 历史密码                   |
+| password_policy.history_passwords      | varchar(65533) | 4.2.0 起固定显示 `***` |
 | password_policy.num_failed_login       | varchar(32)    | 允许连续登录失败次数       |
 | password_policy.password_lock_seconds  | varchar(32)    | 触发锁定后的密码锁定时间   |
 | password_policy.failed_login_counter   | varchar(32)    | 登录失败计数               |

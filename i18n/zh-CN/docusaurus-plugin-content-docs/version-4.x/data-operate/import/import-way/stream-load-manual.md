@@ -274,6 +274,8 @@ mysql> show stream load from testdb;
     -H "compute_group:cluster1"
     ```
 
+    同时设置 `compute_group` 与 `cloud_cluster` 时，以 `compute_group` 为准。
+
 2. 在 Stream Load 绑定的 user 属性中指定 Compute Group。如果 user 属性和 HTTP Header 同时指定了 Compute Group，那么以 Header 中指定的 Compute Group 为准。
 
     ```text
@@ -282,6 +284,24 @@ mysql> show stream load from testdb;
 
 3. 如果 user 属性中和 HTTP Header 中均未指定 Compute Group，那么会从 Stream Load 绑定的 user 有权限访问的 Compute Group 中选择一个。如果 user 没有任何有权限访问的 Compute Group，那么导入就会失败。
 
+:::info 版本说明（4.0.8 / 4.1.4）
+
+Doris 4.0 系列自 4.0.8 版本起、4.1 系列自 4.1.4 版本起，修复了存算分离模式下 Stream Load 的 Compute Group 路由与执行计划不一致的问题：
+
+- `compute_group` Header 的优先级高于 `cloud_cluster`，此前 FE 只识别 `cloud_cluster`。
+- 生成执行计划时，统一使用**实际接收请求的 BE 所属的 Compute Group**，避免计划落在与执行位置不同的 Compute Group 上。
+- 该路径同时会校验导入账号对目标 Compute Group 的访问权限、Compute Group 是否存在及其状态。因此，如果导入账号对实际承载请求的 Compute Group 没有权限，升级后该导入会失败并报权限错误，需要为账号补充相应授权。
+
+:::
+
+:::info 版本说明（4.1.4）
+
+自 4.1.4 版本起，BE 上的 Stream Load 相关接口（`PUT /api/{db}/{table}/_stream_load`、`PUT /api/_http_stream`、`PUT /api/{db}/_stream_load_2pc`）不再做全局 `LOAD` 权限预检查，鉴权统一在 FE 侧按实际的库表进行。
+
+因此，只拥有库 / 表级 `LOAD_PRIV`（没有全局 `LOAD` 权限）的账号现在也可以正常执行 Stream Load 和 2PC 提交 / 回滚。
+
+:::
+
 **存算一体模式**
 
 存算一体模式下，只支持通过 Stream Load 绑定的 user 属性指定 Compute Group，如果 user 属性中未指定，那么就会选择名为 `default` 的 Compute Group。
@@ -289,6 +309,10 @@ mysql> show stream load from testdb;
 ```text
 set property for user1 'resource_tags.location'='group_1';
 ```
+
+### Group Commit 权限检查
+
+4.1.6 / 4.2.0 起，标准 Stream Load 显式启用 Group Commit 时，FE 在转发或规划前校验请求。使用账号密码时，需要目标表的 `LOAD` 权限。启用批量提交不会跳过认证。
 
 ## 参考手册
 
@@ -327,10 +351,20 @@ Stream Load 操作支持 HTTP 分块导入（HTTP chunked）与 HTTP 非分块�
 
 | 项目     | 说明           |
 | -------- | -------------- |
-| 默认值   | 10240（MB）    |
+| 默认值   | 102400（MB）   |
 | 动态配置 | 是             |
 
-参数描述：Stream Load 的最大导入大小。如果用户的原始文件超过这个值，则需要调整 BE 的参数 `streaming_load_max_mb`。
+参数描述：Stream Load 请求体的最大大小。源码默认值为 102400 MB（100 GB），实际限制以部署环境中的 BE 配置为准。未设置 `read_json_by_line=true` 的 JSON 导入还受 `streaming_load_json_max_mb` 限制。
+
+请求超过实际限制时，可拆分数据批次，或联系管理员调整配置。
+
+对于托管云服务，应使用服务提供的配置管理方式或联系管理员，无需直接访问 BE 主机。
+
+**版本说明：**
+
+- 在 3.x 系列中，`streaming_load_max_mb` 的默认值从 Doris 3.0.2 起由 10240 MB（10 GB）提高到 102400 MB（100 GB）；3.0.0 和 3.0.1 的默认值仍为 10 GB。
+- 2.1 系列从 2.1.7 起进行相同调整。
+- 4.x 和 dev 沿用 100 GB 的默认值。实际生效值以部署环境配置为准。
 
 #### Header 参数
 
@@ -362,7 +396,7 @@ Stream Load 操作支持 HTTP 分块导入（HTTP chunked）与 HTTP 非分块�
 | send_batch_parallelism          | 整型，用于设置发送批处理数据的并行度，如果并行度的值超过 BE 配置中的 `max_send_batch_parallelism_per_job`，那么作为协调点的 BE 将使用 `max_send_batch_parallelism_per_job` 的值。 |
 | hidden_columns                  | 用于指定导入数据中包含的隐藏列，在 Header 中不包含 Columns 时生效，多个 hidden column 用逗号分割。系统会使用用户指定的数据导入数据。在下例中，导入数据中最后一列数据为 `__DORIS_SEQUENCE_COL__`。`hidden_columns: __DORIS_DELETE_SIGN__,__DORIS_SEQUENCE_COL__` |
 | load_to_single_tablet           | 布尔类型，为 true 表示支持一个任务只导入数据到对应分区的一个 Tablet，默认值为 false。该参数只允许在对带有 random 分桶的 OLAP 表导数的时候设置。 |
-| compress_type                   | 指定文件的压缩格式。目前只支持 CSV 文件的压缩。支持 gz, lzo, bz2, lz4, lzop, deflate 压缩格式。 |
+| compress_type                   | 指定输入文件的压缩格式。CSV 支持 gz、lzo、bz2、lz4、lzop、deflate 等。自 4.1.3 起，ZSTD 压缩的 CSV 和逐行 JSON 可使用 `compress_type: zstd`。 |
 | trim_double_quotes              | 布尔类型，默认值为 false，为 true 时表示裁剪掉 CSV 文件每个字段最外层的双引号。 |
 | skip_lines                      | 整数类型，默认值为 0，含义为跳过 CSV 文件的前几行。当设置 format 设置为 `csv_with_names` 或 `csv_with_names_and_types` 时，该参数会失效。 |
 | comment                         | 字符串类型，默认值为空。给任务增加额外的信息。               |
@@ -421,6 +455,29 @@ Stream Load 是一种同步的导入方式，导入结果会通过创建导入�
 | ErrorURL               | 如果有数据质量问题，通过访问这个 URL 查看具体错误行          |
 
 通过 ErrorURL 可以查看因为数据质量不佳导致的导入失败数据。使用命令 `curl "<ErrorURL>"` 命令直接查看错误数据的信息。
+
+### 导入 ZSTD 压缩文件
+
+自 4.1.3 起，可直接发送 ZSTD 压缩的数据。按快速上手准备好表和导入账号，假设 `events.csv.zst` 解压后是与目标表列顺序一致的逗号分隔数据，且已在环境变量中设置 FE 地址、端口和账号信息：
+
+```bash
+curl --location-trusted -u "$DORIS_USER:$DORIS_PASSWORD" \
+  -H "Expect: 100-continue" -H "format: csv" -H "column_separator: ," \
+  -H "compress_type: zstd" -T events.csv.zst \
+  "http://$FE_HOST:$FE_HTTP_PORT/api/$DB/$TABLE/_stream_load"
+```
+
+正常提交后响应的 `Status` 为 `Success`。核对 `NumberLoadedRows` 与文件行数是否一致。若输入为每行一个 JSON 对象，使用 `format: json` 和 `read_json_by_line: true` 替换上述 CSV 格式和分隔符请求头，保留压缩设置。
+
+### 在列映射中引用加密密钥
+
+自 4.1.3 起，Stream Load 和 Routine Load 均可在 `AES_ENCRYPT` 中用 `KEY 库名.密钥名` 引用已有的 ENCRYPTKEY。假设源文件依次包含编号、名称和待加密内容，目标表的 `encrypted_data` 为字符串列，账号可使用 `demo.load_key`，则 Stream Load 的请求头可以写为：
+
+```text
+columns: id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key))
+```
+
+`tmp_data` 只接收源字段。目标列保存密文的 Base64 文本。
 
 ## 导入举例
 

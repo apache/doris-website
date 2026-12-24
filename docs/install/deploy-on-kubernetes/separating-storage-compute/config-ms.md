@@ -7,6 +7,8 @@
 }
 ---
 
+Before configuring FDB access, confirm that the MetaService build contains a client compatible with the FDB server series; installing an Operator client does not update MetaService. See [Deploy FoundationDB](install-fdb.md) for the pinned installation and compatibility options. Preserve a shared FDB when deleting an individual Doris cluster.
+
 ## What you will learn in this chapter
 
 - Configure the connection information that MetaService uses to access FoundationDB
@@ -72,9 +74,9 @@ spec:
 
 Parameter description:
 
-- `${fdbEndpoint}`: the address used to access FoundationDB
+- `${fdbEndpoint}`: the connection string of FoundationDB, in the format `<description>:<ID>@<IP>:<port>[,<IP>:<port>...]`
 
-For physical machine deployments, to locate this address, see [Introduction to obtaining `fdb_cluster` for MetaService deployment](../../deploy-manually/separating-storage-compute-deploy-manually) in the storage-compute decoupled chapter.
+For how to get the connection string and the network and version requirements, see [Use an existing FoundationDB](install-doris-cluster.md#use-existing-fdb). For the steps to deploy FoundationDB on physical machines, see [Deploy a Compute-Storage Decoupled Cluster Manually](../../deploy-manually/separating-storage-compute-deploy-manually).
 
 ## 2. Customize the image
 
@@ -105,7 +107,7 @@ spec:
       memory: 4Gi
 ```
 
-Apply the above configuration to the [DorisDisaggregatedCluster resource you want to deploy](./install-doris-cluster.md#2-modify-key-configurations).
+Apply the above configuration to the [DorisDisaggregatedCluster resource you want to deploy](./install-doris-cluster.md#ddc-manifest).
 
 ## 4. Customize startup configuration
 
@@ -135,7 +137,7 @@ data:
     brpc_listen_port = 5000
     brpc_num_threads = -1
     brpc_idle_timeout_sec = 30
-    http_token = greedisgood9999
+    http_token = <custom-http-token>
 
     # // doris txn config
     label_keep_max_second = 259200
@@ -175,7 +177,15 @@ Parameter description:
 - `${msConfigMapName}`: the name of the ConfigMap that contains the MetaService startup configuration
 - `mountPath`: the mount point must be `/etc/doris`
 
-Apply the above configuration to the [DorisDisaggregatedCluster resource](./install-doris-cluster.md#2-modify-key-configurations) you want to deploy.
+Apply the above configuration to the [DorisDisaggregatedCluster resource](./install-doris-cluster.md#ddc-manifest) you want to deploy.
+
+### Customize the management HTTP token {#ms-http-token}
+
+`http_token` authenticates MetaService management HTTP API requests. Its default value is `greedisgood9999`. Replace `<custom-http-token>` in the example with your own value and keep the rest of your `doris_cloud.conf` settings. Store the file under the ConfigMap key `doris_cloud.conf` and reference that ConfigMap through `spec.metaService.configMaps`, as shown above.
+
+Apply the same token to all MetaService replicas and restart them to load the startup configuration. API clients must pass that value in the `token` query parameter. Doris Operator also reads `http_token` from the referenced MS ConfigMap for its management HTTP requests; changing only a file inside a Pod leaves the Operator's configuration out of sync.
+
+FE and BE metadata RPCs do not require this management HTTP token in their configuration. The SQL management credentials in `spec.authSecret` are separate from `http_token`.
 
 ## 5. Configure service probe timeouts
 

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "data-operate/import/import-way/streaming-job/data-type-mapping-mysql",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+    "sourceTechnicalHash": "4f98665b9652503fffff02ddc8c8ff7038cbd90f0d476184bd5998d85450647b",
+    "targetHash": "37c4a249f03dfe4bf021bdc9d14cb5cbb72cd10280533f96367854f29a27b724",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T17:36:08.969Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+      "targetHash": "37c4a249f03dfe4bf021bdc9d14cb5cbb72cd10280533f96367854f29a27b724",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 26: expected [\"inlineCode\",null,null,\"tinyInt1isBit=true\"]; received [\"inlineCode\",null,null,\"jdbc_url\"]\nprotected node 27: expected [\"inlineCode\",null,null,\"yearIsDateType=true\"]; received [\"inlineCode\",null,null,\"tinyInt1isBit=true\"]\nprotected node 28: expected [\"inlineCode\",null,null,\"jdbc_url\"]; received [\"inlineCode\",null,null,\"yearIsDateType=true\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+        "blob": "107038dee6487dc2641ab829f374f58a71b5af89"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
+        "blob": "303cd04436db3e3f6fa03ce5484aa36cdad17b1c"
+      }
+    }
+  }
+}

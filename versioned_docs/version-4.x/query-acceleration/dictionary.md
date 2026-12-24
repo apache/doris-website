@@ -158,6 +158,8 @@ ORDER BY total_amount DESC;
 
 ## Dictionary Definition
 
+Since 4.1.5, creating a dictionary requires `CREATE` on the target dictionary object and `SELECT` on the source table. Dropping it requires `DROP` on the dictionary object. Source-table privileges are also checked when the source belongs to an external Catalog.
+
 <!-- Knowledge type: Configuration parameters / Operation steps -->
 
 ### Basic Syntax
@@ -248,6 +250,8 @@ Based on this table, you can use the `city_dict` dictionary together with the `d
 - All columns of a dictionary can be Nullable columns, but null values should not actually appear in the key column. If they do, the behavior depends on `skip_null_key` in the [Properties](#properties).
 
 ## Usage and Management
+
+Since 4.2.0, `SHOW DICTIONARIES` lists only dictionaries visible to the current user. `EXPLAIN DICTIONARY` also checks whether the target dictionary is visible. `REFRESH DICTIONARY` requires both `LOAD` on the target dictionary and `SELECT` on the source columns. These checks apply to dictionary objects in the internal catalog. Read access to the source table alone is insufficient to refresh a dictionary.
 
 ### Loading (Refreshing) Data
 

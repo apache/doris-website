@@ -465,7 +465,7 @@ For more details on Stream Load syntax and best practices, see [Stream Load](../
 
 <!-- Knowledge type: Configuration parameters -->
 
-Data is auto-committed when either the time interval (default 10 seconds) or the data size (default 64 MB) condition is met. These two parameters work together; tune them based on the actual scenario.
+A commit is triggered when either the commit interval (default 10 seconds) elapses or accumulated data reaches the default size threshold of 128 MB. Tune the two per-table thresholds based on your workload.
 
 ### Adjusting the Commit Interval
 
@@ -487,11 +487,17 @@ Set the value based on how much visibility delay your business can tolerate. If 
 
 ### Adjusting the Commit Data Size
 
-The default commit data size for Group Commit is 64 MB. You can adjust it by modifying the table configuration:
+**Version history:**
+
+- The `group_commit_data_bytes` table property was introduced in Doris 2.1.0 with a default of 134217728 bytes (128 MB).
+- This default is unchanged in 3.x, 4.x, and dev.
+- The BE parameter `group_commit_queue_mem_limit` defaults to 64 MB and controls queue memory backpressure. It is a separate setting from the commit trigger threshold.
+
+The default commit data-size trigger threshold for Group Commit is 128 MB. You can adjust it by modifying the table configuration:
 
 ```sql
-# Change the commit data size to 128MB
-ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
+# Set the commit data-size trigger threshold to 256 MB
+ALTER TABLE dt SET ("group_commit_data_bytes" = "268435456");
 ```
 
 **Tuning suggestions:**
@@ -501,7 +507,7 @@ ALTER TABLE dt SET ("group_commit_data_bytes" = "134217728");
 | Smaller threshold (such as 32 MB) | Lower memory footprint, suitable for resource-constrained environments | Smaller commit batches, throughput may be limited |
 | Larger threshold (such as 256 MB) | Higher batch-commit efficiency and higher system throughput | Higher memory footprint |
 
-Choose a value that balances memory resources against data reliability requirements. If memory is sufficient and you want higher throughput, you can increase the value to 128 MB or larger.
+Choose a value that balances memory resources against data reliability requirements. If memory is sufficient and you want higher throughput, you can increase the value to 256 MB or larger.
 
 ## Related System Configuration
 
@@ -516,6 +522,58 @@ Choose a value that balances memory resources against data reliability requireme
     group_commit_wal_path=/data1/storage/wal;/data2/storage/wal;/data3/storage/wal
     ```
 
+### Stream Load forwarding in compute-storage decoupled mode
+
+In compute-storage decoupled mode, if Stream Load requests are randomly distributed by a load balancer, requests for the same table land on different BE nodes and Group Commit cannot batch them effectively. With BE forwarding enabled, the BE that receives a request forwards it to the target BE for that table, so all requests for the same table converge on a single BE.
+
+| Configuration | Location | Default | Description |
+| --- | --- | --- | --- |
+| `enable_group_commit_streamload_be_forward` | FE | `false` | Whether to enable Stream Load BE forwarding. Only takes effect in decoupled mode and when the request uses Group Commit |
+| `enable_group_commit_streamload_be_forward` | BE | `false` | Whether requests to the BE endpoint `/api/{db}/{table}/_stream_load_forward` are allowed. **Added in Doris 4.0.8 in the 4.0 series, and in Doris 4.1.4 in the 4.1 series** |
+
+The configuration must be set to `true` on **both** FE and BE.
+
+:::caution Behavior change (4.0.8 / 4.1.4)
+
+Starting from Doris 4.0.8 in the 4.0 series, and Doris 4.1.4 in the 4.1 series, the BE `_stream_load_forward` endpoint is restricted in two ways:
+
+- The endpoint is gated by the BE configuration `enable_group_commit_streamload_be_forward`. When it is `false` (the default), requests return `403 Forbidden` with `Stream load forward is disabled`.
+- Once the configuration is enabled, requests to the endpoint must also pass authentication and hold the global `LOAD` privilege.
+
+If the feature was only enabled on FE before the upgrade, forwarding fails after the upgrade. Add `enable_group_commit_streamload_be_forward=true` to every `be.conf` and make sure the load account holds the `LOAD` privilege.
+
+:::
+
+### Forwarding to a Follower FE
+
+> Supported since version 4.1.4.
+
+In addition to the BE forwarding described above, FE can forward Stream Load requests that use Group Commit to Follower FEs in a round-robin fashion, spreading the batching load across multiple FEs.
+
+| Configuration | Location | Default | Description |
+| --- | --- | --- | --- |
+| `enable_forward_group_commit_stream_load_to_follower` | FE | `false` | Whether to forward Group Commit Stream Load requests to Follower FEs in a round-robin fashion |
+
+Note: this forwarding is not supported when the target table has `light_schema_change` set to `false`; such requests fail with an error.
+
+### WAL Count Limit
+
+> Supported since version 4.1.4.
+
+Group Commit in `async_mode` writes data to the WAL first and replays it asynchronously. If WAL replay keeps failing, WAL files accumulate and can fill up the disk. Starting from version 4.1.4, the BE configuration `group_commit_max_wal_num_per_table` limits the number of WAL files per table.
+
+| Configuration | Location | Default | Description |
+| --- | --- | --- | --- |
+| `group_commit_max_wal_num_per_table` | BE | `10` | Maximum number of Group Commit WAL files allowed for a single table. `0` means no limit. Supports dynamic modification |
+
+Once the limit is exceeded, `async_mode` Group Commit loads for that table are rejected with an `EXCEEDED_LIMIT` error, such as:
+
+```text
+Too many group commit async WALs for table <table_name>
+```
+
+This error means that WAL replay has run into a problem (for example, a schema change or a disk failure). Investigate and restore WAL replay rather than simply raising the limit.
+
 ## Limitations
 
 ### Group Commit Fallback Scenarios
@@ -529,7 +587,13 @@ Choose a value that balances memory resources against data reliability requireme
 
 - Group Commit does not guarantee commit order. Use a Sequence column to ensure data consistency.
 
+### Changes to execution types
+
+Starting with 4.1.6 in the 4.1 series, load requests with different execution types use separate Group Commit queues. If the FE switches type representations while creating a plan, the load may fail with `Group Commit execution types changed while creating the plan`. Retry the request once the configuration is stable.
+
 ### WAL Limitations
+
+Since 4.1.5, WAL replay treats an incomplete trailing length or payload as the end of the file. A complete data block can still be replayed when its trailing checksum field was not fully written. An unfinished trailing record is not recovered as a complete record. Missing or corrupt WAL files still cannot guarantee data integrity.
 
 - `async_mode` writes data to the WAL, deletes it on success, and recovers from the WAL on failure.
 - WAL files are stored as a single replica. If the corresponding disk is damaged or the file is deleted accidentally, data may be lost.
@@ -791,7 +855,7 @@ The tests below cover 30, 100, and 500 concurrency.
 
 **Q2: After enabling `async_mode`, how soon can the data be queried?**
 
-- Data visibility delay is determined jointly by the table properties `group_commit_interval_ms` (default 10 seconds) and `group_commit_data_bytes` (default 64 MB). The commit happens as soon as either condition is met.
+- Data visibility delay is determined jointly by the table properties `group_commit_interval_ms` (default 10 seconds) and `group_commit_data_bytes` (default trigger threshold 128 MB). A commit is triggered as soon as either threshold is reached.
 
 **Q3: When does `async_mode` automatically fall back to `sync_mode`?**
 
