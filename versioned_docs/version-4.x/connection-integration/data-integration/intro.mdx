@@ -102,6 +102,13 @@ Apache Doris supports integration with a wide range of data ecosystem tools. You
     description="Connect to Doris using the LibreDB Studio MySQL connection type to browse the internal catalog and run SQL from the browser"
     link="./libredb-studio"
 />
+
+<GettingStartedCard
+    title="DBine"
+    icon="/images/next/connection-integration/data-integration/logos/dbine.svg"
+    description="Connect to Doris using the DBine Apache Doris connection type to browse the internal catalog and run SQL from a desktop app"
+    link="./dbine"
+/>
 </div>
 
 ## Data Migration, Synchronization, and Bulk Loading
@@ -112,6 +119,13 @@ Apache Doris supports integration with a wide range of data ecosystem tools. You
     icon="/images/next/connection-integration/data-integration/logos/cloudcanal.svg"
     description="Use CloudCanal to migrate or synchronize data from sources such as MySQL, Oracle, PostgreSQL, and SQL Server to Doris"
     link="./cloudcanal"
+/>
+
+<GettingStartedCard
+    title="OLake"
+    icon="/images/next/connection-integration/data-integration/logos/olake.svg"
+    description="Use OLake Go to replicate operational databases into Apache Iceberg tables with CDC, then query them from Doris through an Iceberg Catalog"
+    link="./olake"
 />
 
 <GettingStartedCard
@@ -154,6 +168,13 @@ Apache Doris supports integration with a wide range of data ecosystem tools. You
     icon="/images/next/connection-integration/data-integration/logos/hive.svg"
     description="Generate and compute Bitmap and HLL directly in Hive tables, and load them into Doris through Hive Catalog or Spark Load."
     link="./hive-udf"
+/>
+
+<GettingStartedCard
+    title="CocoIndex"
+    icon="/images/next/connection-integration/data-integration/logos/cocoindex.svg"
+    description="Use CocoIndex to load text chunks and their embeddings into Doris tables with vector and inverted indexes, and keep the tables in sync as the source files change"
+    link="./cocoindex"
 />
 </div>
 
@@ -258,4 +279,22 @@ Apache Doris supports integration with a wide range of data ecosystem tools. You
     description="Use the JDBC Engine of Apache Kyuubi to integrate Doris as a SQL query data source"
     link="./kyuubi"
 />
+
+<GettingStartedCard
+    title="SQLGlot"
+    icon="/images/next/connection-integration/data-integration/logos/sqlglot.png"
+    description="Convert PostgreSQL, ClickHouse, Hive, and other SQL dialects to Doris SQL with SQLGlot, and develop an HTTP conversion service for Doris"
+    link="./sqlglot"
+/>
 </div>
+
+{/* Official wordmark: https://github.com/tobymao/sqlglot/blob/main/sqlglot.png.
+    Keep the original asset; display its left-hand symbol in the square card icon. */}
+<style>{`
+    .getting-started-card img[src$="/logos/sqlglot.png"] {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        object-position: left center;
+    }
+`}</style>

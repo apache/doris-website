@@ -3042,7 +3042,7 @@ Python UDF、UDAF、UDTF 都可以使用第三方库。但由于 Doris 的分布
 | `python_env_mode` | string | `conda` / `venv` | `""` | Python 多版本环境管理方式 |
 | `python_conda_root_path` | string | 目录路径 | `""` | Conda 安装根目录<br/>仅在 `python_env_mode = conda` 时生效 |
 | `python_venv_root_path` | string | 目录路径 | `${DORIS_HOME}/lib/udf/python` | venv 多版本管理的根目录<br/>仅在 `python_env_mode = venv` 时生效 |
-| `python_venv_interpreter_paths` | string | 路径列表（用 `:` 分隔） | `""` | 可用 Python 解释器的目录列表<br/>仅在 `python_env_mode = venv` 时生效 |
+| `python_venv_interpreter_paths` | string | 路径列表（用 `:` 分隔） | `""` | 可用的系统或基础 Python 解释器可执行文件路径列表（不能指定为 `venv` 虚拟环境内部的路径）<br/>仅在 `python_env_mode = venv` 时生效 |
 | `max_python_process_num` | int32 | 整数 | `0` | Python Server 进程池最多运行的进程数<br/>`0` 表示使用 CPU 核数作为默认值，用户可以设置其他正整数覆盖默认值 |
 
 ### 方式一：使用 Conda 管理 Python 环境
@@ -3183,7 +3183,17 @@ python_venv_interpreter_paths = /opt/python3.9/bin/python3.9:/opt/python3.12/bin
 #### 2. 配置参数说明
 
 - **`python_venv_root_path`**：虚拟环境的根目录，所有 venv 环境都将创建在此目录下。
-- **`python_venv_interpreter_paths`**：以英文冒号 `:` 分隔的 Python 解释器绝对路径列表。Doris 会检查每个解释器的版本，并根据 UDF 中指定的 `runtime_version`（完整版本号，如 `"3.9.18"`）匹配对应的解释器。
+- **`python_venv_interpreter_paths`**：以英文冒号 `:` 分隔的系统或基础 Python 解释器可执行文件绝对路径列表。Doris 会检查每个解释器的版本，并根据 UDF 中指定的 `runtime_version`（完整版本号，如 `"3.9.18"`）匹配对应的解释器。
+
+:::caution 注意
+**不要**将 `python_venv_interpreter_paths` 指定为 `venv` 虚拟环境内部的 Python 解释器路径（例如 `/path/to/my-venv/bin/python` 或 `/doris/python_envs/python3.12.11/bin/python`），请配置位于 `venv` 外部的系统或基础 Python 解释器绝对路径（例如 `/opt/python3.12/bin/python3.12` 或 `/usr/bin/python3`）。
+
+- BE 启动时，Doris 会使用 `python_venv_root_path` 下对应版本的虚拟环境运行 Python UDF；如果该环境尚不存在，Doris 会调用 `python_venv_interpreter_paths` 中配置的解释器执行 `venv` 模块自动创建。
+- Python 的 `venv` 模块创建新虚拟环境时始终基于底层的系统或基础 Python，不会复制或加载其他 `venv` 的 `site-packages` 目录。如果 `python_venv_interpreter_paths` 指向其他 `venv` 内部（例如 `/path/to/my-venv/bin/python`），在该 `venv` 中通过 `pip` 安装的依赖包（如 `pandas`、`pyarrow` 等第三方库）在 Doris 实际运行的环境中无法找到，会导致缺少依赖的报错（如 `ModuleNotFoundError`）。
+- 如果 `python_venv_interpreter_paths` 指向 `python_venv_root_path` 内部的虚拟环境路径（例如 `/doris/python_envs/python3.12.11/bin/python`），在尚未创建该虚拟环境的节点上启动 BE 时会因找不到解释器而失败。
+
+请使用系统或基础 Python 解释器在 `python_venv_root_path` 下创建对应版本的虚拟环境，并在该环境内直接安装所需依赖。
+:::
 
 #### 3. 目录结构示意图
 
@@ -3319,9 +3329,11 @@ $$;
 ls -la /opt/miniforge3/bin/conda
 /opt/miniforge3/bin/conda env list
 
-# Venv 模式: 验证解释器路径
+# Venv 模式: 验证解释器路径（必须为 venv 外部的系统或基础 Python，应输出 True）
 /opt/python3.9/bin/python3.9 --version
+/opt/python3.9/bin/python3.9 -c "import sys; print(sys.prefix == sys.base_prefix)"
 /opt/python3.12/bin/python3.12 --version
+/opt/python3.12/bin/python3.12 -c "import sys; print(sys.prefix == sys.base_prefix)"
 ```
 
 #### 3. 权限设置

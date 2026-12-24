@@ -20,14 +20,16 @@
 }
 ---
 
+:::caution 实验性功能
+
+Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
+
+:::
+
 <!-- 知识类型: Feature 概览 + 架构选型决策 -->
 <!-- 适用场景: 实时数据接入选型 / 持续导入运维 -->
 
 Doris 支持通过 **Streaming Job** 的方式，从多种数据源持续导入数据到 Doris 表中。提交 Job 后，Doris 会持续运行导入作业，实时读取数据源中的数据并写入到 Doris 表中。
-
-:::tip
-该功能自 4.1.0 版本起支持。
-:::
 
 本文将帮助你解决以下问题：
 
@@ -35,17 +37,18 @@ Doris 支持通过 **Streaming Job** 的方式，从多种数据源持续导入�
 - SQL 映射同步与自动建表同步该如何选择？
 - 作业的运行状态如何流转、如何自动恢复？
 - 日常如何查看、暂停、恢复、删除导入作业？
+- 如何[监控作业状态和数据积压](#监控指标)？
 - 有哪些通用的 FE 与 Job 配置参数？
 
 ## 支持的数据源与同步模式
 
-持续导入支持以下数据源和同步模式：
+持续导入支持以下数据源和同步模式。S3 通知导入和一次性导入在 4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起支持：
 
 | 数据源     | 支持版本          | SQL 映射同步                                                          | 自动建表同步                                                                | 配置指南                                                                                                                                  |
 | :--------- | :---------------- | :-------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| MySQL      | 5.6、5.7、8.0.x   | [MySQL CDC SQL 映射同步](./continuous-load-mysql-table.md)            | [MySQL CDC 自动建表同步](./continuous-load-mysql-database.md)               | [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md)                   |
-| PostgreSQL | 14、15、16、17    | [PostgreSQL CDC SQL 映射同步](./continuous-load-postgresql-table.md)  | [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)     | [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) |
-| OceanBase  | MySQL 兼容模式    | -                                                                     | [OceanBase CDC 自动建表同步](./continuous-load-oceanbase-database.md)（自 4.1.4 版本起） | -                                                                                                                                         |
+| MySQL      | 5.6、5.7、8.0.x   | [MySQL CDC SQL 映射同步](./continuous-load-mysql-table.md)            | [MySQL CDC 自动建表同步](./continuous-load-mysql-database.md)               | [通用 MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) · [Google Cloud SQL for MySQL](./prerequisites/cloud-sql-mysql.md) |
+| PostgreSQL | 14、15、16、17    | [PostgreSQL CDC SQL 映射同步](./continuous-load-postgresql-table.md)  | [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)     | [通用 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
+| OceanBase  | MySQL 兼容模式    | -                                                                     | [OceanBase CDC 自动建表同步](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3         | -                 | [S3 导入概览](./continuous-load-s3.md)                                | -                                                                           | -                                                                                                                                         |
 
 上游列类型如何映射为 Doris 类型，见 [MySQL](./data-type-mapping-mysql.md)、[PostgreSQL](./data-type-mapping-postgresql.md)和 [OceanBase](./data-type-mapping-oceanbase.md) 数据类型映射。
@@ -99,7 +102,7 @@ Streaming Job 在运行过程中会在以下状态之间迁移，**SQL 映射同
 
 作业进入 `PAUSED` 后，调度器会按**指数退避策略**定时尝试恢复，恢复时回到 `PENDING` 继续创建子任务。**无需人工介入临时故障（网络抖动、上游短暂不可用等）会被自动消化。**
 
-检测到不支持的 Schema Change 时，作业以 `[SCHEMA_CHANGE_UNSUPPORTED]` 暂停，**不会自动恢复**。需先检查并准备兼容的目标表，再手动执行 `RESUME JOB` 确认接受本轮变更。
+自 4.1.6 / 4.2.0 版本起，检测到不支持的 Schema Change 时，作业以 `[SCHEMA_CHANGE_UNSUPPORTED]` 暂停，**不会自动恢复**。需先检查并准备兼容的目标表，再手动执行 `RESUME JOB` 确认接受本轮变更。
 
 不同场景下应使用的命令：
 
@@ -142,12 +145,12 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | Comment           | Job 注释                                                              |
 | Properties        | Job 的属性                                                            |
 | CurrentOffset     | Job 当前处理完成的 Offset。只有 ExecuteType=Streaming 才有值           |
-| EndOffset         | Job 获取到数据源端最大的 EndOffset。只有 ExecuteType=Streaming 才有值  |
+| EndOffset         | 最近获取的源端位点，仅 `ExecuteType=STREAMING` 时有值。在 S3 通知模式下，`fileName` 表示批次位置，`lagMessages` 表示 SQS 可见消息的估计数量。 |
 | LoadStatistic     | Job 的统计信息                                                        |
 | ErrorMsg          | Job 执行的错误信息                                                    |
 | JobRuntimeMsg     | Job 运行时的一些提示信息                                              |
-| LagBytes          | 数据源端日志（MySQL / OceanBase Binlog、PostgreSQL WAL）的积压字节数，`-1` 表示当前不可用（例如 S3 数据源或全量快照阶段）。**自 4.1.4 版本起**，该列由原来的 `Lag`（单位：秒）改名为 `LagBytes`（单位：字节） |
-| LastSourceEventTimestamp | 已提交 Offset 中记录的数据源端最新事件时间戳（Unix 秒），为空表示不可用。**自 4.1.4 版本起新增** |
+| LagBytes          | 数据源端日志（MySQL / OceanBase Binlog、PostgreSQL WAL）的积压字节数，`-1` 表示当前不可用（例如 S3 数据源或全量快照阶段） |
+| LastSourceEventTimestamp | 已提交 Offset 中记录的数据源端最新事件时间戳（Unix 秒），为空表示不可用 |
 | LastTaskSuccessTime | 最近一次 Task 成功完成的时间                                        |
 
 ### 查看 Task 状态
@@ -191,6 +194,68 @@ PAUSE JOB WHERE jobname = <job_name>;
 RESUME JOB WHERE jobName = <job_name>;
 ```
 
+### 动态调整 CDC 同步表 {#change-include-tables}
+
+自 4.2.0 起，MySQL、PostgreSQL 和 OceanBase 自动建表同步作业可以在暂停后用 [ALTER JOB](../../../../sql-manual/sql-statements/job/ALTER-JOB.md) 修改 `include_tables`，无需删除重建作业。该操作调整同步的源表范围。要处理列的新增或删除，请参阅各数据源的 Schema Change 说明。SQL 映射同步（CDC Stream TVF）不能用此方法换表。
+
+:::caution 提交完整表名列表
+
+`include_tables` 是逗号分隔的非空字符串。每次都要列出**变更后所有要同步的表**，包括需要保留的表。表名之间直接用逗号连接，不要在逗号后加空格。即使原作业同步整库，提交显式列表后也只会同步列表内的表。不能用空字符串恢复整库同步。
+
+:::
+
+#### 操作步骤
+
+以下示例沿用 [MySQL 自动建表同步](./continuous-load-mysql-database.md#快速上手) 中的 `multi_table_sync`。它原本同步 `user_info` 和 `order_info`，现在要增加 `payment_info`。请先在同一源库准备好有主键的 `payment_info`，确保源端账号能读取该表及其变更。操作账号需有目标数据库的 `LOAD` 权限，自动创建新目标表时还要有建表权限。
+
+1. **确认已提交增量位点。** 对初次全量同步的作业，等待快照完成并进入增量阶段。可以在源表写入一条测试记录，确认变更已同步且 `CurrentOffset` 已推进。对于 MySQL，可以核对 Binlog 文件和位置。只看到目标表出现数据还不能证明位点已经提交。
+
+   ```sql
+   SELECT Name, Status, CurrentOffset, ErrorMsg
+   FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   ```
+
+2. **暂停作业并等待在途任务结束。** 第一条查询应返回 `PAUSED`，第二条应返回 `0`。
+
+   ```sql
+   PAUSE JOB WHERE jobname = 'multi_table_sync';
+   SELECT Status FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   SELECT COUNT(*) FROM tasks("type" = "insert")
+   WHERE JobName = 'multi_table_sync' AND Status = 'RUNNING';
+   ```
+
+3. **提交新名单并恢复作业。** 数据源类型和目标数据库须与原作业相同。
+
+   ```sql
+   ALTER JOB multi_table_sync
+   FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+   TO DATABASE target_test_db;
+
+   RESUME JOB WHERE jobname = 'multi_table_sync';
+   ```
+
+4. **验证同步结果。** 重新查询步骤 1 中的作业状态与位点。新表先补全量快照，已有表不会重新做快照。增量同步恢复后，在新表和一张保留表分别写入测试数据，核对目标库中的对应记录。即使原作业以 `offset="latest"` 创建，新增表也会补历史数据。
+
+#### 移除与重新加入
+
+例如，要停止同步 `order_info`，请在增量同步恢复后再次按步骤 2 暂停，确认状态后执行：
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+`order_info` 的目标表和已有数据保留，之后的变更不再同步。重新加入时会向已有目标表补快照，不会先清空该表。若停止同步期间源表发生了删除，请核对目标表中可能残留的记录。
+
+#### 限制与故障处理
+
+- 提示 `Cannot alter include_tables before an incremental offset is committed` 时，先恢复原作业，等增量位点提交后再暂停修改。请确保源端日志保留时间能覆盖暂停和补快照的时长。
+- 不能在同一次修改中同时变更表名单和重置 `offset`。`exclude_tables`、源数据库、Schema 和逐表映射仍不可修改。
+- 恢复增量同步前，可以继续增加表，但不能移除本轮刚加入的表。重复提交相同表集合不会重置补快照进度。
+- PostgreSQL 默认由 Doris 管理的 Publication 会补入缺失的源表。自建 Publication 必须预先覆盖新名单，Doris 只校验覆盖范围。移除同步表不会自动从 Publication 删除该表。
+
 ### 删除导入作业
 
 彻底删除指定作业，删除后不再调度：
@@ -198,6 +263,74 @@ RESUME JOB WHERE jobName = <job_name>;
 ```sql
 DROP JOB WHERE jobName = <job_name>;
 ```
+
+## 监控指标
+
+Master FE 通过 `/metrics` 接口提供作业状态、单个作业的指标和 FE 汇总指标。Prometheus 采集配置见[监控和报警](../../../../admin-manual/maint-monitor/monitor-alert.md)。
+
+执行以下命令前，先将 `fe_host` 和 `8030` 替换为 Master FE 的地址和 HTTP 端口。
+
+```shell
+curl -fsS http://fe_host:8030/metrics | grep -E '^doris_fe_(streaming_job_|job\{.*type="STREAMING_JOB")'
+```
+
+在以下示例中，S3 通知导入作业 `s3_event_job` 已成功完成 8 个 Task，SQS 队列中约有 12 条可见消息。
+
+```text
+doris_fe_job{job="load", type="STREAMING_JOB", state="RUNNING"} 1
+doris_fe_streaming_job_per_job_lag_messages{job_id="12345", job_name="s3_event_job"} 12
+doris_fe_streaming_job_per_job_succeed_task_count{job_id="12345", job_name="s3_event_job"} 8
+```
+
+### 作业状态
+
+`doris_fe_job{type="STREAMING_JOB"}` 按 `state` 统计各状态的作业数。`PAUSED` 包含手动暂停（`USER_PAUSED`）和异常暂停（`ABNORMAL_PAUSED`），请勿将这三项相加。
+
+只对异常暂停告警时，可使用以下 PromQL 表达式。触发告警后，通过 [`jobs()`](#查看导入状态) 查看暂停作业的 `ErrorMsg`。
+
+```text
+doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
+```
+
+### 单个作业的指标
+
+以下指标均为 Gauge，带有 `job_id` 和 `job_name` 标签。作业删除后用同名重建时，可通过 `job_id` 区分新旧作业。
+
+| 指标 | 含义 |
+| --- | --- |
+| `doris_fe_streaming_job_per_job_scanned_rows` | 累计扫描行数。 |
+| `doris_fe_streaming_job_per_job_filtered_rows` | 累计过滤行数。 |
+| `doris_fe_streaming_job_per_job_load_bytes` | 累计导入字节数。 |
+| `doris_fe_streaming_job_per_job_succeed_task_count` | 累计成功的 Task 数。 |
+| `doris_fe_streaming_job_per_job_failed_task_count` | 累计失败的 Task 数。 |
+| `doris_fe_streaming_job_per_job_lag_bytes` | 最近一次成功获取的 CDC 日志积压字节数，对应 `jobs()` 的 `LagBytes`。无有效值时为 `-1`，例如全量快照阶段或 S3 导入。 |
+| `doris_fe_streaming_job_per_job_lag_messages` | 仅适用于 [S3 通知导入](./continuous-load-s3-notification.md)（4.1.6 / 4.2.0 起）。对应 `EndOffset.lagMessages`，无法获取 SQS 可见消息数时不输出该指标。 |
+| `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | 最近已提交批次的源端事件时间（Unix 秒），不可用时为 `0`。 |
+| `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | 最近一次 Task 成功完成的时间（Unix 秒），尚无成功记录时为 `0`。 |
+
+判断作业是否停滞时，先看积压是否持续增长，再检查最近成功时间和失败次数。上游没有新数据时，源端事件时间也可能长时间不变。
+
+### FE 汇总指标
+
+以下 Counter 汇总该 FE 上所有持续导入作业的统计值，不带作业标签。
+
+| 指标 | 含义 |
+| --- | --- |
+| `doris_fe_streaming_job_total_rows` | 累计扫描行数。 |
+| `doris_fe_streaming_job_filter_rows` | 累计过滤行数。 |
+| `doris_fe_streaming_job_load_bytes` | 累计导入字节数。 |
+| `doris_fe_streaming_job_task_execute_count` | 成功完成的 Task 总数。 |
+| `doris_fe_streaming_job_task_execute_time` | 成功完成的 Task 累计执行时间（毫秒）。 |
+| `doris_fe_streaming_job_task_failed_count` | 失败的 Task 总数。 |
+| `doris_fe_streaming_job_get_meta_count` | 获取源端元数据的总次数，包含失败的尝试。 |
+| `doris_fe_streaming_job_get_meta_latency` | 获取源端元数据的累计耗时（毫秒）。 |
+| `doris_fe_streaming_job_get_meta_fail_count` | 获取源端元数据失败并导致作业暂停的次数。 |
+
+## 配置 CDC 驱动和快照并行度
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，指定 HTTP 或 HTTPS 地址下载 CDC JDBC 驱动需要全局 `ADMIN` 权限。没有该权限时，请使用集群预装的驱动。
+
+在这些版本中，自动建表同步（`FROM ... TO ...`）会按执行 BE 的 CPU 核数自动选择快照并行度。8 核 BE 在默认上限下可同时调度 4 个 split。若希望保持原有的串行调度，在源端属性中设置 `"snapshot_parallelism" = "1"`。这一调整不改变 SQL 映射同步中 CDC Stream TVF 的默认值。
 
 ## 通用参数
 
@@ -229,13 +362,17 @@ DROP JOB WHERE jobName = <job_name>;
 
 ### Schema Change（DDL）
 
-DDL 同步仅适用于[自动建表方式同步](#能力对比)，SQL 映射方式不同步 DDL。默认自动同步支持的新增列、删除列操作；检测到不支持的列或主键变更时暂停作业，需手动处理后恢复。自行维护目标表结构时，可通过 `schema_change_behavior=ignore` 关闭结构同步。
+DDL 同步仅适用于[自动建表方式同步](#能力对比)，SQL 映射方式不同步 DDL。默认自动同步支持的新增列、删除列操作。自 4.1.6 / 4.2.0 版本起，检测到不支持的列或主键变更时暂停作业，需手动处理后恢复；自行维护目标表结构时，可通过 `schema_change_behavior=ignore` 关闭结构同步。4.1.5 版本会跳过不支持的变更，且未提供关闭结构同步的参数。
 
 支持范围、开关配置和恢复步骤见 [MySQL](./schema-change-mysql.md)、[PostgreSQL](./schema-change-postgresql.md) 和 [OceanBase](./schema-change-oceanbase.md) Schema Change 同步。
 
 ## FAQ
 
 <!-- 知识类型: 常见问题 / 故障排查 -->
+
+### 如何恢复因不支持的源端 Schema 变更而暂停的作业？ {#recover-from-an-unsupported-source-schema-change}
+
+自 4.1.6 / 4.2.0 版本起，自动建表作业遇到 Doris 无法自动应用的源端 Schema 变更时，可能暂停并报告 `CANNOT_RESUME_ERR`，错误信息包含 `[SCHEMA_CHANGE_UNSUPPORTED]`。该错误不会触发自动恢复，需先检查并按需调整 Doris 目标表，再手动执行 [`RESUME JOB`](#恢复导入作业)。具体步骤见 [MySQL](./schema-change-mysql.md#不支持变更后的恢复)、[PostgreSQL](./schema-change-postgresql.md#不支持变更后的恢复) 和 [OceanBase](./schema-change-oceanbase.md#不支持变更后的恢复) Schema Change 同步中的恢复步骤。
 
 ### MySQL 连接报错 Public Key Retrieval is not allowed
 

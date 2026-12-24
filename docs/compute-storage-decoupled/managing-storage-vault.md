@@ -71,6 +71,8 @@ The object storage path must have the following access permissions: `head`, `get
 
 For more cloud provider examples and parameter descriptions, see [CREATE-STORAGE-VAULT](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT).
 
+Since 4.2.0, you can use [GCP IAM](../lakehouse/storages/gcs.md#gcp-iam) for Google Cloud Storage. Set `provider` to `GCP`, set `gs.credential_provider_type` to `DEFAULT` or `COMPUTE_ENGINE`, and omit the access and secret keys. Storage Vaults do not support anonymous access. See the [GCP example](../sql-manual/sql-statements/cluster-management/storage-management/CREATE-STORAGE-VAULT.md).
+
 ## View Storage Vaults
 
 <!-- Knowledge type: Operational steps -->
@@ -176,6 +178,8 @@ Properties that can be modified for an **S3 Storage Vault**:
 | `s3.access_key` | Access key ID |
 | `s3.secret_key` | Access key secret |
 | `use_path_style` | Whether to use path-style access |
+| `gs.credential_provider_type` | Since 4.2.0, choose `DEFAULT` or `COMPUTE_ENGINE` for a GCP vault. |
+| `gs.impersonation_service_account` | Since 4.2.0, specify the email of the service account to impersonate for a GCP vault. Set it to an empty string to disable impersonation. |
 
 Properties that **cannot** be modified for an **HDFS Storage Vault**:
 

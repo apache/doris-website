@@ -127,7 +127,8 @@
                     "install/deploy-on-kubernetes/integrated-storage-compute/install-config-cluster",
                     "install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster",
                     "install/deploy-on-kubernetes/integrated-storage-compute/access-cluster",
-                    "install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation"
+                    "install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation",
+                    "install/deploy-on-kubernetes/integrated-storage-compute/migrate-to-fqdn"
                   ]
                 },
                 {
@@ -209,9 +210,11 @@
                 "connection-integration/data-integration/beats",
                 "connection-integration/data-integration/cloudcanal",
                 "connection-integration/data-integration/clouddm",
+                "connection-integration/data-integration/cocoindex",
                 "connection-integration/data-integration/datagrip",
                 "connection-integration/data-integration/datax",
                 "connection-integration/data-integration/dbeaver",
+                "connection-integration/data-integration/dbine",
                 "connection-integration/data-integration/dbt-doris-adapter",
                 "connection-integration/data-integration/doris-kafka-connector",
                 "connection-integration/data-integration/doris-streamloader",
@@ -226,6 +229,7 @@
                 "connection-integration/data-integration/logstash",
                 "connection-integration/data-integration/loongcollector",
                 "connection-integration/data-integration/metabase",
+                "connection-integration/data-integration/olake",
                 "connection-integration/data-integration/opentelemetry",
                 "connection-integration/data-integration/powerbi",
                 "connection-integration/data-integration/quickbi",
@@ -233,6 +237,7 @@
                 "connection-integration/data-integration/seatunnel",
                 "connection-integration/data-integration/smartbi",
                 "connection-integration/data-integration/spark-doris-connector",
+                "connection-integration/data-integration/sqlglot",
                 "connection-integration/data-integration/superset",
                 "connection-integration/data-integration/tableau",
                 "connection-integration/data-integration/vector"
@@ -319,7 +324,9 @@
                   "items": [
                     "table-design/index/inverted-index/custom-analyzer",
                     "table-design/index/inverted-index/custom-normalizer",
+                    "table-design/index/inverted-index/gram-index",
                     "table-design/index/inverted-index/search-operators",
+                    "table-design/index/inverted-index/variant-values-index",
                     "table-design/index/inverted-index/search-function",
                     "table-design/index/inverted-index/scoring"
                   ]
@@ -432,7 +439,7 @@
                   "items": [
                     {
                       "type": "category",
-                      "label": "MySQL (Experimental)",
+                      "label": "MySQL",
                       "items": [
                         "data-operate/import/import-way/streaming-job/continuous-load-mysql-table",
                         "data-operate/import/import-way/streaming-job/continuous-load-mysql-database",
@@ -442,15 +449,18 @@
                           "type": "category",
                           "label": "Prerequisites",
                           "items": [
+                            "data-operate/import/import-way/streaming-job/prerequisites/generic-mysql",
                             "data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql",
-                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql"
+                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql",
+                            "data-operate/import/import-way/streaming-job/prerequisites/azure-mysql",
+                            "data-operate/import/import-way/streaming-job/prerequisites/cloud-sql-mysql"
                           ]
                         }
                       ]
                     },
                     {
                       "type": "category",
-                      "label": "PostgreSQL (Experimental)",
+                      "label": "PostgreSQL",
                       "items": [
                         "data-operate/import/import-way/streaming-job/continuous-load-postgresql-table",
                         "data-operate/import/import-way/streaming-job/continuous-load-postgresql-database",
@@ -460,15 +470,18 @@
                           "type": "category",
                           "label": "Prerequisites",
                           "items": [
+                            "data-operate/import/import-way/streaming-job/prerequisites/generic-postgresql",
                             "data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-postgresql",
-                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql"
+                            "data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql",
+                            "data-operate/import/import-way/streaming-job/prerequisites/azure-postgresql",
+                            "data-operate/import/import-way/streaming-job/prerequisites/cloud-sql-postgresql"
                           ]
                         }
                       ]
                     },
                     {
                       "type": "category",
-                      "label": "OceanBase (Experimental)",
+                      "label": "OceanBase",
                       "items": [
                         "data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database",
                         "data-operate/import/import-way/streaming-job/schema-change-oceanbase",
@@ -555,8 +568,7 @@
                 "data-operate/update/update-of-unique-model",
                 "data-operate/update/update-of-aggregate-model",
                 "data-operate/update/partial-column-update",
-                "data-operate/update/unique-update-concurrent-control",
-                "data-operate/update/multi-stream-update-for-unique-model"
+                "data-operate/update/unique-update-concurrent-control"
               ]
             },
             {
@@ -792,7 +804,18 @@
                 "id": "lakehouse/catalog-overview"
               },
               "items": [
-                "lakehouse/catalogs/hive-catalog",
+                "lakehouse/catalog-property-masking",
+                {
+                  "type": "category",
+                  "label": "Hive Catalog",
+                  "link": {
+                    "type": "doc",
+                    "id": "lakehouse/catalogs/hive-catalog"
+                  },
+                  "items": [
+                    "lakehouse/catalogs/hive-catalog/doris-type-mapping"
+                  ]
+                },
                 {
                   "type": "category",
                   "label": "Iceberg Catalog",
@@ -801,6 +824,7 @@
                     "id": "lakehouse/catalogs/iceberg-catalog"
                   },
                   "items": [
+                    "lakehouse/catalogs/iceberg-catalog/doris-type-mapping",
                     "lakehouse/best-practices/doris-iceberg",
                     "lakehouse/best-practices/doris-aws-s3tables",
                     "lakehouse/best-practices/doris-aliyun-oss-tables",
@@ -815,7 +839,17 @@
                     "lakehouse/best-practices/doris-dlf-iceberg"
                   ]
                 },
-                "lakehouse/catalogs/lance-catalog",
+                {
+                  "type": "category",
+                  "label": "Lance Catalog",
+                  "link": {
+                    "type": "doc",
+                    "id": "lakehouse/catalogs/lance-catalog"
+                  },
+                  "items": [
+                    "lakehouse/catalogs/lance-catalog/doris-type-mapping"
+                  ]
+                },
                 {
                   "type": "category",
                   "label": "Paimon Catalog",
@@ -824,6 +858,7 @@
                     "id": "lakehouse/catalogs/paimon-catalog"
                   },
                   "items": [
+                    "lakehouse/catalogs/paimon-catalog/doris-type-mapping",
                     "lakehouse/best-practices/doris-paimon",
                     "lakehouse/best-practices/doris-dlf-paimon"
                   ]
@@ -1195,6 +1230,7 @@
                     "admin-manual/system-tables/information_schema/backend_active_tasks",
                     "admin-manual/system-tables/information_schema/backend_configuration",
                     "admin-manual/system-tables/information_schema/backend_tablets",
+                    "admin-manual/system-tables/information_schema/be_compaction_tasks",
                     "admin-manual/system-tables/information_schema/catalog_meta_cache_statistics",
                     "admin-manual/system-tables/information_schema/character_sets",
                     "admin-manual/system-tables/information_schema/collations",
@@ -1203,6 +1239,7 @@
                     "admin-manual/system-tables/information_schema/columns",
                     "admin-manual/system-tables/information_schema/engines",
                     "admin-manual/system-tables/information_schema/events",
+                    "admin-manual/system-tables/information_schema/extensions",
                     "admin-manual/system-tables/information_schema/file_cache_info",
                     "admin-manual/system-tables/information_schema/file_cache_statistics",
                     "admin-manual/system-tables/information_schema/files",
@@ -1453,6 +1490,7 @@
                         "sql-manual/basic-element/sql-data-types/date-time/DATE",
                         "sql-manual/basic-element/sql-data-types/date-time/TIME",
                         "sql-manual/basic-element/sql-data-types/date-time/DATETIME",
+                        "sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS",
                         "sql-manual/basic-element/sql-data-types/date-time/TIMESTAMPTZ",
                         "admin-manual/cluster-management/time-zone"
                       ]
@@ -1519,6 +1557,7 @@
                         "sql-manual/basic-element/sql-data-types/ip/IPV6"
                       ]
                     },
+                    "sql-manual/basic-element/sql-data-types/uuid",
                     {
                       "type": "category",
                       "label": "Conversion",
@@ -1530,6 +1569,7 @@
                         "sql-manual/basic-element/sql-data-types/conversion/boolean-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/date-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/datetime-conversion",
+                        "sql-manual/basic-element/sql-data-types/conversion/timestamp-ns-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/timestamptz-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/decimal-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/file-conversion",
@@ -1539,7 +1579,8 @@
                         "sql-manual/basic-element/sql-data-types/conversion/json-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/map-conversion",
                         "sql-manual/basic-element/sql-data-types/conversion/struct-conversion",
-                        "sql-manual/basic-element/sql-data-types/conversion/time-conversion"
+                        "sql-manual/basic-element/sql-data-types/conversion/time-conversion",
+                        "sql-manual/basic-element/sql-data-types/conversion/uuid-conversion"
                       ]
                     }
                   ]
@@ -1598,10 +1639,16 @@
                       "label": "Vector Distance Functions",
                       "items": [
                         "sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance",
+                        "sql-manual/sql-functions/ai-functions/distance-functions/cosine-distance-approximate",
                         "sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity",
+                        "sql-manual/sql-functions/ai-functions/distance-functions/cosine-similarity-approximate",
+                        "sql-manual/sql-functions/ai-functions/distance-functions/hamming-distance",
+                        "sql-manual/sql-functions/ai-functions/distance-functions/hamming-distance-approximate",
                         "sql-manual/sql-functions/ai-functions/distance-functions/inner-product",
+                        "sql-manual/sql-functions/ai-functions/distance-functions/inner-product-approximate",
                         "sql-manual/sql-functions/ai-functions/distance-functions/l1-distance",
                         "sql-manual/sql-functions/ai-functions/distance-functions/l2-distance",
+                        "sql-manual/sql-functions/ai-functions/distance-functions/l2-distance-approximate",
                         "sql-manual/sql-functions/ai-functions/distance-functions/embed"
                       ]
                     },
@@ -1628,7 +1675,20 @@
                   "type": "category",
                   "label": "Scalar Functions",
                   "items": [
-                    "sql-manual/sql-functions/scalar-functions/fl-get-binary",
+                    {
+                      "type": "category",
+                      "label": "UUID Functions",
+                      "items": [
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-v4",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-v7",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-version",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/to-uuid-or-null",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/to-uuid-or-zero",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/to-uuid-or-default",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/uuid-v7-to-datetime",
+                        "sql-manual/sql-functions/scalar-functions/uuid-functions/datetime-to-uuid-v7"
+                      ]
+                    },
                     {
                       "type": "category",
                       "label": "Numeric Functions",
@@ -1707,18 +1767,13 @@
                         "sql-manual/sql-functions/scalar-functions/string-functions/concat-ws",
                         "sql-manual/sql-functions/scalar-functions/string-functions/compress",
                         "sql-manual/sql-functions/scalar-functions/string-functions/count_substrings",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/cut-to-first-significant-subdomain",
                         "sql-manual/sql-functions/scalar-functions/string-functions/damerau_levenshtein_distance",
                         "sql-manual/sql-functions/scalar-functions/string-functions/digital-masking",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/domain",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/domain-without-www",
                         "sql-manual/sql-functions/scalar-functions/string-functions/ends-with",
                         "sql-manual/sql-functions/scalar-functions/string-functions/export-set",
                         "sql-manual/sql-functions/scalar-functions/string-functions/elt",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/extract-url-parameter",
                         "sql-manual/sql-functions/scalar-functions/string-functions/from-base64",
                         "sql-manual/sql-functions/scalar-functions/string-functions/find-in-set",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/first-significant-subdomain",
                         "sql-manual/sql-functions/scalar-functions/string-functions/format",
                         "sql-manual/sql-functions/scalar-functions/string-functions/format-number",
                         "sql-manual/sql-functions/scalar-functions/string-functions/hex",
@@ -1743,9 +1798,7 @@
                         "sql-manual/sql-functions/scalar-functions/string-functions/ngram-search",
                         "sql-manual/sql-functions/scalar-functions/string-functions/overlay",
                         "sql-manual/sql-functions/scalar-functions/string-functions/parse-data-size",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/parse-url",
                         "sql-manual/sql-functions/scalar-functions/string-functions/position",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/protocol",
                         "sql-manual/sql-functions/scalar-functions/string-functions/quote",
                         "sql-manual/sql-functions/scalar-functions/string-functions/random_bytes",
                         "sql-manual/sql-functions/scalar-functions/string-functions/regexp",
@@ -1777,17 +1830,31 @@
                         "sql-manual/sql-functions/scalar-functions/string-functions/tokenize",
                         "sql-manual/sql-functions/scalar-functions/string-functions/trim",
                         "sql-manual/sql-functions/scalar-functions/string-functions/trim-in",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/top-level-domain",
                         "sql-manual/sql-functions/scalar-functions/string-functions/to-base64",
                         "sql-manual/sql-functions/scalar-functions/string-functions/translate",
                         "sql-manual/sql-functions/scalar-functions/string-functions/uncompress",
                         "sql-manual/sql-functions/scalar-functions/string-functions/unhex",
                         "sql-manual/sql-functions/scalar-functions/string-functions/ucase",
                         "sql-manual/sql-functions/scalar-functions/string-functions/unicode_normalize",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/url-decode",
-                        "sql-manual/sql-functions/scalar-functions/string-functions/url-encode",
                         "sql-manual/sql-functions/scalar-functions/string-functions/uuid",
                         "sql-manual/sql-functions/scalar-functions/string-functions/xpath-string"
+                      ]
+                    },
+                    {
+                      "type": "category",
+                      "label": "URL Functions",
+                      "items": [
+                        "sql-manual/sql-functions/scalar-functions/url-functions/overview",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/cut-to-first-significant-subdomain",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/domain",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/domain-without-www",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/extract-url-parameter",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/first-significant-subdomain",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/parse-url",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/protocol",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/top-level-domain",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/url-decode",
+                        "sql-manual/sql-functions/scalar-functions/string-functions/url-encode"
                       ]
                     },
                     {
@@ -1856,6 +1923,10 @@
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/months-between",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/months-diff",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/months-sub",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanosecond",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanoseconds-add",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanoseconds-diff",
+                        "sql-manual/sql-functions/scalar-functions/date-time-functions/nanoseconds-sub",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/now",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/next-day",
                         "sql-manual/sql-functions/scalar-functions/date-time-functions/period-add",
@@ -1911,6 +1982,9 @@
                       "type": "category",
                       "label": "GIS Functions",
                       "items": [
+                        "sql-manual/sql-functions/scalar-functions/spatial-functions/h3-cell-to-boundary",
+                        "sql-manual/sql-functions/scalar-functions/spatial-functions/h3-cell-to-lat-lng",
+                        "sql-manual/sql-functions/scalar-functions/spatial-functions/h3-lat-lng-to-cell",
                         "sql-manual/sql-functions/scalar-functions/spatial-functions/st-angle",
                         "sql-manual/sql-functions/scalar-functions/spatial-functions/st-angle-sphere",
                         "sql-manual/sql-functions/scalar-functions/spatial-functions/st-area-square-km",
@@ -2192,6 +2266,7 @@
                       "type": "category",
                       "label": "Binary Functions",
                       "items": [
+                        "sql-manual/sql-functions/scalar-functions/binary-functions/fl-get-binary",
                         "sql-manual/sql-functions/scalar-functions/binary-functions/from-base64-binary",
                         "sql-manual/sql-functions/scalar-functions/binary-functions/from_hex",
                         "sql-manual/sql-functions/scalar-functions/binary-functions/sub-binary",
@@ -2441,11 +2516,10 @@
                   "label": "Table Functions",
                   "items": [
                     "sql-manual/sql-functions/table-functions/explode",
-                    "sql-manual/sql-functions/table-functions/explode-file",
-                    "sql-manual/sql-functions/table-functions/explode-file-outer",
                     "sql-manual/sql-functions/table-functions/explode-outer",
                     "sql-manual/sql-functions/table-functions/explode-bitmap",
                     "sql-manual/sql-functions/table-functions/explode-bitmap-outer",
+                    "sql-manual/sql-functions/table-functions/explode-file",
                     "sql-manual/sql-functions/table-functions/explode-json-array-double",
                     "sql-manual/sql-functions/table-functions/explode-json-array-double-outer",
                     "sql-manual/sql-functions/table-functions/explode-json-array-int",
@@ -2484,6 +2558,7 @@
                     "sql-manual/sql-functions/table-valued-functions/http",
                     "sql-manual/sql-functions/table-valued-functions/hudi-meta",
                     "sql-manual/sql-functions/table-valued-functions/iceberg-meta",
+                    "sql-manual/sql-functions/table-valued-functions/index-disk-usage",
                     "sql-manual/sql-functions/table-valued-functions/jobs",
                     "sql-manual/sql-functions/table-valued-functions/lance-index-entries",
                     "sql-manual/sql-functions/table-valued-functions/local",

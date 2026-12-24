@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "lakehouse/metastores/iceberg-rest",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/lakehouse/metastores/iceberg-rest.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/lakehouse/metastores/iceberg-rest.md",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "5558fa271c844ca7e04c40f3672d6a04b0fc2eaf28acfa1408b3ab1093923d46",
+    "sourceTechnicalHash": "b5fec0b7af1647c20459d5d71d6ab0291b684b33fd85a50119d444ad6522f1bb",
+    "targetHash": "e5ad73f01ecfa1b8c3f86ee65b42dd419bd3951214882918dc1999b4ddc50bb1",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-15T00:38:20.967Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "5558fa271c844ca7e04c40f3672d6a04b0fc2eaf28acfa1408b3ab1093923d46",
+      "targetHash": "e5ad73f01ecfa1b8c3f86ee65b42dd419bd3951214882918dc1999b4ddc50bb1",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/lakehouse/metastores/iceberg-rest.md",
+        "blob": "03175ce21fd96dd603f3b21d57f85031b1e3598e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/lakehouse/metastores/iceberg-rest.md",
+        "blob": "57d372bf9949d56998ebd9ad7fa503a2442a08b1"
+      }
+    }
+  }
+}

@@ -11,8 +11,8 @@
     "sourceCommit": "36b6ac03012b774adfa0a299fd438c65a916d52b",
     "sourceHash": "b54ef96328c2d40d6b733f43dab917cce93b3b7f1b966341d1c7f2acaa7c8e17",
     "sourceTechnicalHash": "d3a696807b513dcf72a100b3e8a6ea53a02ab187a734b81c1575cf90bfaf46e2",
-    "targetHash": "18be149ed884e23c0a5e15cb9d7106efb8ad71f126ce8a2c185e24b2ed593ee2",
-    "reviewStatus": "machine",
+    "targetHash": "4f79fb6841719d07def00d30c3b24a0b0aaa457de778ea3b595b6579340d439f",
+    "reviewStatus": "manual",
     "ownership": "machine",
     "translatedAt": "2026-10-14T07:10:18.483Z",
     "glossaryVersion": "0"

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "compute-storage-decoupled/rw/read-write-separation",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/compute-storage-decoupled/rw/read-write-separation.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/compute-storage-decoupled/rw/read-write-separation.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "01c04f89da817134eeec632cdb03b7fac62ab464a24961290d625efef95d2a9f",
+    "sourceTechnicalHash": "5a7bbe547ebb57027990c3ca63872c868d71b912dfc593e9b6ae6390d26e115f",
+    "targetHash": "b979e6f0bbdf27178dd9669255097038830f51db3d5ec5745811cd48e008ec53",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T23:24:54.602Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "01c04f89da817134eeec632cdb03b7fac62ab464a24961290d625efef95d2a9f",
+      "targetHash": "b979e6f0bbdf27178dd9669255097038830f51db3d5ec5745811cd48e008ec53",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/compute-storage-decoupled/rw/read-write-separation.md",
+        "blob": "59bf3a663fea1507fd0718034097c05dae776673"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/compute-storage-decoupled/rw/read-write-separation.md",
+        "blob": "7b274e62a464af3c9b8666fac87def44376565eb"
+      }
+    }
+  }
+}

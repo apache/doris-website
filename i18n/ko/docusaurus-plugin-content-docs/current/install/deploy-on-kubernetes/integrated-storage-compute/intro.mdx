@@ -2,36 +2,36 @@
 {
     "title": "스토리지와 컴퓨팅이 통합된 클러스터 배포",
     "language": "ko",
-    "description": "Doris Operator를 사용하여 Kubernetes에 스토리지와 컴퓨팅이 통합된 Apache Doris 클러스터를 배포합니다"
+    "description": "Doris Operator를 사용하여 Kubernetes에 스토리지와 컴퓨팅이 통합된 Apache Doris 클러스터를 배포합니다. Doris Operator를 설치하고 FE 1개와 BE 1개로 구성된 클러스터를 배포한 뒤 읽기와 쓰기를 검증합니다. 클러스터 설정과 접속 방법도 안내합니다."
 }
 ---
 
 import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
 
-아래 단계에 따라 Kubernetes에 스토리지와 컴퓨팅이 통합된 Apache Doris 클러스터를 배포하세요.
+시작하기 전에 [배포 전 준비 사항](../doris-operator/preparation.mdx)을 확인하고 필요한 준비를 마치세요. 처음 배포할 때는 01, 03 순서로 진행하면 데이터를 읽고 쓸 수 있는 클러스터가 만들어집니다. 클러스터 설정을 변경하려면 02를, Kubernetes 클러스터 외부에서 Doris 클러스터에 접속하려면 04를 참고하세요.
 
 <div className="cards-grid">
 <GettingStartedCard
     title="01 Doris Operator 배포"
-    description="Doris Operator를 배포하는 방법을 알아봅니다"
+    description="Doris Operator 26.0.1을 예로 들어 CRD와 Doris Operator를 설치하고 컨트롤러가 준비될 때까지 기다립니다"
     link="install-doris-operator"
 />
 
 <GettingStartedCard
     title="02 Doris 클러스터 구성"
-    description="Doris 클러스터를 구성합니다"
+    description="필요에 따라 이미지, 복제본 수, 리소스, 시작 설정, 영구 스토리지, 접속 방법, 관리자 계정을 조정합니다"
     link="install-config-cluster"
 />
 
 <GettingStartedCard
     title="03 Doris 클러스터 배포"
-    description="Doris 클러스터를 배포합니다"
+    description="FE 1개와 BE 1개로 구성된 클러스터를 배포한 뒤 FE Pod에서 테이블을 생성하고 데이터를 쓰고 쿼리합니다"
     link="install-doris-cluster"
 />
 
 <GettingStartedCard
     title="04 Doris 클러스터 접속"
-    description="Doris 클러스터에 접속합니다"
+    description="ClusterIP, NodePort, LoadBalancer 또는 port-forward를 사용하여 클러스터에 접속합니다"
     link="access-cluster"
 />
 </div>

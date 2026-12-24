@@ -17,12 +17,16 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: PostgreSQL real-time data sync / single-table CDC ingestion with SQL mapping -->
 
 SQL Mapping Sync is implemented through Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md). The target is an existing Doris table (`INSERT INTO tbl SELECT * FROM cdc_stream(...)`). Doris SQL provides the expressiveness to support column mapping, filtering, and data transformation. This approach is suitable for real-time sync scenarios where data needs to be processed before writing.
-
-> SQL Mapping Sync is supported since version 4.1.0.
 
 By integrating the read capability of [Flink CDC](https://github.com/apache/flink-cdc), Doris reads change logs (WAL) from PostgreSQL to perform full + incremental sync from the source table to the target table. If you want Doris to automatically create downstream tables and sync a group of tables on a per-database basis, see [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md).
 
@@ -54,6 +58,8 @@ The overall workflow has two steps: create the continuous load job, then check t
 
 ### Step 1: Create the Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the PostgreSQL source.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job that syncs `public.source_table` from PostgreSQL to `db1.tbl1` in Doris:
 
 ```sql
@@ -66,8 +72,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "table" = "source_table",
@@ -97,15 +103,15 @@ Data source parameters are configured through the `cdc_stream(...)` TVF. They de
 | --- | --- | --- | --- |
 | `type` | Yes | - | Data source type. Set to `postgres`. |
 | `jdbc_url` | Yes | - | PostgreSQL JDBC connection string. |
-| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). |
+| `driver_url` | Yes | - | Path to the JDBC driver jar. Supports a file name, local absolute path, or HTTP URL. For details, see [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md). Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | `driver_class` | Yes | - | JDBC driver class name, for example, `org.postgresql.Driver`. |
-| `user` | Yes | - | Database user name. |
-| `password` | Yes | - | Database password. |
+| `user` | Yes | - | Username of the sync account on the source database. |
+| `password` | Yes | - | Password for the same sync account. |
 | `database` | No | Database name in the JDBC URL | PostgreSQL database name. When explicitly set, it overrides the database name in the JDBC URL. It cannot exceed 63 bytes after UTF-8 encoding. |
 | `schema` | Yes | - | Schema name. |
 | `table` | Yes | - | Name of the table to sync. Each SQL Mapping job supports one source table. |
 | `offset` | Yes | - | Startup offset. `initial`: full and incremental sync; `snapshot`: full sync only; `latest`: sync only changes after the job starts. You can also specify an exact JSON offset, such as `{"lsn":"12345678"}`. PostgreSQL does not support `earliest`. |
-| `snapshot_split_size` | No | `40960` (`8096` before 4.1.4) | Split size in rows. During full sync, the table is divided into multiple splits. Must be a positive integer. |
+| `snapshot_split_size` | No | `40960` | Split size in rows. During full sync, the table is divided into multiple splits. Must be a positive integer. |
 | `snapshot_parallelism` | No | `1` | Parallelism of the full-sync phase, that is, the maximum number of splits scheduled by a Task at one time. Must be a positive integer. |
 | `skip_snapshot_backfill` | No | `false` | Whether to skip WAL backfill during the snapshot. When set to `true`, at-least-once semantics are used. |
 | `slot_name` | No | `doris_cdc_<job_id>` | Logical replication slot name. The name can contain only lowercase letters, digits, and underscores, cannot start with a digit, and is limited to 63 characters. A custom slot must be created in advance and is not deleted by Doris. |
@@ -127,8 +133,8 @@ FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "schema" = "public",
     "table" = "source_table",
     "offset" = "initial",

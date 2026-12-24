@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "table-design/index/inverted-index/scoring",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/table-design/index/inverted-index/scoring.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/scoring.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "019dbc5efa5cb0f0e64d95ad50b62e62f88ea74bfa9fa7a2d6947dab9e462465",
+    "sourceTechnicalHash": "5be74cf09251dd280e83547d5598799526e3ed836ebdc8d62ef4cea7fb23c82c",
+    "targetHash": "e29ae950e1520b74e2731e56e621b48569bf74b56849ce906f500363ad589978",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T00:57:51.253Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "019dbc5efa5cb0f0e64d95ad50b62e62f88ea74bfa9fa7a2d6947dab9e462465",
+      "targetHash": "e29ae950e1520b74e2731e56e621b48569bf74b56849ce906f500363ad589978",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 29: expected [\"inlineCode\",null,null,\"score()\"]; received [\"inlineCode\",null,null,\"WHERE\"]\nprotected node 30: expected [\"inlineCode\",null,null,\"WHERE\"]; received [\"inlineCode\",null,null,\"score()\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/inverted-index/scoring.md",
+        "blob": "b40a49d0416bd7921480106fe12da7931eb81b1a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/inverted-index/scoring.md",
+        "blob": "7917b758717b589f59392ed7405c25710ce82f85"
+      }
+    }
+  }
+}

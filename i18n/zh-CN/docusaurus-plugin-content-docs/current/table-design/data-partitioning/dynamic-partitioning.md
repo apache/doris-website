@@ -71,6 +71,25 @@ PROPERTIES(
 
 ## 管理动态分区
 
+### 暂停自动删除分区 {#drop-protection}
+
+排查保留策略或准备迁移数据时，如果仍需按计划创建新分区，可以临时开启[动态分区删除保护](../../sql-manual/basic-element/session-variables.md#enable_dynamic_partition_drop_protection)。4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起支持，默认关闭。
+
+具有全局 `ADMIN_PRIV` 的用户可以执行以下语句。设置对整个集群生效，不能只保护一张表。
+
+```sql
+SET GLOBAL enable_dynamic_partition_drop_protection = ON;
+SHOW GLOBAL VARIABLES LIKE 'enable_dynamic_partition_drop_protection';
+```
+
+值为 `ON` 时，后台动态分区任务跳过自动删除，仍可创建新分区。该设置不会阻止手动执行 `DROP PARTITION`，也不会恢复已删除的分区。
+
+保护期间请留意磁盘空间。解除保护前，先核对各表的保留策略和过期分区。执行以下语句后，后续调度会重新按当前规则清理分区，包括保护期间已过期的分区。
+
+```sql
+SET GLOBAL enable_dynamic_partition_drop_protection = OFF;
+```
+
 ### 修改动态分区属性
 
 :::info 提示

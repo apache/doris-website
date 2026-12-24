@@ -63,6 +63,27 @@ Before creating an ANN index, confirm the following:
 -   A suitable metric type has been chosen: `l2_distance` (Euclidean distance) or `inner_product`.
 -   An index algorithm (HNSW, IVF, or IVF On-Disk) has been chosen based on data scale and recall/performance requirements.
 
+## Empty vectors and segment indexes {#empty-vectors-and-segment-indexes}
+
+Since 4.2.1, BE configuration provides an opt-in for empty-array writes. Apply consistent settings to every BE; see [BE Configuration](../../../admin-manual/config/be-config.md) for how to set them.
+
+| BE setting | Type | Default | Dynamic | Effect |
+| --- | --- | --- | --- | --- |
+| `enable_ann_index_empty_array` | bool | `false` | Yes | Supported since 4.2.1. Allows `[]` in ANN-indexed columns. Empty arrays remain in data rows but have no index entries. |
+| `ann_index_build_min_segment_rows` | int64 | `0` | Yes | Minimum non-empty vector count for building a segment's ANN index. Must be non-negative. `0` adds no extra threshold; the algorithm's training requirements still apply. |
+
+Non-empty vectors must match `dim` and contain no `NULL` elements. The column must still be `ARRAY<FLOAT> NOT NULL`; empty-array support does not enable nullable ANN-indexed columns.
+
+Each segment independently determines whether to persist a physical index:
+
+- If it has non-empty vectors, their count must reach the greater of `ann_index_build_min_segment_rows` and the algorithm's minimum training sample count. Otherwise, index construction is skipped for that segment. Empty arrays do not count toward this threshold.
+- Since 4.2.1, if it has data rows but all arrays are empty, it persists an empty index without training. ANN search returns zero candidates and does not fall back merely because the index is empty. For ANN TopN, this holds only when `LIMIT + OFFSET` is smaller than the segment's candidate rows.
+- If it has no data rows, it does not persist an index.
+
+Skipping construction preserves both the index definition and the data rows. `SHOW INDEX` and `SHOW CREATE TABLE` display the table-level definition. They cannot confirm that each segment has a physical index. Since 4.1.6 and 4.2.0, an ANN TopN query can fall back to brute-force evaluation for a segment whose physical ANN index is missing. I/O errors, insufficient memory, and corrupt indexes encountered during loading cause the query to fail.
+
+Upgrade all FEs and BEs to 4.2.1 or later before enabling empty arrays. After writing such data, keep the setting enabled for compaction, index rebuilds, and Group Commit WAL replay. Downgrading to older versions without sparse ANN row-ID support is unsupported. See [Empty vectors and NULL distances](./overview.md#empty-vectors-and-null-distances) for query behavior and NULL-ordering limitations.
+
 ## Create an ANN Index
 
 Doris provides two ways to create an ANN index. Choose one based on whether the data has already been loaded:
@@ -126,7 +147,8 @@ The basic attributes that all ANN indexes need to configure:
 
 | Attribute | Description                                                                                                              | Default |
 | --------- | ------------------------------------------------------------------------------------------------------------------------ | ------- |
-| `nlist`   | The number of clusters (inverted lists). Required for both `ivf` and `ivf_on_disk`. A larger value yields higher recall but increases build time and resource consumption. | `1024`  |
+| `ivf_cluster_rows` | Target nonempty vectors per list in each Segment for `ivf` and `ivf_on_disk` (1 to 65536). Cannot be combined with `nlist`. | `384` when `nlist` is omitted |
+| `nlist` | Optional fixed list count for every Segment. Cannot be combined with `ivf_cluster_rows`. | Not set when adaptive sizing is used |
 
 #### HNSW
 
@@ -260,6 +282,19 @@ For indexes that are created separately via `CREATE INDEX` or `ALTER TABLE ADD I
 ```sql
 BUILD INDEX <index_name> ON <table_name> [PARTITION (<partition_name> [, ...])]
 ```
+
+### Limit build threads {#ann-build-threads}
+
+Since 4.1.6 and 4.2.0, you can set [ann_index_build_threads_per_task](../../../admin-manual/config/be-config.md#ann_index_build_threads_per_task) in `be.conf` to control the number of OpenMP threads reserved for each ANN training or vector insertion call. The default of `-1` selects one thread if the BE detects fewer than 32 available CPU cores on first use, or four threads otherwise. You can also specify a positive integer. If concurrent builds affect query performance, reduce the reservation per call and use `omp_threads_limit` to cap the total number of threads used by concurrent builds on each BE.
+
+For example, apply these settings to each BE where you want to limit build concurrency, then restart the BE.
+
+```ini
+omp_threads_limit = 10
+ann_index_build_threads_per_task = 4
+```
+
+Two concurrent calls reserve eight threads. The third call waits because the two remaining threads cannot satisfy its reservation. If a single reservation exceeds the total limit, the call reserves the total limit. By default, `omp_threads_limit` is `-1`, which selects 80% of the available CPU cores, rounded down to at least one thread.
 
 ### Monitor Build Progress
 

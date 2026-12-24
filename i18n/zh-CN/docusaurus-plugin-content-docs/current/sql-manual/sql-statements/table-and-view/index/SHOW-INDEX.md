@@ -2,13 +2,13 @@
 {
     "title": "SHOW INDEX",
     "language": "zh-CN",
-    "description": "该语句用于展示一个表中索引的相关信息，目前只支持 inverted index, ann index 索引"
+    "description": "查看表的索引信息，包括内表的倒排索引和 ANN 索引。"
 }
 ---
 
 ## 描述
 
- 该语句用于展示一个表中索引的相关信息，目前只支持 inverted index, ann index 索引
+该语句展示表的索引信息，包括内表的倒排索引和 ANN 索引。自 4.2.0 起，如需查看索引文件的实际大小，请使用 [INDEX_DISK_USAGE](../../../sql-functions/table-valued-functions/index-disk-usage.md)。大表请先限定分区。
 
 ## 语法  
 

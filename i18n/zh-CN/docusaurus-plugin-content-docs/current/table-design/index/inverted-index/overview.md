@@ -25,7 +25,7 @@
 
 :::caution 4.1.5 起禁止新建 V1 倒排索引
 
-新建索引请使用 V2 或 V3。已有 V1 表仍能读取，但不能继续添加倒排索引，也不能通过 `ALTER TABLE` 将索引存储格式原地升级，需要重建表。FE 的生效配置若仍为 `inverted_index_storage_format=V1`，升级后将无法启动，须提前修改 `fe.conf` / `fe_custom.conf`。详见[升级到 4.1.5](../../../admin-manual/cluster-management/upgrade.md#升级到-415)。
+新建索引请使用 V2 或 V3，4.2.0 起还可选择 SNII。已有 V1 表仍能读取，但不能继续添加倒排索引，也不能通过 `ALTER TABLE` 将索引存储格式原地升级，需要重建表。FE 的生效配置若仍为 `inverted_index_storage_format=V1`，升级后将无法启动，须提前修改 `fe.conf` / `fe_custom.conf`。详见[升级到 4.1.5](../../../admin-manual/cluster-management/upgrade.md#升级到-415)。
 
 :::
 
@@ -206,6 +206,74 @@ ORDER BY text_relevance DESC
 LIMIT 10;
 ```
 
+## Kuromoji 日文分词 {#kuromoji}
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，可以用内置分词器 `kuromoji` 对日文做形态分析。它适用于按复合词的一部分检索，或用动词原形查找变形后的文本。
+
+先在所有参与写入、建索引和查询的 BE 上启用 [enable_kuromoji_analyzer](../../../admin-manual/config/be-config.md#enable_kuromoji_analyzer)，默认关闭。可用 BE 配置接口动态开启，或在 `be.conf` 中添加以下配置并重启 BE。
+
+```ini
+enable_kuromoji_analyzer = true
+```
+
+确认每台 BE 的 `${inverted_index_dict_path}/kuromoji` 目录包含 `system.bin`、`matrix.bin`、`chardef.bin` 和 `unkdict.bin`。默认目录为 `${DORIS_HOME}/dict/kuromoji`。若提示 `kuromoji dictionary could not be loaded`，请检查目录、文件和 BE 进程的读取权限。
+
+| `parser_mode` | 分词方式 |
+| --- | --- |
+| `search`（默认） | 拆分长复合词，便于按组成部分检索 |
+| `normal` | 按词典与连接代价选择分词路径，保留较完整的复合词 |
+| `extended` | 在 `search` 的基础上将词典未收录的词逐字符切分 |
+
+使用有建表、导入和查询权限的账号，在已选中的数据库中执行以下示例。单副本配置仅用于演示。
+
+```sql
+CREATE TABLE japanese_docs (
+    id INT,
+    content TEXT,
+    INDEX idx_content (content) USING INVERTED
+        PROPERTIES ("parser" = "kuromoji", "parser_mode" = "search")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO japanese_docs VALUES (1, '東京都に住んでいます'), (2, '私は寿司が好きです');
+SELECT id FROM japanese_docs WHERE content MATCH '東京';
+SELECT id FROM japanese_docs WHERE content MATCH '住む';
+```
+
+两次查询都只返回 `id = 1`。前者匹配复合词「東京都」中的「東京」，后者通过原形「住む」匹配「住んでいます」。建索引前可先用 [TOKENIZE](../../../sql-manual/sql-functions/scalar-functions/string-functions/tokenize.md) 对样本文本比较分词模式。
+
+## 使用 SNII 存储倒排索引
+
+自 4.2.0 起，可为新表选择 `SNII`。该格式按需读取词典和倒排列表，适合索引放在对象存储、查询只读取少数词项或 VARIANT 子列的场景。FE 的默认存储格式仍为 `V3`。升级不会改写已有索引文件，指定存储格式也不会自动为列创建索引。
+
+在已有数据库中，使用具有建表、导入和查询权限的账号执行以下语句。单副本配置仅用于演示。
+
+```sql
+CREATE TABLE request_logs (
+    id BIGINT,
+    message STRING,
+    INDEX idx_message (message) USING INVERTED
+        PROPERTIES ("parser" = "english", "support_phrase" = "true")
+)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES (
+    "replication_num" = "1",
+    "inverted_index_storage_format" = "SNII"
+);
+
+INSERT INTO request_logs VALUES (1, 'request timeout'), (2, 'request completed');
+SELECT id FROM request_logs WHERE message MATCH_PHRASE 'request timeout';
+```
+
+结果只包含 `id = 1`。执行 `SHOW CREATE TABLE request_logs` 可核对格式和索引定义。若要在自己的负载上评估收益，建议用相同数据比较冷缓存和热缓存下的延迟及远端读取量。
+
+- 需要用 `LIKE` 或 `REGEXP` 搜索日志子串时，可以评估 [Gram 索引（Experimental）](./gram-index.md)。
+- 只想在一次大范围检索中避免回填缓存时，可执行 `SET inverted_index_snii_read_no_write_file_cache = true;`。已有缓存仍可命中，未命中的 SNII 索引读取直接访问远端。该设置不影响数据文件或其他索引格式，详见[会话变量](../../../sql-manual/basic-element/session-variables.md#inverted_index_snii_read_no_write_file_cache)。
+- 存算分离集群需要分批切换格式时，可用表属性 `partition.inverted_index_storage_format` 指定新分区的格式。必须先开启 [FE 分区格式开关](../../../admin-manual/config/fe-config.md#enable_partition_inverted_index_storage_format_rollout)，默认关闭。存量分区保持原格式。
+
 ## 管理倒排索引
 
 ### 创建索引
@@ -220,15 +288,48 @@ CREATE TABLE t (
 -- 在现有表上创建
 CREATE INDEX idx_content ON docs(content) USING INVERTED PROPERTIES ("parser" = "chinese");
 
--- 为现有数据构建索引
+-- 存算一体模式：为现有数据构建索引
 BUILD INDEX idx_content ON docs;
 ```
 
+Doris 4.2 起，可以用 [VARIANT 值索引](./variant-values-index.md)搜索 VARIANT 列中各个 JSON 字段的值。该指南介绍了值索引的创建方法和历史数据的处理方式。
+
+#### 存算分离模式下的历史数据 {#cloud-index-build}
+
+在 Doris 4.1.5 中，新增分词倒排索引（如上方 `parser="chinese"` 的索引）会通过 Schema Change 任务构建历史数据。等待任务达到 `FINISHED` 即可，该索引不需要再单独执行 `BUILD INDEX`：
+
+```sql
+SHOW ALTER TABLE COLUMN WHERE TableName = 'docs';
+```
+
+对于不分词倒排索引（`parser="none"`）和 NGram BloomFilter 索引，默认的 `enable_add_index_for_new_data=false` 也会通过 Schema Change 构建历史数据。如果希望先为新增数据添加索引，再单独补建历史数据，可以将该变量设为 `true`。请在已选择可用计算组的会话中执行以下示例：
+
+```sql
+CREATE TABLE cloud_index_example (
+    id INT,
+    tag VARCHAR(64)
+) DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1;
+
+INSERT INTO cloud_index_example VALUES (1, 'doris'), (2, 'database');
+SET enable_add_index_for_new_data = true;
+CREATE INDEX idx_tag ON cloud_index_example(tag)
+USING INVERTED PROPERTIES("parser" = "none");
+BUILD INDEX ON cloud_index_example;
+SHOW BUILD INDEX WHERE TableName = 'cloud_index_example';
+```
+
+构建任务异步执行。等待 `SHOW BUILD INDEX` 显示 `FINISHED` 后，历史数据才能使用该索引。云模式语法不指定索引名，`BUILD INDEX idx_tag ON cloud_index_example` 会被拒绝。自 4.2.0 起，非 VARIANT 列上的 SNII 分词倒排索引也可通过 `BUILD INDEX ON table_name` 补建历史数据。含 VARIANT 值索引的表不支持该操作，详见 [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md)。
+
 ### 删除索引
+
+以下语句删除整张表的索引定义和对应的索引文件。
 
 ```sql
 DROP INDEX idx_content ON docs;
 ```
+
+如果只想释放历史分区的索引空间，4.1 系列自 4.1.6 起可在存算一体模式下使用 `DROP INDEX ... ON ... PARTITION (...)`，保留表级索引定义。必须显式列出正式分区名。存算分离模式及 4.2.0 不支持该语法。在当前开发版本中，该语法也不支持 VARIANT 列上的索引、已设置存储策略的分区或含有远程数据的分区。操作步骤和限制见 [DROP INDEX](../../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)。
 
 ### 查看索引
 
@@ -236,6 +337,16 @@ DROP INDEX idx_content ON docs;
 SHOW CREATE TABLE docs;
 SHOW INDEX FROM docs;
 ```
+
+自 4.2.0 起，可以用 [INDEX_DISK_USAGE](../../../sql-manual/sql-functions/table-valued-functions/index-disk-usage.md) 统计倒排索引和 ANN 索引的磁盘占用。大表请先限定少量分区，该函数会读取实际的索引文件元数据。
+
+## 常见问题 {#inverted-index-faq}
+
+### Doris 4.1.5 是否支持日文分词和拼写容错？
+
+Doris 4.1.5 不支持内置 Kuromoji 分词器。可以用具有代表性的日文文本评估 `icu` 或 `unicode` 分词器，并通过 `TOKENIZE()` 检查输出；它们的分词方式与 Kuromoji 形态素分析不同。升级到 4.1.6 或 4.2.0 后，可按 [Kuromoji 日文分词](#kuromoji) 启用并验证该分词器。
+
+[搜索算子](./search-operators.md)支持前缀、正则及短语 slop 匹配，但这些能力不提供基于编辑距离的拼写纠错，不会自动将拼错的词扩展为词典中相近的词。
 
 ## 延伸阅读
 

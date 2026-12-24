@@ -70,17 +70,17 @@ TO DATABASE <target_db> (
 | 参数           | 默认值  | 说明                                                         |
 | -------------- | ------- | ------------------------------------------------------------ |
 | jdbc_url       | -       | JDBC 连接串（MySQL/PostgreSQL）                               |
-| driver_url     | -       | JDBC 驱动 jar 包路径                                          |
+| driver_url     | -       | JDBC 驱动 jar 包路径。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | driver_class   | -       | JDBC 驱动类名                                                |
-| user           | -       | 数据库用户名                                                  |
-| password       | -       | 数据库密码                                                    |
+| user           | -       | 源端同步账号的用户名。MySQL 用户名不包含 `@主机` 部分。       |
+| password       | -       | 该同步账号的密码。                                            |
 | database       | -       | 数据库名                                                      |
 | schema         | -       | Schema 名称（PostgreSQL）                                     |
-| include_tables | -       | 需要同步的表名，多个表用逗号分隔，不填默认所有的表            |
+| include_tables | - | 源表名称，多个表用逗号分隔。创建时省略表示同步全部符合条件的表。4.2.0 起，自动建表同步作业可在提交增量位点并暂停后[修改同步表名单](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) |
 | offset         | latest  | `latest`: 仅增量同步（默认）；`initial`: 全量 + 增量同步                    |
 | `schema_change_behavior` | `evolve` | 仅自动建表同步支持。字符串，取值不区分大小写。`evolve` 自动应用支持的列变更，检测到不支持的列或主键变更时暂停；`ignore` 关闭结构同步，需自行维护兼容的目标表。可暂停后通过 `ALTER JOB` 修改。 |
 | snapshot_split_size | 40960（4.1.4 之前为 8096） | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步 |
-| snapshot_parallelism | 1   | 全量阶段同步的并行度，即单次 Task 最多调度的 split 数量         |
+| `snapshot_parallelism` | 自动（4.1.5 为 `1`） | 全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，默认按执行 BE 的 CPU 核数自动计算，受 FE 配置的上限约束（默认 16）。详见[快照并行度](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#配置-cdc-驱动和快照并行度)。 |
 
 **5. `<target_db>`**（多表 CDC 模式）
 > 需要导入的 Doris 目标库名称。
@@ -181,8 +181,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "source_db",
         "table" = "source_table",
         "offset" = "initial"
@@ -201,8 +201,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "table" = "source_table",
@@ -221,8 +221,8 @@ SELECT * FROM S3(
             "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
             "driver_url" = "mysql-connector-java-8.0.25.jar",
             "driver_class" = "com.mysql.cj.jdbc.Driver",
-            "user" = "root",
-            "password" = "123456",
+            "user" = "<sync-user>",
+            "password" = "<sync-password>",
             "database" = "test",
             "include_tables" = "user_info,order_info",
             "offset" = "initial"
@@ -241,8 +241,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "include_tables" = "test_tbls", 

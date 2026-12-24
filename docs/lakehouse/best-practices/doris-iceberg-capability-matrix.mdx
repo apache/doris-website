@@ -8,6 +8,8 @@
 
 The following matrix summarizes the Iceberg Catalog capabilities currently available in Doris. The rows are grouped by capability area, and the backend columns show whether each operation is available when Doris uses the corresponding metadata service. ✅ indicates that Doris supports the operation, and ❌ indicates that the operation is not currently supported.
 
+Starting in 5.0.0, an Iceberg HMS catalog supports `ALTER_VIEW` only in dialect mode and only to [add or replace Doris SQL in an Iceberg view](../catalogs/iceberg-catalog.mdx#add-doris-sql-to-view).
+
 <table>
   <thead>
     <tr>
@@ -380,7 +382,7 @@ The following matrix summarizes the Iceberg Catalog capabilities currently avail
     <tr>
       <td><code>ALTER_VIEW</code></td>
       <td align="center">❌</td>
-      <td align="center">❌</td>
+      <td align="center">✅ (dialect only)</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>

@@ -24,7 +24,7 @@ If you still need to choose between default behavior, sparse columns, DOC mode, 
 This page describes VARIANT in Doris 5.0.0 and later. The differences from Doris 4.x that are most likely to affect existing SQL:
 
 - `INSERT` stores a string as a VARIANT string instead of parsing it as JSON. This includes `INSERT INTO ... SELECT` from table functions such as `s3()` and `hdfs()`. Use `PARSE_TO_VARIANT` to write JSON text with `INSERT`. Load jobs such as Stream Load still parse JSON.
-- Whole VARIANT values support `GROUP BY`, `DISTINCT`, and set operations. Two VARIANT values can be compared with `=`, `!=`, and `<=>`, and can be used as join keys, `ORDER BY` keys, and window keys.
+- Whole VARIANT values support `GROUP BY`, `DISTINCT`, and set operations. Two VARIANT values can be compared with `=`, `!=`, and `<=>`, and can be used as join keys, `ORDER BY` keys, and window keys. These operations are available with Variant V2 execution since 4.2.0. In the development version, they require no additional V2 setting.
 - `VARIANT_TYPE` returns one type name, such as `object`, instead of a map from paths to types.
 - VARIANT arrays can be indexed with integers, starting from 1.
 
@@ -81,7 +81,7 @@ field_definition:
 - The `field_definition` list is the [Schema Template](#schema-template). It fixes the storage type of selected paths.
 - `properties(...)` sets column-level storage properties. See [Column properties](#column-properties).
 - A VARIANT column can be `NULL` or `NOT NULL`. Its only allowed default value is `NULL`.
-- A top-level VARIANT column name cannot contain a dot (`.`), even when quoted with backticks: for example, `` `v.x` VARIANT `` is invalid. This restriction applies to `CREATE TABLE` and `ALTER TABLE`; it does not restrict JSON field names inside a VARIANT value.
+- A top-level VARIANT column name cannot contain a dot (`.`), even inside backticks. For example, `` `v.x` VARIANT `` is invalid. JSON field names inside a VARIANT value can contain dots. See [Keep dotted keys distinct](#keep-dotted-keys-distinct).
 
 ```sql
 CREATE TABLE IF NOT EXISTS example_tbl (
@@ -113,31 +113,28 @@ Where a VARIANT column can be used in a table:
 
 ### Parse errors
 
-[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md), [TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md), and load jobs use the same JSON parser. Load jobs handle errors like `TRY_PARSE_TO_VARIANT`:
+[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) fails the query on a parse error. [TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) returns SQL `NULL` for that row. Load jobs such as Stream Load use the same JSON parser and handle parse errors like `TRY_PARSE_TO_VARIANT`: the value is loaded as SQL `NULL`. For how a `NOT NULL` column handles such rows, see [Load VARIANT data](../../../../data-operate/import/complex-types/variant.md).
 
 | Input | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` and load jobs |
 | --- | --- | --- |
 | Valid JSON | The parsed value | The parsed value |
-| Text that is not valid JSON, such as `hello` or `{"id":` | Kept as a VARIANT string | Kept as a VARIANT string |
-| JSON that contains an integer outside [-2^63, 2^64 - 1] or a number outside the `DOUBLE` range, such as `{"a": 1, "n": 100000000000000000000}` | The whole text is kept as a VARIANT string, so `v['a']` returns `NULL` | The whole text is kept as a VARIANT string |
-| Empty string | An empty object `{}` | An empty object `{}` |
+| SQL `NULL` | SQL `NULL` | SQL `NULL` |
+| Empty input `''` or malformed JSON such as `'{"id":'` | Error | SQL `NULL` |
+| JSON with a number outside the parser's supported range, such as `{"a": 1, "n": 100000000000000000000}` | Error | SQL `NULL` |
 | Nesting deeper than 128 levels | Error | SQL `NULL` |
 | An object key longer than `variant_max_json_key_length` bytes (BE configuration, default 255) | Error | SQL `NULL` |
 | Duplicate keys in one object | Error | SQL `NULL` |
 | A string that is not valid UTF-8 | Error | SQL `NULL` |
 
-A document nested so deeply that the JSON parser itself rejects it (about 1,000 levels) is invalid JSON, so it is kept as a string.
-
-Two BE configurations change these rules:
-
-- `variant_throw_exeception_on_invalid_json` (default `false`): when `true`, text that the parser rejects, including JSON with out-of-range numbers, is an error for `PARSE_TO_VARIANT` and SQL `NULL` for `TRY_PARSE_TO_VARIANT` and load jobs, instead of a VARIANT string.
-- `variant_enable_duplicate_json_path_check` (default `false`): when `true`, a key that repeats in an object keeps its first value instead of causing an error. It also keeps a write from failing when a key with a dot repeats a nested path; only one of the values is stored.
+:::info Version
+These rules apply since Doris 4.2.0. In 4.2.x, they apply in full only when the FE configuration `enable_variant_v2` is `true`. Before 4.2.0, text that is not valid JSON, including JSON with an out-of-range number, is kept as a VARIANT string, and an empty string becomes an empty object `{}`. The BE configurations `variant_throw_exeception_on_invalid_json` and `variant_enable_duplicate_json_path_check` could change those rules; both are removed in 4.2.0.
+:::
 
 To keep a document with out-of-range integers structured, convert it through JSON: `CAST(CAST(text AS JSON) AS VARIANT)`. Integers with up to 38 digits stay exact numbers, larger integers within the `LARGEINT` range become strings, and larger ones become `DOUBLE`. `PARSE_TO_VARIANT(CAST(text AS JSON))` does not help, because it parses the JSON text again.
 
 ```sql
 SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
-       VARIANT_TYPE(PARSE_TO_VARIANT('{"id":'))    AS invalid_json,  -- string
+       TRY_PARSE_TO_VARIANT('{"id":') IS NULL     AS invalid_json,  -- 1
        VARIANT_TYPE(CAST('{"id": 1}' AS VARIANT))  AS string_cast;   -- string
 ```
 
@@ -155,10 +152,39 @@ Writing a value into a table normalizes it. The value read back can differ from 
 | A root empty array `[]` or empty object `{}` | Kept |
 | `DATE` and `DATETIME` values in the root value, such as `CAST(date_col AS VARIANT)`, or on a path that also holds values of other types | Stored as their text, so they read back as strings. On an object path that holds only dates, they keep their type. |
 | Booleans and numbers mixed on one path | Booleans can read back as `1` or `0`, depending on the order of values within a write and on compaction |
-| A key that contains a dot, such as `{"a.b": 1}` | Stored as a nested path: `{"a":{"b":1}}`. Both `v['a.b']` and `v['a']['b']` return `1`. A document that has both a key `a.b` and a key `b` inside `a` makes the whole INSERT or load job fail, unless `variant_enable_duplicate_json_path_check` is `true`. |
+| A key that contains a dot, such as `{"a.b": 1}` | By default, Doris treats the dot as a path separator and reads back `{"a":{"b":1}}`; both `v['a.b']` and `v['a']['b']` return `1`. A document that has both a key `a.b` and a key `b` inside `a` makes the whole INSERT or load job fail. To preserve dots in keys, set the table property `"variant_escape_dots_in_keys" = "true"` when creating the table; see [Keep dotted keys distinct](#keep-dotted-keys-distinct). |
 | Object keys | Returned in byte order |
 
 These rules depend on the other rows written together and on DOC mode, so do not rely on `null` values or empty containers surviving storage. Paths declared in a Schema Template are converted to the declared type instead; see [Schema Template](#schema-template).
+
+### Keep dotted keys distinct
+
+Since 4.2.0, the table property `variant_escape_dots_in_keys` (default `false`) stores a key that contains a dot as one key instead of a nested path, in every VARIANT column of the table. A document can then hold both a key `a.b` and a key `b` inside `a`:
+
+```sql
+CREATE TABLE dotted_keys (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES (1, PARSE_TO_VARIANT('{"a.b": 1, "a": {"b": 2}}'));
+
+SELECT v,                         -- {"a":{"b":2},"a.b":1}
+       v['a.b']    AS dotted,     -- 1
+       v['a']['b'] AS nested      -- 2
+FROM dotted_keys;
+```
+
+- The property can only be set when a table is created: in `CREATE TABLE`, in CTAS, or for an asynchronous materialized view. `ALTER TABLE ... SET` rejects it, and so does the `properties(...)` of a VARIANT column.
+- CTAS that does not set the property enables it when an OLAP table that the query uses has it enabled. An asynchronous materialized view takes the value of its OLAP base tables that have VARIANT columns; it cannot be created when these tables use different values, or when an explicit value differs from theirs.
+- A table with the property enabled cannot enable NestedGroup (`variant_enable_nested_group`) on its VARIANT columns.
+- Schema Template paths, the `field_pattern` of an index, and the paths that `DESC` shows with `describe_extend_variant_column` use the stored form of each key, in which `%` is written as `%25` and a dot inside a key as `%2E`. For example, the path `'a%2Eb'` matches the key `a.b`, and the path `'a.b'` matches `b` inside `a`.
+- Versions before 4.2.0 cannot read such tables. Create them only after all FE and BE nodes are upgraded, and do not downgrade to an earlier version afterwards.
+- In 4.2.x, the property can only be set when the FE configurations `enable_variant_v2` and `enable_variant_escape_dots_in_keys` are both `true`. While `enable_variant_escape_dots_in_keys` is `true`, `CREATE TABLE` and CTAS enable the property for a table with VARIANT columns unless the statement sets it to `false`.
+
+In the development version, an ordinary `CREATE TABLE` uses the legacy path encoding by default. Set `variant_escape_dots_in_keys=true` explicitly to distinguish dotted keys. The two 4.2.x FE switches are no longer required. In compute-storage decoupled deployments, verify that the Meta Service supports the encoding first. To migrate an existing table, create a new one and reload from a source that preserves the original keys.
+
+Use the original key inside square brackets. Field paths in `SEARCH` and `field_pattern` use the storage encoding. For example, `v['a%2Eb']` reads the literal key `a%2Eb`, whose storage path is `a%252Eb`.
 
 ## Type inference and type conflicts
 
@@ -169,7 +195,7 @@ Without a Schema Template, Doris infers a type for each value when it parses JSO
 | Integer within the `BIGINT` range | `tinyint`, `smallint`, `int`, or `bigint`, the smallest that fits |
 | Integer above the `BIGINT` range, up to 18446744073709551615 | `decimal` |
 | Number with a fraction or an exponent | `double` |
-| Integer outside [-2^63, 2^64 - 1], or a number outside the `DOUBLE` range | Not a number: the whole text is invalid JSON (see [Parse errors](#parse-errors)) |
+| Integer outside [-2^63, 2^64 - 1], or a number outside the `DOUBLE` range | A parse error (see [Parse errors](#parse-errors)) |
 | String | `string` |
 | `true`, `false` | `bool` |
 | `null` | `null` |
@@ -194,7 +220,7 @@ A `JSONB` path keeps every value, but it loses typed storage: indexes and typed 
 
 - `v['key']` and `v['a']['b']` read object members. `v['arr'][1]` reads an array element: indexes start from 1, and `-1` is the last element. [ELEMENT_AT](../../../sql-functions/scalar-functions/variant-functions/element-at.md) is equivalent.
 - The result is a `VARIANT` value. A missing key, index `0`, an out-of-range index, a string key on an array, an integer index on an object, and a key on a scalar value all return SQL `NULL`.
-- In a computed value, a key that contains a dot is a single key: `v['a.b']` reads the key `a.b`, while `v['a']['b']` reads `b` inside `a`. Storage does not keep this distinction; see [What storage keeps](#what-storage-keeps).
+- For a computed value or a table with `variant_escape_dots_in_keys` enabled, `v['a.b']` reads the key `a.b`, and `v['a']['b']` reads `b` inside `a`. See [What storage keeps](#what-storage-keeps) for the default storage behavior.
 - A path does not map over arrays. For `{"a": [{"b": 1}]}`, `v['a']['b']` returns `NULL`; use `v['a'][1]['b']`.
 
 ```sql
@@ -311,6 +337,40 @@ VARIANT has two kinds of null:
 | `CAST(v AS STRING)` | SQL `NULL` | The string `null` |
 
 After a value is stored, a `null` member of an object outside arrays is removed, so reading it returns SQL `NULL`, and a root `null` reads back as `{}` (see [What storage keeps](#what-storage-keeps)). On stored data, `v['a'] IS NULL` therefore cannot tell a missing member from a `null` member.
+
+### Empty objects and empty strings
+
+For an empty object written with `PARSE_TO_VARIANT('{}')`, `CAST(v AS STRING)` returns the two-character string `'{}'`. A value written as the SQL string literal `'{}'` gives the same result, and `VARIANT_TYPE(v)` distinguishes `object` from `string`. `INSERT` of the SQL string `''` stores an empty VARIANT string, whose length is 0, and SQL `NULL` remains `NULL`.
+
+An empty string is not valid JSON, so it is parsed differently: `PARSE_TO_VARIANT('')` raises an error, `TRY_PARSE_TO_VARIANT('')` returns SQL `NULL`, and a load job loads an empty field as SQL `NULL`. Use `PARSE_TO_VARIANT('""')` to parse an empty string value.
+
+```sql
+CREATE TABLE variant_empty (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO variant_empty VALUES
+    (1, PARSE_TO_VARIANT('{}')),
+    (2, '{}'),
+    (3, ''),
+    (4, NULL);
+
+SELECT k, CAST(v AS STRING) AS text, LENGTH(CAST(v AS STRING)) AS len, VARIANT_TYPE(v) AS type
+FROM variant_empty
+ORDER BY k;
+```
+
+```text
++------+------+------+--------+
+| k    | text | len  | type   |
++------+------+------+--------+
+|    1 | {}   |    2 | object |
+|    2 | {}   |    2 | string |
+|    3 |      |    0 | string |
+|    4 | NULL | NULL | NULL   |
++------+------+------+--------+
+```
 
 ## Comparison, grouping, and ordering
 
@@ -454,6 +514,8 @@ A template field can use these types:
 - `IPV4`, `IPV6`
 - `ARRAY<T>`, where `T` is one of the types above (one dimension only)
 
+The development version checks the precision of `DECIMAL` fields and array elements in a Schema Template at table creation. The limit is 38, even with `enable_decimal256` enabled. For example, `DECIMAL(38, 2)` is valid, but `DECIMAL(39, 2)` and `ARRAY<DECIMAL(76, 2)>` trigger `Decimal256 is not supported in VARIANT templates`. If you need higher precision, use a separate Decimal256 column. Starting with 4.1.6 and 4.2.0 in their respective series, this check applies to tables using VARIANT V2.
+
 ### Writing to template paths
 
 On a declared path, each value is converted to the declared type with non-strict CAST rules. A value that cannot be converted is stored as `NULL`, so the path is missing when read back; the rest of the row is still written. The conversion can change a value:
@@ -538,13 +600,13 @@ v1 VARIANT<
 > NULL
 ```
 
-Matched paths participate in Subcolumnization by default. If too many paths match and generate too many subcolumns, consider `variant_enable_typed_paths_to_sparse` (see [Column properties](#column-properties)).
+Matched paths always go through Subcolumnization and do not count toward `variant_max_subcolumns_count`, so avoid patterns that match a large number of paths.
 
 The Schema Template cannot be changed after the column is created. See [ALTER TABLE](#alter-table).
 
 ## ALTER TABLE
 
-`ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN` must also use a top-level VARIANT column name without dots. For example, the following statement is rejected:
+`CREATE TABLE` checks the top-level column name. Starting with 4.1.6 and 4.2.0 in their respective series, `ALTER TABLE` also checks the name for `ADD COLUMN` (including batch additions), `MODIFY COLUMN`, and `RENAME COLUMN`. For example, Doris rejects the following statement.
 
 ```sql
 ALTER TABLE example_tbl ADD COLUMN `v.x` VARIANT;
@@ -556,7 +618,7 @@ ALTER TABLE example_tbl ADD COLUMN `v.x` VARIANT;
 - `ADD COLUMN` of a nullable VARIANT column, with or without a Schema Template and properties.
 - `DROP COLUMN`, `RENAME COLUMN`, and `MODIFY COLUMN ... COMMENT '...'`.
 - `ADD INDEX` and `DROP INDEX`. An index with `field_pattern` can only be defined in `CREATE TABLE`.
-- On a column without a Schema Template: changing `NOT NULL` to `NULL`, and changing `variant_doc_materialization_min_rows`. `MODIFY COLUMN` takes the complete column definition; a property it omits takes the value of the matching `default_variant_*` session variable, so restate every property whose value differs.
+- On a column without a Schema Template: changing `NOT NULL` to `NULL`, and changing `variant_doc_materialization_min_rows` (a column created before version 4.2 without DOC mode and with `variant_max_subcolumns_count = 0` can only keep it at `0`). `MODIFY COLUMN` takes the complete column definition; a property it omits takes its default value (see [Column properties](#column-properties)), so restate every property whose value differs from the default.
 
 Not supported:
 
@@ -588,8 +650,7 @@ CREATE TABLE example_table (
       'path_2' : STRING,
       properties(
           'variant_max_subcolumns_count' = '2048',
-          'variant_enable_typed_paths_to_sparse' = 'true',
-          'variant_sparse_hash_shard_count' = '64'
+          'variant_doc_hash_shard_count' = '64'
       )
   >
 );
@@ -597,40 +658,22 @@ CREATE TABLE example_table (
 
 | Property | Default | ALTER | Description |
 | --- | --- | --- | --- |
-| `variant_max_subcolumns_count` | `2048` | No | Maximum number of dynamic paths that go through Subcolumnization in one data file; paths with more non-null values are chosen first, and the other paths are stored in sparse columns. `0` means no limit. Range 0 to 100000; stay at or below 10000. The default is enough for most workloads; if the workload truly needs a much larger number of subcolumns, prefer [DOC mode](./variant-workload-guide.md#doc-mode-template). |
-| `variant_enable_typed_paths_to_sparse` | `false` | No | By default, Schema Template paths always go through Subcolumnization and do not count toward `variant_max_subcolumns_count`. When `true`, they count toward the limit and can be stored in sparse columns. |
-| `variant_sparse_hash_shard_count` | `1` | No | Number of physical sparse columns that sparse paths are distributed to by hash. Range 0 to 1024; `0` is treated as `1`. |
+| `variant_max_subcolumns_count` | `2048` | No | Maximum number of dynamic paths that go through Subcolumnization in one data file; paths with more non-null values are chosen first, and the other paths are stored in sparse columns. `0` means that no dynamic path goes through Subcolumnization and all of them are stored in sparse columns; in a column created before version 4.2, `0` still means no limit, see [Sparse columns](#sparse-columns). Range 0 to 100000; stay at or below 10000. The default is enough for most workloads; if the workload truly needs a much larger number of subcolumns, prefer [DOC mode](./variant-workload-guide.md#doc-mode-template). |
+| `variant_enable_typed_paths_to_sparse` | `false` | No | Deprecated and ignored since 4.2.1 (only validated to be `true` or `false` so pre-4.2.1 `SHOW CREATE TABLE` output and persisted view SQL remain parseable; `variant_sparse_hash_shard_count` is likewise ignored—rename it to `variant_doc_hash_shard_count` to keep the shard count). On columns created in 4.2.1 or later, Schema Template paths always go through Subcolumnization and do not count toward `variant_max_subcolumns_count`. A column that set it to `true` before version 4.2.1 keeps its behavior: those paths count toward the limit and can be stored in sparse columns. |
+| `variant_doc_hash_shard_count` | `1` | No | Number of physical sparse columns that sparse paths are distributed to by hash; with DOC mode, the number of columns that the stored document is split into. Range 0 to 1024; `0` is treated as `1`. Before version 4.2 it applied only with DOC mode. |
 | `variant_max_sparse_column_statistics_size` | `10000` | No | Maximum number of sparse paths in one data file whose statistics are recorded. Beyond it, a query on a path that has no statistics cannot skip the sparse columns. Range 1 to 50000. |
-| `variant_enable_doc_mode` | `false` | No | Enables DOC mode. It cannot be set together with `variant_max_subcolumns_count`, `variant_enable_typed_paths_to_sparse`, `variant_max_sparse_column_statistics_size`, or `variant_sparse_hash_shard_count`. |
-| `variant_doc_materialization_min_rows` | `0` | Only without a Schema Template | DOC mode only. A write with fewer rows stores only the document; Subcolumnization happens once compaction merges files up to the threshold. `0` performs Subcolumnization at write time. Range 0 to 1000000000. |
-| `variant_doc_hash_shard_count` | `64` | No | DOC mode only. Number of columns that the stored document is split into. Range 0 to 1024; `0` is treated as `1`. |
+| `variant_enable_doc_mode` | `false` | No | Enables DOC mode, which also stores the complete document. It can be set together with `variant_max_subcolumns_count`, `variant_doc_materialization_min_rows` and `variant_doc_hash_shard_count`, but not with `variant_max_sparse_column_statistics_size`. |
+| `variant_doc_materialization_min_rows` | `0` | Only without a Schema Template | A data file with fewer rows skips Subcolumnization and stores its dynamic paths in sparse columns (with DOC mode, only the document); Subcolumnization happens once compaction writes a data file that reaches the threshold. `0` performs Subcolumnization at write time. Range 0 to 1000000000. Before version 4.2 it applied only with DOC mode. |
 
 The **ALTER** column tells whether `ALTER TABLE ... MODIFY COLUMN` can change the property; see [ALTER TABLE](#alter-table). See [Wide columns](#wide-columns) for how to use the sparse and DOC mode properties.
-
-### Session variables
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `default_variant_max_subcolumns_count` | `2048` | Value of `variant_max_subcolumns_count` for a VARIANT column defined without it. |
-| `default_variant_enable_typed_paths_to_sparse` | `false` | Value of `variant_enable_typed_paths_to_sparse` for a column defined without it. |
-| `default_variant_sparse_hash_shard_count` | `0` | Value of `variant_sparse_hash_shard_count` for a column defined without it; `0` is treated as `1`. |
-| `default_variant_max_sparse_column_statistics_size` | `10000` | Value of `variant_max_sparse_column_statistics_size` for a column defined without it. |
-| `default_variant_enable_doc_mode` | `false` | Value of `variant_enable_doc_mode` for a column defined without it. |
-| `default_variant_doc_materialization_min_rows` | `0` | Value of `variant_doc_materialization_min_rows` for a column defined without it. |
-| `default_variant_doc_hash_shard_count` | `64` | Value of `variant_doc_hash_shard_count` for a column defined without it. |
-| `describe_extend_variant_column` | `false` | When `true`, `DESC` also lists the subcolumns of VARIANT columns. |
-
-The `default_variant_*` variables apply when a column is defined, by `CREATE TABLE` or by `ALTER TABLE`. Changing them does not affect existing columns, but it does affect a later `MODIFY COLUMN` that omits the property.
 
 ### BE configuration
 
 | Configuration | Default | Description |
 | --- | --- | --- |
-| `variant_max_json_key_length` | `255` | Maximum length in bytes of a JSON object key. A longer key is a parse error. Range 1 to 65535. |
-| `variant_throw_exeception_on_invalid_json` | `false` | When `false`, text that the JSON parser rejects is kept as a VARIANT string. When `true`, it is a parse error. |
-| `variant_enable_duplicate_json_path_check` | `false` | When `false`, a key that repeats in an object is a parse error. When `true`, the first value is kept and the repeats are ignored. |
+| `variant_max_json_key_length` | `255` | Maximum length in bytes of a JSON object key parsed by `PARSE_TO_VARIANT`, `TRY_PARSE_TO_VARIANT`, or a load job. A longer key is a parse error. Range 1 to 65535. |
 
-All three can be changed at runtime. See [Parse errors](#parse-errors) for how a parse error is reported.
+This setting can be changed at runtime. See [Parse errors](#parse-errors) for how a parse error is handled.
 
 ## Variant indexes
 
@@ -639,6 +682,7 @@ All three can be changed at runtime. See [Parse errors](#parse-errors) for how a
 VARIANT supports BloomFilter and Inverted Index on subpaths.
 - High-cardinality equality/IN filters: prefer BloomFilter (sparser index, better write performance).
 - Tokenization/phrase/range search: use Inverted Index and set proper `parser`/`analyzer` properties.
+- Keyword searches across the whole column: use a [VARIANT values index](../../../../table-design/index/inverted-index/variant-values-index.md) in Doris 4.2 or later.
 
 A filter can use an index or a BloomFilter only when it compares the path with its stored type. CAST numeric paths explicitly; a string path compared with a string literal needs no CAST.
 
@@ -651,7 +695,7 @@ SELECT * FROM tbl WHERE CAST(v['id'] AS BIGINT) = 12345678;
 SELECT * FROM tbl WHERE CAST(v['id'] AS BIGINT) IN (1, 2, 3);
 ```
 
-Once an inverted index is created on a VARIANT column, all subpaths inherit the same index properties (e.g., parser):
+With an ordinary inverted index on a VARIANT column, all subpaths inherit the same index properties (e.g., parser):
 
 ```sql
 CREATE TABLE IF NOT EXISTS tbl (
@@ -709,7 +753,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-Disabling norms does not affect `MATCH` filtering, but `score()` returns an error when it reads a segment without norms. The BE config `inverted_index_skip_norms_for_variant` disables norms for all VARIANT paths. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property) for details.
+Disabling norms leaves `MATCH` filtering unchanged. BM25 scoring on a tokenized index fails if it reads a segment without norms. In 4.1.5, the BE setting `inverted_index_skip_norms_for_variant=true` overrides an explicit `"norms" = "true"`. Starting with 4.1.6 and 4.2.0 in their respective series, explicit index properties take precedence. You can skip norms by default on the BE and set `"norms" = "true"` only for paths that need scoring. This change does not restore norms in existing segments. See [Record Length and the norms Property](../../../../table-design/index/inverted-index/scoring.md#record-length-and-the-norms-property).
 
 ### When indexes don’t work
 
@@ -737,6 +781,7 @@ Disabling norms does not affect `MATCH` filtering, but `score()` returns an erro
    );
    SELECT * FROM tbl WHERE v_str MATCH 'Doris';
    ```
+4. The path is stored in sparse columns: a subpath index needs a subcolumn. A path beyond `variant_max_subcolumns_count` has none, with `variant_max_subcolumns_count = 0` no dynamic path has one, and a data file with fewer rows than `variant_doc_materialization_min_rows` has no dynamic subcolumn until compaction writes a data file that reaches the threshold. Without a subcolumn, `SEARCH()` fails with "SEARCH index unavailable for Variant field", and `MATCH` falls back to matching the values row by row unless `enable_match_without_inverted_index = false`, which makes it fail. Pin the path with a Schema Template, or see [Sparse columns](#sparse-columns).
 
 ## Wide columns
 
@@ -744,27 +789,71 @@ When ingested data contains many distinct JSON keys, the number of subcolumns pr
 
 For workload selection guidance, see [Variant Workload Guide](./variant-workload-guide.md). This section only explains the mechanisms and their related properties.
 
-Note: these two mechanisms are mutually exclusive—enabling DOC encoding disables sparse columns, and vice versa.
+With DOC encoding, `variant_max_subcolumns_count`, `variant_doc_materialization_min_rows` and `variant_doc_hash_shard_count` apply as well: at most `variant_max_subcolumns_count` paths are extracted, and the other paths are read from the document; `variant_max_sparse_column_statistics_size` cannot be set together with DOC encoding. For the values to choose in each scenario, see [VARIANT Storage and Tuning](./variant-storage-tuning.md).
 
 ### Sparse columns
 
 **How it works**
 
 - The system ranks paths by non-null ratio / sparsity: high-frequency (less-sparse) paths go through Subcolumnization and are stored as independent subcolumns; remaining low-frequency (sparse) paths are merged and stored in sparse columns. The maximum number of extracted subcolumns is controlled by `variant_max_subcolumns_count`.
-- If a path is declared in a Schema Template, by default it will not be moved into sparse columns; set `variant_enable_typed_paths_to_sparse` to allow typed paths to be moved into sparse columns.
-- Sparse columns support sharding: distribute sparse subpaths across multiple sparse columns to reduce per-column read overhead and improve read efficiency. Use `variant_sparse_hash_shard_count` to specify how many sparse columns are physically stored.
+- A path declared in a Schema Template is not moved into sparse columns (except in a column that set `variant_enable_typed_paths_to_sparse = true` before version 4.2).
+- `variant_max_subcolumns_count = 0` stores every dynamic path in sparse columns, while Schema Template paths still go through Subcolumnization. Use it when values are mostly read whole. To send every dynamic path through Subcolumnization instead, for example to keep subpath indexes on them, set a count above the number of distinct paths:
+  ```sql
+  -- every dynamic path in sparse columns
+  v VARIANT<properties('variant_max_subcolumns_count' = '0')>
+
+  -- every dynamic path as a subcolumn, as long as the paths fit in the count
+  v VARIANT<properties('variant_max_subcolumns_count' = '2048')>
+  ```
+
+  From version 4.2, this meaning applies to every statement that creates a table, including `CREATE TABLE`, `CREATE TABLE LIKE` and `CREATE TABLE AS SELECT`. A column created before version 4.2 keeps its old behavior: `0` sends every dynamic path through Subcolumnization, with no limit. `SHOW CREATE TABLE` marks a VARIANT column with a comment after its type: `/* variant_serialize_type = v1 */` for a column created before version 4.2 and `/* variant_serialize_type = v2 */` for one created from version 4.2. The comment only shows the behavior: running the output skips it and creates a new column.
+
+  ```sql
+  -- Version 4.1
+  CREATE TABLE old_t (
+      k INT,
+      v VARIANT<properties('variant_max_subcolumns_count' = '0')>
+  )
+  DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1;
+  INSERT INTO old_t VALUES (1, PARSE_TO_VARIANT('{"a": 1, "b": "x"}'));
+
+  -- After upgrading to version 4.2: new_t has the same definition as old_t, with a count of 0
+  CREATE TABLE new_t LIKE old_t;
+  INSERT INTO new_t SELECT * FROM old_t;
+
+  SET describe_extend_variant_column = true;
+  DESC old_t;  -- lists the subcolumns v.a and v.b, because old_t keeps the old meaning
+  DESC new_t;  -- lists no subcolumn, because new_t stores a and b in sparse columns
+  SHOW CREATE TABLE old_t;  -- the type of v is followed by /* variant_serialize_type = v1 */
+  SHOW CREATE TABLE new_t;  -- the type of v is followed by /* variant_serialize_type = v2 */
+  ```
+
+  When `CREATE TABLE AS SELECT` stores a VARIANT that the query computes, such as `PARSE_TO_VARIANT(...)`, `TRY_PARSE_TO_VARIANT(...)` or a subpath `v['a']`, in a new column, the column takes the `variant_max_subcolumns_count` of the expression's type: `0` for `PARSE_TO_VARIANT` and `TRY_PARSE_TO_VARIANT`, so every dynamic path is stored in sparse columns, and the count of the source column for a subpath. To get the default limit, cast the expression to VARIANT; `CAST(PARSE_TO_VARIANT(s) AS VARIANT)` has a limit of `2048`.
+- Sparse columns support sharding: distribute sparse subpaths across multiple sparse columns to reduce per-column read overhead and improve read efficiency. Use `variant_doc_hash_shard_count` to specify how many sparse columns are physically stored. Versions 4.0 and 4.1 set this shard count with `variant_sparse_hash_shard_count`; from version 4.2 it is still accepted, but its value is ignored.
+
+:::caution Rollback
+After upgrading to version 4.2, once a new VARIANT column is created, do not roll back to a version before 4.2. New columns are stored with the 4.2 behavior described on this page: for example, a version before 4.2 reads the `0` of a new column with `variant_max_subcolumns_count = 0` as no limit, and its compaction drops the paths that are stored only in sparse columns. These statements create new VARIANT columns:
+
+- `CREATE TABLE` with a VARIANT column.
+- `CREATE TABLE LIKE`, or the output of `SHOW CREATE TABLE` run again, for a table with a VARIANT column, also one created before version 4.2.
+- `CREATE TABLE AS SELECT` whose result has a VARIANT column.
+- `ALTER TABLE ... ADD COLUMN` of a VARIANT column, also on a table created before version 4.2.
+- An async materialized view with a VARIANT column.
+
+In `SHOW CREATE TABLE`, a new column is marked `/* variant_serialize_type = v2 */`.
+:::
 
 **Reference notes**
 
 - If most keys have similar non-null ratios (little sparsity contrast), it’s hard to identify truly sparse paths and the benefit of sparse columns is reduced.
 - `variant_max_subcolumns_count` defaults to `2048`, which is already enough for most workloads. Avoid raising it aggressively just to pre-allocate more extracted subcolumns; if the workload truly needs large-scale Subcolumnization, prefer [DOC mode](./variant-workload-guide.md#doc-mode-template). The practical upper bound is still recommended to stay ≤ `10000`.
-- `variant_sparse_hash_shard_count` can be roughly estimated as “number of sparse paths / 128”. Example: total JSON keys ≈ 10,000, `variant_max_subcolumns_count = 2000`, then sparse paths ≈ 8000, so `variant_sparse_hash_shard_count` can start around `8000/128`.
+- `variant_doc_hash_shard_count` can be roughly estimated as “number of sparse paths / 128”. Example: total JSON keys ≈ 10,000, `variant_max_subcolumns_count = 2000`, then sparse paths ≈ 8000, so `variant_doc_hash_shard_count` can start around `8000/128`.
 
 ### DOC encoding (DOC mode)
 
 **How it works**
 
-- Paths can still go through Subcolumnization for path-based queries, and the original JSON is additionally stored as a stored field to return the full JSON document efficiently.
+- Paths can still go through Subcolumnization for path-based queries, up to `variant_max_subcolumns_count` paths, and the original JSON is additionally stored as a stored field to return the full JSON document efficiently.
 - DOC encoding supports sharding: the original JSON is split into multiple columns for storage and reassembled when querying the full JSON. Use `variant_doc_hash_shard_count` to specify the number of DOC shards.
 - For small-batch writes, Subcolumnization can be skipped and deferred to later merges. This is controlled by `variant_doc_materialization_min_rows`. For example, if `variant_doc_materialization_min_rows = 10000`, writes below 10,000 rows will only store the original JSON and won’t trigger Subcolumnization for that batch.
 - For ultra-wide workloads, DOC mode is also the more stable choice when Subcolumnization scale approaches ten-thousand subcolumns. Compared with default eager Subcolumnization, compaction memory can drop by about two-thirds, and sparse wide-column ingest throughput can improve by about 5-10x.
@@ -789,7 +878,10 @@ CREATE TABLE example_table (
 
 - DOC mode requires `variant_enable_doc_mode = true`.
 - In DOC mode, Schema Template fields are limited to strings, integers, `FLOAT`, `DOUBLE`, `BOOLEAN`, and arrays of these types.
-- `variant_doc_hash_shard_count` can be roughly estimated as “total JSON keys / 128”.
+- With DOC mode, `variant_doc_hash_shard_count` can be roughly estimated as “total JSON keys / 128”.
+- A new DOC mode column has `1` shard by default (64 before version 4.2).
+- From version 4.2, `variant_doc_hash_shard_count` sets the shard count with and without DOC mode. The `SHOW CREATE TABLE` output of a DOC mode table created before version 4.2 runs and keeps its shard count; it does not state `variant_max_subcolumns_count`, so the new column extracts at most `2048` paths unless you state it.
+- A DOC mode column created before version 4.2 keeps its old behavior: once a data file reaches the row threshold, every path is extracted, and the column keeps the shard count it was created with.
 
 ### Behavior at limits and tuning suggestions
 
@@ -877,8 +969,8 @@ A modified ClickBench (43 queries):
    - No. A JSON `null` computed in a query is a VARIANT `null` value, while a missing path is SQL `NULL`. After the value is stored, `null` members of objects outside arrays are removed and read back as SQL `NULL`. See [NULL semantics](#null-semantics).
 2. Why does `v['a']` return `NULL` after `INSERT INTO t VALUES (1, '{"a": 1}')`?
    - `INSERT` stores a string as a VARIANT string without parsing it, and so does `INSERT INTO ... SELECT` from `s3()`, `hdfs()`, or another string column. Use `PARSE_TO_VARIANT('{"a": 1}')`, or load the data with a load job such as Stream Load. See [Write data](#write-data).
-3. Why is a whole JSON document stored as a string, although it is valid JSON?
-   - The document probably contains an integer outside [-2^63, 2^64 - 1] or a number outside the `DOUBLE` range. The parser rejects such a document, and by default it is kept as a string. See [Parse errors](#parse-errors).
+3. Why does `PARSE_TO_VARIANT` reject a syntactically valid JSON document?
+   - Check whether a number exceeds the supported range, an object has duplicate keys, or a key exceeds the configured byte limit. See [Parse errors](#parse-errors).
 4. Why doesn’t my query/index work?
    - Check whether you CAST paths to their stored types (implicit numeric comparisons cannot use indexes), whether the type was promoted to JSONB due to conflicts, and whether you mistakenly expect an index on the whole VARIANT instead of on subpaths.
 5. Why does `ORDER BY v['a']` put `"10"` after `9`, or `GROUP BY v['a']` separate `1` and `"1"`?

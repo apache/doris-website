@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "install/deploy-on-kubernetes/separating-storage-compute/config-cluster",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+    "sourceCommit": "3385bce4672ec271e2f5bb545314fd18d2ae6ca9",
+    "sourceHash": "818494c7adbeeacd9eac405029e33cdc8e1bffe85031dda03aec49c3256f3006",
+    "sourceTechnicalHash": "309ac50ef0d8538b496dd090effcaaf2804bc4fca6d00c03dea34768236e342b",
+    "targetHash": "d8f8671126f9146e4f2d94335a2a4a52128fe08b58441b44d3029d96298bec9c",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-21T21:59:19.382Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "818494c7adbeeacd9eac405029e33cdc8e1bffe85031dda03aec49c3256f3006",
+      "targetHash": "d8f8671126f9146e4f2d94335a2a4a52128fe08b58441b44d3029d96298bec9c",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 82: expected [\"inlineCode\",null,null,\"keytab\"]; received [\"code\",\"yaml\",null,\"spec:\\n    kerberosInfo:\\n        krb5ConfigMap: ${krb5ConfigMapName}\\n        keytabSecretName: ${keytabSecretName}\\n        keytabPath: ${keytabPath}\"]\nprotected node 83: expected [\"code\",\"yaml\",null,\"spec:\\n    kerberosInfo:\\n        krb5ConfigMap: ${krb5ConfigMapName}\\n        keytabSecretName: ${keytabSecretName}\\n        keytabPath: ${keytabPath}\"]; received [\"inlineCode\",null,null,\"${krb5ConfigMapName}\"]\nprotected node 84: expected [\"inlineCode\",null,null,\"${krb5ConfigMapName}\"]; received [\"inlineCode\",null,null,\"krb5.conf\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 82: expected [\"inlineCode\",null,null,\"keytab\"]; received [\"code\",\"yaml\",null,\"spec:\\n    kerberosInfo:\\n        krb5ConfigMap: ${krb5ConfigMapName}\\n        keytabSecretName: ${keytabSecretName}\\n        keytabPath: ${keytabPath}\"]\nprotected node 83: expected [\"code\",\"yaml\",null,\"spec:\\n    kerberosInfo:\\n        krb5ConfigMap: ${krb5ConfigMapName}\\n        keytabSecretName: ${keytabSecretName}\\n        keytabPath: ${keytabPath}\"]; received [\"inlineCode\",null,null,\"${krb5ConfigMapName}\"]\nprotected node 84: expected [\"inlineCode\",null,null,\"${krb5ConfigMapName}\"]; received [\"inlineCode\",null,null,\"krb5.conf\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 23: expected [\"code\",\"yaml\",null,\"apiVersion: v1\\nkind: Secret\\nmetadata:\\n  name: ${secretName}\\n  namespace: ${namespace}\\ntype: kubernetes.io/basic-auth\\nstringData:\\n  username: root\\n  password: \\\"${password}\\\"\"]; received [\"inlineCode\",null,null,\"stringData\"]\nprotected node 24: expected [\"inlineCode\",null,null,\"${password}\"]; received [\"inlineCode\",null,null,\"username\"]\nprotected node 25: expected [\"code\",\"shell\",null,\"kubectl -n ${namespace} apply -f ${secretFileName}.yaml\"]; received [\"inlineCode\",null,null,\"password\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 82: expected [\"inlineCode\",null,null,\"keytab\"]; received [\"code\",\"yaml\",null,\"spec:\\n    kerberosInfo:\\n        krb5ConfigMap: ${krb5ConfigMapName}\\n        keytabSecretName: ${keytabSecretName}\\n        keytabPath: ${keytabPath}\"]\nprotected node 83: expected [\"code\",\"yaml\",null,\"spec:\\n    kerberosInfo:\\n        krb5ConfigMap: ${krb5ConfigMapName}\\n        keytabSecretName: ${keytabSecretName}\\n        keytabPath: ${keytabPath}\"]; received [\"inlineCode\",null,null,\"${krb5ConfigMapName}\"]\nprotected node 84: expected [\"inlineCode\",null,null,\"${krb5ConfigMapName}\"]; received [\"inlineCode\",null,null,\"krb5.conf\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+        "blob": "d7309cacaf37fa8abb9ef83cc8d34e62ccb4edf5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/separating-storage-compute/config-cluster.md",
+        "blob": "610d13ee7895e06170d3d01fab2d394df5d2586f"
+      }
+    }
+  }
+}

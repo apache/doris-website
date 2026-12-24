@@ -97,3 +97,29 @@
 ```shell
 curl http://192.168.10.24:8040/api/compaction/show?tablet_id=10015
 ```
+
+## 查询已结束任务
+
+4.0 系列自 4.0.6 起、4.1 系列自 4.1.1 起，支持通过 `GET /api/compaction/profile` 查询当前 BE 内存中保留的已结束任务。接口要求全局 `ADMIN` 权限。查看排队中或运行中的任务请查询 [be_compaction_tasks](../../system-tables/information_schema/be_compaction_tasks.md)。
+
+| 查询参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `tablet_id` | 非负整数 | `0` | 可选。指定 Tablet，0 表示不限 |
+| `top_n` | 非负整数 | `0` | 可选。按最近结束的记录优先，最多返回指定条数，0 表示返回所有匹配记录 |
+| `compact_type` | 字符串 | 空 | 可选。只接受 `base`、`cumulative` 或 `full`，省略时不限 |
+| `success` | 字符串 | 空 | 可选。`true` 仅查询成功任务，`false` 仅查询失败任务，省略时返回两者 |
+
+下例查询目标 BE 最近失败的 5 个 Cumulative Compaction 任务。
+
+```bash
+curl -u "$DORIS_USER:$DORIS_PASSWORD" \
+  "http://$BE_HOST:$BE_HTTP_PORT/api/compaction/profile?compact_type=cumulative&success=false&top_n=5"
+```
+
+成功时 `status` 为 `Success`，`compaction_profiles` 中每项对应一个任务。没有匹配记录时返回：
+
+```json
+{"status":"Success","compaction_profiles":[]}
+```
+
+负数 `top_n` 或不支持的 `compact_type` 等参数会返回 HTTP 400。

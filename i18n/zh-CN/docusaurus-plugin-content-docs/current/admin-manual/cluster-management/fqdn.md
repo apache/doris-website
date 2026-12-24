@@ -86,7 +86,9 @@ ALTER SYSTEM ADD BACKEND "be_host:heartbeat_service_port";
 
 在 Kubernetes 环境下，Pod 意外重启后无法保证 IP 不变，但能保证域名不变。Doris 启用 FQDN 后，可以利用这一特性保证 Pod 重启后服务仍可正常访问。
 
-K8s 部署 Doris 的完整方法请参考 [K8s 部署 Doris](../../install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster)。
+Kubernetes 部署只支持 FQDN 模式：通过 ConfigMap 提供 `fe.conf` 时必须设置 `enable_fqdn_mode = true`，BE、CN 和 Broker 也不要设置环境变量 `HOST_TYPE=IP`。将 Kubernetes 上以 IP 模式运行的集群迁移到 FQDN 模式，请参考[迁移到 FQDN 模式](../../install/deploy-on-kubernetes/integrated-storage-compute/migrate-to-fqdn.md)。
+
+K8s 部署 Doris 的完整方法请参考 [K8s 部署 Doris](../../install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md)。
 
 ## 服务器变更 IP
 

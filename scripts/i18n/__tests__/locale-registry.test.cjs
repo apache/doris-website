@@ -28,32 +28,34 @@ function withEnv(values, run) {
 
 test('the locale registry keeps introduced locales opt-in behind one config', () => {
     const {locales, localeRegistry, enabledLocales, enabledLocaleRecords} = load();
-    assert.deepEqual(locales, ['en', 'zh-CN', 'ja', 'ko']);
-    assert.deepEqual(localeRegistry.find(locale => locale.code === 'ko'),
-        {code: 'ko', label: '한국어', htmlLang: 'ko', optional: true, ordinaryPages: false});
+    assert.deepEqual(locales, ['en', 'zh-CN', 'ja', 'ko', 'ru']);
+    const {translatedPages, ...korean} = localeRegistry.find(locale => locale.code === 'ko');
+    assert.deepEqual(korean, {code: 'ko', label: '한국어', htmlLang: 'ko', optional: true, ordinaryPages: false});
+    // Translated product pages are registered one by one, as routes without a trailing slash.
+    assert(translatedPages.every(page => page.startsWith('/') && !page.endsWith('/')));
     assert.equal(localeRegistry.find(locale => locale.code === 'ja').label, '日本語');
     assert.equal(localeRegistry.find(locale => locale.code === 'ja').htmlLang, 'ja');
-    withEnv({DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: undefined}, () => {
+    withEnv({DORIS_ENABLE_RU: undefined, DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: undefined}, () => {
         assert.deepEqual(enabledLocales(), ['en', 'zh-CN']);
     });
     // A developer switches one locale on; CI enables the locales in scope.
-    withEnv({DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: 'true', DORIS_ENABLE_LOCALES: undefined}, () => {
+    withEnv({DORIS_ENABLE_RU: undefined, DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: 'true', DORIS_ENABLE_LOCALES: undefined}, () => {
         assert.deepEqual(enabledLocales(), ['en', 'zh-CN', 'ja']);
     });
-    withEnv({DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: 'ja'}, () => {
+    withEnv({DORIS_ENABLE_RU: undefined, DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: 'ja'}, () => {
         assert.deepEqual(enabledLocales(), ['en', 'zh-CN', 'ja']);
         assert.deepEqual(enabledLocaleRecords().map(locale => locale.htmlLang), ['en-US', 'zh-Hans-CN', 'ja']);
     });
-    withEnv({DORIS_ENABLE_KO: 'true', DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: undefined}, () => {
+    withEnv({DORIS_ENABLE_RU: undefined, DORIS_ENABLE_KO: 'true', DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: undefined}, () => {
         assert.deepEqual(enabledLocales(), ['en', 'zh-CN', 'ko']);
     });
-    withEnv({DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: 'ja,ko'}, () => {
+    withEnv({DORIS_ENABLE_RU: undefined, DORIS_ENABLE_KO: undefined, DORIS_ENABLE_JA: undefined, DORIS_ENABLE_LOCALES: 'ja,ko'}, () => {
         assert.deepEqual(enabledLocales(), ['en', 'zh-CN', 'ja', 'ko']);
     });
 });
 
 test('a locale is managed only when it is both configured and enabled', () => {
-    assert.deepEqual(managedLocales(root), ['ja', 'ko']);
+    assert.deepEqual(managedLocales(root), ['ja', 'ko', 'ru']);
     assert.deepEqual(managedLocales(root, ['en', 'zh-CN', 'ja']), ['ja']);
     assert.deepEqual(managedLocales(root, ['en', 'zh-CN']), []);
 });
@@ -90,33 +92,6 @@ test('route groups span every managed locale while a manifest carries one', asyn
     }
 });
 
-test('a blog counts as translated only when the locale holds a post file', t => {
-    const {hasBlogTranslations} = load();
-    const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'doris-blog-translations-'));
-    t.after(() => fs.rmSync(siteDir, {recursive: true, force: true}));
-    const blogDir = path.join(siteDir, 'i18n', 'ja', 'docusaurus-plugin-content-blog');
-    // No directory at all: the plugin serves the default locale's posts.
-    assert.equal(hasBlogTranslations(siteDir, 'ja'), false);
-    fs.mkdirSync(blogDir, {recursive: true});
-    // An empty directory, and one holding only the tag registry, translate nothing.
-    assert.equal(hasBlogTranslations(siteDir, 'ja'), false);
-    fs.writeFileSync(path.join(blogDir, 'tags.yml'), 'release-notes:\n');
-    assert.equal(hasBlogTranslations(siteDir, 'ja'), false);
-    fs.writeFileSync(path.join(blogDir, 'some-post.md'), '# 記事\n');
-    assert.equal(hasBlogTranslations(siteDir, 'ja'), true);
-});
-
-test('neither shipped locale translates the blog yet', () => {
-    // Guards the intent behind the noindex on localized blog routes: the
-    // Chinese translations were removed on purpose, and Japanese has not
-    // started. Translating a post flips that locale over to indexing, so this
-    // test fails on purpose and asks for the SEO decision to be revisited.
-    const {hasBlogTranslations} = load();
-    assert.equal(hasBlogTranslations(root, 'zh-CN'), false);
-    assert.equal(hasBlogTranslations(root, 'ja'), false);
-    assert.equal(hasBlogTranslations(root, 'ko'), false);
-});
-
 test('Korean pipeline requires an explicit locale and its own inventory before planning', () => {
     const {pipelineLocale, inventoryBaseline, loadConfig} = require('../state.cjs');
     assert.throws(() => pipelineLocale(root, ''), /Set I18N_LOCALE/);
@@ -130,4 +105,20 @@ test('Korean pipeline requires an explicit locale and its own inventory before p
     const script = new RegExp(settings.scriptPattern, 'u');
     for (const text of ['한국어 데이터베이스', 'ᄒ', 'ㄱ']) assert(script.test(text));
     for (const text of ['English SQL', '日本語 データベース']) assert(!script.test(text));
+});
+
+test('Russian stays docs-first and supports all eight optional-locale combinations', () => {
+    const {localeRegistry, enabledLocales} = load();
+    const {translatedPages, ...russian} = localeRegistry.find(locale => locale.code === 'ru');
+    assert.deepEqual(russian,
+        {code:'ru', label:'Русский', htmlLang:'ru', optional:true, ordinaryPages:false});
+    assert.equal(translatedPages.length, 7);
+    assert(translatedPages.every(page => page.startsWith('/') && !page.endsWith('/')));
+    for (let mask = 0; mask < 8; mask++) {
+        const selected = ['ja','ko','ru'].filter((_, i) => mask & (1 << i));
+        withEnv({DORIS_ENABLE_JA:undefined,DORIS_ENABLE_KO:undefined,DORIS_ENABLE_RU:undefined,
+            DORIS_ENABLE_LOCALES:selected.join(',')}, () => assert.deepEqual(enabledLocales(), ['en','zh-CN',...selected]));
+    }
+    withEnv({DORIS_ENABLE_RU:'true',DORIS_ENABLE_JA:undefined,DORIS_ENABLE_KO:undefined,DORIS_ENABLE_LOCALES:undefined},
+        () => assert.deepEqual(enabledLocales(), ['en','zh-CN','ru']));
 });

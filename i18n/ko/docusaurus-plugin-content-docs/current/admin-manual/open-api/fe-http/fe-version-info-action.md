@@ -57,7 +57,7 @@ FE 호스트에서 FE 버전 정보를 가져옵니다.
 
     ```
     GET /api/fe_version_info
-
+    
     Response:
     {
         "msg":"success",

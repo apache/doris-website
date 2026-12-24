@@ -2,18 +2,18 @@
 {
     "title": "SHOW CREATE USER",
     "language": "zh-CN",
-    "description": "SHOW CREATE USER 语句用于显示数据库系统中用户的创建语句。它能帮助管理员更好地管理账号"
+    "description": "查看 Doris 账号的创建语句，核对认证集成、外部身份或本地密码策略。"
 }
 ---
 
 ## 描述
 
-`SHOW CREATE USER` 语句用于显示数据库系统中用户的创建语句。它能帮助管理员更好地管理账号
+`SHOW CREATE USER` 显示指定账号当前的创建语句，可用于检查 [CREATE USER](./CREATE-USER.md) 或 [ALTER USER](./ALTER-USER.md) 设置的认证方式。
 
 ## 语法
 
 ```sql
-SHOW CREATE USER '<user_identity>'
+SHOW CREATE USER <user_identity>;
 ```
 
 ## 返回值
@@ -21,22 +21,20 @@ SHOW CREATE USER '<user_identity>'
 | 列名         | 说明         |
 |:------------|:------------|
 | User Identity  | 用户名 |
-| Create Stmt  | 创建语句 |
+| Create Stmt  | 创建语句。本地密码显示为 `***`，不能用该占位符恢复密码。 |
+
+自 4.1.6 / 4.2.0 起，绑定账号的 `Create Stmt` 显示 `IDENTIFIED WITH AUTHENTICATION INTEGRATION` 和集成名称。若指定了外部身份，还会显示 `AS` 及其值。手动锁定的绑定账号会显示 `ACCOUNT_LOCK`。回退到不支持绑定的 FE 版本前，请保存这些账号的创建语句和集成配置。
 
 ## 权限控制
 
-执行此 SQL 命令的用户必须至少具有以下权限：
-
-| 权限         | 对象         | 说明            |
-|:------------|:------------|:--------------|
-| ADMIN_PRIV  | 用户（User）或 角色（Role） | 用户或者角色拥有 ADMIN_PRIV 权限才能进行此操作 |
+查看当前账号无需额外权限。查看其他账号需要全局 `GRANT_PRIV` 或 `ADMIN_PRIV`。
 
 ## 示例
 
-查看指定用户的创建语句
+查看使用本地密码的账号。
 
 ```sql
-SHOW CREATE USER '<user_identity>'
+SHOW CREATE USER 'xxxxxxx'@'%';
 ```
   
 ```text
@@ -45,4 +43,16 @@ SHOW CREATE USER '<user_identity>'
 +---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | xxxxxxx       | CREATE USER 'xxxxxxx'@'%' IDENTIFIED BY ***  PASSWORD_HISTORY DEFAULT PASSWORD_EXPIRE INTERVAL 864000 SECOND FAILED_LOGIN_ATTEMPTS 3 PASSWORD_LOCK_TIME 86400 SECOND COMMENT "" |
 +---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+```
+
+查看 [CREATE USER](./CREATE-USER.md) 示例中绑定 LDAP 集成的账号。
+
+```sql
+SHOW CREATE USER 'alice'@'%';
+```
+
+`Create Stmt` 中包含以下子句。
+
+```text
+IDENTIFIED WITH AUTHENTICATION INTEGRATION `corp_ldap` AS "uid=alice,ou=users,dc=example,dc=com"
 ```

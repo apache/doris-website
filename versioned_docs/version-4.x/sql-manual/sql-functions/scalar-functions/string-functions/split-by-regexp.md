@@ -26,7 +26,7 @@ SPLIT_BY_REGEXP(<str>, <pattern> [, <max_limit>])
 
 ## Return Value
 
-Returns ARRAY<VARCHAR> type, representing an array of strings split by the regular expression.
+Returns an `ARRAY<VARCHAR>` of substrings split by the regular expression.
 
 Splitting rules:
 - Uses regular expression pattern to match split points
@@ -42,7 +42,17 @@ Special cases:
 - If max_limit is 0 or negative, no limit is applied
 - Consecutive matches produce empty string elements
 
-## Examples
+## Example {#examples}
+
+Starting with 4.1.6 and 4.2.0 in their respective series, repeated searches evaluate `^` against the start of the original string. Only the first `a` acts as a delimiter here.
+
+```sql
+SELECT SPLIT_BY_REGEXP('aaa', '^a');
+```
+
+```text
+["", "aa"]
+```
 
 1. Empty pattern splits by characters
 ```sql

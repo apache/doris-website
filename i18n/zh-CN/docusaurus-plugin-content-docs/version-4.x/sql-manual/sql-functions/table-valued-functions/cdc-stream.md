@@ -27,8 +27,8 @@ cdc_stream(
     "jdbc_url" = "<jdbc_url>",
     "driver_url" = "<driver_url>",
     "driver_class" = "<driver_class>",
-    "user" = "<user>",
-    "password" = "<password>",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "<database>",
     "table" = "<table>"
     [, "<optional_property_key>" = "<optional_property_value>" [, ...] ]
@@ -43,8 +43,8 @@ cdc_stream(
 | `jdbc_url`     | JDBC 连接串，如 `jdbc:mysql://127.0.0.1:3306` 或 `jdbc:postgresql://127.0.0.1:5432/postgres` |
 | `driver_url`   | JDBC 驱动 jar 包路径                                          |
 | `driver_class` | JDBC 驱动类名，MySQL 为 `com.mysql.cj.jdbc.Driver`，PostgreSQL 为 `org.postgresql.Driver` |
-| `user`         | 数据库用户名                                                  |
-| `password`     | 数据库密码                                                    |
+| `user`         | 源端同步账号的用户名。MySQL 用户名不包含 `@主机` 部分。       |
+| `password`     | 该同步账号的密码。                                            |
 | `database`     | 数据库名                                                      |
 | `table`        | 需要同步的表名                                                |
 
@@ -81,8 +81,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "initial"
@@ -101,8 +101,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
       "driver_url" = "postgresql-42.5.1.jar",
       "driver_class" = "org.postgresql.Driver",
-      "user" = "postgres",
-      "password" = "postgres",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "postgres",
       "schema" = "public",
       "table" = "source_table",
@@ -123,8 +123,8 @@ cdc_stream(
       "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
       "driver_url" = "mysql-connector-java-8.0.25.jar",
       "driver_class" = "com.mysql.cj.jdbc.Driver",
-      "user" = "root",
-      "password" = "123456",
+      "user" = "<sync-user>",
+      "password" = "<sync-password>",
       "database" = "source_db",
       "table" = "source_table",
       "offset" = "initial"

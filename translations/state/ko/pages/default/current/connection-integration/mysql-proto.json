@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/mysql-proto.mdx",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "975c5cfb3026f413dc6fb2e2060cdb583c6297c7c1d92a2f405963d73f2b8aac",
-    "sourceTechnicalHash": "f9a831498dd822476c1ba275e2da8490763e65449fc4814249d36b530b1784db",
-    "targetHash": "f19c133630aeb800a45cdfc72a9f6cadc8432a91ee72c4c4b4649d7556879f12",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "77766e55a837c79a14c093b6b9850383e8783bcdfa36b6f256cdc6741e4c31e5",
+    "sourceTechnicalHash": "278db4fee7eafedd5a7b7953b0a3bdf28c45339c3fba86f05a98f16a08663c39",
+    "targetHash": "793705be48c237ca235f388eb0cc309486e364d56eb29b75e1057a4c77a9bd79",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:47:26.165Z",
+    "translatedAt": "2026-12-21T21:11:36.666Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "975c5cfb3026f413dc6fb2e2060cdb583c6297c7c1d92a2f405963d73f2b8aac",
-      "targetHash": "f19c133630aeb800a45cdfc72a9f6cadc8432a91ee72c4c4b4649d7556879f12",
+      "sourceHash": "77766e55a837c79a14c093b6b9850383e8783bcdfa36b6f256cdc6741e4c31e5",
+      "targetHash": "793705be48c237ca235f388eb0cc309486e364d56eb29b75e1057a4c77a9bd79",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/mysql-proto.mdx",
+        "blob": "260f3d47d0aa267414a135f37b38e7d11decd3c5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/mysql-proto.mdx",
+        "blob": "86e1c6762122c332f6267efe6e0f6428e1ac3cda"
+      }
     }
   }
 }

@@ -63,6 +63,27 @@ Apache Doris 的近似最近邻 (Approximate Nearest Neighbor，简称 ANN) 索�
 -   已选择合适的度量类型：`l2_distance`（欧式距离）或 `inner_product`（内积）。
 -   已根据数据规模与召回率/性能要求选定索引算法（HNSW、IVF 或 IVF On-Disk）。
 
+## 空向量与 segment 索引 {#empty-vectors-and-segment-indexes}
+
+自 4.2.1 版本起，可通过 BE 配置选择性地写入空数组。所有 BE 必须使用一致的配置；设置方法见 [BE 配置](../../../admin-manual/config/be-config.md)。
+
+| BE 配置 | 类型 | 默认值 | 动态修改 | 作用 |
+| --- | --- | --- | --- | --- |
+| `enable_ann_index_empty_array` | bool | `false` | 支持 | 自 4.2.1 版本起支持。是否允许在 ANN 索引列写入 `[]`。空数组保留在数据行中，但不生成索引条目。 |
+| `ann_index_build_min_segment_rows` | int64 | `0` | 支持 | 构建 segment ANN 索引所需的最少非空向量数，须为非负数。`0` 不增加额外门槛，算法自身的训练要求仍然生效。 |
+
+非空向量必须满足 `dim` 且不包含 `NULL` 元素，列仍须声明为 `ARRAY<FLOAT> NOT NULL`。空数组支持不等于支持可空的 ANN 索引列。
+
+每个 segment 独立决定是否生成物理索引：
+
+- 有非空向量时，数量必须达到 `ann_index_build_min_segment_rows` 和算法最少训练样本数中的较大值，否则跳过该 segment 的索引构建。空数组不计入这个数量。
+- 自 4.2.1 版本起，有数据行但全为空数组时，保存一个无需训练的空索引；ANN 搜索返回零个候选，不会仅因为索引为空而回退。对于 ANN TopN，这仅在 `LIMIT + OFFSET` 小于该 segment 的候选行数时成立。
+- 没有数据行时，不保存索引。
+
+跳过构建不会删除表中的索引定义或数据行。`SHOW INDEX` / `SHOW CREATE TABLE` 显示的是表级定义，不能证明每个 segment 都有物理索引。自 4.1.6 / 4.2.0 起，ANN TopN 查询在加载索引时若发现某个 segment 缺少物理 ANN 索引，可对该 segment 回退到暴力计算。加载索引时出现 I/O 错误、内存不足或索引损坏则直接报错。
+
+启用空数组前，应先将所有 FE 和 BE 升级到 4.2.1 或更高版本。写入此类数据后，应保持配置开启，以支持 compaction、索引重建和 Group Commit WAL 回放；不支持降级到缺少稀疏 ANN 行号支持的旧版本。查询行为及 NULL 排序限制见[空向量与 NULL 距离](./overview.md#empty-vectors-and-null-distances)。
+
 ## 创建 ANN 索引
 
 Doris 提供两种创建 ANN 索引的方式，可根据数据是否已经入库来选择：
@@ -126,7 +147,8 @@ ANN 索引的行为由 `PROPERTIES` 中的属性决定，分为通用属性、�
 
 | 属性    | 说明                                                                                              | 默认值 |
 | ------- | ------------------------------------------------------------------------------------------------- | ------ |
-| `nlist` | 聚类数量（倒排列表数）。`ivf` 与 `ivf_on_disk` 均需配置。值越大召回率越高，但构建时间与资源消耗增加 | `1024` |
+| `ivf_cluster_rows` | `ivf` 和 `ivf_on_disk` 每个 Segment 的每个列表的目标非空向量数（1 至 65536），不能与 `nlist` 同时设置。 | 未设置 `nlist` 时为 `384` |
+| `nlist` | 可选，每个 Segment 固定的列表数，不能与 `ivf_cluster_rows` 同时设置。 | 自适应模式下不设置 |
 
 #### HNSW
 
@@ -260,6 +282,19 @@ CREATE INDEX ann_ivf_pq ON tbl_ivf (`embedding`) USING ANN PROPERTIES(
 ```sql
 BUILD INDEX <index_name> ON <table_name> [PARTITION (<partition_name> [, ...])]
 ```
+
+### 限制构建线程数 {#ann-build-threads}
+
+自 4.1.6 / 4.2.0 起，可以在 `be.conf` 中设置 [ann_index_build_threads_per_task](../../../admin-manual/config/be-config.md#ann_index_build_threads_per_task)，控制单次 ANN 索引训练或添加向量时预留的 OpenMP 线程数。默认值为 `-1`，BE 首次检测到的可用 CPU 核数少于 32 时使用 1 个线程，否则使用 4 个。也可以指定正整数。并发构建影响查询时，可调低每次预留的线程数，并通过 `omp_threads_limit` 限制每台 BE 上所有并发构建共用的线程总数。
+
+例如，在每台需要限制构建并发的 BE 上设置以下配置并重启 BE：
+
+```ini
+omp_threads_limit = 10
+ann_index_build_threads_per_task = 4
+```
+
+两次调用可同时预留 8 个线程。剩余的 2 个线程不足以满足下一次调用，第三次调用需要等待。若单次预留数超过总上限，则按总上限预留。`omp_threads_limit` 默认为 `-1`，自动使用可用 CPU 核数的 80%（向下取整，至少 1 个）。
 
 ### 监控构建进度
 

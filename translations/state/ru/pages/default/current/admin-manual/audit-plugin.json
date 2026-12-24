@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/audit-plugin",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/audit-plugin.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/audit-plugin.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "dc3d8236b024b42fdb406010d7f74ddfabc4aab7e69bc1152a18286bf912ac86",
+    "sourceTechnicalHash": "46f6db4ba05065de662234b9f9ae0abf4f743626a13a3704dbb400ab7505ba5e",
+    "targetHash": "46c454c830af7d24da331fbbbbbbae597ddb92456a95fc518d627a06268c421a",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T16:16:57.560Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "dc3d8236b024b42fdb406010d7f74ddfabc4aab7e69bc1152a18286bf912ac86",
+      "targetHash": "46c454c830af7d24da331fbbbbbbae597ddb92456a95fc518d627a06268c421a",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/audit-plugin.md",
+        "blob": "7668bb824c5f33923e1af0cbb729942094b6f6b4"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/audit-plugin.md",
+        "blob": "54b94207000e6af279c094520940710b2ebce00a"
+      }
+    }
+  }
+}

@@ -65,9 +65,9 @@
 
     ```
     GET /api/get_small_file?token=98e8c0a6-3a41-48b8-a72b-0432e42a7fe5&file_id=11002
-
+    
     Response:
-
+    
     < HTTP/1.1 200
     < Vary: Origin
     < Vary: Access-Control-Request-Method
@@ -75,6 +75,6 @@
     < Content-Disposition: attachment;fileName=ca.pem
     < Content-Type: application/json;charset=UTF-8
     < Transfer-Encoding: chunked
-
+    
     ... File Content ...
     ```

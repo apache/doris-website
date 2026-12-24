@@ -2,36 +2,38 @@
 {
     "title": "COLLECT_SET",
     "language": "ja",
-    "description": "指定した列の NULL 以外の値を集約し、重複を除いた結果を配列として返す集約関数です。"
+    "description": "指定した列の値を集約して重複を取り除き、一意な値をすべて含む集合型の結果を返す集約関数です。"
 }
 ---
 
-## 説明
+## 説明 {#description}
 
-指定した列の NULL 以外の値を集約し、重複を除いた結果を配列として返す集約関数です。
+指定した列の値を集約して重複を取り除き、一意な値をすべて含む集合型の結果を返す集約関数です。
 
-## 別名
+## 別名 {#alias}
 
 - GROUP_UNIQ_ARRAY
 
-## 構文
+## 構文 {#syntax}
 
 ```sql
 COLLECT_SET(<expr> [,<max_size>])
 ```
 
-## パラメータ
+## パラメータ {#parameters}
 
 | パラメータ | 説明 |
 | -- | -- |
-| `<expr>` | 配列に格納する値を決める式。サポートされる型: Bool、TinyInt、SmallInt、Integer、BigInt、LargeInt、Float、Double、Decimal、Date、Datetime、TimestampNs、Timestamptz、IPV4、IPV6、UUID、String、Array、Map、Struct。 |
-| `<max_size>` | 結果の配列の要素数を max_size 以下に制限する省略可能なパラメータ。サポートされる型: Integer。 |
+| `<expr>` | 配列に格納する値を決める式です。対応する型は Bool、TinyInt、SmallInt、Integer、BigInt、LargeInt、Float、Double、Decimal、Date、Datetime、TimestampNs、Timestamptz、IPV4、IPV6、UUID、String、Array、Map、Struct です。 |
+| `<max_size>` | 結果の配列の要素数を最大 max_size に制限するオプションのパラメータです。対応する型は Integer です。 |
 
-## 戻り値
+## 戻り値 {#return-value}
 
-重複を除いた NULL 以外のすべての値を含む ARRAY 型の値を返します。グループに有効なデータがない場合は、空の配列を返します。
+NULL 以外のすべての値を重複なしで含む ARRAY 型の値を返します。グループ内に有効なデータがない場合は、空の配列を返します。
 
-## 例
+返される配列の要素の順序は保証されません。結果をソートするには `array_sort` を使用します。ただし、`max_size` を指定した場合、ソートしてもどの要素が残るかは保証されません。以下に出力の一例を示します。結果のソートによって、どの要素が残るかが決まるわけではありません。
+
+## 使用例 {#example}
 
 ```sql
 -- setup
@@ -68,4 +70,18 @@ select k1,collect_set(k2),collect_set(k3,1) from collect_set_test group by k1 or
 |    2 | [200, 100]      | ["x"]             |
 |    3 | []              | []                |
 +------+-----------------+-------------------+
+```
+
+入力に NULL しか含まれない場合は、空の配列を返します。
+
+```sql
+SELECT COLLECT_SET(CAST(NULL AS INT)) AS result;
+```
+
+```text
++--------+
+| result |
++--------+
+| []     |
++--------+
 ```

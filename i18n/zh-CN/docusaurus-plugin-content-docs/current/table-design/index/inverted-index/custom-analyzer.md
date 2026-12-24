@@ -111,6 +111,8 @@ PROPERTIES (
 - `tokenize_on_chars`：字符列表或类别，类别支持 `whitespace`、`letter`、`digit`、`punctuation`、`symbol`、`cjk`
 - `extra_chars`：额外分割的 ASCII 字符（如 `[]().`）
 
+自 4.2.0 起，显式设置 `ngram` 的 `mode` 会启用 [Gram 索引（Experimental）](./gram-index.md) 的分词规则。此时只能使用不含字符过滤器和词元过滤器的分析器，索引格式必须为 `SNII`。4.2.0 不允许同时设置 `mode` 和 `max_ngram_diff`。当前开发版本在指定 `mode` 时忽略 `max_ngram_diff`。
+
 #### ngram 范围限制（4.1.5 起）
 
 自 4.1.5 版本起，`ngram` 分词器支持 `max_ngram_diff`，可显式放宽原先最大长度与最小长度之差不超过 `1` 的限制。对于未设置 `mode` 属性的普通 `ngram` 分词器，创建时会检查以下条件：
@@ -210,8 +212,8 @@ table_properties;
 
 注意事项：
 
-1. 自定义分词在索引 `PROPERTIES` 中通过 `analyzer` 设置
-2. 与 `analyzer` 同时使用的 properties 仅有 `support_phrase`
+1. 在索引 `PROPERTIES` 中，`analyzer`、`parser` 和 `normalizer` 只能指定其中一个。
+2. 可以用 `support_phrase` 控制是否保存词项位置。自 4.1.5 起，还可用 `norms` 控制是否保存 BM25 打分所需的记录长度。需要对分词结果[打分](./scoring.md)时请保留 norms。
 
 ---
 
@@ -311,18 +313,16 @@ SHOW ALTER TABLE COLUMN WHERE TableName='articles';
 
 ### 构建索引
 
-添加索引后，需要为已有数据构建索引：
+在存算一体模式下，新增倒排索引后，应显式为历史数据构建索引：
 
 ```sql
--- 构建指定索引（非云模式）
 BUILD INDEX idx_content_chinese ON articles;
-
--- 构建所有索引（云模式）
-BUILD INDEX ON articles;
-
--- 查看构建进度
-SHOW BUILD INDEX WHERE TableName='articles';
+SHOW BUILD INDEX WHERE TableName = 'articles';
 ```
+
+在 Doris 4.1.5 存算分离模式下，前一个示例中新增的分词索引会通过 Schema Change 构建历史数据。等待 `SHOW ALTER TABLE COLUMN` 显示 `FINISHED` 即可，再为该索引执行 `BUILD INDEX` 会被判断为不需要构建而拒绝。
+
+通过 `enable_add_index_for_new_data=true` 添加的不分词倒排索引和 NGram BloomFilter 索引支持单独补建历史数据。此时云模式语法为 `BUILD INDEX ON table_name`，不指定索引名。参见[按部署模式构建索引的示例](./overview.md#cloud-index-build)。自 4.2.0 起，存算分离模式下的 SNII 分词倒排索引也支持补建历史数据，详见 [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md)。
 
 ### 关键说明
 

@@ -404,12 +404,18 @@ PROPERTIES ("<key1>" = "<value1>"[, "<key2>" = "<value2>" ...])
 
 job_properties 子句具体参数选项如下：
 
+**版本说明：**
+
+- `max_batch_size` 的校验上限从 Doris 2.1.1 起由 1 GB 提高到 10 GB。
+- 默认值从 Doris 2.1.5 和 3.0.0 起由 100 MB 提高到 1 GB。
+- 3.x、4.x 和 dev 均使用 10 GB 的上限和 1 GB 的默认值。
+
 | 参数                      | 说明                                                         |
 | ------------------------- | ------------------------------------------------------------ |
 | desired_concurrent_number | <p>默认值：256 </p> <p>参数描述：单个导入子任务（load task）期望的并发度，修改 Routine Load 导入作业切分的期望导入子任务数量。在导入过程中，期望的子任务并发度可能不等于实际并发度。实际的并发度会根据集群的节点数、负载情况，以及数据源的情况综合考虑，使用公式以下可以计算出实际的导入子任务数：</p> <p>` min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`，其中：</p> <p>- topic_partition_num 表示 Kafka Topic 的 paritition 数量</p> <p>- desired_concurrent_number 表示设置的参数大小</p> <p>- max_routine_load_task_concurrent_num 为 FE 中设置 Routine Load 最大任务并行度的参数</p> |
 | max_batch_interval        | 每个子任务的最大运行时间，单位是秒，必须大于 0，默认值为 60(s)。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
 | max_batch_rows            | 每个子任务最多读取的行数。必须大于等于 200000。默认是 20000000。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
-| max_batch_size            | 每个子任务最多读取的字节数。单位是字节，范围是 100MB 到 1GB。默认是 1G。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
+| max_batch_size            | 每个子任务最多读取的字节数。单位是字节，范围是 100 MB 到 10 GB（104857600 ~ 10737418240 字节，含边界值）。默认是 1G。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
 | max_error_number          | 采样窗口内，允许的最大错误行数。必须大于等于 0。默认是 0，即不允许有错误行。采样窗口为 `max_batch_rows * 10`。即如果在采样窗口内，错误行数大于 `max_error_number`，则会导致例行作业被暂停，需要人工介入检查数据质量问题，通过 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 命令中 `ErrorLogUrls` 检查数据的质量问题。被 where 条件过滤掉的行不算错误行。 |
 | strict_mode               | 是否开启严格模式，默认为关闭。严格模式表示对于导入过程中的列类型转换进行严格过滤。如果开启后，非空原始数据的列类型变换如果结果为 NULL，则会被过滤。<p>严格模式过滤策略如下：</p> <p>- 某衍生列（由函数转换生成而来），Strict Mode 对其不产生影响</p> <p>- 当列类型需要转换，错误的数据类型将被过滤掉，在 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 的 `ErrorLogUrls` 中查看因为数据类型错误而被过滤掉的列</p> <p>- 对于导入的某列类型包含范围限制的，如果原始数据能正常通过类型转换，但无法通过范围限制的，strict mode 对其也不产生影响。例如：如果类型是 decimal(1,0), 原始数据为 10，则属于可以通过类型转换但不在列声明的范围内。这种数据 strict 对其不产生影响。详细内容参考[严格模式](../../../data-operate/import/handling-messy-data#严格模式)。</p> |
 | timezone                  | 指定导入作业所使用的时区。默认为使用 Session 的 timezone 参数。该参数会影响所有导入涉及的和时区有关的函数结果。 |
@@ -420,7 +426,6 @@ job_properties 子句具体参数选项如下：
 | send_batch_parallelism    | 用于设置发送批量数据的并行度。如果并行度的值超过 BE 配置中的 `max_send_batch_parallelism_per_job`，那么作为协调点的 BE 将使用 `max_send_batch_parallelism_per_job` 的值。 |
 | load_to_single_tablet     | 支持一个任务只导入数据到对应分区的一个 tablet，默认值为 false，该参数只允许在对带有 random 分桶的 olap 表导数的时候设置。 |
 | partial_columns           | 指定是否开启部分列更新功能。默认值为 false。该参数只允许在表模型为 Unique 且采用 Merge on Write 时设置。一流多表不支持此参数。具体参考文档[部分列更新](../../../data-operate/update/partial-column-update.md) |
-| unique_key_update_mode    | 指定 Unique Key 表的更新模式。可选值：<ul><li>`UPSERT`（默认）：标准的整行插入或更新操作。</li><li>`UPDATE_FIXED_COLUMNS`：部分列更新，所有行更新相同的列。等同于 `partial_columns=true`。</li><li>`UPDATE_FLEXIBLE_COLUMNS`：灵活部分列更新，每行可以更新不同的列。需要 JSON 格式且表必须设置 `enable_unique_key_skip_bitmap_column=true`。不能与 `jsonpaths`、`fuzzy_parse`、`COLUMNS` 子句或 `WHERE` 子句一起使用。</li></ul>详情参考[部分列更新](../../../data-operate/update/partial-column-update#灵活部分列更新) |
 | partial_update_new_key_behavior | 在 Unique Merge on Write 表上进行部分列更新时，对新插入行的处理方式。有两种类型 `APPEND`、`ERROR`。<br/>- `APPEND`：允许插入新行数据<br/>- `ERROR`：插入新行时导入失败并报错 |
 | max_filter_ratio          | 采样窗口内，允许的最大过滤率。必须在大于等于 0 到小于等于 1 之间。默认值是 1.0，表示可以容忍任何错误行。采样窗口为 `max_batch_rows * 10`。即如果在采样窗口内，错误行数/总行数大于 `max_filter_ratio`，则会导致例行作业被暂停，需要人工介入检查数据质量问题。被 where 条件过滤掉的行不算错误行。 |
 | enclose                   | 指定包围符。当 CSV 数据字段中含有行分隔符或列分隔符时，为防止意外截断，可指定单字节字符作为包围符起到保护作用。例如列分隔符为 ","，包围符为 "'"，数据为 "a,'b,c'"，则 "b,c" 会被解析为一个字段。 |
@@ -1372,83 +1377,6 @@ ReasonOfStateChanged:
     +------+----------------+------+------+
     3 rows in set (0.01 sec)
     ```
-
-**灵活部分列更新**
-
-本示例演示如何使用灵活部分列更新，其中每行可以更新不同的列。这在 CDC 场景中非常有用，因为变更记录可能包含不同的字段。
-
-1. 导入数据样例（每条 JSON 记录更新不同的列）：
-
-    ```json
-    {"id": 1, "balance": 150.00, "last_active": "2024-01-15 10:30:00"}
-    {"id": 2, "city": "Shanghai", "age": 28}
-    {"id": 3, "name": "Alice", "balance": 500.00, "city": "Beijing"}
-    {"id": 1, "age": 30}
-    {"id": 4, "__DORIS_DELETE_SIGN__": 1}
-    ```
-
-2. 建表（必须启用 Merge-on-Write 和 skip bitmap 列）：
-
-    ```sql
-    CREATE TABLE demo.routine_test_flexible (
-        id           INT            NOT NULL  COMMENT "id",
-        name         VARCHAR(30)              COMMENT "姓名",
-        age          INT                      COMMENT "年龄",
-        city         VARCHAR(50)              COMMENT "城市",
-        balance      DECIMAL(10,2)            COMMENT "余额",
-        last_active  DATETIME                 COMMENT "最后活跃时间"
-    )
-    UNIQUE KEY(`id`)
-    DISTRIBUTED BY HASH(`id`) BUCKETS 1
-    PROPERTIES (
-        "replication_num" = "1",
-        "enable_unique_key_merge_on_write" = "true",
-        "enable_unique_key_skip_bitmap_column" = "true"
-    );
-    ```
-
-3. 插入初始数据：
-
-    ```sql
-    INSERT INTO demo.routine_test_flexible VALUES
-    (1, 'John', 25, 'Shenzhen', 100.00, '2024-01-01 08:00:00'),
-    (2, 'Jane', 30, 'Guangzhou', 200.00, '2024-01-02 09:00:00'),
-    (3, 'Bob', 35, 'Hangzhou', 300.00, '2024-01-03 10:00:00'),
-    (4, 'Tom', 40, 'Nanjing', 400.00, '2024-01-04 11:00:00');
-    ```
-
-4. 导入命令：
-
-    ```sql
-    CREATE ROUTINE LOAD demo.kafka_job_flexible ON routine_test_flexible
-            PROPERTIES
-            (
-                "format" = "json",
-                "unique_key_update_mode" = "UPDATE_FLEXIBLE_COLUMNS"
-            )
-            FROM KAFKA
-            (
-                "kafka_broker_list" = "10.16.10.6:9092",
-                "kafka_topic" = "routineLoadFlexible",
-                "property.kafka_default_offsets" = "OFFSET_BEGINNING"
-            );
-    ```
-
-5. 导入结果：
-
-    ```sql
-    mysql> SELECT * FROM demo.routine_test_flexible ORDER BY id;
-    +------+-------+------+-----------+---------+---------------------+
-    | id   | name  | age  | city      | balance | last_active         |
-    +------+-------+------+-----------+---------+---------------------+
-    |    1 | John  |   30 | Shenzhen  |  150.00 | 2024-01-15 10:30:00 |
-    |    2 | Jane  |   28 | Shanghai  |  200.00 | 2024-01-02 09:00:00 |
-    |    3 | Alice |   35 | Beijing   |  500.00 | 2024-01-03 10:00:00 |
-    +------+-------+------+-----------+---------+---------------------+
-    3 rows in set (0.01 sec)
-    ```
-
-    注意：`id=4` 的行因为 `__DORIS_DELETE_SIGN__` 被删除，每行只更新了其对应 JSON 记录中包含的列。
 
 ### 导入复杂类型
 

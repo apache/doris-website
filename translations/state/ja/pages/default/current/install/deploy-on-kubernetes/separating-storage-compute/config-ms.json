@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "a7b4343fc33c36c4f488f8a65088e166ad1acc2680d77227755adb440737d064",
-    "sourceTechnicalHash": "0d0f9a2daae576561183d59fe1bb417f8235613f4c82e094a46d7efd3592e7ce",
-    "targetHash": "c0f13d0f4b2cf604517a411a7ed4a776e6de3688ec38bfa89c932380d764b889",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "69ef91554956c38c0f2eed75e3bf0612697bbd9c17de21cffe310e94db428146",
+    "sourceTechnicalHash": "bb8f28fa2949a5e3e90b087cc918321966b68fa97d9743ad802e2917772b1f30",
+    "targetHash": "29c59450eee0719a55dc789145c0553e15684e31cfc8e84f1a9c3058c38e4d07",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T12:03:12.436Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T19:13:59.209Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "69ef91554956c38c0f2eed75e3bf0612697bbd9c17de21cffe310e94db428146",
+      "targetHash": "29c59450eee0719a55dc789145c0553e15684e31cfc8e84f1a9c3058c38e4d07",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
+        "blob": "f35295ab54de430097ae7c7cee2154125bad7b7d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-ms.md",
+        "blob": "905ff7c6967fea29c1d0418d510fb7d0fc3c0ec3"
+      }
+    }
   }
 }

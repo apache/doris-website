@@ -17,7 +17,7 @@ Doris 提供以下 TVF 用于访问不同的存储系统：
 | [S3](../sql-manual/sql-functions/table-valued-functions/s3.md) | S3 兼容的对象存储 | 支持 AWS S3、阿里云 OSS、腾讯云 COS 等 |
 | [HDFS](../sql-manual/sql-functions/table-valued-functions/hdfs.md) | HDFS | 支持 Hadoop 分布式文件系统 |
 | [HTTP](../sql-manual/sql-functions/table-valued-functions/http.md) | HTTP | 支持从 HTTP 地址访问文件（自 4.0.2 版本起） |
-| [FILE](../sql-manual/sql-functions/table-valued-functions/file.md) | S3/HDFS/HTTP/Local | 统一表函数，支持多种存储（自 3.1.0 版本起） |
+| [FILE](../sql-manual/sql-functions/table-valued-functions/file.md) | S3/HDFS/HTTP | 统一表函数，支持多种存储（自 3.1.0 版本起） |
 
 ## 支持的文件格式
 
@@ -128,7 +128,7 @@ FROM s3(
 该功能自 Apache Doris 4.1.0 版本起支持，当前为实验性功能。
 :::
 
-通过 `INSERT INTO` TVF 语法，可以将查询结果直接导出为文件，写入到本地文件系统、HDFS 或 S3 兼容的对象存储中，支持 CSV、Parquet 和 ORC 格式。
+通过 `INSERT INTO` TVF 语法，可以将查询结果直接导出为文件，写入到 HDFS 或 S3 兼容的对象存储中，支持 CSV、Parquet 和 ORC 格式。
 
 **语法：**
 
@@ -146,7 +146,6 @@ SELECT ... ;
 
 | TVF 名称 | 目标存储 | 说明 |
 |---------|---------|------|
-| `local` | 本地文件系统 | 导出到 BE 节点的本地磁盘，需指定 `backend_id` |
 | `hdfs` | HDFS | 导出到 Hadoop 分布式文件系统 |
 | `s3` | S3 兼容对象存储 | 导出到 AWS S3、阿里云 OSS、腾讯云 COS 等 |
 
@@ -157,6 +156,7 @@ SELECT ... ;
 | `file_path` | 是 | 输出文件路径前缀。实际生成的文件名格式为 `{prefix}{query_id}_{idx}.{ext}` |
 | `format` | 否 | 输出文件格式，支持 `csv`（默认）、`parquet`、`orc` |
 | `max_file_size` | 否 | 单个文件的最大大小（字节），超过后自动拆分生成新文件 |
+| `file_name_padding` | 否 | 4.1.6 / 4.2.0 起支持。整数，范围为 0 到 10，默认 0。为每个写入实例的文件序号向左补零至指定位数，不截断更长的序号。 |
 | `delete_existing_files` | 否 | 是否在写入前删除目标目录下的已有文件，默认 `false` |
 
 **CSV 格式的额外属性：**
@@ -185,7 +185,8 @@ SELECT * FROM my_table ORDER BY id;
 
 ```sql
 INSERT INTO s3(
-    "uri" = "s3://bucket/export/parquet_data_",
+    "file_path" = "s3://bucket/export/parquet_data_",
+    "file_name_padding" = "5",
     "s3.access_key" = "ak",
     "s3.secret_key" = "sk",
     "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
@@ -194,6 +195,8 @@ INSERT INTO s3(
 )
 SELECT * FROM my_table WHERE dt = '2024-01-01';
 ```
+
+有匹配数据时，每个写入实例的首个文件以 `_00000.parquet` 结尾。同一实例切分出的后续文件依次以 `_00001.parquet`、`_00002.parquet` 等结尾。
 
 **示例 3：导出 ORC 到 S3**
 
@@ -210,20 +213,10 @@ INSERT INTO s3(
 SELECT c_int, c_varchar, c_string FROM my_table WHERE c_int IS NOT NULL ORDER BY c_int;
 ```
 
-**示例 4：导出 CSV 到本地 BE 节点**
-
-```sql
-INSERT INTO local(
-    "file_path" = "/tmp/export/local_csv_",
-    "backend_id" = "10001",
-    "format" = "csv"
-)
-SELECT * FROM my_table ORDER BY id;
-```
+自 4.1.6 / 4.2.0 起，不能再通过 [LOCAL](../sql-manual/sql-functions/table-valued-functions/local.md) 读写 BE 本地文件。需要在客户端使用导出结果时，可先通过以上方式写入远端存储，再下载文件。
 
 :::note
 - `file_path` 是文件名前缀，实际生成的文件名格式为 `{prefix}{query_id}_{idx}.{ext}`，其中 `idx` 从 0 开始递增。
-- 使用 `local` TVF 时，需要通过 `backend_id` 指定写入文件的 BE 节点。
 - 使用 `delete_existing_files` 时，系统会在写入前删除 `file_path` 所在目录下的所有文件，请谨慎使用。
 - 执行 `INSERT INTO TVF` 需要 ADMIN 或 LOAD 权限。
 - 对于 S3 TVF，`file_path` 属性对应的是 `uri` 属性。

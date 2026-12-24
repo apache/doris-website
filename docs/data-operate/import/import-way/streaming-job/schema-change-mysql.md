@@ -3,7 +3,7 @@
     "title": "MySQL Schema Change Sync",
     "language": "en",
     "sidebar_label": "Schema Change Sync",
-    "description": "Describes the supported schema changes and synchronization behavior of MySQL CDC Auto Table Creation Sync.",
+    "description": "Describes the Schema Change switch and supported changes of MySQL CDC Auto Table Creation Sync, the evolve and ignore values with their default and configuration, the pause behavior after an unsupported change, and the steps and limits for checking the target table and resuming the job manually.",
     "keywords": [
         "MySQL Schema Change",
         "MySQL CDC",
@@ -16,31 +16,101 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Concept -->
 <!-- Applicable scenario: Upstream schema changes during MySQL Auto Table Creation Sync -->
 
 MySQL Schema Change Sync automatically applies upstream MySQL column changes to Doris during continuous load. This capability applies only to [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md). It is not supported by [MySQL CDC with SQL Mapping](./continuous-load-mysql-table.md).
 
-:::tip
-
-MySQL Schema Change Sync is supported from Doris 4.1.4.
-
-:::
-
 ## Supported Schema Changes
 
-| MySQL operation | Doris behavior |
+Automatic synchronization is enabled by default (`schema_change_behavior=evolve`) and covers the following changes:
+
+| MySQL change | Doris behavior |
 | --- | --- |
-| `ADD COLUMN` | Adds a column with the same name and a type defined by the [MySQL Data Type Mapping](./data-type-mapping-mysql.md), and copies the column comment. DEFAULT and `NOT NULL` constraints are not copied, and historical rows are not backfilled. Subsequent rows use the actual values written by MySQL to the binlog. |
-| `DROP COLUMN` | Drops the column with the same name. |
+| Add a column (`ADD COLUMN`) | Automatically adds a column with the same name, using the type defined by the [MySQL Data Type Mapping](./data-type-mapping-mysql.md), and copies the column comment. |
+| Drop a column (`DROP COLUMN`) | Automatically drops the column with the same name. |
+| `CHANGE COLUMN`, `MODIFY COLUMN`, `RENAME COLUMN` | Pauses the job for manual handling. Changing a default value, nullability, or comment through these operations also pauses the job. |
+| Primary key change | Pauses the job for manual handling. |
+| Index, partition, table name, and other table-level operations | Not synchronized. `TRUNCATE` and `DROP TABLE` do not truncate or drop the Doris table. |
+
+An added column does not copy the default value or the `NOT NULL` constraint, and existing rows in Doris are not backfilled. Column positions specified by `FIRST` and `AFTER` are not synchronized; new columns are appended to the end of the target table.
+
+Since 4.1.6 / 4.2.0, the job pauses when it encounters an unsupported change listed in the table. Doris 4.1.5 skips unsupported changes: the job keeps running and the Doris table is not modified. On 4.1.5, before you make such a change, pause the job, change the Doris table manually, verify that both schemas are compatible, and then resume the job.
+
+## Configure Schema Change Behavior
+
+Since 4.1.6 / 4.2.0, you can set `schema_change_behavior` in `FROM MYSQL (...)`. This optional string parameter is case-insensitive and defaults to `evolve`.
+
+| Value | Behavior and use case |
+| --- | --- |
+| `evolve` | Doris synchronizes supported column changes automatically. An unsupported column or primary key change pauses the job; handle it by following the [recovery steps](#recovery-after-an-unsupported-change). |
+| `ignore` | Use this value if you maintain the Doris table schema yourself. Source schema changes do not modify the target table, and data continues to be synchronized. Write errors caused by incompatible schemas can still fail or pause the job. |
+
+To disable schema synchronization when you create a job, add `"schema_change_behavior" = "ignore"` to `FROM MYSQL (...)`. For an existing job, pause the job first, and then change the value through `ALTER JOB`.
+
+## Example
+
+### Disable Schema Synchronization
+
+The following example uses the job and target database created in [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md). Before running it, make sure that the target table can accept subsequent data. If you use your own job, replace the job name and the target database name.
+
+```sql
+PAUSE JOB WHERE jobname = 'multi_table_sync';
+ALTER JOB multi_table_sync
+FROM MYSQL (
+    "schema_change_behavior" = "ignore"
+)
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+After the job resumes, data synchronization continues, and subsequent source column changes no longer modify the Doris table automatically.
+
+Changing the value back to `evolve` re-enables schema synchronization, but **changes skipped while the job used `ignore` are not applied afterward**. Before you re-enable it, change the target table manually so that it is compatible with the current source table schema.
+
+## Recovery After an Unsupported Change
+
+Since 4.1.6 / 4.2.0, if the job pauses because of an unsupported change, recover it with the following steps.
+
+1. Check the job status and error in Doris:
+
+   ```sql
+   SELECT Name, Status, ErrorMsg
+   FROM jobs("type" = "insert")
+   WHERE Name = 'multi_table_sync';
+   ```
+
+   If `Status` is `PAUSED` and `ErrorMsg` contains `[SCHEMA_CHANGE_UNSUPPORTED]`, you must handle the schema change manually. This error does not trigger automatic recovery. The error message describes the unsupported operation and the affected column. For example, a `MODIFY COLUMN` that keeps the column name is shown as `MODIFY COLUMN is not supported (amount)`, and a `CHANGE COLUMN` that renames the column is shown as `CHANGE COLUMN is not supported (amount -> total_amount)`. Since 4.2.0, the error message also contains the Doris target table mapped from the source table (`Table: <source_db>.<source_table> -> <target_db>.<target_table>`) and the complete source DDL (`Source DDL: [...]`). To view the complete table schemas before and after the change, search for `[SCHEMA-CHANGE-DETAIL]` in `cdc-client.log` in the BE log directory.
+
+2. Check the corresponding Doris target table and change it manually to a compatible schema. Run `SHOW CREATE TABLE` to view the target table definition, and compare it with the changed source table: column names, type value ranges, nullability, and whether the target table key still identifies the correct row for updates and deletes. Every column of the changed source table that is not excluded by `exclude_columns` must exist in the target table; the target table can keep extra columns. The recovery check **verifies only column names and does not check whether types, nullability, and primary keys are compatible**. You must confirm these yourself.
+
+   For example, if a signed source column changes from `SMALLINT` to `INT` and the pre-created Doris target column already uses `BIGINT`, the target column can hold the new value range. If the other checks also pass, you can keep the existing definition.
+
+   If a source column was renamed, prepare a column with the new name. The job may replay data after the last committed offset, so you may also need to keep the old column to receive data from before the change. Do not just rename the target column.
+
+3. After the target table schema changes finish and you confirm that the target table is compatible, resume the job manually:
+
+   ```sql
+   RESUME JOB WHERE jobname = 'multi_table_sync';
+   ```
+
+   Running this command accepts the unsupported changes of this round; Doris does not apply these changes to the target table. You must run it even if the target table was already compatible. If a required column is missing, the job pauses again.
+
+4. Query the status and error again, confirm that the sync offset (`CurrentOffset`) continues to advance, and check that the affected data in the target table continues to be updated. A `RUNNING` status alone does not guarantee that subsequent writes succeed.
+
+This confirmation remains valid until the next sync task commits successfully. Other unsupported changes encountered before that commit may also be accepted, so check the target table compatibility for them as well. If the FE restarts before the commit, check the target table and resume the job again. Switching to `ignore` does not replace necessary target table changes.
 
 ## Considerations
 
-- If an added column already exists or a dropped column does not exist, Doris skips the operation so that a retry does not fail the job.
-- Column positions specified by `FIRST` and `AFTER` are not synchronized to Doris. New columns are appended after the existing Doris columns.
-- `CHANGE COLUMN`, `MODIFY COLUMN`, `RENAME COLUMN`, DEFAULT changes, and `NULL` / `NOT NULL` constraint changes are not synchronized automatically. Before performing these operations, pause the continuous load job, change the Doris target table manually, verify that both schemas are compatible, and then resume the job.
-- Primary key, index, partition, table name, and other table-level schema changes are not synchronized automatically.
-- Auto Table Creation Sync enables Schema Change Sync by default. Doris currently does not provide a SQL property to disable it. The `cdc_stream()` table function (SQL Mapping Sync) disables Schema Change Sync internally.
+- If an added column already exists or a dropped column does not exist, Doris skips the operation so that a retry does not report an error.
+- In `evolve` mode, if one change event contains both supported and unsupported operations, the job pauses first instead of applying only the supported part. Before you resume the job, check the target table against the complete schema after the change.
+- Columns excluded by `exclude_columns` do not take part in target column DDL or the corresponding column-level unsupported-change checks; the primary key check still applies. A rename that involves a column that is not excluded can still pause the job.
 
 ## Related Docs
 

@@ -2,22 +2,25 @@
 {
     "title": "SHOW PARTITIONS",
     "language": "en",
-    "description": "This statement is used to display partition information. It supports both Internal catalog and Hive Catalog."
+    "description": "This statement is used to display partition information. It supports internal tables and partitioned tables in Hive Catalogs and Paimon Catalogs."
 }
 ---
 
 ## Descriptions
 
-This statement is used to display partition information. It supports both Internal catalog and Hive Catalog.
+This statement is used to display partition information. It supports internal tables (Internal Catalog) and partitioned tables in Hive Catalogs and Paimon Catalogs (since 3.1.0).
 
-For `Hive Catalog`:
+For tables in Hive Catalogs and Paimon Catalogs:
 
-It supports returning all partitions, including multi-level partitions.
+- All partitions of the table are returned, including multi-level partitions.
+- Hive tables return only the `Partition` column. Paimon tables return five columns: `Partition`, `PartitionKey`, `RecordCount`, `FileSizeInBytes`, and `FileCount`. See [Return Value](#return-value).
+- Since 5.0.0, a Hive Catalog can also access Paimon tables in the Hive Metastore, and this statement returns the same five columns for these tables. See [Access Paimon Tables](../../../../lakehouse/catalogs/hive-catalog.mdx#paimon-tables) in the Hive Catalog documentation.
+
 ## Syntax
 
 ```sql
 SHOW [ TEMPORARY ] PARTITIONS
-    FROM [ <db_name>. ] <table_name>
+    FROM [ <catalog_name>. ][ <db_name>. ] <table_name>
     [ <where_clause> ]
     [ ORDER BY <order_by_key> ]
     [ LIMIT <limit_rows> ];
@@ -32,13 +35,17 @@ The name of the table for which partition information needs to be viewed must be
 ## Optional Parameters
 **1. `TEMPORARY`**
 
-Whether to query the information of temporary partitions.
+Whether to query the information of temporary partitions. Applies only to internal tables.
 
-**2. `<db_name>`**
+**2. `<catalog_name>`**
+
+The name of the Catalog that contains the table. If omitted, the current Catalog is used.
+
+**3. `<db_name>`**
 
 The name of the database for which partition information needs to be viewed must be specified.
 
-**3. `<where_clause>`**
+**4. `<where_clause>`**
 
 Filter conditions, supporting filtering on columns such as PartitionId, PartitionName, State, Buckets, ReplicationNum, LastConsistencyCheckTime, etc.
 
@@ -46,16 +53,20 @@ Please note that:
 1. Currently, the where clause only supports the `=`, `!=`, `like` operator for string type PartitionName, State. For the other columns only support operators such as `=`, `!=`, `>`, `<`, `>=`, `<=`.
 2. When using the above operators in the where clause, the column name needs to be on the left side.
 3. Where clause can contains `AND`.
+4. For tables in Hive Catalogs and Paimon Catalogs, only filtering by `PartitionName` (the partition name) is supported, for example `WHERE PartitionName = 'region=east'` or `WHERE PartitionName LIKE 'region=%'`. Filter conditions on other columns have no effect.
 
-**4. `<order_by_key>`**
+**5. `<order_by_key>`**
 
-Sorting conditions, supporting sorting on columns such as PartitionId, PartitionName, State, Buckets, ReplicationNum, LastConsistencyCheckTime, etc.
+Sorting conditions, supporting sorting on columns such as PartitionId, PartitionName, State, Buckets, ReplicationNum, LastConsistencyCheckTime, etc. For tables in Hive Catalogs and Paimon Catalogs, results are always sorted by partition name, and `ORDER BY` only determines ascending or descending order, for example `ORDER BY PartitionName DESC`.
 
-**5. `<limit_rows>`**
+**6. `<limit_rows>`**
 
 The maximum number of rows returned.
 
 ## Return Value
+
+Internal tables return the following columns:
+
 | Columns                  | DataType | Note                                                                                                                                                          |
 |--------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | PartitionId              | bigint   | Partition ID                                                                                                                                                  |
@@ -78,6 +89,16 @@ The maximum number of rows returned.
 | IsMutable                | boolean  | Whether the partition is mutable, the default is true.                                                                                                        |
 | SyncWithBaseTables       | boolean  | Whether the partition is synchronized with the data of the base table.                                                                                        |
 | UnsyncTables             | varchar  | Whether the partition is a partition of an unsynchronized table.                                                                                              |
+
+Tables in Hive Catalogs and Paimon Catalogs return the following columns:
+
+| Columns | DataType | Note |
+|---|---|---|
+| Partition | varchar | The partition name, for example `pt1=2024-10-10/pt2=beijing` |
+| PartitionKey | varchar | Returned only for Paimon tables. The partition column names of the table, separated by commas; the same in every row |
+| RecordCount | varchar | Returned only for Paimon tables. The number of records in the partition |
+| FileSizeInBytes | varchar | Returned only for Paimon tables. The total size of the data files in the partition, in bytes |
+| FileCount | varchar | Returned only for Paimon tables. The number of data files in the partition |
 
 
 ## Access Control Requirements
@@ -138,3 +159,35 @@ SHOW PARTITIONS FROM t_agg ORDER BY PartitionId DESC LIMIT 1;
 +-------------+---------------+----------------+---------------------+--------+-----------------+----------------------------------------------------------------------------------------------------------+-----------------+---------+----------------+---------------+---------------------+---------------------+--------------------------+----------+------------+-------------------------+-----------+--------------------+--------------+
 ```
 
+5. Show all partitions of a Hive table in a Hive Catalog.
+
+```sql
+SHOW PARTITIONS FROM hive_ctl.hive_db.hive_table;
+```
+```text
++-----------------------------+
+| Partition                   |
++-----------------------------+
+| pt1=2024-10-10/pt2=beijing  |
+| pt1=2024-10-10/pt2=shanghai |
+| pt1=2024-10-11/pt2=beijing  |
+| pt1=2024-10-11/pt2=shanghai |
+| pt1=2024-10-12/pt2=nanjing  |
++-----------------------------+
+```
+
+6. Show all partitions of a Paimon table. The table can be in a Paimon Catalog, or, since 5.0.0, accessed through a Hive Catalog.
+
+```sql
+SHOW PARTITIONS FROM paimon_ctl.paimon_db.events;
+```
+```text
++-------------+--------------+-------------+-----------------+-----------+
+| Partition   | PartitionKey | RecordCount | FileSizeInBytes | FileCount |
++-------------+--------------+-------------+-----------------+-----------+
+| region=east | region       | 2           | 1806            | 2         |
+| region=west | region       | 1           | 903             | 1         |
++-------------+--------------+-------------+-----------------+-----------+
+```
+
+The values of `FileSizeInBytes` and `FileCount` depend on how the data was written, the file format, and the compression method. The values in this example are only illustrative.

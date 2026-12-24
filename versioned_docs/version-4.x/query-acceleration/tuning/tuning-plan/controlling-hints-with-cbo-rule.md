@@ -3,10 +3,25 @@
     "title": "Controlling CBO Rules with Hints for Cost-Based Rewriting",
     "sidebar_label": "CBO Rule Control",
     "language": "en",
-    "description": "How do you explicitly enable CBO cost-based rewriting rules in Doris with the USE_CBO_RULE hint? This article covers the syntax, available rules, and typical scenarios such as aggregate pushdown.",
+    "description": "Since 4.2.0, Doris no longer recognizes USE_CBO_RULE or NO_USE_CBO_RULE. Learn how to check queries before upgrading and how these hints worked in earlier versions.",
     "keywords": ["Doris CBO Hint", "USE_CBO_RULE", "cost-based rewriting", "aggregate pushdown", "query optimizer", "RBO and CBO"]
 }
 ---
+
+:::caution Behavior change (4.2.0)
+
+The optimizer ignores `USE_CBO_RULE` and `NO_USE_CBO_RULE`. A query can still succeed even though the specified rule setting has no effect. Check saved SQL templates and application queries before upgrading.
+
+:::
+
+| Previous usage | Migration steps |
+| --- | --- |
+| `USE_CBO_RULE(...)` to force a rule on | Remove the hint, update statistics, and check the execution plan with `EXPLAIN`. |
+| `NO_USE_CBO_RULE(...)` to disable a rule | Remove the hint and compare execution plans, elapsed time, and memory usage on representative data. |
+
+## Usage before 4.2.0
+
+The syntax and examples below apply only to earlier versions that recognize these hints.
 
 <!-- Knowledge type: Concept + How-to guide -->
 <!-- Applicable scenarios: Explicitly controlling CBO rules with hints for query tuning -->

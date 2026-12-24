@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/analysis-diagnosis.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "592e609505451698c8040d3d946e5bb4b2ae215d2a56572bfb99f20401ebe0db",
-    "sourceTechnicalHash": "3fa616c63f32f14754edde91575d7d8996d789ea820d7dadf8e46f61216f6081",
-    "targetHash": "28cdaa32c5f66549ed2167d51686cd77e08e19c2cd45433311d14375d33911d0",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+    "sourceTechnicalHash": "cb86d5b98233ef3f12eb9194a2e106df694b15f9780f4656bfa3a9a3e2ecc413",
+    "targetHash": "692ba52f0d10ae438d3dfb0a1f5cc954693029c68a791b8bff7b1415fcd9fdff",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:13:26.580Z",
+    "translatedAt": "2026-12-12T00:15:25.890Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "592e609505451698c8040d3d946e5bb4b2ae215d2a56572bfb99f20401ebe0db",
-      "targetHash": "28cdaa32c5f66549ed2167d51686cd77e08e19c2cd45433311d14375d33911d0",
+      "sourceHash": "8285922f64381e87455f67af1747b1c8c383a6529144b6fdcd5e1acf2cc4a5ae",
+      "targetHash": "692ba52f0d10ae438d3dfb0a1f5cc954693029c68a791b8bff7b1415fcd9fdff",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "5d1054036d01ebb61a6ce1afad005add6a766854"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/analysis-diagnosis.md",
+        "blob": "824dde8acec8e32f4c7ea7bce4fe19cb7850d5d9"
+      }
     }
   }
 }

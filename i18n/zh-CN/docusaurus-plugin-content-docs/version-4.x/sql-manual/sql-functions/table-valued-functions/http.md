@@ -2,11 +2,11 @@
 {
     "title": "HTTP",
     "language": "zh-CN",
-    "description": "Apache Doris HTTP 表函数（TVF）支持通过 SQL 直接查询任意 HTTP/HTTPS 端点数据，包括 REST API 接口、远程数据文件及 Hugging Face 数据集。支持 JSON、CSV、Parquet、ORC 等格式解析。"
+    "description": "Apache Doris HTTP 表函数（TVF）支持通过 SQL 查询允许访问的 HTTP/HTTPS 端点数据，包括 REST API 接口、远程数据文件及 Hugging Face 数据集。支持 JSON、CSV、Parquet、ORC 等格式解析。"
 }
 ---
 
-HTTP 表函数（table-valued-function，tvf），可以让用户像访问关系表格式数据一样，读取任意 HTTP 端点返回的数据。只要返回的数据满足支持的格式，即可直接通过 SQL 进行查询和分析。目前支持 `csv/csv_with_names/csv_with_names_and_types/json/parquet/orc` 数据格式。
+HTTP 表函数（table-valued-function，tvf），可以让用户像访问关系表格式数据一样，读取允许访问的 HTTP 端点返回的数据。只要返回的数据满足支持的格式，即可直接通过 SQL 进行查询和分析。目前支持 `csv/csv_with_names/csv_with_names_and_types/json/parquet/orc` 数据格式。
 
 典型使用场景包括：
 
@@ -17,6 +17,8 @@ HTTP 表函数（table-valued-function，tvf），可以让用户像访问关系
 :::note
 该函数自 4.0.2 版本支持。
 :::
+
+自 4.1.6 / 4.2.0 起，若 FE 启用了 SSRF 检查器，获取远端文件大小的请求也会检查目标地址。若查询在读取元数据时被拒绝，请核对文件 URL 及集群允许访问的地址范围。
 
 ## 语法
 

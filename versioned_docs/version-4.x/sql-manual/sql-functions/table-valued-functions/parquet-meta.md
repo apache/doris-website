@@ -23,7 +23,7 @@ PARQUET_META(
 
 - `uri`
 
-  File path.
+  File path with a storage scheme, such as `s3://bucket/path/test.parquet`. Omitting the scheme returns the error `Property 'uri' must contain a scheme for parquet_meta`.
 
 - `mode`
 
@@ -147,13 +147,7 @@ Meaning of `bloom_filter_excludes`:
 
 ## Examples
 
-- Local file (without scheme)
-
-    ```sql
-    SELECT * FROM parquet_meta(
-      "uri" = "/path/to/test.parquet"
-    );
-    ```
+Starting with 4.1.6 and 4.2.0, expanding wildcards in a local `file_path` returns the error `LOCAL TVF is disabled.` Upload the files to remote storage and specify the full `uri` and connection properties.
 
 - S3 file (with scheme + storage parameters)
 

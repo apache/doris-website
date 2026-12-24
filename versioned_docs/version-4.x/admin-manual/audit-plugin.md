@@ -34,13 +34,17 @@ SET GLOBAL enable_audit_plugin = true;
 
 Once enabled, Doris writes subsequent audit logs to `__internal_schema.audit_log`.
 
-To disable writing to the audit log table:
+You can disable writes to the audit log table on Doris versions before 4.2.0 or when `query_audit_always_on` is off:
 
 ```sql
 SET GLOBAL enable_audit_plugin = false;
 ```
 
 Disabling the plugin stops new writes to `__internal_schema.audit_log` and preserves existing records. This variable does not control the `fe.audit.log` files described below.
+
+### Keeping Query Auditing Enabled
+
+Starting with Doris 4.2.0, set `query_audit_always_on = true` in `fe.conf` on each FE and restart each FE to keep MySQL query auditing enabled. The setting defaults to `false`. When enabled, query auditing cannot be turned off at runtime.
 
 ## Viewing the Audit Log Table
 

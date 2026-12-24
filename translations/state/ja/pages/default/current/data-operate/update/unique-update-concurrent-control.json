@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/update/unique-update-concurrent-control.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/update/unique-update-concurrent-control.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "ea7889a6d9289e2c92a51b6bb86e562bfaaacbe6ad27dfad943ace121524b92c",
-    "sourceTechnicalHash": "b5cc05ffd957e043957102af229d163d5ef2198f1aca583384b443b8120708bc",
-    "targetHash": "16af4d4a0a589f3cc6f8c2b23e2047529fb97b4fa422eb2ba73b3bad75bbb704",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "f8c7a68818f09fc58556e9a60748305b3a82d963932252080e81774216baa267",
+    "sourceTechnicalHash": "15e7bad456a0c2532bd747e71bc1ee402fe682cd187831372c0301a8a2a58348",
+    "targetHash": "10674d0f5c293ac4f59e1ea35c54b876cc0198f9d48f633f2ed3f834fb838495",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T16:06:57.643Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T19:09:10.443Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f8c7a68818f09fc58556e9a60748305b3a82d963932252080e81774216baa267",
+      "targetHash": "10674d0f5c293ac4f59e1ea35c54b876cc0198f9d48f633f2ed3f834fb838495",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/update/unique-update-concurrent-control.md",
+        "blob": "c0f3ceb517434c98119c1d0f4136ed7496cd0427"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/update/unique-update-concurrent-control.md",
+        "blob": "3c0489293342faa8a5f078974bf32add60377a3b"
+      }
+    }
   }
 }

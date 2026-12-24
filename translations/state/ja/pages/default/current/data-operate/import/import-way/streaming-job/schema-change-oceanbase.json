@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "d534b172591f2127a5706380ab06f01aa210bda12a8da17950fe8a3910763735",
-    "sourceTechnicalHash": "4ac3778545d692c84078e2a00500536db7ea4e54563f4b2bca41f3cadf3047dc",
-    "targetHash": "19721447854b6f5ed2a7aaadbae0d7ed508232206739034fa70a040fdfe9ad68",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "64a02033c2c50818293fd6af3941af3121d7ae4120915bd769daff16f9c7f24f",
+    "sourceTechnicalHash": "c40752ab72c5bca2eea5cc52ef7492e172290281b8a856a5a4da5ba607b9740a",
+    "targetHash": "17dc9cf649619d604995d1d0ab91335af693c8ae911c7da5835b157f67b98569",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:18:07.097Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T18:43:47.256Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "64a02033c2c50818293fd6af3941af3121d7ae4120915bd769daff16f9c7f24f",
+      "targetHash": "17dc9cf649619d604995d1d0ab91335af693c8ae911c7da5835b157f67b98569",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
+        "blob": "bca09493e85488a014bd57dbd75f5eea149fdbac"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-oceanbase.md",
+        "blob": "acd7ded43c31c628ec3e11e8ad41754338242147"
+      }
+    }
   }
 }

@@ -3,7 +3,8 @@ const {hash} = require('./state.cjs');
 const headingsPlugin = require('@docusaurus/mdx-loader/lib/remark/headings').default;
 const {escapeMarkdownHeadingIds} = require('@docusaurus/utils');
 const {getFormat} = require('@docusaurus/mdx-loader/lib/format.js');
-const {normalizedNumbers} = require('./protection.cjs');
+const {normalizedNumbers, isHtmlComment} = require('./protection.cjs');
+const {buildCache} = require('./build-cache.cjs');
 
 function withoutPositions(value) {
     if (Array.isArray(value)) return value.map(withoutPositions);
@@ -14,6 +15,18 @@ function withoutPositions(value) {
 }
 
 async function structure(raw, extension, anchorsMaintainCase = false) {
+    return buildCache.get('structure-v3', [raw, extension, anchorsMaintainCase],
+        () => parseStructure(raw, extension, anchorsMaintainCase));
+}
+
+async function parseStructure(raw, extension, anchorsMaintainCase) {
+    if (/^\.tsx?$/.test(extension)) {
+        const {parseScript} = require('./code-prose.cjs');
+        const file = parseScript(raw);
+        return {content: raw, headings: [], format: 'code', technicalMetadata: {}, proseNumbers: [],
+            protectedNodes: [['script', null, null, raw]], technicalHash: hash(raw), semanticHash: hash(raw),
+            blocks: file.statements.map(node => ({kind: 'script', start: node.getFullStart(), end: node.end}))};
+    }
     const [{unified}, {default: parse}, {default: gfm}, {default: mdx}, {visit}, {default: directive}] = await Promise.all([
         import('unified'), import('remark-parse'), import('remark-gfm'), import('remark-mdx'), import('unist-util-visit'),
         import('remark-directive'),
@@ -32,6 +45,7 @@ async function structure(raw, extension, anchorsMaintainCase = false) {
         else if (parseContent[i] !== '\\') throw new Error('Unexpected heading preprocessing change');
     }
     offsets[parseContent.length] = content.length;
+    const rawOffset = offset => raw.length - content.length + offsets[offset];
     const tree = processor.parse(parseContent);
     // Existing state records fingerprint this original parse. Keep its IDs and
     // protected nodes stable so a rendering fix does not invalidate translations;
@@ -57,9 +71,13 @@ async function structure(raw, extension, anchorsMaintainCase = false) {
     });
     const protectedNodes = [];
     const proseNumbers = [];
+    const verbatimRanges = [];
     visit(tree, node => {
         if (['code', 'inlineCode', 'html', 'mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression'].includes(node.type)) {
             protectedNodes.push([node.type, node.lang ?? null, node.meta ?? null, node.value]);
+        }
+        if (node.type === 'code' || (node.type === 'html' && isHtmlComment(node.value))) {
+            verbatimRanges.push({start: rawOffset(node.position.start.offset), end: rawOffset(node.position.end.offset)});
         }
         if (['link', 'image', 'definition', 'linkReference', 'imageReference'].includes(node.type)) {
             protectedNodes.push([node.type, node.url ?? null, node.identifier ?? null]);
@@ -77,14 +95,13 @@ async function structure(raw, extension, anchorsMaintainCase = false) {
         .filter(([key]) => !['title', 'description', 'sidebar_label'].includes(key))
         .sort(([a], [b]) => a.localeCompare(b)));
     return {
-        content, headings, format, protectedNodes, proseNumbers, technicalMetadata,
+        content, headings, format, protectedNodes, proseNumbers, technicalMetadata, verbatimRanges,
         // Raw top-level ranges let incremental translations keep untouched
         // target blocks, including their original Markdown formatting.
         blocks: [
             ...(raw.length > content.length ? [{kind: 'frontmatter', start: 0, end: raw.length - content.length}] : []),
             ...tree.children.map(node => ({kind: node.type === 'heading' ? `heading:${node.depth}` : node.type,
-                start: raw.length - content.length + offsets[node.position.start.offset],
-                end: raw.length - content.length + offsets[node.position.end.offset]})),
+                start: rawOffset(node.position.start.offset), end: rawOffset(node.position.end.offset)})),
         ],
         technicalHash: hash(JSON.stringify([technicalMetadata, protectedNodes, fingerprintHeadings])),
         // A secondary comparison for planning only. The state sourceHash stays
@@ -95,6 +112,12 @@ async function structure(raw, extension, anchorsMaintainCase = false) {
 }
 
 async function alignHeadings(sourceStructure, target, extension, maintainCase = false) {
+    const headings = sourceStructure.headings.map(({depth, id}) => [depth, id]);
+    return buildCache.get('aligned-headings', [headings, target, extension, maintainCase],
+        () => alignTargetHeadings(sourceStructure, target, extension, maintainCase));
+}
+
+async function alignTargetHeadings(sourceStructure, target, extension, maintainCase) {
     const parsed = await structure(target, extension, maintainCase);
     if (parsed.headings.length !== sourceStructure.headings.length
         || parsed.headings.some((heading, i) => heading.depth !== sourceStructure.headings[i].depth)) {

@@ -56,6 +56,8 @@ PROPERTIES (
 
 ##### 参数说明
 
+AI 资源至少需要一组完整的连接配置：通用 `ai.*`、文本 embedding 的 `ai.embed.*` 或多模态 embedding 的 `ai.embed.mm.*`。每组都需要 `endpoint`、`provider_type`、`model_name`，该组 provider 为 `LOCAL` 时可以省略 `api_key`，其他情况必须填写。下文连接字段的必填要求适用于标量 AI 函数和 `AI_AGG` 使用的通用配置组。文本 `EMBED` 优先选择 `ai.embed.*`，其次选择通用配置组；JSON 多模态 `EMBED` 依次选择 `ai.embed.mm.*`、`ai.embed.*`、通用配置组。八个专用字段及示例见 [Embedding 专用配置](../../../ai/ai-function-overview.md#embedding-专用配置)。
+
 `type`: 必填，且必须为 `ai`，作为 ai 的类型标识。
 
 `ai.provider_type`: 通用模型配置组的必填项，外部 AI 厂商类型。目前支持 OpenAI、Anthropic、Gemini、DeepSeek、Local、MoonShot、MiniMax、Zhipu、QWen、Baichuan、VoyageAI 和 Jina。若其他厂商的 API 格式与 [OpenAI](https://platform.openai.com/docs/overview)/[Anthropic](https://docs.anthropic.com/en/api/messages-examples)/[Gemini](https://ai.google.dev/gemini-api/docs/quickstart#rest_1) 相同，可填写对应的兼容厂商类型。
@@ -76,6 +78,8 @@ Provider 类型校验通过不代表它支持全部 AI 函数。例如 VoyageAI 
 
 `ai.retry_delay_second`: 可选，重试前的延迟时间（秒）。开发分支默认值为 1，Doris 4.1.5 的默认值为 0。
 
+`ai.enable_structured_output`: 可选，Boolean 类型，默认 `true`。Doris 将标量 AI 函数的多行输入收集成批发送。开启该选项会附加 provider 对应的格式约束字段，以提高返回格式的稳定性。Doris 不检查所配置模型是否支持这些字段；LOCAL 和 MiniMax 省略这些字段。如果模型或 endpoint 拒绝这些字段，请设置为 `false`。关闭后仍然批量发送，通过系统提示词规定格式，并校验返回结果。该选项不适用于 `AI_AGG` 和 `EMBED`。
+
 `ai.dimensions`: 可选，控制[EMBED](./distance-functions/embed.md)输出的向量维度。**设置前务必确认`ai.model_name`所填模型支持自定义向量维度**，否则可能会导致模型调用失败。
 
 ### Embedding 专用模型配置（4.1.5 起）
@@ -86,7 +90,7 @@ Provider 类型校验通过不代表它支持全部 AI 函数。例如 VoyageAI 
 | --- | --- | --- | --- |
 | 通用模型 | `ai.endpoint`、`ai.provider_type`、`ai.model_name` | `ai.api_key` | 文本生成等 AI 函数，以及未配置 Embedding 专用组时的回退 |
 | 文本 Embedding | `ai.embed.endpoint`、`ai.embed.provider_type`、`ai.embed.model_name` | `ai.embed.api_key` | `EMBED()` 的文本输入；也可作为多模态输入的回退 |
-| 多模态 Embedding | `ai.embed.mm.endpoint`、`ai.embed.mm.provider_type`、`ai.embed.mm.model_name` | `ai.embed.mm.api_key` | `EMBED()` 的 JSON 多模态输入 |
+| 多模态 Embedding | `ai.embed.mm.endpoint`、`ai.embed.mm.provider_type`、`ai.embed.mm.model_name` | `ai.embed.mm.api_key` | `EMBED()` 的 `JSON` 与 `ARRAY<JSON>`（4.2.1 起）多模态输入 |
 
 文本 `EMBED()` 优先使用文本 Embedding 组，否则使用通用组；多模态 `EMBED()` 按多模态 Embedding 组、文本 Embedding 组、通用组的顺序选择。最终 Provider 和模型仍需支持实际传入的媒体类型。只配置 Embedding 组的 Resource 可用于相应的 `EMBED()` 调用，但不能用于要求通用模型的文本生成函数。
 
@@ -116,6 +120,8 @@ PROPERTIES (
 | 其他 Provider 的属性校验 | `none`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max` |
 
 属性校验通过不代表所有模型都支持该强度；应选择目标服务和模型支持的值。`ai.effort` 不会替代 `ai.max_token`。
+
+通过 `ALTER RESOURCE` 将 `ai.effort` 设置为空字符串可以取消设置。
 
 ### 创建、修改与删除权限（4.1.5 起）
 

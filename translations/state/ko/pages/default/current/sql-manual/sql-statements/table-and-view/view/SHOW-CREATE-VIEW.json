@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/table-and-view/view/SHOW-CREATE-VIEW",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/table-and-view/view/SHOW-CREATE-VIEW.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/table-and-view/view/SHOW-CREATE-VIEW.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "6ea6d47275dd00ef7f271f85ee04efd652cfc781250082e6dd4b4f8e334589c2",
+    "sourceTechnicalHash": "d65621ea01f35450f2fe44e9353242bd364f6fa3bc81da40572de0ec2afeb6e4",
+    "targetHash": "2ac24e229fa8650504a6379a2a8b4b5328f2b843affcdc35caeab51b97761d8f",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-13T01:36:13.774Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6ea6d47275dd00ef7f271f85ee04efd652cfc781250082e6dd4b4f8e334589c2",
+      "targetHash": "2ac24e229fa8650504a6379a2a8b4b5328f2b843affcdc35caeab51b97761d8f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 12: expected [\"inlineCode\",null,null,\"SHOW CREATE VIEW\"]; received [\"inlineCode\",null,null,\"iceberg.view.dialect-mode\"]\nprotected node 13: expected [\"inlineCode\",null,null,\"iceberg.view.dialect-mode\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 14: expected [\"inlineCode\",null,null,\"true\"]; received [\"inlineCode\",null,null,\"SHOW CREATE VIEW\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/table-and-view/view/SHOW-CREATE-VIEW.md",
+        "blob": "a12c24cfadb76829f663c3751c2d55a398b0657a"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/table-and-view/view/SHOW-CREATE-VIEW.md",
+        "blob": "32e325c1e354307f918e688bbf8d57b652987beb"
+      }
+    }
+  }
+}

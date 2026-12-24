@@ -64,7 +64,7 @@
 
     ```
     GET /api/show_data?db=db1
-
+    
     Response:
     {
     	"msg": "success",
@@ -80,7 +80,7 @@
 
     ```
     GET /api/show_data
-
+        
     Response:
     {
     	"msg": "success",

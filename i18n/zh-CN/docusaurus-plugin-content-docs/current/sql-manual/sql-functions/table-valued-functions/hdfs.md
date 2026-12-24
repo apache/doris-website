@@ -2,7 +2,7 @@
 {
     "title": "HDFS | Table Valued Functions",
     "language": "zh-CN",
-    "description": "HDFS 表函数（table-valued-function,tvf），可以让用户像访问关系表格式数据一样，读取并访问 HDFS 上的文件内容。目前支持csv/csvwithnames/csvwithnamesandtypes/json/parquet/orc文件格式。",
+    "description": "HDFS 表函数（table-valued-function,tvf），可以让用户像访问关系表格式数据一样，读取并访问 HDFS 上的文件内容。目前支持csv/csvwithnames/csvwithnamesandtypes/json/parquet/orc/avro文件格式。",
     "sidebar_label": "HDFS"
 }
 ---
@@ -11,7 +11,9 @@
 
 ## 描述
 
-HDFS 表函数（table-valued-function,tvf），可以让用户像访问关系表格式数据一样，读取并访问 HDFS 上的文件内容。目前支持`csv/csv_with_names/csv_with_names_and_types/json/parquet/orc`文件格式。
+HDFS 表函数（table-valued-function,tvf），可以让用户像访问关系表格式数据一样，读取并访问 HDFS 上的文件内容。目前支持`csv/csv_with_names/csv_with_names_and_types/json/parquet/orc/avro`文件格式。
+
+原生 Avro 读取从 Doris 5.0.0 开始支持，属于实验性功能。前置条件、压缩算法、类型及限制请参阅 [Avro](../../../lakehouse/file-formats/avro.md)。
 
 ## 语法
 ```sql
@@ -61,8 +63,8 @@ HDFS(
 | `skip_lines`                  | 对 CSV 格式导入，整数类型，默认为 0，跳过 CSV 文件前几行，`csv_with_names` 或 `csv_with_names_and_types` 时失效                                                                                          |                                                                             |
 | `path_partition_keys`         | 指定文件路径中携带的分区列名，例如/path/to/city=beijing/date="2023-07-09", 则填写 path_partition_keys="city,date"，将会自动从路径中读取相应列名和列值进行导入                                                            |                                                                             |
 | `resource`                    | 指定 Resource 名，HDFS TVF 可以利用已有的 HFDS Resource 来直接访问 HDFS。创建 HDFS Resource 的方法可以参照 [CREATE-RESOURCE](../../sql-statements/cluster-management/compute-management/CREATE-RESOURCE) | 仅支持 2.1.4 及以上版本                                                                            |
-| `enable_mapping_varbinary` | dev 版本仅作为兼容参数接收，值会被忽略，外部二进制固定映射到 `VARBINARY`。4.1.5 中该 TVF 选项仍可配置，默认 `false`。 | 4.0.3 起支持 |
-|`enable_mapping_timestamp_tz`| 自 4.1.5 版本起仅作为兼容参数接收，值会被忽略。Parquet 的 `isAdjustedToUTC=true` Timestamp 和 ORC 的 `TIMESTAMP_INSTANT` 固定映射为 `TIMESTAMPTZ`，设为 `false` 也不能恢复 `DATETIME`。dev 版本的二进制映射同样固定启用；4.1.5 的 `enable_mapping_varbinary` 仍可单独配置，默认 `false`。 | 在 4.0.3 之后开始支持 |
+| `enable_mapping_varbinary` | 自 4.2.0 起仅为兼容旧 SQL 保留，取值被忽略。Parquet 未标注文本类型的原始二进制及 ORC BINARY 映射为 `VARBINARY`。4.2.0 之前默认 `false`，设为 `true` 才启用此映射。 | 4.0.3 起 |
+| `enable_mapping_timestamp_tz` | 自 4.1.5 版本起仅作为兼容参数接收，值会被忽略。Parquet 的 `isAdjustedToUTC=true` Timestamp 和 ORC 的 `TIMESTAMP_INSTANT` 固定映射为 `TIMESTAMPTZ`，设为 `false` 也不能恢复 `DATETIME`。 | 在 4.0.3 之后开始支持 |
 | `hive.parquet.time-zone` | 可选字符串，默认空；自 4.1.5 起支持。指定 Parquet INT96 写入端时区，支持 IANA 时区或 -12:00 至 +14:00 偏移，不支持 CST / PRC 等短别名；详见 [Parquet](../../../lakehouse/file-formats/parquet.md#时间戳与日期兼容性415-起)。 | 4.1.5 起 |
 
 ## 权限控制

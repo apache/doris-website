@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "92909cda0a07e03538cf90ed2e399bc8a96e75907dcf05245d5a22d1c67c089c",
-    "sourceTechnicalHash": "c05cf2381449c308ffaa7db9e422d04102dedfac200b8f824ed2df9911dd7559",
-    "targetHash": "dca108470baa7aa0dbd6a873ba6c3875d21a3276c7741987b605d2731829310e",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "d8597b83871ee4a064d51eeedd8400f5fd1f9cb337768d22262fbfb77b37d504",
+    "sourceTechnicalHash": "2e134bb8105aa521a7e4d666a42f2e0277a80a90cd60fa90897a0bc883a9a6bc",
+    "targetHash": "d7df0debb2ed8cbd2ecd46107f772cf0a24e3a723acb0a6b7cb4d6951a8cb5db",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:58:32.427Z",
+    "translatedAt": "2026-12-18T14:25:18.903Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "92909cda0a07e03538cf90ed2e399bc8a96e75907dcf05245d5a22d1c67c089c",
-      "targetHash": "dca108470baa7aa0dbd6a873ba6c3875d21a3276c7741987b605d2731829310e",
+      "sourceHash": "d8597b83871ee4a064d51eeedd8400f5fd1f9cb337768d22262fbfb77b37d504",
+      "targetHash": "d7df0debb2ed8cbd2ecd46107f772cf0a24e3a723acb0a6b7cb4d6951a8cb5db",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
+        "blob": "f5891f261160e570f0663047b22be9d8770fbd59"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-postgresql.md",
+        "blob": "e92bb3896a1c25ad1bb17d6b11329ee2c9285b31"
+      }
     }
   }
 }

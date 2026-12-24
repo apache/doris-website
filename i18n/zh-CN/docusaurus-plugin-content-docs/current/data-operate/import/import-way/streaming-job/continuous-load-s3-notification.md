@@ -12,6 +12,12 @@
 }
 ---
 
+:::caution 实验性功能
+
+S3 通知导入为实验性功能，在 4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起支持。
+
+:::
+
 通知导入通过 `NOTIFICATION` 模式，消费 SQS 中的 S3 对象创建事件，将新文件持续导入 Doris。适用于 UUID 文件名、乱序到达或文件名无法单调递增的场景，无需依赖文件名排序。
 
 目前仅支持 **AWS S3 直接发送到同 Region 的 SQS Standard Queue**。每个作业需要独占队列；只处理队列中的通知，不补导历史对象。端到端采用 at-least-once 语义，可能重复导入同一对象，且不保证文件导入顺序。
@@ -162,15 +168,15 @@ WHERE Name = 's3_event_job';
 | 字段 | 通知模式下的含义 |
 | --- | --- |
 | `LagBytes` | `-1`，无法获取 SQS 中积压对象的字节数。 |
-| `EndOffset.lagMessages` | SQS 近似可见消息数，不包含正在处理或延迟投递的消息，也不等于待导入文件数。 |
+| `EndOffset.lagMessages` | SQS 队列中当前可接收的消息数（估计值），不含正在处理和延迟投递的消息，也不等于待导入文件数。 |
 | `LastSourceEventTimestamp` | 最近已提交批次中最大的 S3 事件时间戳（Unix 秒），不能用来推断更早事件均已处理。 |
+| `LastTaskSuccessTime` | 最近一次 Task 成功完成的时间。 |
 
-FE 也提供以下按作业统计的指标：
+`EndOffset.lagMessages` 取自 SQS `GetQueueAttributes` 接口返回的 [`ApproximateNumberOfMessages`](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_GetQueueAttributes.html) 属性。在 CloudWatch 中，可查看同一队列的 [`ApproximateNumberOfMessagesVisible`](https://docs.aws.amazon.com/zh_cn/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html) 指标。两者都是估计值，采样时间不同，数值可能有差异。
 
-```text
-doris_fe_streaming_job_per_job_lag_messages
-doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds
-```
+`EndOffset.lagMessages` 对应 FE 指标 `doris_fe_streaming_job_per_job_lag_messages`。如果 FE 无法读取队列属性，查询结果中会缺少该字段，FE 也不会输出该指标。即使值为 `0`，也可能仍有批次正在处理。
+
+`LastSourceEventTimestamp` 对应 FE 指标 `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds`。完整指标列表见[监控指标](./continuous-load-overview.md#监控指标)。
 
 ## 通知确认与使用限制
 

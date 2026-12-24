@@ -127,6 +127,23 @@ Doris 元数据将保存在这里。强烈建议将此目录的存储为：
 
 元数据锁的 tryLock 超时配置。通常它不需要改变，除非你需要测试一些东西。
 
+#### `datasource_sensitive_property_pattern`
+
+自 Doris 4.2.0 起支持；不能将完整脱敏规则视为 4.0、4.1 或 3.x 的已有能力。
+
+- 类型：string
+- 是否可以动态配置：true
+- 是否仅 Master 生效：false（FE 本地配置）
+- 默认值：
+
+```text
+password|passwd|secret|token|credential|access[._-]?key|api[._-]?key
+```
+
+在支持的输出入口脱敏时，对数据源属性名及 URL 查询参数名进行不区分大小写查找的正则表达式。其匹配与内置及已注册秘密规则取并集。`(?!)` 只关闭补充表达式；空表达式匹配所有名称。启动、custom 配置加载及运行时更新会拒绝非法表达式。
+
+所有提供查询服务的 FE 应使用相同配置。运行时 SQL 修改不会持久化；重启和加入新 FE 时，应通过 `fe.conf` 或文档中的持久化配置机制保留设置。用法、范围及 URI 规则见 [Catalog 属性脱敏](../../lakehouse/catalog-property-masking.md#配置补充名称规则)。
+
 #### `enable_bdbje_debug_mode`
 
 默认值：false
@@ -141,9 +158,13 @@ Doris 元数据将保存在这里。强烈建议将此目录的存储为：
 
 #### `metadata_failure_recovery`
 
-默认值：false
+从 2.0.2 起，这不再是配置项，写在 `fe.conf` 中不会生效。它改为 FE 的启动参数：
 
-如果为 true，FE 将重置 bdbje 复制组（即删除所有可选节点信息）并应该作为 Master 启动。如果所有可选节点都无法启动，我们可以将元数据复制到另一个节点并将此配置设置为 true 以尝试重新启动 FE。
+```shell
+sh bin/start_fe.sh --daemon --metadata_failure_recovery
+```
+
+带上这个参数时，FE 会重置 BDB JE 复制组（删除其他所有可选举节点），并以 Master 身份启动。只在无法选出 Master 时使用，恢复后要去掉这个参数再启动 FE：每次带着它启动都会再次重置复制组。在 Kubernetes 上，请参考 [FE 使用 metadata_failure_recovery 模式启动](../../install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation.md#fe-使用-metadata_failure_recovery-模式启动)。
 
 #### `txn_rollback_limit`
 
@@ -380,6 +401,32 @@ FE 之间元数据 HTTP 接口（`image`、`role`、`check`、`put`、`journal_i
 是否为 Master FE 节点独有的配置项：false
 
 ### 服务
+
+#### `skip_localhost_auth_check`
+
+默认值：false（4.1.6），true（4.1.5 和 4.2.0）
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1 系列自 4.1.6 起默认检查本机登录密码。设为 `true` 时，FE 在 MySQL 密码认证中对来自 `127.0.0.1` 的 `root` 和 `admin` 跳过密码检查。升级前请为本机运维脚本配置登录凭据。仅在[重置密码](../auth/authentication/internal.md)时临时开启，恢复后应显式设为 `false` 并重启相应 FE。
+
+#### `mysql_caching_sha2_password_clients`
+
+默认值：`auto`
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。控制 [MySQL 客户端](../../connection-integration/mysql-proto.mdx) 声明 `caching_sha2_password` 时的认证方式，不改变已有密码的存储格式。
+
+| 值 | 行为 |
+| --- | --- |
+| `auto` | 对声明此插件且 `_client_version` 主版本号至少为 9 的客户端执行完整认证，其他客户端切换到 `mysql_native_password` |
+| `all` | 对所有声明此插件的客户端执行完整认证 |
+| `none` | 沿用旧行为，切换到 `mysql_native_password` |
 
 #### `arrow_flight_deferred_query_idle_timeout_second`
 
@@ -787,16 +834,6 @@ http 请求处理/api/upload 任务的最大线程池
 
 更新内存中全局分区信息的时间
 
-#### `enable_concurrent_update`
-
-默认值：false
-
-是否可以动态配置：false
-
-是否为 Master FE 节点独有的配置项：true
-
-是否启用并发更新
-
 #### `lower_case_table_names`
 
 默认值：0
@@ -954,6 +991,36 @@ http 请求处理/api/upload 任务的最大线程池
 
 限制 expr 树的 expr 子节点的数量。超过此限制可能会导致在持有数据库读锁时分析时间过长。
 
+#### `statistics_sql_max_scanners_concurrency`
+
+默认值：1
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。限制[统计信息收集](../../query-acceleration/optimization-technology-principle/statistics.md) SQL 中每个内表扫描实例的最大扫描并发数。取值为 `0` 至 `256` 的整数，`0` 表示继承全局变量 `max_scanners_concurrency`。
+
+#### `statistics_sql_max_file_scanners_concurrency`
+
+默认值：1
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。限制统计 SQL 中每个文件扫描实例的最大扫描并发数。取值为 `0` 至 `256` 的整数，`0` 表示继承全局变量 `max_file_scanners_concurrency`。
+
+#### `stats_fetch_queue_size`
+
+默认值：100000
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。限制当前 FE 等待加载统计信息缓存的任务数，取值为正整数。队列已满时，新提交的加载任务会被拒绝，相应查询会按统计信息未知处理。可通过[监控指标](../maint-monitor/metrics.md) `doris_fe_stats_cache_load_rejected` 查看累计拒绝次数。修改后需重启 FE。
+
 #### `be_exec_version`
 
 用于定义 fragment 之间传递 block 的序列化格式。
@@ -968,7 +1035,7 @@ http 请求处理/api/upload 任务的最大线程池
 
 #### `max_be_exec_version`
 
-目前支持的最新数据版本，不可修改，应与配套版本的 BE 中的`BeExecVersionManager::max_be_exec_version`一致。
+FE 支持的最高数据版本，不可修改，应与配套 BE 的 `BeExecVersionManager::max_be_exec_version` 一致。4.1.5、4.1.6 和 4.2.0 分别为 `13`、`17` 和 `14`。混合版本集群应按所有 BE 共同支持的范围设置 `be_exec_version`，例如包含 4.2.0 BE 的集群不能使用 `17`。在 4.2.0 中使用 `TIMESTAMP_NS` 时，`be_exec_version` 至少为 `14`。
 
 #### `min_be_exec_version`
 
@@ -1019,6 +1086,15 @@ colocate join PlanFragment instance 的 memory_limit = exec_mem_limit / min (que
 
 ### 导入与导出
 
+#### `streaming_cdc_max_snapshot_parallelism`
+
+默认值：16
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.1.6 / 4.2.0 起支持。限制 CDC 自动建表同步中每个全量 Task 的 split 调度并行度。小于 1 按 1 处理。即使显式设置了 `snapshot_parallelism` 也不能超过该上限。详见[持续导入](../../data-operate/import/import-way/streaming-job/continuous-load-overview.md)。
 #### `streaming_cdc_fetch_splits_batch_size`
 
 默认值：16（4.1.5 之前为 100）
@@ -1741,6 +1817,16 @@ load 标签清理器将每隔 `label_clean_interval_second` 运行一次以清�
 
 ### 日志
 
+#### `query_audit_always_on`
+
+默认值：false
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+自 4.2.0 起支持。在每台 FE 的 `fe.conf` 中设置为 `true` 并重启各 FE 后，强制开启 MySQL 查询审计，运行时不能关闭。详见[强制开启查询审计](../audit-plugin.md#强制开启查询审计)。
+
 #### `log_roll_size_mb`
 
 默认值：1024（1G）
@@ -1872,6 +1958,38 @@ HOUR: log 前缀是：yyyyMMddHH
 
 ### 存储
 
+#### `enable_variant_v2`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+控制 VARIANT 的 V2 执行和存储格式。自 4.2.0 起，Doris 内表的 [VARIANT 关系运算](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#支持的运算与-cast-规则) 和 Paimon Variant 列读写需要开启此项。Iceberg Variant 列在查询时独立使用 V2 执行格式。
+
+#### `enable_variant_escape_dots_in_keys`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+自 4.2.0 起支持。允许创建和写入启用 [VARIANT 点号转义](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct) 的表。只在所有 FE、BE 和存算分离的 Meta Service 都升级完成后开启。先开启 `enable_variant_v2`，否则新建含 VARIANT 列的表时若未显式关闭转义会报错。
+
+开启后，新建含 VARIANT 列的表默认启用 `variant_escape_dots_in_keys`，可在建表时显式设为 `false`。已有表不变。创建新编码表后不支持降级或加入旧节点。
+
+#### `enable_light_index_change`
+
+默认值：true
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+控制是否允许轻量级索引变更。4.1 系列自 4.1.6 起，在存算一体模式下按分区[删除倒排索引文件](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)需要开启此项。4.2.0 不支持按分区删除索引。
+
 #### `inverted_index_storage_format`
 
 默认值：`V3`
@@ -1880,7 +1998,7 @@ HOUR: log 前缀是：yyyyMMddHH
 
 是否为 Master FE 节点独有的配置项：true
 
-新建倒排索引使用的默认存储格式。自 4.1.5 版本起，禁止新建 V1 格式倒排索引，也不允许通过动态配置设置为 `V1`。如果 `fe.conf` 或 `fe_custom.conf` 中生效的值为 `V1`，FE 将拒绝启动，应在升级前改为 `V2` 或 `V3`。已有 V1 表仍可读取，但不能继续添加倒排索引；需要新索引时，应重建为 V2 或 V3 格式的表。
+新建倒排索引使用的默认存储格式。自 4.2.0 起还支持 [SNII](../../table-design/index/inverted-index/overview.md#使用-snii-存储倒排索引)，需要按表启用时可直接设置同名表属性。自 4.1.5 版本起，禁止新建 V1 格式倒排索引，也不允许通过动态配置设置为 `V1`。如果 `fe.conf` 或 `fe_custom.conf` 中生效的值为 `V1`，FE 将拒绝启动，应在升级前改为 `V2` 或 `V3`。已有 V1 表仍可读取，但不能继续添加倒排索引；需要新索引时，应重建为 V2 或 V3 格式的表。
 
 #### `min_replication_num_per_tablet`
 
@@ -2459,6 +2577,36 @@ OlapTable 在做 schema change 时，允许的最大副本数，副本数过大�
 
 ### 外部表
 
+#### `s3_client_http_scheme`
+
+默认值：`https`
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+4.2.0 新增。指定未带协议的 S3 Endpoint 使用的协议，可选 `http` 或 `https`。显式协议优先，请同时核对 BE 和 Meta Service 的同名配置。详见 [S3 存储](../../lakehouse/storages/s3.md)。
+
+#### `jdbc_mysql_restricted_url_parameters`
+
+默认值：`allowLoadLocalInfile,allowUrlInLocalInfile,allowLoadLocalInfileInPath`
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1.6 / 4.2.0 起支持。检查新建或变更 [MySQL JDBC Catalog](../../lakehouse/catalogs/jdbc-mysql-catalog.md) 时的有效连接 URL。默认列表中前两个选项只允许关闭，第三个选项仅允许空值。额外加入列表的其他参数禁止使用。
+
+#### `enable_external_meta_cache_manual_miss_load`
+
+默认值：true
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：false
+
+4.1 系列自 4.1.3 起支持。外部元数据缓存未命中时，FE 默认在缓存内部锁之外加载元数据，避免慢请求阻塞元数据回放。自 4.1.6 / 4.2.0 起，外部数据源引擎注册的缓存项始终采用这种加载方式，即使设为 `false` 也不例外。
+
 #### `external_meta_cache_max_weight`
 
 默认值：`0`
@@ -2549,9 +2697,9 @@ hive metastore 的默认超时时间
 
 #### `max_external_cache_loader_thread_pool_size`
 
-用于 external 外部表的 meta 缓存加载线程池的最大线程数。
+外表元数据缓存加载线程池的最大线程数。4.1 系列自 4.1.6 起、4.2 系列自 4.2.1 起，当 [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) 为 `0` 时，Hive 扫描使用此值作为并行生成分片的任务数上限。
 
-默认值：10
+默认值：64
 
 是否可以动态配置：false
 
@@ -2770,6 +2918,16 @@ SmallFileMgr 中存储的最大文件数
 
 备份过程中，一个 upload 任务上传的快照数量上限，默认值为 10 个。
 
+#### `restore_reset_index_id`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.1 系列自 4.1.6 起废弃，保留此项以兼容已有配置。无论取值如何，恢复表时都会保留二级索引 ID，以便 BE 能找到原有的倒排索引文件。4.1.5 和 4.2.0 仍会在设为 `true` 时重新分配 ID，建议保留默认值。
+
 #### `restore_download_snapshot_batch_size`
 
 默认值：10
@@ -2960,6 +3118,25 @@ Doris 为了兼用 mysql 周边工具生态，会内置一个名为 mysql 的数
 
 ### 计算与存储分离模式
 
+#### `enable_notify_be_after_load_txn_commit`
+
+默认值：true（4.2.0 之前为 false）
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+自 4.2.0 起默认开启。导入事务提交后，有 Tablet 提交信息时通知 BE 使临时 Rowset 可见。尚未完成的延迟提交不会触发这次通知。与 BE 的 `enable_cloud_make_rs_visible_on_be` 配合使用。
+
+#### `enable_partition_inverted_index_storage_format_rollout`
+
+默认值：false
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.2.0 新增。开启后可用表属性 `partition.inverted_index_storage_format` 指定新建分区的倒排索引格式（`V2`、`V3` 或 `SNII`）。关闭时忽略该属性。不会转换已有分区。**动态开启后不允许再动态关闭**，请先确认所有节点支持目标格式。
 #### `cloud_edit_log_roll_interval_second`
 
 默认值：3600（秒）
@@ -3062,25 +3239,55 @@ FE 向 Meta Service 获取版本号（Version）的超时时间。
 默认值自 4.1.4 版本起由 `3` 秒调整为 `30` 秒。此前在 Meta Service 抖动或压力较大时，3 秒的超时容易导致查询直接失败；调大后可以显著减少这类偶发失败。
 :::
 
+#### `cloud_snapshot_handler_interval_second`
+
+默认值：10（4.1.6），3600（4.1.5 和 4.2.0）
+
+是否可以动态配置：false
+
+是否为 Master FE 节点独有的配置项：false
+
+指定存算分离模式下快照处理器的轮询间隔，单位为秒。仅部署了快照处理器实现时才有实际效果。开源版默认处理器不执行快照任务，调小此值不会启用自动快照。
+
 #### `enable_cloud_replica_stale_route_clean`
 
 默认值：true
 
 是否可以动态配置：true
 
-自 4.1.4 版本起新增。是否在加载元数据镜像和 Tablet 均衡轮次中，清理 Backend 已不存在的 CloudReplica 主 / 备路由记录。
+是否为 Master FE 节点独有的配置项：false
 
-这些残留记录在查询时本来就会被忽略（副本会重新做一次 Hash 映射），只会白白占用 FE 内存和元数据镜像体积。设置为 `false` 可以保留旧版本不清理的行为。
+自 4.1.4 起，FE 在加载元数据镜像和执行 Tablet 均衡时清理已移除 BE 对应的主备路由，减少 FE 内存占用和镜像体积。自 4.1.6 / 4.2.0 起，各 FE 在回放一批移除 BE 的日志后也会清理这些路由。设为 `false` 时停止清理，查询仍会忽略失效路由。
+
+#### `cloud_tablet_rebalancer_stale_route_clean_start_time`
+
+默认值：`00:00`
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.1.6 / 4.2.0 起支持。与 `cloud_tablet_rebalancer_stale_route_clean_end_time` 一起限制 Tablet 均衡器清理失效路由的时段，格式为 `HH:mm`。需开启 `enable_cloud_replica_stale_route_clean`。时段可跨午夜，例如开始时间设为 `23:00`，结束时间设为 `06:00`。起止时间相同或任一时间无法解析时，不限制清理时段。
+
+#### `cloud_tablet_rebalancer_stale_route_clean_end_time`
+
+默认值：`00:00`
+
+是否可以动态配置：true
+
+是否为 Master FE 节点独有的配置项：true
+
+4.1.6 / 4.2.0 起支持。指定 Tablet 均衡器清理失效路由的结束时间，格式为 `HH:mm`。此时间窗口不影响加载镜像和回放日志时的清理。
 
 #### `enable_cloud_colocate_consistent_hash`
 
-默认值：true
+默认值：false（4.1.6 / 4.2.0 之前为 true）
 
 是否可以动态配置：false
 
 是否为 Master FE 节点独有的配置项：true
 
-自 4.1.4 版本起新增。存算分离模式下 Colocate 表的分桶放置是否使用 Rendezvous 一致性哈希。设置为 `false` 时退回旧的取模放置方式。该配置只能在 `fe.conf` 中设置，重启后生效。
+4.0 系列自 4.0.8 起、4.1 系列自 4.1.4 起支持。存算分离模式下，设为 `true` 时使用 Rendezvous 一致性哈希放置 Colocate 表的分桶，设为 `false` 时按取模结果放置。升级后如需保留一致性哈希，请在 `fe.conf` 中显式设为 `true` 并重启 FE。
 
 #### `meta_service_rpc_rate_limit_enabled`
 

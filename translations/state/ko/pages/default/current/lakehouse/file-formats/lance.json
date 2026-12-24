@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/file-formats/lance.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/file-formats/lance.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "01bcd9061851878058f0884db5a2d14b5c383d5f681b118887c33b3e0e07abbc",
-    "sourceTechnicalHash": "421d6de82ae495a8765e613d22be7cc6a6955d5ce1130ed1116e3f042b284e18",
-    "targetHash": "547ecb7ed0809f6acd471f9fc8bea63abacb46f60683300cc505965a6fda7191",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "342073aa8cdc30b9051e1230b2e4679df88aeac7790818307d07d79589c52127",
+    "sourceTechnicalHash": "544a54a9559d1b87346c0aec82128f8da598f7834abfe645b7f2e61ed6f0199c",
+    "targetHash": "5da37198e70ea29ffe04091991eefa1fbd2fc6f05f015f94a8adc505e51089dd",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:23:10.070Z",
+    "translatedAt": "2026-12-10T15:01:18.334Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "01bcd9061851878058f0884db5a2d14b5c383d5f681b118887c33b3e0e07abbc",
-      "targetHash": "547ecb7ed0809f6acd471f9fc8bea63abacb46f60683300cc505965a6fda7191",
+      "sourceHash": "342073aa8cdc30b9051e1230b2e4679df88aeac7790818307d07d79589c52127",
+      "targetHash": "5da37198e70ea29ffe04091991eefa1fbd2fc6f05f015f94a8adc505e51089dd",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/file-formats/lance.md",
+        "blob": "9f8bbeb4d17f6e61b833e7cea5b53fadac620ba8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/file-formats/lance.md",
+        "blob": "85b10df6f61bf47843d78c255ab24b1fb7d66a42"
+      }
     }
   }
 }

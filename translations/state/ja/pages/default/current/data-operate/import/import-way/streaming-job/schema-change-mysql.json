@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "114e51a4a15ae74358e7887d18bef7f472c715a884b413b73d2a2aaa642e73e3",
-    "sourceTechnicalHash": "82dae752a6ace72d210035fe7471669c8327210aa2a5b53650a626f217611c11",
-    "targetHash": "76b71d074be196b71d10de408b530a212a780c168827f85397805ac5980f86aa",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "97a2f8212cf683822797edc36eaa53c3b4169be90cd64fd3b603fa651d60b768",
+    "sourceTechnicalHash": "8fcb12b2b33909864e956b1e3b3b056cc1e34722b307a91a78d355c824df112b",
+    "targetHash": "b2e30aff093f5f27d606136ea278efdc18b34f2ec4eab111d79679af863b9a93",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:18:07.096Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T18:39:45.855Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "97a2f8212cf683822797edc36eaa53c3b4169be90cd64fd3b603fa651d60b768",
+      "targetHash": "b2e30aff093f5f27d606136ea278efdc18b34f2ec4eab111d79679af863b9a93",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
+        "blob": "ae2d6b8442be3d4c27443d1aae7fd3729b0548c0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
+        "blob": "d6ddf7c5487c70a6eedd3c18b059b3d501ea403e"
+      }
+    }
   }
 }

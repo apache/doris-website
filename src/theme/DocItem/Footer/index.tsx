@@ -40,6 +40,9 @@ export default function DocItemFooter(): JSX.Element | null {
             ThemeClassNames.docs.docFooterEditMetaRow,
           )}
           editUrl={editUrl}
+          // DocItem/Layout already renders LastUpdated next to the title.
+          lastUpdatedAt={undefined}
+          lastUpdatedBy={undefined}
         />
       )}
     </footer>

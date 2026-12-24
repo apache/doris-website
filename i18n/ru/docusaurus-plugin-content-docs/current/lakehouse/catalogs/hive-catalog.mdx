@@ -1,0 +1,1524 @@
+---
+{
+    "title": "Catalog для Hive",
+    "language": "ru",
+    "description": "Hive Catalog в Apache Doris подключается к Hive Metastore и совместимым сервисам для выполнения запросов и записи в таблицы Hive, Iceberg, Hudi и Paimon в HDFS и объектных хранилищах. Поддерживаются гибкая настройка, сопоставление типов, операции чтения и записи."
+}
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+Подключившись к Hive Metastore или совместимому с ним сервису метаданных, Doris автоматически получает сведения о базах данных и таблицах Hive, необходимые для выполнения запросов.
+
+Hive Metastore используется для хранения метаданных и в других системах. Поэтому через Hive Catalog можно обращаться к таблицам Hive и таблицам других форматов, метаданные которых хранятся в Hive Metastore, например Iceberg, Hudi и Paimon. Таблицы Paimon поддерживаются начиная с 5.0.0. Подробнее см. в разделе [Доступ к таблицам Paimon](#paimon-tables).
+
+## Сценарии использования {#applicable-scenarios}
+
+| Сценарий | Описание |
+|---|---|
+| Ускорение запросов | Распределённый вычислительный движок Doris обращается к данным Hive напрямую, ускоряя выполнение запросов. |
+| Интеграция данных | Читайте данные Hive и записывайте их во внутренние таблицы Doris или выполняйте операции ZeroETL с помощью вычислительного движка Doris. |
+| Обратная запись данных | Обрабатывайте данные из любого источника, поддерживаемого Doris, и записывайте результаты в таблицы Hive. |
+
+{/* Preserve the previous automatic anchor while restoring the anchor used by installation guides. */}
+<span id="configuring-catalog"></span>
+
+## Настройка Catalog {#configure-catalog}
+
+### Синтаксис {#syntax}
+
+```sql
+CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
+    'type'='hms', -- required
+    'hive.metastore.type' = '<hive_metastore_type>', -- optional
+    'hive.version' = '<hive_version>', -- optional
+    'fs.defaultFS' = '<fs_defaultfs>', -- required for write, optional for read-only
+    {MetaStoreProperties},
+    {StorageProperties},
+    {HiveProperties},
+    {CommonProperties}
+);
+```
+
+* `<hive_metastore_type>`
+
+  Укажите тип Hive Metastore.
+
+  * `hms` — стандартный сервис Hive Metastore.
+  * `glue` — доступ к сервису метаданных AWS Glue через интерфейс, совместимый с Hive Metastore.
+  * `dlf` — доступ к сервису метаданных Alibaba Cloud DLF через интерфейс, совместимый с Hive Metastore.
+
+* `<fs_defaultfs>`
+
+  Этот параметр обязателен при записи данных из Doris в таблицы данного Hive Catalog. Пример значения приведён ниже.
+
+  `'fs.defaultFS' = 'hdfs://namenode:port'`
+
+* `{MetaStoreProperties}`
+
+  В разделе MetaStoreProperties задаются параметры подключения и аутентификации для сервиса метаданных Metastore. Подробнее см. в разделе «Поддерживаемые сервисы метаданных».
+
+* `{StorageProperties}`
+
+  В разделе StorageProperties задаются параметры подключения и аутентификации для системы хранения. Подробнее см. в разделе «Поддерживаемые системы хранения».
+
+* `{HiveProperties}`
+
+  В разделе HiveProperties задаются свойства Hive Catalog.
+
+  * `get_schema_from_table` — значение по умолчанию false. По умолчанию Doris получает схему таблицы из Hive Metastore. В некоторых случаях возникают проблемы совместимости, например ошибка `Storage schema reading not supported`. В таком случае задайте значение true, чтобы получать схему таблицы непосредственно из объекта Table. При этом сведения о значениях столбцов по умолчанию игнорируются. Свойство поддерживается начиная с версий 2.1.10 и 3.0.6.
+
+  * `hive.recursive_directories` — определяет, нужно ли рекурсивно обходить подкаталоги при получении списка каталогов разделов. Параметр поддерживается начиная с версии 3.0.2. До версии 4.0 значением по умолчанию было `false`. В более поздних версиях используется `true`. У некоторых таблиц Hive пути к разделам могут расходиться со сведениями о разделах в схеме таблицы. Чтобы получать файлы данных из подкаталогов, задайте значение true.
+
+  * `hive.ignore_absent_partitions` — определяет, следует ли игнорировать отсутствующие разделы. Значение по умолчанию — `true`. При значении `false` запрос завершается ошибкой при обращении к отсутствующему разделу. Параметр поддерживается начиная с версии 3.0.2.
+
+  * `hive.staging_dir` — задаёт корневой каталог для временного размещения данных при записи в Hive. Данные сначала записываются в этот каталог, а по завершении записи перемещаются в конечный каталог таблицы Hive. Можно задать путь относительно корневого каталога таблицы Hive или абсолютный путь. Значение по умолчанию — `/tmp/.doris_staging`. При записи в таблицы Hive может возникнуть ошибка, если каталог `/tmp` и каталог таблицы относятся к разным пространствам имён. Чтобы устранить эту ошибку, задайте в параметре относительный путь. Параметр поддерживается начиная с версии 4.0.3.
+
+  * `hive.parquet.time-zone` — часовой пояс для совместимости, который FileScannerV2 использует при чтении таблиц Hive для восстановления временных меток Parquet в устаревшем формате `INT96`. По умолчанию значение пустое, поэтому поля локальных даты и времени, сохранённые в `INT96`, читаются без преобразования часового пояса. Задавайте это свойство только в том случае, если программа записи нормализовала файлы `INT96` в Catalog с использованием известного часового пояса. Для таблиц Hudi это свойство намеренно игнорируется, и сохраняется прежнее поведение с использованием часового пояса сеанса SQL. Подробнее см. в разделе [Совместимость временных меток Parquet INT96](#timestamp-compatibility).
+
+  * Свойства `iceberg.view.dialect-mode`, `iceberg.view.catalog-mapping.<name>` и `iceberg.view.compatible-dialects` управляют тем, как Doris читает представления Iceberg, хранящиеся в Hive Metastore. Эти свойства доступны начиная с 5.0.0. Значение режима диалекта по умолчанию — `false`. Установите для `iceberg.view.dialect-mode` значение `true`, чтобы выполнять SQL представления в диалекте Doris. Для обычных представлений Hive сохраняются действующие правила выполнения запросов и проверки прав. В Hive Catalog, использующем Alibaba Cloud DLF, режим диалекта недоступен. См. раздел [Режим диалекта для представлений Iceberg](./iceberg-catalog.mdx#view-dialect-mode).
+
+* `{CommonProperties}`
+
+  В разделе CommonProperties задаются общие свойства. См. раздел «Общие свойства» в документе [Обзор Catalog](../catalog-overview.md).
+
+## Кэш метаданных {#meta-cache}
+
+Чтобы ускорить доступ к внешним источникам данных, Apache Doris кэширует метаданные Hive. К ним относятся объекты таблиц, имена и объекты разделов, статистика по столбцам, списки файлов и производные структуры для исключения разделов из сканирования.
+
+:::tip
+В версиях Doris до 4.1.x кэширование метаданных настраивается в основном глобальными параметрами конфигурации FE. Подробнее см. в разделе [Кэш метаданных](../meta-cache.md).
+Начиная с Doris 4.1.x кэш внешних метаданных Hive Catalog настраивается с помощью унифицированных ключей `meta.cache.*`. Ниже описаны записи кэша в текущей версии. Для Doris 4.1.x и 4.2.x используется другой набор записей, описанный на странице документации для версии 4.x.
+:::
+
+### Настройка свойств кэша {#meta-cache-unified-model}
+
+Для каждой записи кэша используется единый формат ключа `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. Для Hive значением `<engine>` является `hive`. В Catalog, который подключён к Hive Metastore и содержит таблицы Iceberg, также используются записи `iceberg`, описанные в разделе [Iceberg Catalog](./iceberg-catalog.mdx#meta-cache). Начиная с 5.0.0 таблицы Paimon в Catalog используют записи `paimon`. См. раздел [Кэш метаданных для таблиц Paimon](#paimon-tables-cache).
+
+| Свойство | Пример | Назначение |
+|---|---|---|
+| `enable` | `true/false` | Определяет, включена ли запись кэша. |
+| `ttl-second` | `600`, `0`, `-1` | Значение `0` отключает запись. Изменение вступает в силу сразу и позволяет читать актуальные данные. Значение `-1` отключает истечение срока действия записи. Положительное целое число задаёт TTL в секундах с момента последнего обращения. |
+| `capacity` | `10000` | Максимальное число элементов кэша. Значение `0` отключает запись. |
+| `max-weight` | `1GB` | Поддерживается начиная с Doris 4.1.4. Необязательный лимит на оценочный объём памяти, занимаемой записью. Допустимы только положительные значения. Значение `0` отклоняется. Поддерживается только для записей, указанных ниже. |
+
+**Условия работы кэша.** Запись используется при выполнении условий `enable=true`, `ttl-second != 0` и `capacity > 0`. Лимит памяти на уровне FE, Catalog или отдельной записи дополнительно определяет, попадут ли данные в кэш, исходя из оценки объёма памяти. См. раздел [Управление памятью кэша внешних метаданных](../external-meta-cache-memory-management).
+
+### Модули кэша {#meta-cache-unified-modules}
+
+В Hive Catalog есть следующие записи кэша. Все они поддерживают `max-weight`.
+
+| Запись (`<entry>`) | Префикс ключа свойства | `ENTRY_NAME` | Содержимое и назначение кэша | Включение / TTL / ёмкость по умолчанию |
+|---|---|---|---|---|
+| `table` | `meta.cache.hive.table.` | `hive-table` | Объекты таблиц из Hive Metastore. Кэш сокращает число обращений к Metastore при планировании запросов. | `true` / 86400 s / 10000 |
+| `partition_names` | `meta.cache.hive.partition_names.` | `hive-partition-names` | Списки имён разделов. Кэш используется при перечислении разделов. Если его отключить, новые разделы становятся видны сразу. | `true` / 86400 s / 10000 |
+| `partition` | `meta.cache.hive.partition.` | `hive-partition` | Объекты разделов со сведениями, например о расположении и входном формате. | `true` / 86400 s / 100000 |
+| `column_stats` | `meta.cache.hive.column_stats.` | `hive-column-stats` | Статистика по столбцам из Hive Metastore. | `true` / 86400 s / 10000 |
+| `file` | `meta.cache.hive.file.` | `hive-file` | Списки файлов. Кэш сокращает число удалённых операций LIST. Если его отключить, изменения файлов становятся видны сразу. | `true` / 86400 s / 10000 |
+| `partition_view` | `meta.cache.hive.partition_view.` | `hive-partition-view` | Структуры для исключения разделов из сканирования, построенные на основе имён разделов. | `true` / 86400 s / 1000 |
+
+Схему столбцов таблиц Hive кэширует общий движок `default` (`meta.cache.default.schema.*`), который используется во всех внешних Catalog.
+
+### Сопоставление и преобразование устаревших параметров {#meta-cache-mapping}
+
+Рекомендуется использовать унифицированные ключи. Следующие устаревшие свойства Catalog по-прежнему принимаются и сопоставляются с новыми ключами.
+
+| Устаревший ключ свойства | Унифицированный ключ | Описание |
+|---|---|---|
+| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` и `meta.cache.hive.table.ttl-second` | Срок действия кэшей схем и объектов таблиц |
+| `partition.cache.ttl-second` | `meta.cache.hive.partition_names.ttl-second` | Срок действия кэша списков имён разделов |
+| `file.meta.cache.ttl-second` | `meta.cache.hive.file.ttl-second` | Срок действия кэша списков файлов |
+
+### Рекомендации {#meta-cache-best-practices}
+
+* **Доступ к актуальным данным в реальном времени.** Чтобы каждый запрос учитывал последние изменения разделов или файлов во внешнем источнике данных, задайте для соответствующего `ttl-second` значение `0`.
+  ```sql
+  -- Disable the file listing cache to see file changes in real time
+  ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.file.ttl-second" = "0");
+  -- Disable the partition name cache to see new partitions in real time
+  ALTER CATALOG hive_ctl SET PROPERTIES ("meta.cache.hive.partition_names.ttl-second" = "0");
+  ```
+* **Оптимизация производительности.** Если метаданные меняются редко, увеличьте `capacity` и `ttl-second`, чтобы снизить нагрузку на Hive Metastore и файловые системы. Для очень больших таблиц используйте `max-weight`, чтобы ограничить объём кэшей списков файлов и структур для исключения разделов из сканирования.
+
+:::caution
+При успешном изменении свойства Catalog затронутые кэши метаданных сбрасываются и при следующем обращении создаются с новой конфигурацией. Изменение `meta.cache.max-weight` или `schema.cache.ttl-second` сбрасывает все кэши Catalog. Изменение `meta.cache.<engine>.<entry>.*` сбрасывает кэши соответствующего движка. Уже выполняющиеся запросы продолжают работу без изменений.
+:::
+
+### Мониторинг {#meta-cache-unified-observability}
+
+Метрики кэша доступны в системной таблице `information_schema.catalog_meta_cache_statistics`. В столбце `ENTRY_NAME` приведены имена из таблицы выше. Строка движка `default` соответствует общему кэшу схем таблиц.
+
+```sql
+SELECT engine_name, entry_name,
+       effective_enabled, ttl_second, capacity,
+       estimated_size, hit_rate, max_weight, estimated_weight
+FROM information_schema.catalog_meta_cache_statistics
+WHERE catalog_name = 'hive_ctl'
+ORDER BY engine_name, entry_name;
+```
+
+Подробнее см. в документации системной таблицы [catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md).
+
+### Поддерживаемые версии Hive {#supported-hive-versions}
+
+Поддерживаются Hive 1.x, 2.x, 3.x и 4.x.
+
+Транзакционные таблицы Hive поддерживаются начиная с версии 3.x. Подробнее см. в разделе «Запросы к транзакционным таблицам Hive».
+
+### Поддерживаемые сервисы метаданных {#supported-metadata-services}
+
+* [Hive Metastore](../metastores/hive-metastore.md)
+* [AWS Glue](../metastores/aws-glue.md)
+* [Aliyun DLF](../metastores/aliyun-dlf.md)
+
+> Набор поддерживаемых типов сервисов и параметров немного различается в зависимости от версии Doris. См. раздел [Примеры].
+
+### Матрица поддержки возможностей Hive Catalog {#hive-catalog-feature-support-matrix}
+
+| Сервис метаданных | Запросы к таблицам | Запросы к представлениям | Операции DDL | Обратная запись данных |
+|---|---|---|---|---|
+| Hive | ✅ | ✅ | ✅ | ✅ |
+| AWS Glue | ✅ | ✅ | ❌ | ❌ |
+| DLF | ✅ | ✅ | ✅ | ✅ |
+
+### Поддерживаемые системы хранения {#supported-storage-systems}
+
+* [HDFS](../storages/hdfs.md)
+* [AWS S3](../storages/s3.md)
+* [Google Cloud Storage](../storages/gcs.md)
+* [Azure Blob](../storages/azure-blob.md)
+* [Apache Ozone](../storages/ozone.md) (поддерживается начиная с 4.0.4)
+* [Alibaba Cloud OSS](../storages/aliyun-oss.md)
+* [Tencent Cloud COS](../storages/tencent-cos.md)
+* [Huawei Cloud OBS](../storages/huawei-obs.md)
+* [MINIO](../storages/minio.md)
+
+> Чтобы создавать таблицы Hive и записывать данные через Doris, явно укажите свойство `fs.defaultFS` в свойствах Catalog. Если Catalog создаётся только для запросов, этот параметр можно опустить.
+>
+> Набор поддерживаемых типов сервисов и параметров немного различается в зависимости от версии Doris. См. раздел [Примеры].
+
+### Поддерживаемые форматы данных {#supported-data-formats}
+
+* Hive
+
+  * [Parquet](../file-formats/parquet.md)
+
+  * [ORC](../file-formats/orc.md)
+
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+, экспериментальная поддержка только для чтения)
+
+  * [Text/CSV/JSON](../file-formats/text.md)
+
+* Hudi
+
+  * [Parquet](../file-formats/parquet.md)
+
+  * [ORC](../file-formats/orc.md)
+
+* Iceberg
+
+  * [Parquet](../file-formats/parquet.md)
+
+  * [ORC](../file-formats/orc.md)
+
+  * [Avro](../file-formats/avro.md) (Doris 5.0.0+, экспериментальная поддержка только для чтения)
+
+* Paimon (начиная с 5.0.0)
+
+  * Те же форматы, что и в [Paimon Catalog](./paimon-catalog.mdx#supported-data-formats)
+
+В разделе [Avro](../file-formats/avro.md) описаны требования к экспериментальной возможности в Doris 5.0.0, поддерживаемые изменения схемы и ограничения для временных меток Hive.
+
+## Совместимость временных меток Parquet INT96 {#timestamp-compatibility}
+
+Таблицы Hive могут содержать файлы с временными метками, записанными разными движками. Необходимость преобразования часового пояса зависит от физического кодирования и способа записи. Doris не определяет часовой пояс программы записи по значению Parquet `INT96`, поскольку `INT96` не содержит аннотации часового пояса.
+
+Начиная с 4.1.5 параметр `hive.parquet.time-zone` принимает часовой пояс IANA или смещение от UTC в диапазоне от `-12:00` до `+14:00`. Допускаются `UTC` и `GMT`. Сокращённые обозначения наподобие `CST` и `PRC` отклоняются. См. раздел [Parquet](../file-formats/parquet.md#timestamp-and-date-compatibility).
+
+### Временные метки Parquet INT96 {#parquet-int96-timestamps}
+
+FileScannerV2 обрабатывает временные метки Parquet следующим образом.
+
+| Физическое кодирование | Поведение по умолчанию | Действие `hive.parquet.time-zone` |
+|---|---|---|
+| `INT96` сопоставляется с `DATETIMEV2` | Сохраняются поля даты и времени, записанные в файле. Часовой пояс сеанса SQL не сдвигает значение. | Исходное значение `INT96` интерпретируется как момент времени в UTC и преобразуется в настроенный часовой пояс для совместимости. Так восстанавливаются метки, нормализованные устаревшей программой записи. |
+| `INT64` с логическим типом временной метки | Применяется семантика логического типа Parquet. | Свойство не влияет на значение. |
+
+Допустим, исходная локальная временная метка — `2021-01-01 10:11:00` в часовом поясе `Asia/Shanghai`.
+
+* Если в файле напрямую сохранены поля локального времени со значением `10:11:00`, оставьте `hive.parquet.time-zone` незаданным. Doris вернёт `10:11:00`, даже если в сеансе SQL используется `Asia/Shanghai`.
+* Если устаревшая программа записи нормализует значение к UTC перед сохранением в `INT96`, в файле может оказаться `02:11:00`. Задайте для `hive.parquet.time-zone` значение `Asia/Shanghai`, чтобы Doris восстановил `10:11:00`.
+
+Задайте часовой пояс для совместимости при создании Catalog.
+
+```sql
+CREATE CATALOG hive_legacy_int96 PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'hive.parquet.time-zone' = 'Asia/Shanghai'
+);
+```
+
+В качестве значения можно указать имя часового пояса IANA, например `Asia/Shanghai`, или смещение от UTC от `-12:00` до `+14:00` включительно. При недопустимом значении создать Catalog не удастся.
+
+:::caution
+`hive.parquet.time-zone` применяется ко всем столбцам временных меток `INT96`, сопоставленным с `DATETIMEV2` в таблицах Hive в данном Catalog. Свойство не влияет на таблицы Iceberg в том же Hive Metastore, поскольку Iceberg определяет собственную семантику временных меток. Hudi также намеренно игнорирует это свойство. И нативное сканирование базовых файлов, и сканирование merge-on-read через JNI по-прежнему интерпретируют временные метки в часовом поясе сеанса SQL. По метаданным Parquet Doris не может надёжно определить, какое правило использовалось при записи `INT96`. Не задавайте это свойство лишь для совпадения с часовым поясом сеанса SQL. Если один Hive Metastore содержит таблицы Hive с файлами `INT96`, записанными по разным правилам, по возможности предоставляйте к ним доступ через отдельные Catalog.
+:::
+
+Это же свойство принимают табличные функции, которые читают файлы Parquet. Преобразование для совместимости применяется только при декодировании Parquet `INT96` в FileScannerV2. Поведение FileScannerV1 намеренно оставлено прежним, поэтому его результаты могут отличаться. Переключение на FileScannerV1 не обеспечивает совместимость с этим изменением. Логические временные метки Parquet `INT64` не затрагиваются. Если столбец `INT96` сопоставлен с `TIMESTAMPTZ`, Doris игнорирует это свойство и сохраняет момент времени в UTC. При отображении значения по-прежнему действуют правила `TIMESTAMPTZ` и часового пояса сеанса.
+
+### Рекомендации по миграции {#migration-recommendations}
+
+* По умолчанию Doris записывает логические временные метки Parquet `INT64`. Задавайте `enable_int96_timestamps = true`, только если `INT96` требуется устаревшему средству чтения, например Hive 2 или Hive 3.
+* При обновлении до версии с таким поведением FileScannerV2 проверьте существующие таблицы Hive до развёртывания. Если в Catalog есть файлы `INT96`, нормализованные устаревшей программой записи, после обновления локальные значения времени могут отличаться. Сравните типичные значения и, если требуется преобразование, задайте для `hive.parquet.time-zone` часовой пояс программы записи. Для Hudi миграция в связи с этим изменением не требуется, поскольку сохраняется прежнее поведение с использованием часового пояса сеанса.
+* Перед настройкой `hive.parquet.time-zone` изучите типичные файлы и сравните известные значения временных меток. Если задать свойство без необходимости, возникнет сдвиг того же рода, для устранения которого оно предназначено.
+* Размещайте файлы `INT96`, записанные по разным правилам, в отдельных Catalog или перезапишите их в единообразном кодировании `INT64`.
+* Когда Doris явно экспортирует `INT96` с параметром `enable_int96_timestamps = true`, он нормализует временные метки с учётом часового пояса сеанса экспорта. Чтобы прочитать такой файл через FileScannerV2, задайте для `hive.parquet.time-zone` часовой пояс этого сеанса экспорта. См. раздел [Обзор экспорта](../../data-operate/export/export-overview.md).
+
+## Сопоставление типов столбцов {#column-type-mapping}
+
+В разделе [Сопоставление типов данных Hive и Doris](hive-catalog/doris-type-mapping.md) приведены полная таблица сопоставления для Doris 4.2, правила точности и список неподдерживаемых типов.
+
+## Примеры {#examples}
+### Hive Metastore {#hive-metastore}
+
+<details>
+    <summary>Версия 3.1+</summary>
+    <Tabs>
+        <TabItem value='HDFS' label='HDFS' default>
+            Доступ к сервисам HMS и HDFS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_hdfs_test_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'fs.defaultFS' = 'hdfs://127.0.0.1:8520',
+                'hadoop.username' = 'doris'
+            );
+            ```
+            Доступ к сервисам HMS и HDFS с включённой аутентификацией Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_hdfs_kerberos_test_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9583',
+                'hive.metastore.client.principal' = 'hive/presto-master.docker.cluster@LABS.TERADATA.COM',
+                'hive.metastore.client.keytab' = '/keytabs/hive-presto-master.keytab',
+                'hive.metastore.service.principal' = 'hive/hadoop-master@LABS.TERADATA.COM',
+                'hive.metastore.sasl.enabled' = 'true',
+                'hive.metastore.authentication.type' = 'kerberos',
+                'fs.defaultFS' = 'hdfs://127.0.0.1:8520',
+                'hadoop.security.auth_to_local' = 'RULE:[2:\$1@\$0](.*@LABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERLABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERREALM.COM)s/@.*//
+                DEFAULT',
+                'hadoop.security.authentication' = 'kerberos',
+                'hadoop.kerberos.principal' = 'hive/presto-master.docker.cluster@LABS.TERADATA.COM',
+                'hadoop.kerberos.keytab' = '/keytabs/hive-presto-master.keytab'
+            );
+            ```
+        </TabItem>
+        <TabItem value='ViewFs' label='ViewFs'>
+            ```sql
+            CREATE CATALOG hive_viewfs PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://172.0.0.1:9083',
+                'fs.defaultFS' = 'viewfs://your-cluster',
+                'fs.viewfs.mounttable.your-cluster.link./ns1' = 'hdfs://your-nameservice/',
+                'fs.viewfs.mounttable.your-cluster.homedir' = '/ns1',
+                'dfs.nameservices' = 'your-nameservice',
+                'dfs.ha.namenodes.your-nameservice' = 'nn1,nn2',
+                'dfs.namenode.rpc-address.your-nameservice.nn1' = '172.21.0.2:8088',
+                'dfs.namenode.rpc-address.your-nameservice.nn2' = '172.21.0.3:8088',
+                'dfs.client.failover.proxy.provider.your-nameservice' = 'org.apache.hadoop.hdfs.server.namenode.ha.ConfiguredFailoverProxyProvider'
+            );
+            ```
+        </TabItem>
+        <TabItem value='S3' label='S3'>
+            Доступ к HMS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_s3_test_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                's3.region' = 'ap-east-1',
+                's3.access_key' = '<ak>',
+                's3.secret_key' = '<sk>'
+            );
+            ```
+            Получение учётных данных для доступа к S3 через IAM Assumed Role (3.1.2+)
+            ```sql
+            CREATE CATALOG hive_hms_on_s3_iamrole PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                's3.region'   = 'us-east-1',
+                's3.role_arn' = 'arn:aws:iam::543815668950:role/role'
+            );
+            ``` 
+        </TabItem>
+        <TabItem value='OSS' label='OSS'>
+            Доступ к HMS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_on_oss_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'oss.region' = 'cn-beijing',
+                'oss.endpoint' = 'oss-cn-beijing.aliyuncs.com',
+                'oss.access_key' = '<ak>',
+                'oss.secret_key' = '<sk>'
+            );
+            ```
+            Доступ к HMS с включённой аутентификацией Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_on_oss_kerberos_old_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9583',
+                'hive.metastore.client.principal' = 'hive/presto-master.docker.cluster@LABS.TERADATA.COM',
+                'hive.metastore.client.keytab' = '/keytabs/hive-presto-master.keytab',
+                'hive.metastore.service.principal' = 'hive/hadoop-master@LABS.TERADATA.COM',
+                'hive.metastore.sasl.enabled' = 'true',
+                'hive.metastore.authentication.type' = 'kerberos',
+                'hadoop.security.auth_to_local' = 'RULE:[2:\$1@\$0](.*@LABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERLABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERREALM.COM)s/@.*//
+                DEFAULT',
+                'oss.region' = 'cn-beijing',
+                'oss.endpoint' = 'oss-cn-beijing.aliyuncs.com',
+                'oss.access_key' = '<ak>',
+                'oss.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+        <TabItem value='COS' label='COS'>
+            Доступ к HMS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_cos_test_region_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'cos.region' = 'ap-beijing',
+                'cos.endpoint' = 'cos.ap-beijing.myqcloud.com',
+                'cos.access_key' = '<ak>',
+                'cos.secret_key' = '<sk>'
+            );
+            ```
+            Доступ к HMS с включённой аутентификацией Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_on_cos_kerberos_new_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9583',
+                'hive.metastore.client.principal' = 'hive/presto-master.docker.cluster@LABS.TERADATA.COM',
+                'hive.metastore.client.keytab' = '/keytabs/hive-presto-master.keytab',
+                'hive.metastore.service.principal' = 'hive/hadoop-master@LABS.TERADATA.COM',
+                'hive.metastore.sasl.enabled' = 'true',
+                'hive.metastore.authentication.type' = 'kerberos',
+                'hadoop.security.auth_to_local' = 'RULE:[2:\$1@\$0](.*@LABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERLABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERREALM.COM)s/@.*//
+                DEFAULT',
+                'cos.region' = 'ap-beijing',
+                'cos.endpoint' = 'cos.ap-beijing.myqcloud.com',
+                'cos.access_key' = '<ak>',
+                'cos.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+        <TabItem value='OBS' label='OBS'>
+            Доступ к HMS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG test_hive_on_hms_obs_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'obs.region' = 'cn-north-4',
+                'obs.endpoint' = 'obs.cn-north-4.myhuaweicloud.com',
+                'cos.access_key' = '<ak>',
+                'cos.secret_key' = '<sk>'
+            );
+            ```
+            Доступ к HMS с включённой аутентификацией Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_on_obs_kerberos_new_catalog PROPERTIES (
+                'type' = 'hms',
+                'iceberg.catalog.type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9583',
+                'hive.metastore.service.principal' = 'hive/hadoop-master@LABS.TERADATA.COM',
+                'hive.metastore.sasl.enabled' = 'true',
+                'hive.metastore.client.principal' = 'hive/presto-master.docker.cluster@LABS.TERADATA.COM',
+                'hive.metastore.client.keytab' = '/keytabs/hive-presto-master.keytab',
+                'hive.metastore.authentication.type' = 'kerberos',
+                'hadoop.security.auth_to_local' = 'RULE:[2:\$1@\$0](.*@LABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERLABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERREALM.COM)s/@.*//
+                DEFAULT',
+                'obs.region' = 'cn-north-4',
+                'obs.endpoint' = 'obs.cn-north-4.myhuaweicloud.com',
+                'obs.access_key' = '<ak>',
+                'obs.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+        <TabItem value='GCS' label='GCS'>
+            Доступ к HMS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG `hive_hms_on_gcs_new_catalog` PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'gs.access_key' = '<ak>',
+                'gs.secret_key' = '<sk>',
+                'fs.gcs.support'='true'
+            );
+            ```
+        </TabItem>
+        <TabItem value='Azure Blob' label='Azure Blob'>
+            Поддерживается начиная с 3.1.3
+            ```sql
+            CREATE CATALOG `hive_hms_on_azure_blob_new_catalog` PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'azure.account_name' = '<account_name>',
+                'azure.account_key' = '<account_key>',
+                'azure.endpoint' = 'https://<account_name>.blob.core.windows.net',
+                'fs.azure.support'='true'
+            );
+            ```
+        </TabItem>
+        <TabItem value='Ozone' label='Ozone'>
+            Поддерживается начиная с 4.0.4
+            ```sql
+            CREATE CATALOG `hive_hms_on_ozone_new_catalog` PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'fs.ozone.support' = 'true',
+                'ozone.endpoint' = 'http://ozone-s3g:9878',
+                'ozone.access_key' = '<ak>',
+                'ozone.secret_key' = '<sk>',
+                'ozone.region' = 'us-east-1',
+                'ozone.use_path_style' = 'true'
+            );
+            ```
+        </TabItem>
+        <TabItem value='MinIO' label='MinIO'>
+            ```sql
+            CREATE CATALOG test_hive_on_hms_minio_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'fs.minio.support' = 'true',
+                'minio.use_path_style' = 'true',
+                'minio.endpoint' = 'http://127.0.0.1:19001',
+                'minio.access_key' = '<ak>',
+                'minio.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+<details>
+    <summary>Версии 2.1 и 3.0</summary>
+
+    <Tabs>
+        <TabItem value='HDFS' label='HDFS' default>
+            Доступ к HMS без аутентификации Kerberos
+            ```sql
+            CREATE CATALOG hive_hms_hdfs_test_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'hadoop.username' = 'doris',
+                'fs.defaultFS' = 'hdfs://127.0.0.1:8320'
+            );
+
+            ```
+            Доступ к HMS с включённой аутентификацией Kerberos
+            ```sql
+            CREATE CATALOG test_two_hive_kerberos PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9583',
+                'hive.metastore.sasl.enabled' = 'true',
+                'hive.metastore.kerberos.principal' = 'hive/hadoop-master@LABS.TERADATA.COM',
+                'fs.defaultFS' = 'hdfs://127.0.0.1:8520',
+                'hadoop.kerberos.min.seconds.before.relogin' = '5',
+                'hadoop.security.authentication' = 'kerberos',
+                'hadoop.kerberos.principal' = 'hive/presto-master.docker.cluster@LABS.TERADATA.COM',
+                'hadoop.kerberos.keytab' = '/keytabs/hive-presto-master.keytab',
+                'hadoop.security.auth_to_local' = 'RULE:[2:\$1@\$0](.*@LABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERLABS.TERADATA.COM)s/@.*//
+                RULE:[2:\$1@\$0](.*@OTHERREALM.COM)s/@.*//
+                DEFAULT'
+            );
+            ```
+        </TabItem>
+        <TabItem value='S3' label='S3'>
+            ```sql
+            CREATE CATALOG hms_on_s3_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                's3.region' = 'ap-east-1',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com',
+                's3.access_key' = '<ak>',
+                's3.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+        <TabItem value='OSS' label='OSS'>
+            ```sql
+            CREATE CATALOG hive_hms_on_oss_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'oss.region' = 'cn-beijing',
+                'oss.endpoint' = 'oss-cn-beijing.aliyuncs.com',
+                'oss.access_key' = '<ak>',
+                'oss.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+        <TabItem value='COS' label='COS'>
+            ```sql
+            CREATE CATALOG hive_hms_cos_test_region_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'cos.region' = 'ap-beijing',
+                'cos.endpoint' = 'cos.ap-beijing.myqcloud.com',
+                'cos.access_key' = '<ak>',
+                'cos.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+
+        <TabItem value='OBS' label='OBS'>
+            ```sql
+            CREATE CATALOG test_hive_on_hms_obs_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'obs.region' = 'cn-north-4',
+                'obs.endpoint' = 'obs.cn-north-4.myhuaweicloud.com',
+                'obs.access_key' = '<ak>',
+                'obs.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+        <TabItem value='GCS' label='GCS'>
+            ```sql
+            CREATE CATALOG hive_hms_on_gcs_s3 PROPERTIES (
+                'type'='hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                'warehouse' = 's3://bucket/gcs/paimon_warehouse',
+                'gs.access_key' = '<ak>',
+                'gs.secret_key' = '<sk>',
+                'gs.endpoint' = 'storage.googleapis.com'
+            );
+            ```
+        </TabItem>
+        <TabItem value='MinIO' label='MinIO'>
+            ```sql
+            CREATE CATALOG test_hive_on_hms_minio_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.uris' = 'thrift://127.0.0.1:9383',
+                's3.endpoint' = 'http://127.0.0.1:19000',
+                's3.access_key' = '<ak>',
+                's3.secret_key' = '<sk>',
+                's3.path.style.access' = 'true'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+
+### AWS Glue {#aws-glue}
+<details>
+    <summary>Версия 3.1+</summary>
+    <Tabs>
+        <TabItem value='S3' label='S3' default>
+            Для AWS Glue и хранилища S3 используются общие данные аутентификации.
+            ```sql
+            CREATE CATALOG hive_glue_on_s3_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.type' = 'glue',
+                'glue.region' = 'ap-east-1',
+                'glue.endpoint' = 'https://glue.ap-east-1.amazonaws.com',
+                'glue.access_key' = '<ak>',
+                'glue.secret_key' = '<sk>'
+            );
+            ```
+
+            Если данные аутентификации в сервисе Glue и S3 различаются, задайте данные аутентификации S3 отдельно, как показано ниже.
+            ```sql
+            CREATE CATALOG hive_glue_on_s3_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.type' = 'glue',
+                'glue.region' = 'ap-east-1',
+                'glue.endpoint' = 'https://glue.ap-east-1.amazonaws.com',
+                'glue.access_key' = '<ak>',
+                'glue.secret_key' = '<sk>',
+                's3.region' = 'ap-east-1',
+                's3.endpoint' = 'https://s3.ap-east-1.amazonaws.com/',
+                's3.access_key' = '<ak>',
+                's3.secret_key' = '<sk>'
+            );
+            ```
+
+            Получение учётных данных для доступа к S3 через IAM Assumed Role (начиная с 3.1.2+)
+            ```sql
+            CREATE CATALOG `glue_hive_iamrole` PROPERTIES ( 
+                'type' = 'hms',
+                'hive.metastore.type' = 'glue',
+                'glue.region' = 'us-east-1',
+                'glue.endpoint' = 'https://glue.us-east-1.amazonaws.com',
+                'glue.role_arn' = '<role_arn>'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+<details>
+    <summary>Версии 2.1 и 3.0</summary>
+    <Tabs>
+        <TabItem value='S3' label='S3' default>
+            Для AWS Glue и хранилища S3 используются общие учётные данные.
+
+            В средах вне EC2 с помощью [aws configure](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) нужно настроить учётные данные и создать файл учётных данных в каталоге ~/.aws.
+
+            При создании Catalog можно также явно указать класс фабрики поставщика
+            учётных данных.
+
+            <b>"aws.catalog.credentials.provider.factory.class" = "com.amazonaws.glue.catalog.credentials.ConfigurationAWSCredentialsProviderFactory"</b>
+            ```sql
+            create catalog hive_glue PROPERTIES(
+                'type' = 'hms',
+                'hive.metastore.type' = 'glue',
+                'glue.endpoint' = 'https://glue.ap-northeast-1.amazonaws.com',
+                'glue.region' = 'ap-northeast-1',
+                'glue.access_key' = '<ak>',
+                'glue.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+
+### Aliyun DLF {#aliyun-dlf}
+<details>
+    <summary>Версия 3.1+</summary>
+    <Tabs>
+        <TabItem value='DLF 1.0' label='DLF 1.0' default>
+            ```sql
+            CREATE CATALOG hive_dlf_oss_test_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.type' = 'dlf',
+                'dlf.uid' = '203225413946383283',
+                'dlf.catalog_id' = 'p2_regression_case',
+                'dlf.endpoint' = 'dlf.cn-beijing.aliyuncs.com',
+                'dlf.region' = 'cn-beijing',
+                'dlf.access_key' = '<ak>',
+                'dlf.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+
+<details>
+    <summary>Версии 2.1 и 3.0</summary>
+    <Tabs>
+        <TabItem value='DLF 1.0' label='DLF 1.0' default>
+            ```sql
+            CREATE CATALOG hive_dlf_oss_test_catalog PROPERTIES (
+                'type' = 'hms',
+                'hive.metastore.type' = 'dlf',
+                'dlf.uid' = '203225413946383283',
+                'dlf.catalog.id' = 'p2_regression_case',
+                'dlf.endpoint' = 'dlf.cn-beijing.aliyuncs.com',
+                'dlf.region' = 'cn-beijing',
+                'dlf.access_key' = '<ak>',
+                'dlf.secret_key' = '<sk>'
+            );
+            ```
+        </TabItem>
+    </Tabs>
+</details>
+
+## Выполнение запросов {#query-operations}
+
+### Базовый запрос {#basic-query}
+
+После настройки Catalog можно выполнять запросы к данным его таблиц, как показано ниже.
+
+```sql
+-- 1. switch to catalog, use database and query
+SWITCH hive_ctl;
+USE hive_db;
+SELECT * FROM hive_tbl LIMIT 10;
+
+-- 2. use hive database directly
+USE hive_ctl.hive_db;
+SELECT * FROM hive_tbl LIMIT 10;
+
+-- 3. use full qualified name to query
+SELECT * FROM hive_ctl.hive_db.hive_tbl LIMIT 10;
+```
+
+### Запросы к разделам Hive {#querying-hive-partitions}
+
+Получить сведения о разделах Hive можно двумя способами.
+
+* `SHOW PARTITIONS FROM [catalog.][db.]hive_table`
+
+  Этот оператор выводит все разделы указанной таблицы Hive и их значения.
+
+  ```sql
+  SHOW PARTITIONS FROM hive_table;
+
+  +--------------------------------+
+  | Partition                      |
+  +--------------------------------+
+  | pt1=2024-10-10/pt2=beijing     |
+  | pt1=2024-10-10/pt2=shanghai    |
+  | pt1=2024-10-11/pt2=beijing     |
+  | pt1=2024-10-11/pt2=shanghai    |
+  | pt1=2024-10-12/pt2=nanjing     |
+  +--------------------------------+
+  ```
+
+  Для таблиц Paimon оператор `SHOW PARTITIONS` возвращает больше столбцов. См. раздел [Запросы к таблицам Paimon](#paimon-tables-query).
+
+* Использование таблицы метаданных `table$partitions`
+
+  Начиная с версий 2.1.7 и 3.0.3 сведения о разделах Hive можно получить через таблицу метаданных `table$partitions`. По сути, это реляционная таблица, в которой каждый столбец секционирования представлен отдельным столбцом. Её можно использовать в любом операторе SELECT.
+
+  ```sql
+  SELECT * FROM hive_table$partitions;
+
+  +------------+-------------+
+  | pt1        | pt2         |
+  +------------+-------------+
+  | 2024-10-10 | beijing     |
+  | 2024-10-10 | shanghai    |
+  | 2024-10-12 | nanjing     |
+  | 2024-10-11 | beijing     |
+  | 2024-10-11 | shanghai    |
+  +------------+-------------+
+  ```
+
+:::caution Изменение поведения (4.1.4)
+
+Начиная с версии 4.1.4 маркер раздела по умолчанию `__HIVE_DEFAULT_PARTITION__`, используемый при секционировании Hive по каталогам, интерпретируется как значение **NULL**. Ранее он кодировался строкой `\N`. Если в пути раздела действительно хранится литерал `\N`, он сохраняется как обычное значение.
+
+До 4.1.4 эти два случая были неразличимы, и в обоих случаях в результатах запроса отображалось `\N`. После обновления условие `WHERE <partition_col> IS NULL` корректно находит раздел Hive по умолчанию.
+
+:::
+
+### Запросы к транзакционным таблицам Hive {#querying-hive-transactional-tables}
+
+Транзакционные таблицы Hive поддерживают семантику ACID. Подробнее см. в разделе [Транзакции Hive](https://cwiki.apache.org/confluence/display/Hive/Hive+Transactions).
+
+* Поддержка транзакционных таблиц Hive
+
+  | Тип таблицы | Поддерживаемые операции в Hive | Свойства таблицы Hive | Поддерживаемые версии Hive |
+  | --- | --- | --- | --- |
+  | Транзакционная таблица с полной поддержкой ACID | Insert, Update, Delete | `'transactional'='true'` | 4.x, 3.x, 2.x (в 2.x для чтения требуется Major Compaction в Hive) |
+  | Транзакционная таблица только для вставки | Только Insert | `'transactional'='true'`, `'transactional_properties'='insert_only'` | 4.x, 3.x, 2.x (укажите `hive.version` при создании Catalog) |
+
+* Текущие ограничения
+
+  Сценарии с исходными файлами (Original Files) не поддерживаются. При преобразовании таблицы в транзакционную новые файлы данных используют схему транзакционной таблицы Hive, а существующие файлы данных остаются в исходном формате. Такие файлы называются Original Files.
+
+### Запросы к представлениям Hive {#querying-hive-views}
+
+При выполнении запросов к представлениям Hive действуют следующие ограничения.
+
+* Определение представления Hive на HiveQL должно быть совместимо с операторами SQL, поддерживаемыми Doris. В противном случае возникает ошибка синтаксического анализа.
+
+* Некоторые функции HiveQL совпадают по имени с функциями Doris, но работают по-другому. Из-за этого результаты в Hive и Doris могут различаться. Если вы столкнулись с такой проблемой, сообщите о ней сообществу.
+
+* Начиная с 5.0.0 при включённом `iceberg.view.dialect-mode` можно выполнить `SHOW CREATE VIEW` для представлений Hive. Запросы по-прежнему используют HiveQL представления и действующие правила проверки прав. О представлениях Iceberg в том же сервисе метаданных см. в разделе [Чтение представлений Iceberg через Hive Catalog](./iceberg-catalog.mdx#view-dialect-mode-hive-catalog).
+
+### Связанные параметры {#related-parameters}
+
+* Переменные сеанса
+
+| Имя параметра | Значение по умолчанию | Описание | Поддерживается с версии |
+|---|---|---|---|
+| `hive_parquet_use_column_names` | `true` | При чтении данных таблицы Hive в формате Parquet Doris по умолчанию ищет в файле Parquet столбец с тем же именем, что и в таблице Hive. При значении `false` Doris читает данные из файла Parquet в порядке столбцов таблицы Hive без учёта их имён. Аналог переменной `parquet.column.index.access` в Hive. Параметр применяется только к именам столбцов верхнего уровня и не действует внутри Struct. | 2.1.6+, 3.0.3+ |
+| `hive_orc_use_column_names` | `true` | Работает аналогично `hive_parquet_use_column_names` для таблиц Hive в формате ORC. Аналог переменной `orc.force.positional.evolution` в Hive. | 2.1.6+, 3.0.3+ |
+
+## Операции записи {#write-operations}
+
+Для записи данных в таблицы Hive используется оператор INSERT. Поддерживаются таблицы Hive, созданные в Doris, и существующие таблицы Hive в совместимых форматах.
+
+В секционированных таблицах данные автоматически записываются в подходящий раздел. Если такого раздела нет, он создаётся на основе данных. Начиная с 4.1.5 конструкция `PARTITION (column = literal)` поддерживает статические разделы и сочетание статических и динамических столбцов секционирования. Исключите статические столбцы секционирования из списка целевых столбцов INSERT и из результата SELECT или VALUES. Остальные динамические столбцы секционирования передайте во входных данных.
+
+### INSERT INTO {#insert-into}
+
+Операция INSERT добавляет данные в целевую таблицу.
+
+```sql
+INSERT INTO hive_tbl VALUES (val1, val2, val3, val4);
+INSERT INTO hive_ctl.hive_db.hive_tbl SELECT col1, col2 FROM internal.db1.tbl1;
+
+INSERT INTO hive_tbl(col1, col2) VALUES (val1, val2);
+INSERT INTO hive_tbl(col1, col2, partition_col1, partition_col2) VALUES (1, 2, "beijing", "2023-12-12");
+```
+
+Начиная с 4.1.5 при записи можно указывать статические разделы или сочетать статические и динамические разделы.
+
+```sql
+-- Full Static Partition
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+VALUES (val1, val2);
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+SELECT col1, col2 FROM source_table;
+
+-- Hybrid Partition Mode: "partition_col1" is static, "partition_col2" comes from SELECT dynamically
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30')
+VALUES (val1, val2, partition_val2);
+INSERT INTO hive_tbl PARTITION (partition_col1='2026-07-30')
+SELECT col1, col2, partition_col2 FROM source_table;
+```
+
+### INSERT OVERWRITE {#insert-overwrite}
+
+Оператор INSERT OVERWRITE полностью заменяет существующие данные в таблице новыми.
+
+```sql
+INSERT OVERWRITE TABLE hive_tbl VALUES (val1, val2, val3, val4);
+INSERT OVERWRITE TABLE hive_ctl.hive_db.hive_tbl(col1, col2) SELECT col1, col2 FROM internal.db1.tbl1;
+```
+
+Начиная с 4.1.5 при записи можно указывать статические разделы или сочетать статические и динамические разделы.
+
+```sql
+-- Full Static Partition
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+VALUES (val1, val2);
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30', partition_col2='beijing')
+SELECT col1, col2 FROM source_table;
+
+-- Hybrid Partition Mode: "partition_col1" is static, "partition_col2" comes from SELECT dynamically
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
+VALUES (val1, val2, partition_val2);
+INSERT OVERWRITE TABLE hive_tbl PARTITION (partition_col1='2026-07-30')
+SELECT col1, col2, partition_col2 FROM source_table;
+```
+
+Семантика INSERT OVERWRITE соответствует семантике Hive, включая следующие случаи.
+
+* Если целевая таблица секционирована, а исходная таблица пуста, операция не меняет целевую таблицу.
+
+* Если целевая таблица не секционирована, а исходная таблица пуста, целевая таблица очищается.
+
+* Начиная с 4.1.5 при записи можно указывать статические разделы и использовать смешанный режим со статическими и динамическими разделами. Если исходный запрос не возвращает данных, явно указанные статические разделы сохраняют своё содержимое.
+
+**Полный пример записи в статический раздел (начиная с 4.1.5)**
+
+Настройте Hive Catalog, как описано на этой странице, подготовьте существующую базу данных `hive_ctl.hive_db` и предоставьте права на создание таблиц, запись и выполнение запросов. В Catalog, используемом для записи, необходимо настроить `fs.defaultFS`. В примере статическая дата сочетается с динамическими регионами, после чего перезаписывается один полностью заданный статический раздел.
+
+```sql
+CREATE TABLE hive_ctl.hive_db.static_write_demo (
+    id INT,
+    dt STRING,
+    region STRING
+)
+ENGINE=HIVE
+PARTITION BY LIST (dt, region) ()
+PROPERTIES ("file_format" = "parquet");
+
+INSERT INTO hive_ctl.hive_db.static_write_demo PARTITION (dt='2026-10-01')
+VALUES (1, 'beijing'), (2, 'shanghai');
+
+INSERT OVERWRITE TABLE hive_ctl.hive_db.static_write_demo
+PARTITION (dt='2026-10-01', region='beijing') VALUES (3);
+
+SELECT id, dt, region FROM hive_ctl.hive_db.static_write_demo ORDER BY id;
+```
+
+```text
++----+------------+----------+
+| id | dt         | region   |
++----+------------+----------+
+|  2 | 2026-10-01 | shanghai |
+|  3 | 2026-10-01 | beijing  |
++----+------------+----------+
+```
+
+Значения статических разделов должны быть литералами. Не указывайте ключ секционирования более одного раза и не дублируйте статический столбец секционирования в явном списке столбцов INSERT. Имена статических ключей сопоставляются без учёта регистра. Если столбец секционирования не существует, возникает ошибка.
+
+### CTAS {#ctas}
+
+С помощью оператора `CTAS (CREATE TABLE AS SELECT)` можно создать таблицу Hive и вставить в неё данные.
+
+```sql
+CREATE TABLE hive_ctas ENGINE=hive AS SELECT * FROM other_table;
+```
+
+В CTAS можно указать форматы файлов, способы секционирования и другие параметры, как показано ниже.
+
+```sql
+CREATE TABLE hive_ctas ENGINE=hive
+PARTITION BY LIST (pt1, pt2) ()
+AS SELECT col1, pt1, pt2 FROM part_ctas_src WHERE col1 > 0;
+    
+CREATE TABLE hive_ctl.hive_db.hive_ctas (col1, col2, pt1) ENGINE=hive
+PARTITION BY LIST (pt1) ()
+PROPERTIES (
+    "file_format"="parquet",
+    "compression"="zstd"
+)
+AS SELECT col1, pt1 AS col2, pt2 AS pt1 FROM test_ctas.part_ctas_src WHERE col1 > 0;
+```
+
+### Связанные параметры {#related-parameters-1}
+
+* Конфигурация BE
+
+  | Имя параметра | Значение по умолчанию | Описание |
+  | --- | --- | --- |
+  | `hive_sink_max_file_size` | 1GB | Максимальный размер файла данных. Когда объём данных превышает лимит, текущий файл закрывается и для дальнейшей записи создаётся новый. |
+  | `table_sink_partition_write_max_partition_nums_per_writer` | 128 | Максимальное число разделов, в которые может записывать каждый экземпляр на узле BE. |
+  | `table_sink_non_partition_write_scaling_data_processed_threshold` | 25MB | Порог объёма данных, при котором начинается масштабирование записи в несекционированные таблицы. На каждые дополнительные `table_sink_non_partition_write_scaling_data_processed_threshold` данных добавляется новый экземпляр записи. Механизм подбирает число экземпляров записи по объёму данных, повышая пропускную способность параллельной записи, экономя ресурсы и сокращая число файлов при небольших объёмах данных. |
+  | `table_sink_partition_write_min_data_processed_rebalance_threshold` | 25MB | Минимальный порог объёма данных для запуска перебалансировки при записи в секционированные таблицы. Перебалансировка запускается, если `current accumulated data volume` - `data volume since last rebalancing or initial accumulation` >= `table_sink_partition_write_min_data_processed_rebalance_threshold`. Если размеры итоговых файлов заметно различаются, уменьшите этот порог, чтобы выровнять их. Снижение порога может увеличить затраты на перебалансировку и повлиять на производительность. |
+  | `table_sink_partition_write_min_partition_data_processed_rebalance_threshold` | 15MB | Минимальный порог объёма данных раздела для запуска перебалансировки. Перебалансировка выполняется, если `current partition data volume` >= `threshold` \* `number of tasks already allocated to the partition`. Если размеры итоговых файлов заметно различаются, уменьшите этот порог, чтобы выровнять их. Снижение порога может увеличить затраты на перебалансировку и повлиять на производительность. |
+
+
+## Управление базами данных и таблицами {#database-and-table-management}
+
+Через Doris можно создавать и удалять базы данных и таблицы в Hive Metastore. Для этих операций Doris обращается только к API Hive Metastore. Сами метаданные Hive в Doris не хранятся и не сохраняются на диске.
+
+### Создание и удаление баз данных {#creating-and-dropping-databases}
+
+Переключитесь на нужный Catalog оператором `SWITCH` и выполните оператор `CREATE DATABASE`.
+
+```sql
+SWITCH hive_ctl;
+CREATE DATABASE [IF NOT EXISTS] hive_db;
+```
+
+При создании базы данных можно также использовать полное имя или задать её расположение, как показано ниже.
+
+```sql
+CREATE DATABASE [IF NOT EXISTS] hive_ctl.hive_db;
+
+CREATE DATABASE [IF NOT EXISTS] hive_ctl.hive_db
+PROPERTIES ('location'='hdfs://172.21.16.47:4007/path/to/db/');
+```
+
+Чтобы узнать расположение базы данных, выполните команду `SHOW CREATE DATABASE`.
+
+```sql
+mysql> SHOW CREATE DATABASE hive_db;
++----------+---------------------------------------------------------------------------------------------+
+| Database | Create Database                                                                             |
++----------+---------------------------------------------------------------------------------------------+
+| hive_db  | CREATE DATABASE hive_db LOCATION 'hdfs://172.21.16.47:4007/usr/hive/warehouse/hive_db.db'   |
++----------+---------------------------------------------------------------------------------------------+
+```
+
+Базу данных можно удалить следующим способом.
+
+```sql
+DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
+```
+
+:::caution
+Чтобы удалить базу данных Hive, сначала удалите все её таблицы. Если в базе данных остались таблицы, операция завершится ошибкой. При этом соответствующая база данных также удаляется в Hive.
+:::
+
+### Создание и удаление таблиц {#creating-and-dropping-tables}
+
+- **Создание таблиц**
+
+  Doris поддерживает создание в Hive как секционированных, так и несекционированных таблиц.
+
+  ```sql
+  -- Create unpartitioned hive table
+  CREATE TABLE unpartitioned_table (
+    `col1` BOOLEAN COMMENT 'col1',
+    `col2` INT COMMENT 'col2',
+    `col3` BIGINT COMMENT 'col3',
+    `col4` CHAR(10) COMMENT 'col4',
+    `col5` FLOAT COMMENT 'col5',
+    `col6` DOUBLE COMMENT 'col6',
+    `col7` DECIMAL(9,4) COMMENT 'col7',
+    `col8` VARCHAR(11) COMMENT 'col8',
+    `col9` STRING COMMENT 'col9'
+  )  ENGINE=hive
+  PROPERTIES (
+    'file_format'='parquet'
+  );
+  
+  -- Create partitioned hive table
+  -- The partition columns must be in table's column definition list
+  CREATE TABLE partition_table (
+    `col1` BOOLEAN COMMENT 'col1',
+    `col2` INT COMMENT 'col2',
+    `col3` BIGINT COMMENT 'col3',
+    `col4` DECIMAL(2,1) COMMENT 'col4',
+    `pt1` VARCHAR COMMENT 'pt1',
+    `pt2` VARCHAR COMMENT 'pt2'
+  )  ENGINE=hive
+  PARTITION BY LIST (pt1, pt2) ()
+  PROPERTIES (
+    'file_format'='orc',
+    'compression'='zlib'
+  );
+  
+  -- Create text format table(Since 2.1.7 & 3.0.3)
+  CREATE TABLE text_table (
+      `id` INT,
+      `name` STRING
+  ) PROPERTIES (
+      'file_format'='text',
+      'compression'='gzip',
+      'field.delim'='\t',
+      'line.delim'='\n',
+      'collection.delim'=';',
+      'mapkey.delim'=':',
+      'serialization.null.format'='\\N',
+      'escape.delim'='\\'
+  );
+  ```
+
+  После создания таблицы можно просмотреть оператор её создания в Hive с помощью команды `SHOW CREATE TABLE`.
+
+  Синтаксис создания секционированной таблицы в Doris отличается от синтаксиса Hive. В Doris столбцы секционирования необходимо включить в схему таблицы и поместить в конец схемы, сохранив их порядок.
+
+  Все приведённые выше операторы создают таблицы Hive. Начиная с 5.0.0, чтобы создать таблицу Paimon, укажите в операторе `ENGINE=paimon`. См. раздел [Запись в таблицы Paimon и управление ими](#paimon-tables-write).
+
+  :::tip
+  В кластерах Hive, где поддержка транзакций ACID включена по умолчанию, для таблиц, созданных Doris, свойство `transactional` получает значение `true`. Doris поддерживает только часть возможностей транзакционных таблиц Hive, поэтому некоторые из созданных им таблиц Hive могут оказаться недоступны для чтения из Doris. Чтобы создать нетранзакционную таблицу Hive, явно задайте `"transactional" = "false"` в свойствах таблицы.
+
+  ```sql
+  CREATE TABLE non_acid_table(
+    `col1` BOOLEAN COMMENT 'col1',
+    `col2` INT COMMENT 'col2',
+    `col3` BIGINT COMMENT 'col3'
+  ) ENGINE=hive
+  PROPERTIES (
+    'transactional'='false'
+  );
+  ```
+  :::
+
+- **Удаление таблиц**
+
+  Таблицу Hive можно удалить оператором `DROP TABLE`. При удалении таблицы удаляются все её данные, включая данные разделов.
+
+- **Сопоставление типов столбцов**
+
+  Подробнее см. в разделе [Сопоставление типов столбцов]. Действуют следующие ограничения.
+
+  - Столбцы должны допускать NULL, как предусмотрено по умолчанию. Ограничение `NOT NULL` не поддерживается.
+  - Hive 3.0 поддерживает задание значений по умолчанию. Чтобы задать их, явно добавьте `"hive.version" = "3.0.0"` в свойства Catalog.
+  - Если типы вставляемых данных несовместимы, например при вставке `'abc'` в числовой столбец, значение преобразуется в `null`.
+
+- **Секционирование**
+
+  Разделы Hive соответствуют разделам List в Doris. Поэтому при создании секционированной таблицы Hive в Doris используйте синтаксис секционирования List. Явно перечислять разделы не требуется. При вставке данных Doris автоматически создаёт соответствующий раздел Hive на основе значений данных. Поддерживаются таблицы с секционированием по одному или нескольким столбцам.
+
+- **Форматы файлов**
+
+  - ORC (по умолчанию)
+  - Parquet
+
+    При записи типа DATETIME в файл Parquet используется физический тип INT96. Тип INT64 для этой записи не используется. Такое кодирование обеспечивает совместимость с логикой версий Hive до 4.0.
+
+  - Text (поддерживается начиная с версий 2.1.7 и 3.0.3)
+
+      Формат Text поддерживает следующие свойства таблицы.
+
+		  - `field.delim` — разделитель столбцов. Значение по умолчанию — `\1`.
+		  - `line.delim` — разделитель строк. Значение по умолчанию — `\n`.
+		  - `collection.delim` — разделитель элементов сложных типов. Значение по умолчанию — `\2`.
+		  - `mapkey.delim` — разделитель ключа и значения в отображении. Значение по умолчанию — `\3`.
+		  - `serialization.null.format` — формат хранения значений `NULL`. Значение по умолчанию — `\N`.
+		  - `escape.delim` — символ экранирования. Значение по умолчанию — `\`.
+
+- **Форматы сжатия**
+
+  При выборе сжатия для создания таблиц и записи данных через Doris доступны перечисленные ниже кодеки. Значение `plain` отключает сжатие.
+
+  | Версия Doris | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x, 4.1.0–4.1.2 | `snappy` (по умолчанию), `zstd`, `plain` | `snappy`, `zlib` (по умолчанию), `zstd`, `plain` |
+  | 4.1.3 и более поздние выпуски 4.1 | `snappy` (по умолчанию), `zstd`, `plain`, `lz4` | `snappy`, `zlib` (по умолчанию), `zstd`, `plain`, `lz4` |
+  | Начиная с 4.2.0 (включая dev) | `snappy` (по умолчанию), `zstd`, `plain`, `lz4`, `gzip` | `snappy`, `zlib` (по умолчанию), `zstd`, `plain`, `lz4` |
+
+  При записи в Hive в формате Text поддерживаются `gzip`, `bzip2`, `zstd`, `lz4`, `snappy` и `plain` (по умолчанию). О поддержке сжатия при чтении существующих файлов см. в разделе [Text/CSV/JSON](../file-formats/text.md).
+
+  Для таблиц, создаваемых через Doris, выберите кодек с помощью свойства `compression`. При записи в существующие таблицы Hive Doris читает свойства таблицы `parquet.compression`, `orc.compress` и `text.compression` для соответствующих форматов файлов.
+
+- **Тип хранилища**
+
+  - HDFS
+  - Объектное хранилище
+
+## Доступ к таблицам Paimon {#paimon-tables}
+
+Начиная с 5.0.0 через Hive Catalog можно читать таблицы Paimon, зарегистрированные в том же Hive Metastore, и записывать в них данные. Doris обращается к этим таблицам через встроенный плагин Paimon Connector, поэтому для них доступны те же запросы, операции записи и изменения схемы, что и в [Paimon Catalog](./paimon-catalog.mdx), использующем Hive Metastore. Для доступа к ним достаточно существующего Hive Catalog. Таблицы Hive, Iceberg, Hudi и Paimon из одного Catalog можно использовать вместе в одном запросе.
+
+Если таблицы Paimon и Hive используют один Hive Metastore и вы хотите управлять ими через один Catalog, с одним набором настроек хранилища и одним набором прав, обращайтесь к таблицам Paimon напрямую через Hive Catalog. Если таблицы Paimon используют другой сервис метаданных, например файловую систему, REST, JDBC или Alibaba Cloud DLF, используйте Paimon Catalog.
+
+### Предварительные требования {#paimon-tables-prerequisites}
+
+* Все узлы FE и BE работают на версии 5.0.0 или новее.
+* Catalog подключается к Hive Metastore через `hive.metastore.uris`. Если единственный сервис метаданных в Catalog — Alibaba Cloud DLF, при обращении к таблицам Paimon возвращается ошибка `Paimon tables in Hive catalogs require a Hive Metastore`.
+* Плагин Paimon Connector поставляется с Doris и находится в каталоге `plugins/connector/paimon` внутри каталога развёртывания FE. Отдельная установка не требуется.
+
+Для чтения таблиц Paimon дополнительные свойства Catalog не нужны. После обновления существующие Hive Catalog определяют таблицы Paimon автоматически. Для этих таблиц используются настройки сервиса метаданных, хранилища и аутентификации Hive Catalog, а доступ к ним всегда идёт через Hive Metastore данного Catalog. Doris принудительно задаёт для `paimon.catalog.type` значение `hms` и игнорирует `paimon.metastore`, поэтому эти два свойства не позволяют переключить таблицы Paimon на другой сервис метаданных.
+
+Чтобы создавать таблицы Paimon или записывать в них данные, настройте `fs.defaultFS` и другие свойства, необходимые для записи, как описано в разделе [Настройка Catalog](#configure-catalog). Убедитесь, что учётные данные хранилища позволяют создавать, записывать, переименовывать и удалять файлы в расположении таблицы.
+
+### Определение таблиц Paimon {#paimon-tables-identification}
+
+Doris распознаёт таблицу в Hive Metastore как таблицу Paimon при выполнении любого из следующих условий.
+
+* Параметр таблицы `table_type` имеет значение `PAIMON`. Paimon задаёт этот параметр при создании таблицы в Hive Metastore.
+* Параметр таблицы `storage_handler` имеет значение `org.apache.paimon.hive.PaimonStorageHandler`, как у таблиц, созданных в Hive с помощью `STORED BY`.
+* Входной формат (InputFormat) таблицы — `org.apache.paimon.hive.mapred.PaimonInputFormat`.
+
+Таблицы, которые не удовлетворяют ни одному из этих условий, по-прежнему распознаются как таблицы Iceberg, Hudi или Hive по действующим правилам.
+
+### Быстрый старт {#paimon-tables-quick-start}
+
+В следующем примере используются Hive Catalog `hive_ctl` и его существующая база данных `hive_db`. Специальные свойства Paimon в Catalog не заданы.
+
+```sql
+CREATE CATALOG hive_ctl PROPERTIES (
+    'type' = 'hms',
+    'hive.metastore.uris' = 'thrift://127.0.0.1:9083',
+    'fs.defaultFS' = 'hdfs://127.0.0.1:8020'
+);
+
+-- ENGINE=paimon creates a Paimon table
+CREATE TABLE hive_ctl.hive_db.events (
+    id INT,
+    name STRING,
+    region STRING
+) ENGINE=paimon
+PARTITION BY (region) ()
+PROPERTIES ('file.format' = 'parquet');
+
+-- Without ENGINE, the table is a Hive table
+CREATE TABLE hive_ctl.hive_db.labels (
+    id INT,
+    label STRING
+) PROPERTIES ('file_format' = 'parquet');
+
+INSERT INTO hive_ctl.hive_db.events VALUES (1, 'alice', 'east'), (2, 'bob', 'west');
+INSERT INTO hive_ctl.hive_db.labels VALUES (1, 'a'), (2, 'b');
+
+-- Join the Paimon table with the Hive table in one query
+SELECT e.id, e.name, e.region, l.label
+FROM hive_ctl.hive_db.events e
+JOIN hive_ctl.hive_db.labels l ON e.id = l.id
+ORDER BY e.id;
+```
+
+```text
++----+-------+--------+-------+
+| id | name  | region | label |
++----+-------+--------+-------+
+|  1 | alice | east   | a     |
+|  2 | bob   | west   | b     |
++----+-------+--------+-------+
+```
+
+К таблицам Paimon, которые другие движки зарегистрировали в Hive Metastore, можно обращаться тем же способом, используя имена из трёх частей.
+
+### Запросы к таблицам Paimon {#paimon-tables-query}
+
+Таблицы Paimon поддерживают те же возможности запросов, что и в Paimon Catalog, в том числе перечисленные ниже.
+
+| Возможность | Синтаксис | Документация |
+| --- | --- | --- |
+| Чтение предыдущих версий | `FOR VERSION AS OF`, `FOR TIME AS OF`, `@options(...)` | [Чтение предыдущих версий](./paimon-catalog.mdx#time-travel) |
+| Инкрементальный запрос | `@incr(...)` | [Пакетный инкрементальный запрос](./paimon-catalog.mdx#batch-incremental-query) |
+| Ветви и теги | `@branch(...)`, `@tag(...)` | [Ветви и теги](./paimon-catalog.mdx#branch-and-tag) |
+| Столбцы метаданных файлов | `__paimon_file_path`, `__paimon_row_index` | [Столбцы метаданных файлов](./paimon-catalog.mdx#file-metadata-columns) |
+| Системные таблицы | `tbl$snapshots`, `tbl$schemas`, `tbl$files`, `tbl$partitions`, `tbl$audit_log` и другие | [Системные таблицы](./paimon-catalog.mdx#system-tables) |
+
+В продолжение примера из раздела «Быстрый старт» следующие операторы записывают данные ещё раз, выводят список снимков и читают данные первого снимка.
+
+```sql
+INSERT INTO hive_ctl.hive_db.events VALUES (3, 'carol', 'east');
+
+SELECT snapshot_id, commit_kind FROM hive_ctl.hive_db.events$snapshots ORDER BY snapshot_id;
+```
+
+```text
++-------------+-------------+
+| snapshot_id | commit_kind |
++-------------+-------------+
+|           1 | APPEND      |
+|           2 | APPEND      |
++-------------+-------------+
+```
+
+```sql
+SELECT id, name FROM hive_ctl.hive_db.events FOR VERSION AS OF 1 ORDER BY id;
+```
+
+```text
++----+-------+
+| id | name  |
++----+-------+
+|  1 | alice |
+|  2 | bob   |
++----+-------+
+```
+
+Операторы для работы с метаданными также ведут себя так же, как в Paimon Catalog.
+
+* `DESC` и `SHOW CREATE TABLE` возвращают те же результаты, что и в Paimon Catalog. `SHOW CREATE TABLE` возвращает определение таблицы Paimon, включая её расположение и свойства.
+* Для таблицы Paimon `SHOW PARTITIONS` возвращает пять столбцов — `Partition`, `PartitionKey`, `RecordCount`, `FileSizeInBytes` и `FileCount`. Они содержат соответственно имя раздела (например, `region=east`), имена столбцов секционирования, число записей, суммарный размер файлов данных в байтах и число файлов данных. Для таблицы Hive оператор по-прежнему возвращает только столбец `Partition`.
+* Табличная функция `partition_values()` также поддерживает таблицы Paimon и возвращает разделы снимка таблицы, который используется в запросе. Поддерживаемые типы столбцов секционирования и обработка ошибок описаны в разделе [PARTITION_VALUES](../../sql-manual/sql-functions/table-valued-functions/partition-values.md).
+
+### Запись в таблицы Paimon и управление ими {#paimon-tables-write}
+
+При выполнении `CREATE TABLE` в Hive Catalog параметр `ENGINE` принимает значение `hive` (по умолчанию) или `paimon`.
+
+* Если `ENGINE` опущен или задано `ENGINE=hive`, Doris создаёт таблицу Hive. См. раздел [Создание и удаление таблиц](#creating-and-dropping-tables).
+* При `ENGINE=paimon` Doris создаёт таблицу Paimon в Hive Metastore. Параметры таблицы Paimon, такие как первичный ключ, бакеты и формат файлов, указываются в `PROPERTIES`, например `primary-key`, `bucket` и `file.format`. Таблицы Paimon не поддерживают конструкцию Doris `DISTRIBUTED BY`. Чтобы задать число бакетов, используйте свойство `bucket`. Столбцы определяются по правилам Paimon Catalog. Описанные выше ограничения таблиц Hive, включая отсутствие поддержки `NOT NULL`, на таблицы Paimon не распространяются.
+
+После создания таблицы Paimon принимают те же операторы записи и изменения схемы, что и в Paimon Catalog. В их числе `INSERT INTO`, `INSERT OVERWRITE`, `DELETE`, `UPDATE` и `MERGE INTO` для таблиц с первичным ключом, изменение столбцов через `ALTER TABLE` и удаление таблиц через `DROP TABLE`. Ограничения каждого оператора также совпадают с ограничениями в Paimon Catalog. См. раздел [Операции записи](./paimon-catalog.mdx#write-operations) в документации Paimon Catalog.
+
+В следующем примере создаётся таблица с первичным ключом, затем обновляются и удаляются строки и добавляется столбец.
+
+```sql
+CREATE TABLE hive_ctl.hive_db.orders (
+    order_id INT NOT NULL,
+    amount INT
+) ENGINE=paimon
+PROPERTIES (
+    'primary-key' = 'order_id',
+    'bucket' = '2'
+);
+
+INSERT INTO hive_ctl.hive_db.orders VALUES (1, 10), (2, 20), (3, 30);
+UPDATE hive_ctl.hive_db.orders SET amount = amount + 1 WHERE order_id = 1;
+DELETE FROM hive_ctl.hive_db.orders WHERE order_id = 2;
+ALTER TABLE hive_ctl.hive_db.orders ADD COLUMN note STRING;
+
+SELECT order_id, amount FROM hive_ctl.hive_db.orders ORDER BY order_id;
+```
+
+```text
++----------+--------+
+| order_id | amount |
++----------+--------+
+|        1 |     11 |
+|        3 |     30 |
++----------+--------+
+```
+
+При записи и управлении таблицами учитывайте следующее.
+
+* При записи в секционированную таблицу Paimon значения разделов записываются как обычные столбцы данных. Таблицы Paimon не принимают список имён разделов. Например, `INSERT INTO tbl PARTITION (p1) ...` возвращает ошибку `Paimon tables do not support PARTITION name lists`. Чтобы перезаписать статический раздел, см. раздел [Вставка и перезапись данных](./paimon-catalog.mdx#insert-and-overwrite-data) в документации Paimon Catalog.
+* После успешной записи через Catalog последующие запросы могут сразу читать новые данные. О том, когда становятся видны данные, записанные другими движками или через другие Catalog, см. в разделе [Кэш метаданных для таблиц Paimon](#paimon-tables-cache).
+* Операторы `CREATE DATABASE` и `DROP DATABASE` в Hive Catalog всегда работают с базами данных Hive Metastore. Таблицы Paimon и Hive хранятся в одних и тех же базах данных.
+
+### Права доступа {#paimon-tables-privileges}
+
+Для таблиц Paimon используются имеющиеся типы прав Hive Catalog.
+
+* Права, выданные на Catalog, базу данных или таблицу, применяются к таблицам Paimon так же, как к таблицам Hive.
+* Для запроса к системной таблице, например `events$snapshots`, требуется право `SELECT_PRIV` на её базовую таблицу `events`.
+
+:::caution
+После обновления до 5.0.0 права, выданные с шаблонами наподобие `hive_ctl.*.*` и `hive_ctl.hive_db.*`, распространяются и на таблицы Paimon в Hive Metastore. Перед обновлением проверьте такие права и сузьте их область действия, если пользователям не следует обращаться к таблицам Paimon через Hive Catalog.
+:::
+
+### Кэш метаданных для таблиц Paimon {#paimon-tables-cache}
+
+Таблицы Paimon в Hive Catalog используют записи кэша `paimon`. Они настраиваются в Hive Catalog теми же ключами, что и в [Paimon Catalog](./paimon-catalog.mdx#meta-cache), и действуют только на таблицы Paimon. Таблицы Hive в том же Catalog по-прежнему используют записи `hive`.
+
+| Свойство | Значение по умолчанию | Описание |
+| --- | --- | --- |
+| `meta.cache.paimon.table.ttl-second` | `86400` | TTL в секундах для последнего снимка каждой таблицы Paimon, сохранённого в кэше. Отсчёт начинается с последнего обращения. Если `schema.cache.ttl-second` не задан явно, это также TTL кэша схем таблиц Paimon. Значение `0` или `-1` отключает оба кэша, даже если задан `schema.cache.ttl-second`. Здесь значение `-1` отключает кэши целиком. Бессрочное хранение при этом не используется. |
+| `schema.cache.ttl-second` (унифицированный ключ `meta.cache.default.schema.ttl-second`) | `86400` | Если свойство задано явно, кэш схем таблиц Paimon использует этот TTL, кроме случаев, когда для `meta.cache.paimon.table.ttl-second` задано `0` или `-1`. В Hive Catalog свойство `schema.cache.ttl-second` также действует на кэши схем и объектов таблиц Hive. См. раздел [Сопоставление и преобразование устаревших параметров](#meta-cache-mapping). |
+| `meta.cache.paimon.partition_view.enable` / `ttl-second` / `capacity` / `max-weight` | `true` / `86400` / `1000` / не задано | Кэш списка разделов и статистики разделов, полученных из снимка Paimon. Свойство `max-weight` задаёт необязательный лимит на оценочный объём памяти. |
+
+Операторы `CREATE CATALOG` и `ALTER CATALOG` проверяют указанные свойства `meta.cache.paimon.*`. При недопустимом значении оператор завершается ошибкой. Среди ключей `meta.cache.paimon.*` только запись `partition_view` поддерживает `max-weight`.
+
+Когда становятся видны новые данные
+
+* В пределах TTL кэша запросы продолжают читать сохранённый в кэше последний снимок. Данные, зафиксированные другими движками или через другие Catalog, становятся видны только после истечения срока действия записи кэша или выполнения `REFRESH TABLE`. Поскольку TTL отсчитывается с последнего обращения, запросы к часто используемой таблице могут продолжать читать кэшированный снимок. Чтобы прочитать новые данные, обновите метаданные вручную. Команды `REFRESH DATABASE` и `REFRESH CATALOG` в Hive Catalog также обновляют метаданные его таблиц Paimon.
+* Чтобы каждый запрос читал последний снимок, задайте для `meta.cache.paimon.table.ttl-second` значение `0`, как показано ниже.
+
+  ```sql
+  ALTER CATALOG hive_ctl SET PROPERTIES ('meta.cache.paimon.table.ttl-second' = '0');
+  ```
+
+### Частые вопросы {#paimon-tables-faq}
+
+1. Запрос к таблице Paimon завершается ошибкой `Cannot serve paimon-on-HMS tables in catalog '<catalog>': the paimon connector plugin is not available`
+
+    Doris не может загрузить плагин Paimon Connector. Проверьте наличие всех файлов в каталоге `plugins/connector/paimon` внутри каталога развёртывания FE. После восстановления плагин снова загрузится при следующем обращении. Создавать Catalog заново не требуется.
+
+2. Обращение к таблице Paimon завершается ошибкой `Paimon tables in Hive catalogs require a Hive Metastore`
+
+    Единственный сервис метаданных в Catalog — Alibaba Cloud DLF, поэтому обращаться к таблицам Paimon через него невозможно. Создайте для этих таблиц [Paimon Catalog](./paimon-catalog.mdx).
+
+3. Запрос не возвращает данные, которые только что записал другой движок
+
+    Doris кэширует последний снимок таблиц Paimon. Выполните `REFRESH TABLE` или уменьшите значение `meta.cache.paimon.table.ttl-second`. См. раздел [Кэш метаданных для таблиц Paimon](#paimon-tables-cache).
+
+## Подписка на события Hive Metastore {#subscribing-to-hive-metastore-events}
+
+Узлы FE периодически считывают события уведомлений из HMS. Это позволяет Doris обнаруживать изменения метаданных таблиц Hive в реальном времени и своевременно обновлять метаданные. Сейчас поддерживаются следующие события.
+
+| Событие | Действие и поведение |
+| --- | --- |
+| CREATE DATABASE | Создаёт базу данных в соответствующем каталоге данных. |
+| DROP DATABASE | Удаляет базу данных из соответствующего каталога данных. |
+| ALTER DATABASE | Меняет в основном свойства базы данных, комментарии и расположения для хранения по умолчанию. Эти изменения не влияют на возможность Doris выполнять запросы к внешним каталогам данных, поэтому событие пока игнорируется. |
+| CREATE TABLE | Создаёт таблицу в соответствующей базе данных. |
+| DROP TABLE | Удаляет таблицу из соответствующей базы данных и инвалидирует кэш таблицы. |
+| ALTER TABLE | При переименовании удаляет старую таблицу и создаёт таблицу с новым именем. В остальных случаях инвалидирует кэш таблицы. |
+| ADD PARTITION | Добавляет раздел в кэшированный список разделов соответствующей таблицы. |
+| DROP PARTITION | Удаляет раздел из кэшированного списка разделов и инвалидирует кэш раздела. |
+| ALTER PARTITION | При переименовании удаляет старый раздел и создаёт раздел с новым именем. В остальных случаях инвалидирует кэш раздела. |
+
+:::tip
+1. Если при импорте данных изменяются файлы, для секционированных таблиц возникает событие `ALTER PARTITION`, а для несекционированных — `ALTER TABLE`.
+
+2. Если изменить файловую систему напрямую, минуя HMS, сервис HMS не сгенерирует соответствующие события и Doris не обнаружит изменения метаданных.
+:::
+
+С этой возможностью связаны следующие параметры в `fe.conf`.
+
+1. `enable_hms_events_incremental_sync` — включает автоматическую инкрементальную синхронизацию метаданных. По умолчанию она отключена.
+
+2. `hms_events_polling_interval_ms` — интервал чтения событий. По умолчанию — 10000 миллисекунд.
+
+3. `hms_events_batch_size_per_rpc` — максимальное число событий, считываемых за вызов RPC. По умолчанию — 500.
+
+Чтобы использовать эту возможность вне Huawei Cloud MRS, измените файл `hive-site.xml` сервиса HMS и перезапустите оба сервиса — HMS и HiveServer2.
+
+```xml
+<property>
+    <name>hive.metastore.event.db.notification.api.auth</name>
+    <value>false</value>
+</property>
+<property>
+    <name>hive.metastore.dml.events</name>
+    <value>true</value>
+</property>
+<property>
+    <name>hive.metastore.transactional.event.listeners</name>
+    <value>org.apache.hive.hcatalog.listener.DbNotificationListener</value>
+</property>
+```
+
+Для Huawei Cloud MRS измените файл `hivemetastore-site.xml` и перезапустите оба сервиса — HMS и HiveServer2.
+
+```xml
+<property>
+    <name>metastore.transactional.event.listeners</name>
+    <value>org.apache.hive.hcatalog.listener.DbNotificationListener</value>
+</property>
+```
+
+## Приложение {#appendix}
+
+### Механизм транзакций {#transaction-mechanism}
+
+Операции записи в Hive выполняются в отдельной транзакции. До фиксации транзакции данные недоступны извне. Связанные операции с таблицами становятся видны другим пользователям только после фиксации транзакции.
+
+Транзакции обеспечивают атомарность. Все операции внутри транзакции либо завершаются успешно вместе, либо вместе завершаются неудачей.
+
+Транзакции не могут гарантировать полную изоляцию операций. Чтобы свести к минимуму несогласованность, операции с файловой системой выполняются отдельно от операций с метаданными Hive Metastore.
+
+Например, если транзакция меняет несколько разделов таблицы Hive и работа разделена на две партии, первая партия может стать видимой извне до завершения второй. Разделы первой партии уже можно прочитать, а разделы второй пока недоступны.
+
+Если при фиксации транзакции возникают исключения, транзакция полностью откатывается, включая изменения файлов HDFS и метаданных Hive Metastore. Дополнительных действий от пользователя не требуется.
+
+### Механизм параллельной записи {#concurrent-writing-mechanism}
+
+Apache Doris поддерживает параллельную запись с помощью нескольких операторов вставки. При этом пользователям необходимо следить, чтобы параллельные операции записи не конфликтовали.
+
+В обычных нетранзакционных таблицах Hive нет полноценного механизма транзакций. Механизм транзакций Apache Doris сокращает периоды несогласованности, но не гарантирует полного соблюдения свойств ACID. Поэтому при параллельной записи в таблицы Hive через Apache Doris возможны нарушения согласованности данных.
+
+1. **Параллельные операции `INSERT`**
+
+2. Операции `INSERT` добавляют данные. При параллельном выполнении они не конфликтуют и дают ожидаемый результат.
+
+3. **Параллельные операции `INSERT OVERWRITE`**
+
+4. Параллельные операции `INSERT OVERWRITE` для одной и той же таблицы или одного и того же раздела могут привести к потере или повреждению данных и дать непредсказуемые результаты.
+
+5. Обычно используют следующие способы избежать конфликтов.
+
+   * В секционированных таблицах записывайте данные в разные разделы. Параллельные операции с разными разделами не конфликтуют.
+
+   * Чтобы избежать конфликтов при записи в несекционированные таблицы, используйте `INSERT` вместо `INSERT OVERWRITE`.
+
+   * Для операций, которые могут конфликтовать, обеспечьте на стороне приложения выполнение только одной операции записи в каждый момент времени.
+
+### Файловые операции в HDFS {#hdfs-file-operations}
+
+Данные таблиц Hive в HDFS обычно сначала записываются во временный каталог. Затем запись завершается операциями файловой системы, такими как `rename`. Ниже описаны файловые операции HDFS для разных сценариев записи данных.
+
+Временный каталог данных имеет формат `/tmp/.doris_staging/<username>/<uuid>`
+
+Имена записываемых файлов данных имеют формат `<query-id>_<uuid>-<index>.<compress-type>.<file-type>`
+
+Примеры файловых операций для разных сценариев приведены ниже.
+
+1. **Несекционированная таблица**
+
+   * **Добавление данных**
+
+     * Каталог целевой таблицы — `hdfs://ns/usr/hive/warehouse/example.db/table1`
+
+     * Временный файл — `hdfs://ns/tmp/.doris_staging/root/f02247cb662846038baae272af5eeb05/b35fdbcea3a4e39-86d1f36987ef1492_7e3985bf-9de9-4fc7-b84e-adf11aa08756-0.orc`
+
+     * На этапе фиксации все временные файлы перемещаются в каталог целевой таблицы.
+
+   * **Перезапись данных**
+
+     * Каталог целевой таблицы — `hdfs://ns/usr/hive/warehouse/example.db/table1`
+
+     * Временный файл — `hdfs://ns/tmp/.doris_staging/root/f02247cb662846038baae272af5eeb05/b35fdbcea3a4e39-86d1f36987ef1492_7e3985bf-9de9-4fc7-b84e-adf11aa08756-0.orc`
+
+     * Порядок действий при фиксации
+
+       1. Каталогу целевой таблицы присваивается временное имя `hdfs://ns/usr/hive/warehouse/example.db/_temp_b35fdbcea3a4e39-86d1f36987ef1492_table1`
+
+       2. Временный каталог с новыми данными переименовывается в каталог целевой таблицы.
+
+       3. Временный каталог со старыми данными целевой таблицы удаляется.
+
+2. **Секционированная таблица**
+
+   * **Добавление данных в новый раздел**
+
+     * Каталог целевой таблицы — `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01`
+
+     * Временный файл — `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc`
+
+     * На этапе фиксации временный каталог переименовывается в каталог целевой таблицы.
+
+   * **Добавление данных в существующий раздел**
+
+     * Каталог целевой таблицы — `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01`
+
+     * Временный файл — `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc`
+
+     * На этапе фиксации файлы из временного каталога перемещаются в каталог целевой таблицы.
+
+   * **Перезапись существующего раздела**
+
+     * Каталог целевой таблицы — `hdfs://ns/usr/hive/warehouse/example.db/table2/part_col=2024-01-01`
+
+     * Временный файл — `hdfs://ns/tmp/.doris_staging/root/a7eac7505d7a42fdb06cb9ef1ea3e912/par1=a/d678a74d232345e0-b659e2fb58e86ffd_549ad677-ee75-4fa1-b8a6-3e821e1dae61-0.orc`
+
+     * Порядок действий при фиксации
+
+       1. Каталогу целевого раздела присваивается временное имя `hdfs://ns/usr/hive/warehouse/example.db/table2/_temp_d678a74d232345e0-b659e2fb58e86ffd_part_col=2024-01-01`
+
+       2. Временный каталог с новыми данными раздела переименовывается в каталог целевого раздела.
+
+       3. Временный каталог со старыми данными целевого раздела удаляется.
+
+### Журнал изменений {#change-log}
+
+| Версия Doris | Поддерживаемые возможности |
+| --- | --- |
+| 2.1.6 | Поддержка обратной записи в таблицы Hive |
+| 3.0.4 | Поддержка таблиц Hive в формате JsonSerDe. Поддержка транзакционных таблиц в Hive4. |
+| 5.0.0 | Поддержка чтения, записи и создания таблиц Paimon, зарегистрированных в Hive Metastore. |

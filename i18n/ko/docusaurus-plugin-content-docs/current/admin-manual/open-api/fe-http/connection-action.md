@@ -51,7 +51,7 @@
 
     ```
     GET /api/connection?connection_id=101
-
+    
     Response:
     {
     	"msg": "OK",

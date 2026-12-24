@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "9169b4533c57ecae822213ddb5190860ab2f49270db7bed387d70bd254f06867",
-    "sourceTechnicalHash": "f041f1ef76a703797cbeccd3d72435cf897d1e1df5b05abc945a7a6b0826a119",
-    "targetHash": "505fb0116f86042c8c092ef8104b4e39192b5fa926e73d135db0b9e879791964",
+    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceHash": "121acf69384496fb08532142f5fea1bbf0bf9fdf17939fb1220896529f911c75",
+    "sourceTechnicalHash": "a05f5c6d042f974337f968b5f26d733b38ffc068b83130d26ea232f1ba569ab2",
+    "targetHash": "1b702098931f525895e8d532f315d7d1d19ca62c2270f8ba67926033b6594fd2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:07:27.668Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-11-14T16:48:35.106Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "121acf69384496fb08532142f5fea1bbf0bf9fdf17939fb1220896529f911c75",
+      "targetHash": "1b702098931f525895e8d532f315d7d1d19ca62c2270f8ba67926033b6594fd2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
+        "blob": "e9a585415e966917590daf2971b3f8ab7e1f1968"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/basic-element/sql-data-types/string-type/STRING.md",
+        "blob": "7cdc529729b563e4de9337cd8f35b75f7452b2f2"
+      }
+    }
   }
 }

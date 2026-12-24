@@ -51,7 +51,7 @@ TO_JSON(<value>)
 - 日期类型：DATETIME、DATE、TIME
 - IP类型：IPV4、IPV6
 - 复杂类型：MAP
-- 文件类型：FILE（自 4.2.0 起支持）
+- 文件类型：FILE（自 4.1.6 / 4.2.1 版本起）
 
 对于 DATETIME、DATE、TIME、IPV4、IPV6 这些没有对应 JSONB 类型的数据，它们会被转换成 STRING 类型。
 对于 MAP 类型，会被转换成 JSONB 的 Object 类型。其中 Map 的键必须为STRING类型，这是因为JSON的标准规定，Object的Key只能为字符串。
@@ -69,10 +69,10 @@ TO_JSON(<value>)
 ### FILE 值
 
 :::note
-自 4.2.0 起支持
+自 4.1.6 / 4.2.1 版本起
 :::
 
-以下为概念示例，假设上游数据源提供 `FILE` 列 `f`（当前版本尚未启用 SQL `FILE` 构造函数与表列）：
+以下示例基于 `FILE` 列 `f`（4.1.6 中可由 Paimon BLOB 列提供 `FILE` 值；4.2.1 暂未包含该数据源，且 SQL 层尚未启用 `FILE` 构造函数与表列）：
 
 ```sql
 SELECT TO_JSON(f) AS j

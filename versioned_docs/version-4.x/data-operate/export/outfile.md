@@ -272,6 +272,27 @@ PROPERTIES(
 - If it is larger than 2 GB, the data is split into multiple files.
 - File splitting guarantees that one row of data is stored entirely within a single file, so the actual file size is not strictly equal to `max_file_size`.
 
+### Scenario 6: Sort files by sequence number
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, use `file_name_padding` to pad sequence numbers with leading zeros when downstream tools sort filenames lexicographically. For example, this keeps `_10.csv` from sorting before `_2.csv` under the same prefix. The setting accepts integers from 0 to 10 and defaults to 0 (no padding).
+
+Use an account with export privileges. Replace the path, region, and credentials with settings for a writable S3 location.
+
+```sql
+SELECT 7 AS id
+INTO OUTFILE "s3://bucket/export/part_"
+FORMAT AS CSV
+PROPERTIES (
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
+    "s3.region" = "us-east-1",
+    "s3.access_key" = "<access_key>",
+    "s3.secret_key" = "<secret_key>",
+    "file_name_padding" = "5"
+);
+```
+
+The first file containing `7` ends in `_00000.csv`. Numbers wider than the specified width are never truncated. During parallel export, each writer starts its own sequence at 0. Padding does not guarantee row order across writers.
+
 ## Notes
 
 <!-- Knowledge type: Configuration parameters / Troubleshooting -->

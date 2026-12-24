@@ -19,6 +19,12 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Operating procedure -->
 <!-- Applicable scenario: Continuously sync an entire PostgreSQL database to Doris -->
 
@@ -48,6 +54,8 @@ Follow the steps below to create and check the status of a PostgreSQL Auto Table
 
 ### Step 1: Create a Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the PostgreSQL source.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job:
 
 ```sql
@@ -57,8 +65,8 @@ FROM POSTGRES (
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "include_tables" = "test_tbls",
@@ -77,6 +85,19 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 
 For more general operations (pause, resume, delete, view tasks, etc.), see [Continuous Load Overview](./continuous-load-overview.md).
 
+### Change the tables to sync
+
+Since 4.2.0, you can change `include_tables` after the job commits an incremental offset and you pause it. Create `payments` in the `public` schema used above. If you manage your own publication, add `payments` to it first. Follow the [steps for changing CDC tables](./continuous-load-overview.md#change-include-tables) to verify the offset, pause the job, and wait for running tasks to finish. Then submit the complete list of tables to sync.
+
+```sql
+ALTER JOB test_postgres_job
+FROM POSTGRES ("include_tables" = "test_tbls,payments")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'test_postgres_job';
+```
+
+After the job resumes, it syncs only the listed tables. Retained tables continue from the committed incremental offset. Doris takes a snapshot of each newly added table first.
+
 ## Parameter Reference
 
 <!-- Knowledge type: Configuration parameters -->
@@ -88,16 +109,16 @@ PostgreSQL source parameters configure the JDBC connection, sync scope, and full
 | Parameter            | Default | Description                                                                                                                                                                       |
 | -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | jdbc_url             | -       | PostgreSQL JDBC connection string                                                                                                                                                 |
-| driver_url           | -       | Path to the JDBC driver jar. Supports file name, local absolute path, and HTTP URL. See [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) for details |
+| driver_url           | -       | Path to the JDBC driver jar. Supports file name, local absolute path, and HTTP URL. See [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) for details. Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | driver_class         | -       | JDBC driver class name                                                                                                                                                            |
-| user                 | -       | Database user name                                                                                                                                                                |
-| password             | -       | Database password                                                                                                                                                                 |
+| user                 | -       | Username of the sync account on the source database.                                                                                                                              |
+| password             | -       | Password for the same sync account.                                                                                                                                               |
 | database             | -       | Database name                                                                                                                                                                     |
 | schema               | -       | Schema name                                                                                                                                                                       |
-| include_tables       | -       | Tables to sync, separated by commas. If left empty, all tables are synced by default                                                                                              |
+| include_tables       | -       | Tables to sync, separated by commas. If omitted at job creation, all eligible tables are synced by default                                                                                              |
 | offset               | latest  | latest: incremental-only sync; initial: full + incremental sync                                                                                                                   |
-| snapshot_split_size  | 40960 (8096 before 4.1.4)    | Size of a split (in rows). During full sync, a table is divided into multiple splits for synchronization                                                                          |
-| snapshot_parallelism | 1       | Parallelism during the full-sync phase, that is, the maximum number of splits scheduled in a single Task                                                                          |
+| snapshot_split_size  | 40960    | Size of a split (in rows). During full sync, a table is divided into multiple splits for synchronization                                                                          |
+| `snapshot_parallelism` | Automatic (`1` in 4.1.5) | Maximum number of splits an Auto Table Creation Sync task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, the default is half the CPU core count of the executing BE, rounded down to a minimum of one. The FE parameter [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) caps both explicit and automatic values at 16 by default. |
 
 ### Doris Target Database Parameters
 
@@ -163,7 +184,7 @@ No. The automatic table creation phase skips target tables that already exist. Y
 
 **Q5: How can I sync only incremental data and skip the full-sync phase?**
 
-Set `offset` to `latest`. The job will only consume the latest incremental changes and will no longer perform full initialization.
+Set `offset` to `latest` when creating the job to sync only incremental changes for the initial tables. Since 4.2.0, Doris still takes a full snapshot of any table you add later with `ALTER JOB`.
 
 ## Related Docs
 

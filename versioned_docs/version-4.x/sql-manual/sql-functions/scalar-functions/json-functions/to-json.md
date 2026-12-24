@@ -51,7 +51,7 @@ Additionally, the function supports converting the following types:
 - Date types: DATETIME, DATE, TIME
 - IP types: IPV4, IPV6
 - Complex types: MAP
-- File type: FILE (supported since 4.2.0)
+- File type: FILE (since 4.1.6 / 4.2.1)
 
 For DATETIME, DATE, TIME, IPV4, IPV6 types that don't have corresponding JSONB types, they will be converted to STRING type.
 For MAP type, it will be converted to JSONB Object type. The Map keys must be STRING type, as JSON standard requires Object keys to be strings.
@@ -69,10 +69,10 @@ When the input `value` is SQL NULL, the function returns SQL NULL (not a JSON nu
 ### FILE values
 
 :::note
-Since 4.2.0
+Since 4.1.6 / 4.2.1
 :::
 
-Conceptual example assuming a data source provides a `FILE` column `f` (SQL `FILE` constructors and table columns are not yet enabled in the current release):
+Example using a `FILE` column `f` (in 4.1.6, Paimon BLOB columns provide `FILE` values; 4.2.1 has no such source yet, and SQL `FILE` constructors and table columns are not enabled):
 
 ```sql
 SELECT TO_JSON(f) AS j

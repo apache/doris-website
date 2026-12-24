@@ -8,7 +8,7 @@
 
 ## Description
 
-Converts a string to UUID; returns the fallback UUID for invalid text or `NULL` input, or the all-zero UUID if no fallback is specified.
+Supported since version 4.2.0. Converts a string to UUID; returns the fallback UUID for invalid text or `NULL` input, or the all-zero UUID if no fallback is specified.
 
 ## Alias
 

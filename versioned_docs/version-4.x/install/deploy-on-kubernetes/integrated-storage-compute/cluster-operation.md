@@ -412,29 +412,142 @@ admin set frontend config("disable_tablet_scheduler" = "false");
 
 ## Start FE in metadata_failure_recovery Mode
 
-When FE cannot elect a master and the service is unavailable, you can select a node with the largest `VLSN` value and force-start it as the master node using the `metadata_failure_recovery` mechanism to recover the cluster.
+FE keeps its metadata in BDB JE and replicates it to all FEs. A Master needs the votes of a majority of the Followers. When a majority of the Followers lose their metadata at the same time, for example because their PVCs are lost together with their nodes, no Master can be elected and the cluster stops serving. In `metadata_failure_recovery` mode, one Follower resets the BDB JE replication group so that it is the only member, and starts as the Master. All other FEs are then rebuilt from it.
 
-### Start in Recovery Mode in a Container Environment
-
-1. Find the node with the largest `VLSN` value.
-   In K8s, each time the FE Pod starts, it outputs the most recent 10 `VLSN` records on this node, as shown below:
-    ```
-    the annotations value:
-    the value not equal!  debug
-    /opt/apache-doris/fe/doris-meta/bdb/je.info.0:19:2025-08-05 03:42:47.650 UTC INFO [fe_f35530c4_3ff1_48fe_80d1_cc8e32dbc942] Replica-feeder fe_d8763579_92da_4d72_8c58_4e62b88bdff0 start stream at VLSN: 30
-    /opt/apache-doris/fe/doris-meta/bdb/je.info.0:21:2025-08-05 03:42:47.659 UTC INFO [fe_f35530c4_3ff1_48fe_80d1_cc8e32dbc942] Replica initialization completed. Replica VLSN: -1  Heartbeat master commit VLSN: 49  DTVLSN:0 Replica VLSN delta: 50
-    [Tue Aug  5 06:14:05 UTC 2025] start with meta run start_fe.sh with additional options: '--console'
-    ```
-   The above shows the `VLSN` records output when an instance cluster's FE starts. The current node's largest `VLSN` is 30 (the log output prefix is `start stream at VLSN:`).
-2. Select the pod of the node with the largest value as the node using the recovery mechanism.
-   After finding the pod of the node with the largest `VLSN` value, add the annotation that requires the recovery mechanism to start to the pod using the following command.
-    ```
-    kubectl annotate pod {podName} "selectdb.com.doris/recovery=true"
-    ```
-   When the Pod restarts again, the current node automatically adds ` --metadata_failure_recovery` to the startup command, and the service starts in recovery mode.
-3. After the service is normal, you must remove the annotation added in step 2. Otherwise, unexpected behavior may occur after subsequent node restarts.
-
-:::tip Tip
-1. After adding the annotation, do not restart by deleting the pod, as this will cause the annotation to be lost. Wait for kubelet to automatically restart and pull up the pod, or enter the container and manually kill the process.
-2. When starting in `metadata_failure_recovery` mode, FE log replay takes a long time. Before using this mode to start, modify the [startup probe timeout](install-config-cluster.md#startup-probe-timeout-configuration) of the FE service first, then delete all FE Pods to start `metadata_failure_recovery`.
+:::caution Caution
+- Use this mode only when no Master can be elected. While a Master is running, an FE that lost its metadata does not need this mode: delete the PVC and the Pod of that FE. The StatefulSet creates both again, and the FE copies the metadata from the Master when it starts.
+- Metadata that only the other FEs have is lost.
+- This mode does not repair an FE in IP mode whose Pod IP has changed: in this mode, FE does not update its own address in the metadata.
 :::
+
+How a cluster without a Master behaves on Kubernetes:
+
+- An FE Pod with ordinal 0 that starts with empty metadata waits 60 seconds for a Master. If none answers, it creates a new, empty cluster. That FE reports ready, so the FE Service sends clients to it, and other FEs that start with empty metadata can join it.
+- The FEs of such a new cluster use the same replication group name and the same addresses as the FEs they replaced. If they run during the recovery, they take part in elections and can be added to the replication group of the recovered FE. Every metadata write then fails with `InsufficientReplicasException`. Step 4 stops them.
+- The startup script only checks whether the Pod has the annotation `selectdb.com.doris/recovery`. It ignores the value, so `false` also starts recovery mode. As long as the annotation is on a Pod, every restart of that FE container resets the replication group again. If other FEs are running at that time, the cluster splits into two clusters, each with its own Master.
+
+The examples use the namespace `doris` and the cluster `doriscluster-sample`, and recover from `doriscluster-sample-fe-1`.
+
+### Step 1: Choose the FE to Recover From
+
+1. Print the cluster ID of a BE and of every FE:
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-be-0 -c be -- cat /opt/apache-doris/be/storage/cluster_id
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- cat /opt/apache-doris/fe/doris-meta/image/VERSION
+   ```
+
+   Only an FE whose `clusterId` equals the cluster ID of the BE has the metadata of this cluster. An FE without the file has no metadata, and an FE with another `clusterId` belongs to a new, empty cluster.
+
+2. Of these FEs, keep the Followers: the Pods whose ordinal is smaller than `electionNumber` of FE (3 by default). For them, `/opt/apache-doris/fe/doris-meta/image/ROLE` shows `role=FOLLOWER`. You cannot recover from an Observer: its FE exits with `Current node is not in the electable_nodes list`.
+
+3. Print the last VLSN of each of these Followers, and choose the one with the largest value:
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- bash -c 'cd /opt/apache-doris/fe/doris-meta/bdb && f=$(ls *.jdb | tail -n 2 | head -n 1) && $JAVA_HOME/bin/java -cp "$(ls /opt/apache-doris/fe/lib/je-*.jar)" com.sleepycat.je.util.DbPrintLog -h . -r -q -s 0x${f%.jdb} | grep -o "<vlsn v=\"[0-9]*\"" | tail -n 1 | sed "s/[^0-9]//g"'
+   ```
+
+   The command only reads the metadata, and it also works while FE is running. Do not compare the `VLSN` lines that the FE container prints when it starts: they are written when replicas connect, and do not show how far each FE got.
+
+If a container restarts too often to run these commands, put its Pod into Debug mode first, as in step 4.
+
+### Step 2: Back Up the Metadata
+
+Copy the metadata of the chosen FE, and of every other FE that has metadata of this cluster, out of the Pods:
+
+```shell
+kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- tar -C /opt/apache-doris/fe -czf - doris-meta > doriscluster-sample-fe-1-doris-meta.tar.gz
+```
+
+### Step 3: Raise the Startup Timeout If Needed
+
+If FE needs longer to start than the [startup probe timeout](install-config-cluster.md#startup-probe-timeout-configuration) allows (at least 360 seconds), kubelet restarts the container before FE is up. In that case, raise `startTimeout` of FE in the `DorisCluster` resource first. The change restarts the FE Pods one at a time. In a cluster without a Master, the rolling update stops after the first Pod, because that FE cannot become ready. Delete the Pod of the chosen FE, but not its PVC, so that the Pod is created again with the new timeout:
+
+```shell
+kubectl -n doris delete pod doriscluster-sample-fe-1
+```
+
+Do this before you add any annotation by hand: such an annotation is lost when its Pod is created again.
+
+### Step 4: Stop the Other FEs
+
+Put every FE Pod except the chosen one into [Debug mode](#start-debug-mode), and stop its FE:
+
+```shell
+kubectl -n doris annotate pod doriscluster-sample-fe-0 apache.org.doris/runmode=debug
+kubectl -n doris exec doriscluster-sample-fe-0 -c fe -- /opt/apache-doris/fe/bin/stop_fe.sh
+```
+
+The container restarts in Debug mode and runs `doris-debug` in place of FE. A container that is waiting to restart (`CrashLoopBackOff`) enters Debug mode when it starts again. Debug mode only keeps an FE that has metadata from starting. An FE Pod without metadata keeps restarting, which is harmless unless it is FE 0 (see above): once FE 0 has created a new cluster, put it into Debug mode as well.
+
+Check that FE runs in no Pod except the chosen one. For a stopped FE, the following command prints `0`:
+
+```shell
+kubectl -n doris exec doriscluster-sample-fe-0 -c fe -- bash -c "ps -eo args | grep '[o]rg.apache.doris.DorisFE' | wc -l"
+```
+
+### Step 5: Start the Chosen FE in Recovery Mode
+
+1. Add the annotation to the Pod of the chosen FE:
+
+   ```shell
+   kubectl -n doris annotate pod doriscluster-sample-fe-1 selectdb.com.doris/recovery=true
+   ```
+
+2. Wait until the container sees the annotation. kubelet updates the file within about a minute:
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- cat /etc/podinfo/annotations
+   ```
+
+3. Restart the FE container. Do not delete the Pod, because that removes the annotation:
+
+   ```shell
+   kubectl -n doris exec doriscluster-sample-fe-1 -c fe -- /opt/apache-doris/fe/bin/stop_fe.sh
+   ```
+
+4. Check that FE started in recovery mode:
+
+   ```shell
+   kubectl -n doris logs doriscluster-sample-fe-1 -c fe | grep "start with meta run start_fe.sh"
+   ```
+
+   The last line lists `--metadata_failure_recovery` in the options:
+
+   ```text
+   [Tue Dec 22 05:34:44 UTC 2026] start with meta run start_fe.sh with additional options: '--console --metadata_failure_recovery'
+   ```
+
+### Step 6: Check the Recovered FE
+
+When the Pod is ready, connect to its FE, for example with `kubectl -n doris exec -it doriscluster-sample-fe-1 -c fe -- mysql -h127.0.0.1 -P9030 -uroot` (add `-p` if `root` has a password), and check:
+
+- `SHOW FRONTENDS`: this FE has `IsMaster` = `true`, and the other FEs have `Alive` = `false`.
+- `SHOW BACKENDS`: the BEs have `Alive` = `true`.
+- Queries return your data, and a write, such as an `INSERT` into a test table, succeeds.
+
+If writes hang and `kubectl -n doris logs doriscluster-sample-fe-1 -c fe | grep InsufficientReplicasException` finds lines, another FE was running and joined the replication group. Stop it as in step 4, then restart the FE container again as in item 3 of step 5.
+
+### Step 7: Remove the Annotation and Restart FE
+
+1. Remove the annotation. Setting it to `false` does not help, because the value is ignored:
+
+   ```shell
+   kubectl -n doris annotate pod doriscluster-sample-fe-1 selectdb.com.doris/recovery-
+   ```
+
+2. Run `cat /etc/podinfo/annotations` in the container until the annotation is gone. Then restart the FE container with `stop_fe.sh`, as in step 5.
+
+3. Check the startup line as in step 5: the options are now only `--console`, and FE starts as the Master again.
+
+### Step 8: Rebuild the Other FEs
+
+Rebuild all other FEs, Followers and Observers, at the same time: delete the PVCs that hold their metadata, then their Pods. Their metadata belongs to the old replication group, or to a new, empty cluster, and the recovered FE rejects it. When they are rebuilt together, the recovered FE is the only FE that the rebuilt FEs can reach through the FE Service.
+
+```shell
+kubectl -n doris get pod doriscluster-sample-fe-0 -o jsonpath='{.spec.volumes[*].persistentVolumeClaim.claimName}'
+kubectl -n doris delete pvc meta-doriscluster-sample-fe-0 meta-doriscluster-sample-fe-2 --wait=false
+kubectl -n doris delete pod doriscluster-sample-fe-0 doriscluster-sample-fe-2 --grace-period=5
+```
+
+The first command lists the PVCs of a Pod. Pods in Debug mode do not stop on `SIGTERM`, so a short grace period saves waiting for the whole grace period. The StatefulSet creates the Pods and their PVCs again, without the Debug mode annotation. When each FE starts, the startup script registers it with the Master again, and the FE copies the metadata from the Master. It keeps its row in `SHOW FRONTENDS`, so you do not need `ALTER SYSTEM DROP FOLLOWER` or `DROP OBSERVER`. Run `SHOW FRONTENDS` until every FE has `Alive` = `true` and a `ReplayedJournalId` close to that of the Master.

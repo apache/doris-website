@@ -1,5 +1,23 @@
 # Documentation translation state
 
+The [operations runbook](OPERATIONS.md) covers version upgrades and retirement,
+source lifecycle, consistent reporting, ownership, pause/resume and recovery.
+The [root language-entry policy](LOCALE_ENTRY.md) documents manual preference,
+browser language order, the regional fallback table and detection rollback.
+
+The [manual blog contract](BLOG.md) covers per-article fallback, indexing,
+aggregates, feeds and the initial four-article/four-language pilot. It is separate
+from documentation generation.
+
+## Supported documentation versions
+
+Dev and 4.x remain eligible for managed ja/ko/ru documentation translation.
+Version 3.x and 2.1 documentation provides English and Chinese prose only.
+Other site locales keep their URLs and navigation with complete English prose,
+English canonical/noindex and no fictitious translated alternate. These versions
+are excluded from automatic translation and required-translation backlogs;
+configuration validation rejects accidentally adding them to a managed scope.
+
 A locale under translation stays opt-in. `DORIS_ENABLE_LOCALES` lists the ones a
 build should serve, and a developer can switch a single one on with its own
 `DORIS_ENABLE_<LANG>` flag instead. Both are read by `config/i18n.js`, which is
@@ -15,7 +33,7 @@ the default source. A `sourceOverrides` entry identifies `pluginId`, `version`,
 registered by the English docs plugin. A Chinese-only file is reported as
 `unsupported_source_route`; setting an override does not create its route.
 `searchContextLabels` maps a search context path (`docs/dev`, `docs/4.x`,
-`community`) to the label that locale's search page shows; a locale without it
+`community`, `course`) to the label that locale's search page shows; a locale without it
 shows the raw context path.
 
 The translation workflow's `validate` mode selects one exact source page for a
@@ -28,11 +46,172 @@ Build Check installs dependencies and runs the i18n unit tests before the
 translation gate. The gate checks source metadata and state without a site
 build; the scoped website build and static-page verification run afterward.
 
+## Russian documentation launch
+
+Russian is an optional, docs-first locale. Enable it with `DORIS_ENABLE_RU=true`
+or use `DORIS_ENABLE_LOCALES=ja,ko,ru` for all managed languages. The deployment
+workflows explicitly enable all three; default local builds still serve English
+and Chinese. Ordinary Russian pages retain Russian URLs and navigation; missing manual prose falls back to English.
+The Japanese, Korean and Russian translation workflows run on manual
+`workflow_dispatch`. The separate coverage audits run weekly.
+
+The ja/ko/ru scopes explicitly enable DEV, 4X, COMMUNITY, COURSE and RELEASES in
+`automaticGroups`. Course bodies use the same source hashes, per-page state,
+manual-edit protection, open-PR reservations and incremental maintenance as the
+other documentation plugins. Existing valid targets are reused. Chinese course
+bodies remain manually maintained; their page records retain machine review
+status and human ownership, without enabling a Chinese translation workflow.
+Course search uses its own localized context and indexes current targets only.
+
+RELEASES uses the new-only policy below; supplemental page groups remain outside
+automatic generation. Historical release-note files and existing translations
+stay unchanged. React landing pages
+and weekly reports use their manual page/entry state. Existing candidates from
+earlier expanded runs remain separate pending reviews, not merged coverage.
+The audit's `automaticCounts` and discovery summary report the effective
+required/current/pending totals. Additional registered groups remain in the
+raw census and `deferredAutomaticGroups`; their old-channel missing files do
+not become required translation backlog or override manual page/report state.
+
+### New-only Release Notes maintenance
+
+`translations/release-notes-baseline.json` freezes the English native identities,
+source hashes and historical paths at commit
+`b207a93551a3705652bc261639e3eec7fd738c7a`: 83 registered notes and 83 source
+files, including the existing release index. Each managed RELEASES group names
+this file through `sourcePolicy: {mode: "new-only", baseline:
+"translations/release-notes-baseline.json"}`. Chinese remains manually maintained.
+
+The inventory and audit classify historical identities as `historical_excluded`.
+They remain in the census, with their ordinary native content/fallback state,
+but do not enter required/pending translation totals, update/deletion tasks or
+automatic generation. Existing targets and records are preserved; native stale
+checks and English fallback continue to apply. Publication does not depend on
+the automation policy.
+
+Raw sidebar label status remains visible. `automaticLabels` and
+`--fail-on-pending` use only enabled automatic groups and eligible note labels;
+historical release categories and version navigation remain manual native
+labels. They do not create an automatic missing-label backlog.
+
+Newly registered notes must have a genuinely new source identity committed after
+the cutoff. Their later source updates use the existing incremental workflow,
+open-PR reservations, ownership protection, batch limits, shared lock and normal
+PR/CI process. Current real translated notes have a `releases` search context;
+untranslated or stale English-fallback pages do not enter a managed locale's
+search index.
+
+Git lineage prevents a historical rename, move or re-registration from becoming
+a new translation task. Exact copies and ambiguous delete/add histories are
+excluded or reported as `policy_review` for manual identity reconciliation.
+These cases are not sent to a model. The generator independently checks the
+committed policy and eligibility before reading a task for translation, so a
+forced task or stale plan cannot bypass the cutoff.
+
+Do not regenerate the baseline or move its source commit forward to hide
+pending work. Configuration validation checks the policy format; CI also runs
+`check-configuration.cjs --all --release-history` to verify its Git census,
+hashes and ancestry without a site build. Inventory and generation independently
+check the same evidence. A baseline
+or pipeline change during generation invalidates the batch.
+
+For a read-only check, use the existing locale workflow's `dry-run` mode or:
+
+```bash
+I18N_LOCALE=ru node scripts/i18n/plan-translations.cjs --source-ref HEAD \
+  --plugin releases --output /tmp/release-plan.json --audit-output /tmp/release-audit.json
+```
+
+If no new eligible note exists, selected tasks stay empty and the workflow does
+not call a model or open a translation PR. Do not manufacture a note or source
+drift for acceptance. Record the first real future note's generation, merge and
+public result when it occurs. To pause RELEASES, remove it from the affected
+locale's `automaticGroups`; retain the fixed policy, existing content and URLs.
+
+The [initial Russian inventory](inventory/ru/2026-10-20/batches.md) records 1,674 Dev,
+1,619 4.x and 51 community documents, excluding two drafts. Four launch samples
+have independent state shards and machine review status. They have not received
+human Russian proofreading. The historical baseline has zero merged translations;
+use a fresh audit on merged master to report published coverage.
+
+```bash
+I18N_LOCALE=ru node scripts/i18n/audit-coverage.cjs --source-ref HEAD --output /tmp/ru-coverage.json
+node scripts/i18n/verify-doc-navigation.cjs --site build --locale ru --manifest .i18n-build/manifests/ru.json
+node scripts/i18n/verify-search.cjs --site build --locale ru --manifest .i18n-build/manifests/ru.json --source-locales en,zh-CN --themes
+```
+
+Russian search uses the English and Russian Lunr analyzers together so ASCII
+identifiers survive trimming. Indexing and the UI worker boundary share
+length-preserving punctuation and `ё`/`е` normalization. Case and representative
+inflections are supported by the analyzers; this is not synonym expansion or
+transliteration, and arbitrary Russian word forms are not guaranteed to match.
+Displayed documents retain their original spelling and highlight positions.
+Japanese and Korean keep their existing analyzer choices. The browser check
+exercises actual workers and all three Russian contexts; local `--dev-only`
+results cannot establish full-version validation.
+
+Deployments retain `build:publish` and strict static verification of every enabled
+managed locale before replacing the public artifact. Search changes select all
+five locales and all active versions in Build Check. A successful PR check does
+not establish deployment or public URL acceptance. After merge, verify the
+production source/deploy SHAs, `/ru/docs/`, Dev/4.x samples and fallbacks,
+`/ru/community/`, search, language/version switches, query/hash, mobile themes,
+canonical/alternate links and noindex/sitemap behavior. To roll back public
+Russian routes, remove only `DORIS_ENABLE_RU` from both deployment workflows and
+rebuild through the existing process; retain source translations and state.
+
+## Russian manual translation
+
+`.github/workflows/russian-translation.yml` calls the existing
+`translation-run.yml` with `locale: ru` and the `russian-translation` workspace.
+Dispatch it manually to generate translations. Select `dry-run` to discover
+pending work without calling a model. Japanese, Korean and Russian runs share
+the `docs-translation` lock, including discovery and validation.
+
+The separate `russian-coverage-audit.yml` is a read-only weekly report at
+05:49 UTC on Mondays and supports manual dispatch. It has only `contents: read`,
+uses no model/publishing credentials, and uploads native coverage for the checked
+out SHA. It does not run for pull requests or hold the generation lock.
+
+Transient GitHub PR-list/file-list failures (429/5xx and connection errors)
+retry the complete paginated read at most twice, after one and two seconds.
+Authentication errors and exhausted retries still stop discovery. Partial API
+output must never be used to remove an active candidate from deduplication.
+
+The shared workflow runs only on Apache `master` and checks out `master` again
+before generation. Merge the Russian configuration and workflow before running
+these commands; dispatching an unmerged feature branch skips discovery.
+
+```bash
+gh workflow run russian-translation.yml --repo apache/doris-website --ref master -f mode=dry-run
+gh workflow run russian-translation.yml --repo apache/doris-website --ref master \
+  -f mode=validate -f path=community/how-to-contribute/how-to-share-blogs.md
+gh workflow run russian-translation.yml --repo apache/doris-website --ref master \
+  -f mode=generate \
+  -f 'paths=["community/subscribe-mail-list.md","community/how-to-contribute/contribute-to-doris.mdx"]'
+```
+
+The latter two commands call the Codex provider when eligible pages and external
+configuration are available, and can create regular PRs carrying `translate-ru`.
+The paths above illustrate bounded selection; refresh the native plan and all
+open master PRs before choosing a live sample or batch. `validate` requires one
+exact source file. `generate` considers up to 20 planned targets and produces
+up to 10 target pages, counting eligible Dev/4.x copies separately.
+
+Russian uses its own scope, glossary, initial inventory and page state shards.
+Offline fixtures verify Cyrillic prose, inflected glossary terms, MDX labels,
+whole-document feedback, cross-version copies, open-PR exclusion and hash/human
+ownership protection. Preferred Russian terms permit grammatical inflection;
+technical identifiers still require preservation. Offline Codex process fixtures
+do not establish live provider access or merged coverage. Generated pages keep
+machine ownership and review status, with retry history and warnings available
+for review. The workflow does not merge PRs or enable automatic Russian runs.
+
 ## Korean preview and inventory
 
 Korean is registered as an optional documentation locale. Enable it locally with
 `DORIS_ENABLE_KO=true`, or enable both managed languages with
-`DORIS_ENABLE_LOCALES=ja,ko`. Production deployment still enables Japanese only.
+`DORIS_ENABLE_LOCALES=ja,ko`. Production deployment enables both Japanese and Korean.
 Korean ordinary pages use the existing English fallback.
 
 The initial Korean native inventory is pinned to the merged source commit in
@@ -69,10 +248,12 @@ The loop is implemented separately in its own worktree.
 
 The trusted-master Codex workflow translates whole documents or eligible changed
 blocks, with at most three attempts and cumulative feedback. A third-attempt
-candidate can retain content warnings: inspect `generation.acceptedWithWarnings`,
-`generation.warnings` and `generation.history` before publication. This is a
-review candidate, not a language/technical quality pass. Review status remains
-machine until actual human proofreading.
+candidate can retain content warnings, but not added control characters: a third
+response that still adds one fails the page without a candidate. Inspect
+`generation.acceptedWithWarnings`, `generation.warnings` and
+`generation.history` before publication. This is a review candidate, not a
+language/technical quality pass. Review status remains machine until actual
+human proofreading.
 
 The independent `translate-docs.cjs --provider openai` entry uses protected text
 units and its own validation; it is not the Codex workflow. It stages live bytes
@@ -103,10 +284,14 @@ existing source/technical hash algorithms unchanged. Offline Korean fixtures
 exercise these boundaries without real credentials or model calls; actual
 single-page generation is a separate validation step.
 
-The `Korean translation discovery` workflow is manual-only and defaults to a
-read-only dry run. It fixes the locale to `ko`, uses separate Korean artifacts,
-and shares the existing `japanese-translation-ja` lock with Japanese runs.
-After the workflow is merged, run discovery on master:
+The `Korean translation discovery` workflow runs on manual dispatch. It calls
+`.github/workflows/translation-run.yml` with locale `ko` and writes
+`korean-translation-*` artifacts. It shares the `docs-translation` lock with the
+Japanese and Russian workflows. In the default `generate` mode, the planner
+considers up to 20 targets and generates up to 10 pages per batch. Maintainers
+review and merge the resulting labeled PR. When no eligible documents are
+pending, the run ends after discovery. Choose `dry-run` for read-only discovery
+on master:
 
 ```bash
 gh workflow run korean-translation.yml --repo apache/doris-website --ref master -f mode=dry-run
@@ -120,8 +305,7 @@ to one and rechecks active PRs before calling Codex. Generation checks the
 runtime and auth pool. A write credential enables a normal labeled PR after
 shared admission checks; otherwise a successful one-page validation remains
 an artifact and does not establish the PR publication path. Inspect generation
-warnings and normal PR checks before merging. There is no Korean generation
-schedule in this workflow.
+warnings and normal PR checks before merging.
 
 ## Search, navigation and four-language validation
 
@@ -193,7 +377,7 @@ Each record contains these fields:
 | `reviewStatus` | `machine`, `human` or `unverified`. Identifies the review of the recorded target, independently of freshness. `human` must be set only after actual human proofreading. |
 | `ownership` | `machine` or `human`. Records who maintains the target; a changed target hash always prevents automatic selection, regardless of ownership. |
 | `translatedAt` | ISO-8601 translation time. Displayed separately from the source's content-update date. |
-| `glossaryVersion` | Terminology revision, initially `"0"`. |
+| `glossaryVersion` | The locale glossary’s `version` at generation time. Some early records use `"0"`. |
 | `safeSourceChange` | Optional human-reviewed prose exception, bound to the exact revisions below. |
 
 The initial PoC records keep `reviewStatus: machine`. Reviewing a PR is not
@@ -361,19 +545,19 @@ The translation pipeline works on one locale per run. `scripts/i18n/state.cjs`
 exposes `pipelineLocale(root)`: a configuration that declares a single locale
 needs no selector and behaves exactly as before, and `I18N_LOCALE` picks one as
 soon as several are managed. An absent or unconfigured selector then fails
-before discovery or generation. The Japanese translation workflow defaults its
-manual input and scheduled runs to `ja`; the Japanese coverage audit always
-selects `ja`. A manual translation run can select another configured locale.
+before discovery or generation. The Japanese coverage audit always
+selects `ja`. The language workflows accept no locale input: Japanese passes
+`ja`, Korean `ko`, and Russian `ru` to the shared run.
 
-Build Check runs PR admission once per configured translation locale, including
-locales disabled for the site build:
-
-```bash
-MANAGED_LOCALES=$(node scripts/i18n/managed-locales.cjs --all)
-for LOCALE in $MANAGED_LOCALES; do
-  I18N_LOCALE="$LOCALE" node scripts/i18n/pr-preflight.cjs --base "$BASE_SHA"
-done
-```
+Build Check runs PR admission for every configured translation locale, including
+locales disabled for the site build, when a shared input changes. Otherwise it
+runs only the locales whose own translation inputs changed, so a Korean-only PR
+does not pay for the Japanese inventory load and an English-only docs PR skips
+both admission gates. The selection lives in the `Translation gate for changed
+locales` step of `.github/workflows/build-check.yml`; shared inputs are
+`scripts/i18n/`, `translations/config.json`, `config/i18n.js`,
+`docusaurus.config.js`, `versions.json`, the site sidebars, and
+`versioned_sidebars/`.
 
 Without `--all`, `managed-locales.cjs` lists only enabled managed locales for
 publication checks. The publisher passes its selected locale to PR admission.
@@ -456,8 +640,16 @@ output. Number and explicit-anchor placeholders must survive unchanged. Long
 documents are grouped around section boundaries; unchanged units may be reused
 from a target only when its recorded hash and historical source hash still match.
 Complex unsupported front matter or an overlong unit fails safely for manual
-handling. The [Japanese glossary](glossary/ja.json) has a version stored in each
-new state record; product names in text units are checked after generation.
+handling. Product names in text units are checked after generation.
+
+Each locale has its own `translations/glossary/<locale>.json`. Maintainers change
+its `version` string explicitly when new terminology should invalidate reuse.
+Editing `terms` or `keep` alone leaves the version unchanged. Translation runs
+store the version as `glossaryVersion` in the page record. A version mismatch
+alone creates no translation tasks. When an English update is due, a mismatch
+makes the workflow translate the entire document or regenerate all text units.
+Changes to the Chinese reference alone neither invalidate a translation nor
+prevent reuse on the next English update.
 
 For offline tests, `--provider mock --mock-file <json>` maps each masked unit
 text to a replacement string and stages a fixture candidate. Mock output cannot
@@ -465,11 +657,14 @@ be applied to managed translation files. The offline fixture does not establish
 live model quality, latency, cost or availability. A real limited call and
 review are recommended before running batch generation.
 
-## Asynchronous Japanese discovery and generation
+## Asynchronous discovery and generation
 
-`.github/workflows/japanese-translation.yml` runs at 04:23 and 16:23 UTC daily
-and on manual dispatch. It has no push trigger. Every run first recounts
-the current native Dev, 4.x and community documents, reads every open master
+The Japanese, Korean and Russian translation workflows run only on manual
+dispatch. Each uses the shared `.github/workflows/translation-run.yml` with its
+own locale and artifact prefix. All three default to `generate`. Select
+`dry-run` for a read-only scan. Each language uses its own PR label and artifact
+names. Every run first recounts the configured translation scope, including
+Dev, 4.x, community, courses, release notes and reports, reads every open master
 PR's changed files, and checks Japanese target files against that PR's state
 records. Each run uploads `plan.json`, `coverage.json`,
 `active-candidates.json` and `open-pr-reconciliation.json` and writes a short
@@ -480,28 +675,32 @@ attention and neither closes nor overwrites the existing PR. A PR whose
 candidate cannot be verified blocks that target from robot generation and
 appears in the exception report.
 
-Manual dispatch defaults to `generate` and accepts optional plugin, version and
-source path filters. `validate` mode requires one exact English source path
+Each workflow accepts optional plugin, version and source path prefix filters,
+or an exact `paths` list. `validate` mode requires one exact English source path
 ending in `.md` or `.mdx`; it can call the model and create a regular PR for one
 page. It provides a single-page live check after OSS model access is available.
 With OSS access but no GitHub write credential, `validate` still writes the
 candidate to the generation artifact and makes no GitHub write.
 `dry-run` remains available for read-only discovery. Full scans recover
 pending work from new or changed source documents and earlier failed runs.
-One workflow-level concurrency group covers every trigger, mode and locale.
+One concurrency group, `docs-translation`, covers all three language workflows, every
+trigger and every mode. Rename it only while no translation run is queued or
+running; otherwise the run in flight and the next one hold different locks.
 Only one complete run can execute at a time; `cancel-in-progress: false`
 preserves it when another run is requested. `queue: max` lets up to 100
 pending runs wait instead of replacing the previous pending run; see
 [GitHub's concurrency documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
 Each queued run takes a fresh master checkout and recounts pending documents.
-Translation PR
-merges do not trigger this workflow. It does not participate in website
+The generation job checks out master again instead of the discovery commit,
+because it can wait for a runner long after discovery, then reconciles open PRs
+and replans. When master and the open-PR reservations are unchanged since
+discovery, it reuses the discovery plan instead of recounting every native
+document. Translation PR merges do not trigger this workflow. It does not participate in website
 builds or release deployment.
 
-The mode controls generation directly: manual `generate` runs and scheduled
-runs generate batches when eligible documents are pending, while `dry-run`
-only scans. No repository enablement variables are required. The workflow
-uses the same verified Codex CLI package and numbered ChatGPT auth
+The `generate` mode produces a batch when eligible documents are pending.
+The `dry-run` mode only scans. No repository enablement variables are required.
+The workflow uses the same verified Codex CLI package and numbered ChatGPT auth
 snapshots in OSS as the Apache Doris code-review runner. The repository's
 `OSS_AK` and `OSS_SK` secrets must be able to read those objects and update the
 selected auth snapshot if Codex refreshes it. `I18N_CODEX_MODEL` is optional
@@ -539,7 +738,9 @@ The generator calls the model once for exact Dev/4.x pairs whose doc ID,
 relative source path and normalized source hash match. It writes two separate
 state records. Human-owned or changed targets, moves, deletions and other
 protected tasks stay in the manual queue. The robot opens a regular PR with
-machine review status and the `translate-ja` label, and never merges it.
+machine review status and the `translate-ja` label, and never merges it. The
+run checks that the label exists before loading Codex auth, because the
+publisher applies it only after the model calls and the branch push.
 Maintainers review and merge PRs when ready. Multiple batches can remain open:
 their documents are excluded, while unrelated pending documents can form the
 next batch. This exclusion includes stale candidates and manually edited
@@ -564,6 +765,36 @@ warnings to the exact source and target hashes. The PR translation gate recogniz
 that recorded fallback, and the PR body lists its warnings for review. Three
 requests that return no usable document remain an operational failure.
 
+Added control characters are the exception. The check covers C0 control
+characters other than tab, line feed and carriage return, DEL (U+007F) and C1
+control characters (U+0080–U+009F). A translation may contain each of them at
+most as many times as its source document does. The generator counts the raw
+response, before wrapper removal and whitespace trimming, and the formatted
+page; for changed blocks it counts the assembled page, including reused target
+blocks. An excess is a `control-characters` issue that the next attempt
+receives. If the third response still adds one, the page fails like three
+requests without a usable document: it gets no candidate, is listed as a failed
+task and stays pending. PR admission (`scripts/i18n/check-translations.cjs`,
+which the publisher's preflight also runs) applies the same count to every
+target whose file or state record the PR changes, against its English source
+page. Neither a recorded third-attempt fallback nor a protection exception
+exempts it; targets the PR does not touch are not rechecked.
+
+Master usually moves while a batch waits for a runner or for the model.
+Generation checks it before the first model call, before each page and after the
+last one, and the publisher checks it again before pushing
+(`scripts/i18n/master-drift.cjs`). A merge that touches none of the batch's files
+leaves the batch valid: the PR branch stays on the source commit, the PR body
+notes the newer master, and the normal PR checks run against current master. A
+merge that changes a batch page's English source, target or state shard drops
+that page, which stays pending for the next run; the publisher stops instead.
+A merge that changes translation configuration, routing identity or the
+pipeline itself discards the batch before any further model call: the
+locale's scope, glossary, protection exceptions, inventory or top-level state
+files, `translations/config.json`, `config/i18n.js`, `docusaurus.config.js`,
+`versions.json` or `scripts/i18n/`. So does a master that no longer contains
+the source commit.
+
 Before pushing, the publisher runs `scripts/i18n/pr-preflight.cjs`, the same entry
 point used by the PR build workflow. It checks translation state, Markdown/MDX
 syntax and internal links using the PR link checker's resolver. Invalid syntax
@@ -585,6 +816,10 @@ I18N_SIM_PAGES=10 I18N_SIM_SCENARIO=fallback \
 # Translate a real page exceeding the former 60,000-character limit in one request.
 I18N_SIM_SOURCE_PATH=docs/admin-manual/config/be-config.md I18N_SIM_SCENARIO=success \
   node scripts/i18n/simulate-workflow.cjs /tmp/doris-ja-long-page-sim
+
+# A merge lands on master after discovery: unrelated, to the selected page,
+# or to the Japanese glossary.
+I18N_SIM_MASTER_DRIFT=unrelated node scripts/i18n/simulate-workflow.cjs /tmp/doris-ja-drift-sim
 ```
 
 The output directory must be empty. The simulator copies the current scripts,
@@ -594,6 +829,10 @@ source fixtures there. Real open-PR reconciliation and full planning run against
 a GitHub CLI mock, followed by the production engine and a schema-shaped Codex
 mock. `I18N_SIM_SCENARIO` accepts `success` (one attempt), `retry` (two attempts,
 the default), or `fallback` (three attempts retained with warnings).
+`I18N_SIM_MASTER_DRIFT` pushes one more commit to the local remote after
+discovery: `unrelated` publishes normally and records the newer master in the PR
+body, `page` skips the selected page without a model request, and `config` stops
+the batch before any model request.
 
 The simulator also verifies three empty responses, token accounting, the shared
 PR admission checks, and publication of only managed Japanese targets/state to
@@ -603,10 +842,10 @@ No real model call or GitHub write occurs.
 
 ## Validation
 
-### Selecting an exact Korean manual batch
+### Selecting an exact manual batch
 
-The Korean workflow remains manual-only and defaults to `dry-run`. Its optional
-`paths` input accepts a JSON array of 1–20 exact English source files, so a bounded
+All three language workflows take an optional `paths` input on manual dispatch.
+It accepts a JSON array of 1–20 exact English source files, so a bounded
 batch can select documents from different folders without including every page
 under a shared prefix:
 
@@ -621,9 +860,9 @@ fresh scan immediately before generation. `validate` still requires one exact
 `path`; use `generate` for a regular batch. The planner considers at most 20
 targets and generation still produces at most 10. Exact selection preserves
 full coverage counts, current-page and active-PR exclusion, human ownership,
-scope/version checks, and exact-master protection. Unknown, duplicate,
-malformed or out-of-scope source paths fail before model calls. This input does
-not enable scheduled generation.
+scope/version checks, and protection against relevant master changes. Unknown, duplicate,
+malformed or out-of-scope source paths fail before model calls. Omit the
+optional filters to plan from the full scope.
 
 The planner CLI exposes the same filter as `--paths '<JSON array>'`.
 

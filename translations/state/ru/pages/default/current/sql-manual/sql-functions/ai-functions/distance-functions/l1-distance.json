@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/ai-functions/distance-functions/l1-distance",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/l1-distance.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/l1-distance.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "fe6e4fe4f678fc33477628537d4ece8a9f3bb95bf5cf0da6e8fa2293f9ae852b",
+    "sourceTechnicalHash": "adb913d286821ff5400f07ba9d22e63db030a04c12393b8484bcfb0f710452d4",
+    "targetHash": "f43c402a259e5dad10f843284c487df39ee6f869a3e749857e239f686b7e9785",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T16:23:05.792Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "fe6e4fe4f678fc33477628537d4ece8a9f3bb95bf5cf0da6e8fa2293f9ae852b",
+      "targetHash": "f43c402a259e5dad10f843284c487df39ee6f869a3e749857e239f686b7e9785",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/l1-distance.md",
+        "blob": "d8e62f84dc8f82340360a9ad6a07e6dc88f6ab6b"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/l1-distance.md",
+        "blob": "e89400b50bac3465bd346ace9c3cd844855966b9"
+      }
+    }
+  }
+}

@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/kill-query.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/workload-management/kill-query.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "b6b3b1a9aff6fb27f6e269cb59f1041b7347209da608c9c9cb2bf570086eca23",
-    "sourceTechnicalHash": "a32378767717523afda460ba3cff6d4fd4fc594df4ae215e7d15bf05cd95838a",
-    "targetHash": "c011d67ce65fe58c03b9b7f8a472ecea14848eba57eff1479a2b6971fe524bc0",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "b68f72159a242c9ce7503e660f099e296af7be99697d686e5f146eaf5eba2b78",
+    "sourceTechnicalHash": "e4ff4f0cf30cb8bbf075861269fae9fb251c23a5cf29a73cd9f3e72f99b89fda",
+    "targetHash": "be998e405903dad36611c33cad53346ae4016264226039e47bfa5d5a4cd8217f",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:46:10.872Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-17T18:41:45.344Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "b68f72159a242c9ce7503e660f099e296af7be99697d686e5f146eaf5eba2b78",
+      "targetHash": "be998e405903dad36611c33cad53346ae4016264226039e47bfa5d5a4cd8217f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/kill-query.md",
+        "blob": "f9da3547d8cff9f9721e38fbea1464feb7a279ad"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/kill-query.md",
+        "blob": "ace2f2a5922877da4277f05cecaeb1bc9fd74966"
+      }
+    }
   }
 }

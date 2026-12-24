@@ -8,38 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/maxcompute-catalog.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/catalogs/maxcompute-catalog.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "ac74cb94b9865efa28ebf597993af374364e320e44cb0ce63b05896b922477e8",
-    "sourceTechnicalHash": "59c9de2fd453f4ff84e68d0337fa34bd36871258346f130a78cae3395b496259",
-    "targetHash": "bbc3962783454d21202647692fd54d9ab1c56bf9d535f194ab0467f8631be3c9",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "eb790dfa4a9c92a19832e27423515dcc99ca3fa206c4bc08bc55d491ffc91d1e",
+    "sourceTechnicalHash": "0a25b2ba2e49d8b747e14d12cd2fb91cfcd2a5c400fbdca76e31385ebc067496",
+    "targetHash": "dd923d45f2e4e21917b36962c222f94c9a8c98b06bd1e7e661aa0b832a673f8e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:27:26.238Z",
+    "translatedAt": "2026-12-13T01:20:04.855Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ac74cb94b9865efa28ebf597993af374364e320e44cb0ce63b05896b922477e8",
-      "targetHash": "bbc3962783454d21202647692fd54d9ab1c56bf9d535f194ab0467f8631be3c9",
+      "sourceHash": "eb790dfa4a9c92a19832e27423515dcc99ca3fa206c4bc08bc55d491ffc91d1e",
+      "targetHash": "dd923d45f2e4e21917b36962c222f94c9a8c98b06bd1e7e661aa0b832a673f8e",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"Usage Limitations\"]; received [\"link\",\"https://help.aliyun.com/zh/maxcompute/user-guide/overview-1\",null]\nprotected node 4: expected [\"link\",\"https://help.aliyun.com/zh/maxcompute/user-guide/overview-1\",null]; received [\"inlineCode\",null,null,\"Usage Limitations\"]\nprotected node 197: expected [\"inlineCode\",null,null,\"mc.endpoint\"]; received [\"link\",\"https://help.aliyun.com/zh/maxcompute/user-guide/endpoints\",null]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/maxcompute-catalog.md",
+        "blob": "4c9b12037669cf91c5baef8ad8a8fccc61e6140f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/maxcompute-catalog.md",
+        "blob": "195adc59c312f40751ec7b32fe6a67ce24693e35"
+      }
     }
   }
 }

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-statements/job/CREATE-STREAMING-JOB",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "1b0db6d0c255eb5864b685c8eb77ba77b75e6dd30b4ca261457a73a03ebaf191",
+    "sourceTechnicalHash": "95fd7252cd27ec5d796908352d1093b109dc42daf178f7530f24b4b9ad32e230",
+    "targetHash": "de2189c6f33d5d698b8b03aaa6d16fb9463699473d881bc1e722ea7ef2d5ffef",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T21:25:22.292Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "1b0db6d0c255eb5864b685c8eb77ba77b75e6dd30b4ca261457a73a03ebaf191",
+      "targetHash": "de2189c6f33d5d698b8b03aaa6d16fb9463699473d881bc1e722ea7ef2d5ffef",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md",
+        "blob": "b2df61682fbcb9e770aa9ad1bfb5b2c1890b17c2"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md",
+        "blob": "01364d69d2962bd569b912568c962bb1a98387ef"
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@
 }
 ---
 
-The [UUID type](../uuid.md) stores a 128-bit identifier in 16 bytes. Its text representation is the 36-character lowercase canonical format: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
+Supported since version 4.2.0. The [UUID type](../uuid.md) stores a 128-bit identifier in 16 bytes. Its text representation is the 36-character lowercase canonical format: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
 
 Use `CAST(<value> AS UUID)` to convert a value to UUID. Strict mode is controlled by `enable_strict_cast`; see the [type conversion overview](./overview.md).
 

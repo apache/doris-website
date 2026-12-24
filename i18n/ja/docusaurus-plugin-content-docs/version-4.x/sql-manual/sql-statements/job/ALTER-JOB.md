@@ -2,15 +2,15 @@
 {
     "title": "ALTER JOB",
     "language": "ja",
-    "description": "ユーザーはジョブを変更できます。変更できるのは、PAUSE 状態の Streaming タイプのジョブのみです。"
+    "description": "ユーザーはジョブを変更できます。PAUSE 状態のジョブのみ変更でき、Streaming タイプのジョブのみ変更できます。"
 }
 ---
 
-## 説明
+## 説明 {#description}
 
-ユーザーはジョブを変更できます。変更できるのは、PAUSE 状態の Streaming タイプのジョブのみです。
+ユーザーはジョブを変更できます。PAUSE 状態のジョブのみ変更でき、Streaming タイプのジョブのみ変更できます。
 
-## 構文
+## 構文 {#syntax}
 
 ```SQL
 Alter Job <job_name>
@@ -18,12 +18,12 @@ Alter Job <job_name>
 DO <Insert_Command> 
 ```
 
-## 必須パラメータ
+## 必須パラメータ {#required-parameters}
 
 **1. `<job_name>`**
-> 変更対象のジョブ名。
+> ジョブ名を変更します。
 
-## 任意のパラメータ
+## オプションパラメータ {#optional-parameters}
 
 **1. `<job_properties>`**
 > ジョブの属性を変更します。
@@ -32,15 +32,15 @@ DO <Insert_Command>
 > ジョブが実行する SQL を変更します。
 
 
-## 必要な権限
+## アクセス制御要件 {#access-control-requirements}
 
-この SQL コマンドを実行するユーザーには、少なくとも次の権限が必要です。
+この SQL コマンドを実行するユーザーには、少なくとも次の権限が必要です：
 
-| 権限 | オブジェクト | ジョブタイプ | 備考 |
+| 権限 | オブジェクト | ジョブタイプ | 注記 |
 |:--------------|:-----------|:------------------------|:------------------------|
-| LOAD_PRIV | データベース (DB) | Streaming | この操作は **LOAD** 権限で実行できます |
+| LOAD_PRIV | データベース (DB) | Streaming | **LOAD** 権限を使用してこの操作を実行できます |
 
-## 例
+## 例 {#examples}
 
 - my_job のセッション変数を変更する
 
@@ -50,7 +50,7 @@ DO <Insert_Command>
     "session.insert_max_filter_ratio"="0.5" 
     )
     ```
-- my_job の SQL 文を変更する
+- my_job の SQL ステートメントを変更する
 
    ```SQL
     Alter Job my_job
@@ -66,7 +66,7 @@ DO <Insert_Command>
     );
     ```  
 
-- my_job のプロパティと SQL 文を同時に変更する。
+- my_job の Properties と SQL ステートメントを同時に変更する。
 
     ```SQL
     Alter Job my_job
@@ -84,7 +84,7 @@ DO <Insert_Command>
     )
     ``` 
 
-- my_job の同期進捗を変更する
+- my_job の同期の進捗を変更する
 
     ```sql
         Alter JOB my_job

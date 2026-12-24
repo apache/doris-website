@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "6af5b46daa314728776975183535fce6ffb2ad766ee758c918d2ca377af9a4ef",
+    "sourceTechnicalHash": "4cefa8e5ae59fd7de3b003ab8f8bb9fb579764c45ae6994c1381cd073c0724d6",
+    "targetHash": "a377c62259e7b041a48598a1463acfbbe7b35648c8b53b08adf4edb983752d15",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T15:01:15.390Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6af5b46daa314728776975183535fce6ffb2ad766ee758c918d2ca377af9a4ef",
+      "targetHash": "a377c62259e7b041a48598a1463acfbbe7b35648c8b53b08adf4edb983752d15",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG.md",
+        "blob": "2bf72bd580f9f8fd6a41914bed876f43b1e76200"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-statements/catalog/SHOW-CREATE-CATALOG.md",
+        "blob": "96cd774449bcad8fad29cd80b57f27d24b99ea68"
+      }
+    }
+  }
+}

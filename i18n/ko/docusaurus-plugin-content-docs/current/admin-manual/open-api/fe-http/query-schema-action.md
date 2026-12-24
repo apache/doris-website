@@ -59,7 +59,7 @@ sql
     "storage_format" = "V2",
     "disable_auto_compaction" = "false"
     );
-
+    
     CREATE TABLE `tbl2` (
       `k1` int(11) NULL,
       `k2` int(11) NULL

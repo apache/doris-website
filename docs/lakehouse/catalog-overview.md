@@ -27,6 +27,10 @@ Data catalogs are primarily applicable to the following three types of scenarios
 
 This article uses [Iceberg Catalog](./catalogs/iceberg-catalog) as an example to introduce the basic operations of data catalogs. For detailed introductions to different data catalogs, please refer to the corresponding data catalog documentation.
 
+## Sensitive Property Masking
+
+Since Doris 4.2.0, a common policy masks passwords, access keys, tokens, JDBC connection strings, and URL credentials in supported displays, audit logs, and lineage records. Doris still uses the original values at runtime. See [Catalog Property Masking](./catalog-property-masking.md) for the rules, version differences, configuration, and limitations.
+
 ## Creating a Data Catalog
 
 Create an Iceberg Catalog using the `CREATE CATALOG` statement.

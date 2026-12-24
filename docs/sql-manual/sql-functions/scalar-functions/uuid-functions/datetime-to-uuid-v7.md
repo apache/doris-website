@@ -8,7 +8,7 @@
 
 ## Description
 
-Generates a native UUID v7 from a date and time; returns `NULL` for `NULL` input.
+Supported since version 4.2.0. Generates a native UUID v7 from a date and time; returns `NULL` for `NULL` input.
 
 ## Alias
 

@@ -19,6 +19,8 @@
 
 **Azure Blob 存储目前不支持 ARM 架构。**
 
+在 4.1.6 中，若访问存储时报 `BE is not compiled with azure support`，请检查参与访问的 BE 安装包是否包含 Azure 支持。自行编译时，请使用 `DISABLE_BUILD_AZURE=OFF` 构建 BE。
+
 ## 配置 BE 端 HTTPS CA 证书
 
 自 Doris 3.1.5 和 4.0.5 起，当 Doris BE 通过 HTTPS 访问 Azure Blob Storage 时，可以在 `be.conf` 中显式配置 `ca_cert_file_paths`。

@@ -39,7 +39,9 @@
 
 ## 日期类型
 
-日期类型包括 DATE、TIME、DATETIME 和 TIMESTAMPTZ，DATE 类型只存储日期精确到天，DATETIME 类型存储日期和时间，可以精确到微秒。TIME 类型只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**。TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
+日期类型包括 DATE、TIME、DATETIME、TIMESTAMPTZ 和 TIMESTAMP_NS，DATE 类型只存储日期精确到天，DATETIME 类型存储日期和时间，可以精确到微秒。TIME 类型只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**。TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
+
+自 4.2.0 起，[TIMESTAMP_NS](./date-time/TIMESTAMP-NS.md) 可存储不带时区、固定 9 位小数秒的时间。需要随会话时区转换显示的时间点仍请使用 TIMESTAMPTZ。
 
 对日期类型进行计算，或将其转换为数字，请使用类似 [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp) 等函数，直接将其 CAST 为数字类型的结果不受保证。在未来的版本中，此类 CAST 行为将会被禁止。
 
@@ -61,9 +63,30 @@
 
 1. [VARBINARY](./binary-type/VARBINARY)：变长二进制字节序列，M 为最大长度（单位：字节）。与 VARCHAR 类似，但按字节序存储与比较，不涉及字符集或排序规则，适合存储任意二进制数据（如文件片段、加密数据、压缩数据等）。自 4.0 起支持，当前不支持建表和存储，可以结合Catalog 映射其他数据库的BINARY到DORIS中使用。
 
+## FILE 类型 {#file-type}
+
+自 Doris 4.2.1 起支持 `FILE` 类型，用于表示内联内容或文件描述符。`FILE` 不能在内表或外表的建表语句中显式声明，也不能通过 `CAST` 或 `TRY_CAST` 构造。它与读取外部文件的 [FILE 表值函数](../../sql-functions/table-valued-functions/file.md) 用途不同。
+
+自 Doris 5.0.0 起，[Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 映射为 `FILE` 类型。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `uri` | VARCHAR(65533) | 文件位置 |
+| `offset` | BIGINT | 内容在文件内的起始字节偏移量 |
+| `size` | BIGINT | 内容的字节数 |
+| `content_type` | VARCHAR(1024) | 内容类型 |
+| `checksum` | VARCHAR(1024) | 校验值 |
+| `inline` | VARBINARY | 内联的原始字节 |
+
+所有字段都可为空。用 `ELEMENT_AT(image, 'size')` 等表达式读取前五个字段，用 [FL_GET_BINARY](../../sql-functions/scalar-functions/binary-functions/fl-get-binary.md) 提取内联内容。要一次展开六个字段，可使用 [EXPLODE_FILE](../../sql-functions/table-functions/explode-file.md)。
+
+## UUID 类型
+
+自 4.2.0 起，[UUID](./uuid.md) 用 16 字节存储 128 位标识符，可用于主键、分桶和等值关联。需要生成原生 UUID 值时使用 `UUID_V4()` 或 `UUID_V7()`，原有 `UUID()` 函数仍返回字符串。
+
 ## 半结构化类型
 
-针对 JSON 半结构化数据，支持 3 类不同场景的半结构化数据类型：
+Doris 提供以下半结构化数据类型，适用于不同场景：
 
 1. 支持嵌套的固定 schema，适合分析的数据类型 **[ARRAY](../../basic-element/sql-data-types/semi-structured/ARRAY.md)、 [MAP](../../basic-element/sql-data-types/semi-structured/MAP.md) [STRUCT](../../basic-element/sql-data-types/semi-structured/STRUCT.md)**：常用于用户行为和画像分析，湖仓一体查询数据湖中 Parquet 等格式的数据等场景。由于 schema 相对固定，没有动态 schema 推断的开销，写入和分析性能很高。
 
@@ -71,7 +94,7 @@
 
 3. 支持嵌套的不固定 schema，适合点查的数据类型 **[JSON](../../basic-element/sql-data-types/semi-structured/JSON.md)**：常用于高并发点查场景，schema 灵活可以写入任何合法的 JSON 数据，采用二进制格式存储，提取字段的性能比普通 JSON String 快 2 倍以上。
 
-4. **[FILE](semi-structured/FILE.md)**（自 4.2.0 起支持）：在查询中表示一个文件，可以用地址指向远端文件，也可以直接保存文件的二进制内容，同时携带大小、内容类型等信息。
+4. **[FILE](semi-structured/FILE.md)**（自 4.1.6 / 4.2.1 版本起）：在查询中表示一个文件，可以用地址指向远端文件，也可以直接保存文件的二进制内容，同时携带大小、内容类型等信息。
 
 ## 聚合类型
 

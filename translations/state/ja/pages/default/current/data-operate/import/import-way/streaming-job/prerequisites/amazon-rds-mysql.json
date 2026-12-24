@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "3c863f744dd4c9850eaa0cd8b6257415c40b3c036d7fe41df5ce6e53880d4fa2",
-    "sourceTechnicalHash": "b00c95043720a730a1789753bd2ed86c27d57a9e8c4d53216eea68950335f26e",
-    "targetHash": "9d588a05a5c5b1ed8be6cdabdfa1f187fe31826650fddbe2b734c1070c39a62f",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "850caa1d56b123a3e082319af37c0811bc1e6db3efc6b757f441dbb48bbc490d",
+    "sourceTechnicalHash": "872f37bc9d799a1c2dfb25ace01716447f258467bd35dd45371be3bba38da642",
+    "targetHash": "6d6eb64d75a88e2107e018469e05ca63ca307764e02618b0a2471260ec3f26c2",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:18:07.096Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T05:07:39.187Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "850caa1d56b123a3e082319af37c0811bc1e6db3efc6b757f441dbb48bbc490d",
+      "targetHash": "6d6eb64d75a88e2107e018469e05ca63ca307764e02618b0a2471260ec3f26c2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
+        "blob": "532363496975c729e81441b84e450993fb396cd6"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-rds-mysql.md",
+        "blob": "cae69cd06b6b091b318cc319983a9d77b487fcbc"
+      }
+    }
   }
 }

@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/spill-disk.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/workload-management/spill-disk.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "0421aca6f76dd39a7c3fa6164bccd308c27a6d6d5c147b5f74dbddc443fba593",
-    "sourceTechnicalHash": "c9151dbb7dc766a16c5cd167ca86a02e26a1d0ead76e8ae1b543001d2d0cb579",
-    "targetHash": "cf5b466305da9e2942b78f659ece025ab7f6185d5f2aa6ccaeaef78bdcbf7d8a",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "7a46fae088073b365bbebdf12d13964a245fd61430add19aafe2653b81aa5bf3",
+    "sourceTechnicalHash": "628f70ba2d72cc4867e96926184001d550485f72a07810fcffc7c7e1406ad2cc",
+    "targetHash": "bbe59072596e3b65d40189249205e1123fa439b951cbabc81e3e4b9f96a06a9a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:46:10.872Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-21T18:54:42.319Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "7a46fae088073b365bbebdf12d13964a245fd61430add19aafe2653b81aa5bf3",
+      "targetHash": "bbe59072596e3b65d40189249205e1123fa439b951cbabc81e3e4b9f96a06a9a",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/spill-disk.md",
+        "blob": "eb0b46dd72708f7c105d135e9c5a11a38d395ae8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/spill-disk.md",
+        "blob": "bcd5ddf783f76863d29c28d3ba48270e4b11809d"
+      }
+    }
   }
 }

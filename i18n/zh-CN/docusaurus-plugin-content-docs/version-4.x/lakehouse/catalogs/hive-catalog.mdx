@@ -58,6 +58,8 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   MetaStoreProperties 部分用于填写 Metastore 元数据服务连接和认证信息。具体可参阅【支持的元数据服务】部分。
 
+  自 4.1.6 / 4.2.0 起，若 FE 启用了 SSRF 检查器，创建 Hive Metastore Catalog 或更改连接地址时，FE 会检查各个 Metastore 端点。请在 `hive.metastore.uris`、`uri` 或 `metastore.thrift.uris` 中直接填写地址，不能使用 `${...}` 占位符。修改已有 Catalog 时若仍有此类占位符，即使本次只修改其他属性也会报错。
+
 * `{StorageProperties}`
 
   StorageProperties 部分用于填写存储系统相关的连接和认证信息。具体可参阅【支持的存储系统】部分。
@@ -231,27 +233,7 @@ ORDER BY entry_name;
 
 ## 列类型映射
 
-| Hive Type     | Doris Type    | Comment                   |
-| ------------- | ------------- | ------------------------- |
-| boolean       | boolean       |                           |
-| tinyint       | tinyint       |                           |
-| smallint      | smallint      |                           |
-| int           | int           |                           |
-| bigint        | bigint        |                           |
-| date          | date          |                           |
-| timestamp     | datetime(6)   | 固定映射到精度为 6 的 datetime     |
-| float         | float         |                           |
-| double        | double        |                           |
-| decimal(P, S) | decimal(P, S) | 如果未指定精度，默认为 decimal(9, 0) |
-| char(N)       | char(N)       |                           |
-| varchar(N)    | varchar(N)    |                           |
-| string        | string        |                           |
-| binary        | VARBINARY | 自 4.1.5 版本起固定映射为 `VARBINARY`，`enable.mapping.varbinary` 仅作为兼容标记，设为 `false` 不再恢复 `STRING` 映射。4.1.5 之前可通过该属性选择旧映射。 |
-| timestamp with local time zone| TIMESTAMPTZ | 自 4.1.5 版本起固定映射为 `TIMESTAMPTZ`，`enable.mapping.timestamp_tz` 仅作为兼容标记，设为 `false` 不再恢复 `DATETIME` 映射。精度最高为 6，超过的部分会丢失。4.1.5 之前可通过该属性选择旧映射。 |
-| array         | array         |                           |
-| map           | map           |                           |
-| struct        | struct        |                           |
-| other         | unsupported   |                           |
+请参阅[Hive 与 Doris 数据类型映射](hive-catalog/doris-type-mapping.md)，了解 Doris 4.2 的完整映射表、精度和不支持的类型。
 
 ## 基础示例
 ### Hive Metastore
@@ -796,10 +778,24 @@ Hive Transactional 表是 Hive 中支持 ACID 语义的表。详情可见 [Hive 
 
 * Session 变量
 
-  | 参数名称  | 描述  | 默认值 | 版本 |
+  | 参数名称  | 默认值 | 描述 | 版本 |
   | ----------| ---- | ---- | --- |
   | `hive_parquet_use_column_names` | `true` | Doris 在读取 Hive 表 Parquet 数据类型时，默认会根据 Hive 表的列名从 Parquet 文件中找同名的列来读取数据。当该变量为 `false` 时，Doris 会根据 Hive 表中的列顺序从 Parquet 文件中读取数据，与列名无关。类似于 Hive 中的 `parquet.column.index.access` 变量。该参数只适用于顶层列名，对 Struct 内部无效。 | 2.1.6+, 3.0.3+ |
   | `hive_orc_use_column_names`     | `true` | 与 `hive_parquet_use_column_names` 类似，针对的是 Hive 表 ORC 数据类型。类似于 Hive 中的 `orc.force.positional.evolution` 变量。  | 2.1.6+, 3.0.3+ |
+
+### 调整分片生成速度 {#hive-split-settings}
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.1 起，可以通过以下会话变量调整 Hive 批量扫描的分片生成并发度和首个分片的等待时间。
+
+- 当分区很多、并发列举文件给存储服务带来压力时，可用 [split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) 限制每个扫描并行生成分片的任务数。默认值 `0` 沿用 FE 的并发上限。
+- 如果生成首个分片耗时超过 30 秒，可在排查存储访问延迟后调整 [first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms)。增加该值不会延长语句执行超时。
+
+例如，以下设置将单次扫描的分片生成任务限制为最多 8 个，等待首个分片的时间最长为 60 秒。两项设置均只对当前会话生效。
+
+```sql
+SET split_producer_parallelism = 8;
+SET first_split_wait_timeout_ms = 60000;
+```
 
 ## 写入操作
 
@@ -1097,11 +1093,17 @@ DROP DATABASE [IF EXISTS] hive_ctl.hive_db;
 
 * **压缩格式**
 
-  * Parquet：snappy（默认）、zstd、plain。（Plain 就是不采用压缩）
+  下表适用于通过 Doris 建表和写入数据时选择的压缩格式，`plain` 表示不压缩。
 
-  * ORC：snappy、zlib（默认）、zstd、plain。（Plain 就是不采用压缩）
+  | Doris 版本 | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x、4.1.0–4.1.2 | `snappy`（默认）、`zstd`、`plain` | `snappy`、`zlib`（默认）、`zstd`、`plain` |
+  | 4.1.3 及后续 4.1 版本 | `snappy`（默认）、`zstd`、`plain`、`lz4` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
+  | 4.2.0 起 | `snappy`（默认）、`zstd`、`plain`、`lz4`、`gzip` | `snappy`、`zlib`（默认）、`zstd`、`plain`、`lz4` |
 
-  * Text：gzip、defalte、bzip2、zstd、lz4、lzo、snappy、plain（默认）。（Plain 就是不采用压缩）
+  Hive Text 写入支持 `gzip`、`bzip2`、`zstd`、`lz4`、`snappy`、`plain`（默认）。读取已有文件的压缩支持范围见 [Text/CSV/JSON](../file-formats/text.md)。
+
+  使用 Doris 建表时通过 `compression` 属性选择压缩格式。写入已有 Hive 表时，Doris 分别读取表属性 `parquet.compression`、`orc.compress` 和 `text.compression`。
 
 * **存储介质**
 

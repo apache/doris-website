@@ -10,6 +10,36 @@
 
 本文按版本倒序列出 Doris Flink Connector 的版本发布说明。
 
+## 26.4.1
+
+来源：[Release Note 26.4.1](https://github.com/apache/doris-flink-connector/issues/729)
+
+### 功能与改进
+
+- 支持按 Tablet 组并行读取增量数据、以变更后的 Source 并行度恢复，以及 `scan.parallelism` 选项；协调外部 offset 的发布，确保在 Checkpoint 成功后发布。[#709](https://github.com/apache/doris-flink-connector/pull/709)
+- 支持从已保存的外部 offset 恢复增量读取，同时以恢复的 Flink Source 状态为准。[#708](https://github.com/apache/doris-flink-connector/pull/708)
+- 将增量 Source 的配置选项、Java API 和隐藏列适配为 Doris Changelog 命名。[#710](https://github.com/apache/doris-flink-connector/pull/710)
+- 避免在 Stream Load 期间重复执行 FE 健康检查，防止在启用自动重定向且未显式配置 BE 节点时阻塞 Checkpoint。[#701](https://github.com/apache/doris-flink-connector/pull/701)
+- 在 JDK 8 和 JDK 17 的 staging 部署脚本中禁用制品并行上传。[#700](https://github.com/apache/doris-flink-connector/pull/700)
+- 读取器结束时关闭已认证的 Flight SQL 会话，防止空闲 FE 会话累积。[#719](https://github.com/apache/doris-flink-connector/pull/719)
+- 在规划快照 Tablet 前记录初始增量读取起始时间戳，避免遗漏启动期间新建分区中的行。[#720](https://github.com/apache/doris-flink-connector/pull/720)
+- PostgreSQL CDC 整库同步支持 `scan.startup.mode=committed-offset`。[#721](https://github.com/apache/doris-flink-connector/pull/721)
+- 将 Testcontainers 升级到 1.21.4，以兼容当前 Docker 引擎。[#714](https://github.com/apache/doris-flink-connector/pull/714)
+- 加固 GitHub Actions 权限和依赖版本锁定，并增强分支保护。[#723](https://github.com/apache/doris-flink-connector/pull/723)
+- 集成测试和端到端测试使用 Apache Doris 4.1.5，并更新 DATETIME 断言。[#728](https://github.com/apache/doris-flink-connector/pull/728)
+
+### 升级说明
+
+- 五个 `source.binlog.*` 选项重命名为 `source.changelog.*`，不保留弃用别名，相关 Java API 也一并重命名。增量读取需要使用支持重命名后 Changelog 功能的 Doris 构建版本。[#710](https://github.com/apache/doris-flink-connector/pull/710)
+- Source split 和 enumerator 状态的序列化版本升级到版本 4，不支持早期的 Checkpoint/Savepoint 格式。[#709](https://github.com/apache/doris-flink-connector/pull/709)
+- 外部 offset 仅恢复 Source 进度，不恢复 Flink 算子状态或 Sink 事务。从外部 offset 重启可能重放记录，无法提供端到端 Exactly-Once 恢复保证。[#708](https://github.com/apache/doris-flink-connector/pull/708)
+
+### 致谢
+
+- @JNSimba
+- @morningman
+- @xxntti3n
+
 ## 26.3.0
 
 来源：[Release Note 26.3.0](https://github.com/apache/doris-flink-connector/issues/699)

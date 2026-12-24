@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/lance-catalog/doris-type-mapping",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+    "sourceTechnicalHash": "63b321c8a2ec75862946de9b68ee96dafc802fc06db509fbdfab660a8bffce12",
+    "targetHash": "874277a45e18dabc065cf80dc932ae91bb5e58ac7b9161573a6dd29dd7b87bcf",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-13T01:13:42.832Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+      "targetHash": "874277a45e18dabc065cf80dc932ae91bb5e58ac7b9161573a6dd29dd7b87bcf",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 99: expected [\"code\",\"sql\",null,\"SELECT * EXCEPT(blob_col)\\nFROM lance_catalog.default.all_types;\"]; received [\"inlineCode\",null,null,\"blob_col\"]\nprotected node 100: expected [\"link\",\"https://github.com/apache/doris/blob/bcaaa5f293674f1adba0dfa52c8f8f57fb5e9549/fe/fe-core/src/main/java/org/apache/doris/datasource/lance/metadata/LanceTypeConverter.java\",null]; received [\"code\",\"sql\",null,\"SELECT * EXCEPT(blob_col)\\nFROM lance_catalog.default.all_types;\"]\nprotected node 101: expected [\"inlineCode\",null,null,\"branch-4.2\"]; received [\"link\",\"https://github.com/apache/doris/blob/bcaaa5f293674f1adba0dfa52c8f8f57fb5e9549/fe/fe-core/src/main/java/org/apache/doris/datasource/lance/metadata/LanceTypeConverter.java\",null]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "ddca6a38afb9e269e5c81fa7acaede2fe35ba1a9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "a8d4d702c71b7cca870a219b3f2325ea021e87a9"
+      }
+    }
+  }
+}

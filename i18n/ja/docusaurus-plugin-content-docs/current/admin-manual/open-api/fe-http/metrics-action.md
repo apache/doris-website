@@ -1,37 +1,37 @@
 ---
 {
-    "title": "メトリクスの取得（Metrics Action）",
+    "title": "メトリクスの取得",
     "language": "ja",
-    "description": "Doris のメトリクスを取得します。"
+    "description": "Dorisのメトリクス情報を取得します。"
 }
 ---
 
-# メトリクスの取得（Metrics Action）
+# メトリクスの取得 {#metrics-action}
 
-## リクエスト
+## リクエスト {#request}
 
 `GET /api/metrics`
 
-## 説明
+## 説明 {#description}
 
-Doris のメトリクスを取得します。
+Dorisのメトリクス情報を取得します。
 
-## パスパラメータ
+## パスパラメータ {#path-parameters}
 
 なし
 
-## クエリパラメータ
+## クエリパラメータ {#query-parameters}
 
 * `type`
 
-    省略可能です。デフォルトではすべてのメトリクスを表示します。指定できる値は次のとおりです。
+    省略可能なパラメータです。デフォルトではすべてのメトリクスを出力します。指定できる値は以下のとおりです。
     - `core` コアメトリクスを出力します。
-    - `json` メトリクスを JSON 形式で出力します。
+    - `json` メトリクスをJSON形式で出力します。
 
-## リクエストボディ
+## リクエストボディ {#request-body}
 
 なし
 
-## レスポンス
+## レスポンス {#response}
 
 追記予定

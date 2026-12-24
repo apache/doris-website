@@ -8,7 +8,7 @@
 
 ## Description
 
-Extracts the four-bit version field of a UUID; returns `NULL` for `NULL` input.
+Supported since version 4.2.0. Extracts the four-bit version field of a UUID; returns `NULL` for `NULL` input.
 
 ## Syntax
 

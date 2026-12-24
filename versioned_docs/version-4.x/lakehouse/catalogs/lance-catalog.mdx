@@ -2,7 +2,7 @@
 {
     "title": "Lance Catalog",
     "language": "en",
-    "description": "Apache Doris Lance Catalog guide: access Lance datasets through Filesystem or REST Namespace catalogs, with parallel reads, predicate pushdown, S3/Local TVFs, index inspection, vector search, and full-text search."
+    "description": "Query Lance datasets with Apache Doris: configure catalogs, use native vector and BM25 search, and understand automatic SQL pushdown and type compatibility."
 }
 ---
 
@@ -39,7 +39,7 @@ Doris currently provides read-only access to Lance. Creating, writing, updating,
 | System tables (`table$...`) | Not supported; use `SHOW INDEX` and the `lance_index_entries` TVF for index metadata |
 | Data queries | Supports column pruning, parallel Lance Fragment scans, and snapshot-consistent reads of the current version |
 | Predicate pushdown | Supports pushing compatible static scalar predicates and join Runtime Filters down to Lance |
-| File TVFs | Supports querying Lance datasets directly through `s3()` and `local()` |
+| File TVFs | Query Lance datasets directly with `s3()`. Doris disables `local()` starting in 4.1.6 and 4.2.0. |
 | Vector search | Supports single-vector and multi-vector columns, uses physical Lance index segments as parallel splits, keeps uncovered Fragments as Flat Search splits, and performs a Doris global Top-K merge |
 | Full-text search | Uses existing Lance FTS inverted indexes through `full_text_search()`, supports Match OR/AND and Phrase queries, and performs a Doris global Top-K merge |
 | Lance Cache | Shares index and metadata caches and a local disk data cache within each BE |
@@ -50,7 +50,7 @@ Doris currently provides read-only access to Lance. Creating, writing, updating,
 
 ## Lance Version and Compatibility
 
-The Doris BE data reader is built with `lance-c v0.1.9` plus Doris patches, which add multi-vector search support and upgrade its embedded Lance Rust crates to `11.0.0` (commit `ab6b5bbe`). The Doris FE reads Namespace and dataset metadata with `org.lance:lance-core:12.0.0`; the FE only reads metadata and never writes a dataset, so its newer Lance release does not change what the BE can read. A Dataset must be compatible with both FE metadata loading and BE data reading. These implementation versions are different from the Lance `data_storage_version` recorded in a dataset.
+The BE reader in Doris 4.2.0 uses `lance-c` commit `a51ab47a`. The Doris FE reads Namespace and dataset metadata with `org.lance:lance-core:12.0.0`. The FE only reads metadata and never writes a dataset, so its SDK version does not change what the BE can read. A Dataset must be compatible with both FE metadata loading and BE data reading. These implementation versions are different from the Lance `data_storage_version` recorded in a dataset.
 
 The following table describes the file-format compatibility of this reader:
 
@@ -508,63 +508,7 @@ lance_catalog  default       vs_ivf_pq_f32  embedding_ivf_pq_f32  3f9c2a1e-7b4d-
 
 ## Type Mapping
 
-| Lance / Arrow Type | Doris Type | Description |
-|---|---|---|
-| `null` (nullable field) | `NULL` | Every value is SQL NULL; non-nullable Null fields are unsupported |
-| `duration(s/ms/us/ns)` | `BIGINT` | Preserves the signed count in the declared unit; does not normalize to seconds |
-| `bool` | `BOOLEAN` | |
-| `int8` | `TINYINT` | |
-| `uint8` | `SMALLINT` | Losslessly widened unsigned integer |
-| `int16` | `SMALLINT` | |
-| `uint16` | `INT` | Losslessly widened unsigned integer |
-| `int32` | `INT` | |
-| `uint32` | `BIGINT` | Losslessly widened unsigned integer |
-| `int64` | `BIGINT` | |
-| `uint64` | `LARGEINT` | Losslessly widened unsigned integer |
-| `float16` | `FLOAT` | Widened to a 32-bit floating-point value |
-| `float32` | `FLOAT` | |
-| `float64` | `DOUBLE` | |
-| `decimal128(P,S)` | `DECIMAL(P,S)` | Maximum precision is 38 |
-| `decimal256(P,S)` | `DECIMAL(P,S)` | Maximum precision is 76 |
-| `utf8`, `large_utf8` | `TEXT` | |
-| `arrow.json` Extension | `JSON` | Requires `utf8` or `large_utf8` storage |
-| `lance.json` Extension | `JSON` | Requires `large_binary` storage; read as the logical JSON type |
-| `lance.bfloat16` Extension | `FLOAT` | Requires `fixed_size_binary(2)` storage; widened to Float32 without precision loss |
-| `binary`, `large_binary` | `VARBINARY(2147483647)` | |
-| `fixed_size_binary(N)` | `VARBINARY(N)` | Preserves the fixed byte width |
-| `date32(day)`, `date64(ms)` | `DATE` | A `date64` value must represent a complete calendar day |
-| `time32(s)` | `TIME(0)` | |
-| `time32(ms)` | `TIME(3)` | |
-| `time64(us)`, `time64(ns)` | `TIME(6)` | Nanosecond precision is truncated to microseconds |
-| Timezone-naive `timestamp(s)` | `DATETIME` | Not converted according to the Session Time Zone |
-| Timezone-naive `timestamp(ms)` | `DATETIME(3)` | Not converted according to the Session Time Zone |
-| Timezone-naive `timestamp(us)`, `timestamp(ns)` | `DATETIME(6)` | Nanosecond precision is truncated to microseconds |
-| Timezone-aware `timestamp` | `TIMESTAMPTZ(0-6)` | Preserves the instant and displays it in the Doris Session Time Zone |
-| `struct` | `STRUCT` | Child fields are mapped recursively |
-| `list`, `large_list`, `fixed_size_list` | `ARRAY` | Element types are mapped recursively |
-| `map` | `MAP` | Key and value types are mapped recursively |
-
-Doris recognizes these extensions through `ARROW:extension:name` metadata and validates their storage types. JSON extensions map to Doris `JSON` (internally `JSONB`). An ordinary `utf8`/`large_utf8` column containing JSON text still maps to `TEXT`; its contents do not automatically change its type. JSON read support does not imply pushdown of arbitrary JSON path expressions; see [Predicate Pushdown](#predicate-pushdown) for the supported scope.
-
-Reading JSON, Duration, Null, and BFloat16 requires the corresponding type support in both the FE and the BEs serving the query. Older builds may still report these types as unsupported; verify schema discovery and actual reads when upgrading.
-
-The following types are not currently supported:
-
-- Non-nullable Arrow `null` fields.
-- Arrow/Lance Extension types not listed as supported, such as Lance Blob v2; known extensions with incompatible storage types are also unsupported.
-- Complex types whose child types cannot be mapped recursively.
-- Arrow Dictionary types that preserve the Dictionary marker.
-
-For an unsupported top-level column, `DESC` on a Catalog table and `DESC FUNCTION` on a Lance file TVF both preserve the column and display `unknown type: UNSUPPORTED_TYPE`. If any child of a complex type cannot be mapped, the whole top-level complex column is marked unsupported. Queries can still project only supported columns. Doris reports an error during analysis when SQL projects an unsupported column. For example:
-
-```sql
-SELECT * EXCEPT(blob_col)
-FROM lance_catalog.default.all_types;
-```
-
-:::note
-Some Lance Java SDK versions may lose the Dictionary marker while reading a Schema and expose a Dictionary column as its physical index type. This behavior does not mean that Doris supports the logical Dictionary values and must not be relied upon.
-:::
+See [Lance to Doris Data Type Mapping](lance-catalog/doris-type-mapping.md) for the complete Doris 4.2 mapping table, precision rules, and unsupported types.
 
 ## Predicate Pushdown
 
@@ -689,7 +633,7 @@ Runtime Filter pushdown currently applies only to regular Lance table scans. It 
 
 ## Query Lance with File TVFs
 
-If you only need to read a Lance dataset at a known path, you can use the `s3()` or `local()` TVF without creating a Catalog. `uri` or `file_path` must point to the root directory of a Lance dataset, rather than an internal data file.
+To read one Lance dataset at a known path without creating a Catalog, use the `s3()` TVF. Set `uri` to the root directory of the dataset. Paths to individual data files inside it are invalid.
 
 ### S3 TVF
 
@@ -763,27 +707,20 @@ For an S3 TVF, the FE obtains the Schema, current version, and Fragment list. Do
 
 ### Local TVF
 
-```sql
-SELECT user_id, name
-FROM local(
-    "file_path" = "/data/lance/user_profiles.lance",
-    "backend_id" = "10001",
-    "format" = "lance"
-);
-```
-
-`file_path` is passed as written to the Lance Reader on the target BE. Doris does not prepend `user_files_secure_path` or expand this path as a Glob, so it must point directly to the root directory of one Lance dataset that the target BE can access. An absolute path is recommended.
-
-Local TVF Schema discovery and execution each open the latest dataset version independently. The version resolved during Schema discovery is not currently pinned for the subsequent scan. If the dataset changes between query analysis and execution, the discovered Schema and scanned snapshot can differ. Avoid modifying the dataset while a Local TVF query is being analyzed and executed. The current Local Lance TVF uses one Scanner.
+Doris disables `local()` starting in 4.1.6 and 4.2.0. Upload the entire Lance dataset, including its version metadata and data files, to object storage. Preserve the directory structure and use `s3()` to access the dataset root as shown above.
 
 Lance file TVFs have the following additional limitations:
 
-- Only `s3()` and `local()` are supported. Other file TVFs, such as HDFS and HTTP, are not currently supported.
+- Only `s3()` supports Lance datasets. HDFS, HTTP, and other file TVFs do not support this format.
 - `path_partition_keys` is not supported.
 - One TVF path can represent only one Lance dataset.
 - `DESC FUNCTION` can display a Schema containing unsupported types, but SQL cannot project unsupported columns.
 
 ## Vector Search
+
+Doris 4.1.5 already supports multi-vector search, distance bounds, `prefilter`, and historical snapshots. Since 4.2.0, you can use `approx_mode` to tune approximate search. During a rolling upgrade, keep the default mode until all candidate BEs have been upgraded.
+
+In builds with Doris 4.2 automatic Lance search, eligible ordinary SQL can also use native vector Top-N and MATCH/BM25 retrieval. See [Automatic Search from Ordinary SQL](../best-practices/lance-hybrid-search.mdx#automatic-search) for the five approximate functions, metric conversion, input semantics, and JOIN/EXISTS boundaries. The TVFs below remain the interface for explicit search tuning and supported shapes outside automatic rewriting.
 
 `vector_search()` is a relational TVF that performs Top-K search on a vector column in a Lance table. It can use an existing Lance vector index or perform Flat Search.
 
@@ -834,10 +771,87 @@ Do not use the unquoted form `lance_catalog.doris.analytics.items`; it parses as
 | `nprobes` | No | Minimum `1`, with no maximum | Number of IVF index partitions to probe. It must be a positive integer. When unset, Lance starts with one partition and can probe additional partitions when `prefilter=true` leaves too few candidates. Setting it explicitly to `N` fixes both the minimum and maximum number of probes to `N`. |
 | `refine_factor` | No | Single-vector: disabled; multi-vector: `1` | Candidate refinement multiplier. It must be a positive integer. For single-vector search, when unset, Lance does not recompute distances from the original vectors, so `_distance` from a quantized index may be approximate. When set to `N`, Lance first retrieves `(top_k + offset) × N` candidates, recomputes their exact distances from the original vectors, and reorders them. **Refinement reads the original vector data for these candidates. As `N` increases, more candidates are read and evaluated, which can significantly increase I/O and reduce query performance.** For single-vector search, setting it to `1` enables refinement and differs from leaving it unset. Multi-vector search always refines candidates against their original values, using a default factor of `1`. |
 | `ef` | No | `floor(1.5 × (top_k + offset))` | Candidate width retained during HNSW graph search. It must be a positive integer. If `refine_factor` is also set, the default is `floor(1.5 × (top_k + offset) × refine_factor)`. It has no effect on non-HNSW indexes. |
+| `approx_mode` | No | Native default, currently `normal` | String policy for approximate search: `fast`, `normal`, or `accurate`, ignoring case and surrounding whitespace. Other values, including numeric strings, are rejected. Applies to single-vector and multi-vector queries. See [Choose an Approximation Mode](#vector-approx-mode). |
 | `use_index` | No | `true` | When `true`, Doris prefers a Lance vector index compatible with the vector column and distance metric, and automatically uses Flat Search if no usable index is available. When `false`, Doris disables vector indexes and performs Flat Search over the data. |
 | `version`, `timestamp`, `tag`, `branch` | No | - | Search a historical version, the version at a time, a tag, or a branch instead of the latest version of `main`. See [Search a Historical Version or Branch](#search-a-historical-version-or-branch). |
 
 Omitting `metric` selects `l2` for both indexed and Flat Search paths. For `uint8` columns, explicitly set `"metric" = "hamming"`; the default `l2` is unsupported. Multi-vector searches also enforce the [candidate budgets](#multi-vector-search) described below.
+
+### Choose an Approximation Mode {#vector-approx-mode}
+
+Use `normal` as the initial baseline. `approx_mode` changes the native search algorithm's policy; its effect depends on the selected index and execution path. It does not change `nprobes`, `ef`, `refine_factor`, the stored index, or the split plan. Omitting it preserves Lance's default, currently `normal`.
+
+:::note
+This option requires a Doris build containing [the approximation-mode implementation](https://github.com/apache/doris/pull/69852). The details below describe the native Lance revision used by that implementation. Earlier FEs reject the property, and earlier BEs ignore the optional field. During a smooth upgrade, FE rejects explicit `fast` or `accurate` if any backend in the query's candidate pool is marked as an old upgrade source, preventing different splits from using different policies. The error identifies the backend and requested mode. Finish upgrading those backends, or omit the option/use `normal`; omission and explicit `normal` retain the native default and remain compatible with these upgrade sources. Upgrade all participating FEs and BEs before relying on non-default modes; this guard does not detect arbitrary older builds that are not marked as smooth-upgrade sources.
+:::
+
+#### Differences Between Modes
+
+| Search path | `fast` | `normal` | `accurate` |
+|---|---|---|---|
+| RabitQ raw-query distance estimation | Uses one-bit scores even for a multi-bit index, skipping extension-bit computation and its lower-bound gate. | Uses the standard 8-bit quantized distance lookup table and extension-bit computation when available. | Uses a higher-precision 16-bit distance lookup table and extension-bit computation when available. |
+| HNSW with prefiltering | Enables ACORN traversal when the runtime conditions below permit it. | Uses regular filtered graph traversal. | Uses the same traversal policy as `normal`; quantized distance computation can still differ. |
+| IVF_FLAT or exhaustive Flat Search | No mode-specific quantization change. | Same scoring policy. | Same scoring policy. |
+
+The 8-bit and 16-bit values describe the **query-time distance lookup table**, not the number of bits stored per dimension in the index. For example, on a 5-bit RabitQ index, `fast` uses one-bit scores on the raw-query path; the other modes can use the additional four bits. Other RabitQ paths, including residual-query scoring, can behave differently. A mode description does not expand the supported vector-type or metric combinations.
+
+`accurate` is still approximate search. It does not guarantee exact Top-K, exhaustive candidate evaluation, or original-vector `_distance` on a quantized index. `refine_factor` controls reranking with original vectors; increasing it can improve scores and recall but cannot recover every candidate missed earlier. Multi-vector queries retain their mandatory original-vector refinement.
+
+#### When to Use Each Mode
+
+| Workload | Starting choice | What to verify |
+|---|---|---|
+| General workloads or an unknown bottleneck | `normal` | Establish recall and latency before changing the policy. |
+| HNSW_FLAT with an effective prefilter, where latency matters | Compare `fast` with `normal` | ACORN can reduce wasted distance calculations. Check recall, result count, median latency, and p95; a speedup is not guaranteed. |
+| Multi-bit RabitQ where recall matters | `normal` | `fast` can discard useful encoding information and substantially reduce recall. Use it only if representative queries still meet the quality target. |
+| RabitQ without original-vector reranking, where approximate score error matters | Compare `accurate` with `normal` | Measure score error and ranking quality against original-vector distances, as well as extra latency. Better estimation does not guarantee higher recall. |
+| RabitQ already using original-vector reranking | `normal` | The final score benefit of `accurate` may be smaller; candidate selection can still differ, so validate recall separately. |
+| IVF_FLAT or HNSW_FLAT without an effective prefilter | Keep `normal` | The current implementation offers no corresponding quantization or ACORN benefit from changing the mode. IVF_FLAT recall still depends on the probed partitions. |
+
+For a compatible **HNSW index backed by RabitQ**, `fast` can both enable ACORN traversal and simplify RabitQ distance estimation on the applicable raw-query path. These effects are coupled by one option. Do not infer its recall from an HNSW_FLAT test; validate the combined index independently. `normal` and `accurate` have the same HNSW traversal policy, but their RabitQ scoring can differ.
+
+Recommended tuning order:
+
+1. Pin the same dataset snapshot, query set, metric, filters, and index coverage. Use `use_index=false` to obtain exact Top-K ground truth over the same eligible rows; put eligibility conditions in the TVF `filter` with `prefilter=true`.
+2. Establish a `normal` baseline. Measure Recall@K, result count, score error where relevant, and median/p95 latency.
+3. If recall is insufficient, tune IVF `nprobes` and HNSW `ef`. If original-vector scores or more reranked candidates are required, configure `refine_factor`, accounting for the extra vector reads and computation.
+4. With the other settings fixed, compare `fast` for filtered HNSW or `accurate` for RabitQ estimation precision. Select a mode only if it meets the quality target and provides a worthwhile measured benefit. Measure cold and warm cache behavior separately.
+
+#### Enable ACORN for Filtered HNSW
+
+The selected compatible index must contain an HNSW graph. Set `approx_mode="fast"`, and place the predicate inside the TVF with `prefilter="true"`. An outer Doris `WHERE` does not supply this prefilter, and `use_index=true` alone does not force selection of an HNSW index.
+
+For the four-dimensional `embedding`, `user_id`, and string `category` columns used in the syntax example, with an existing compatible L2 HNSW index and `SELECT` privilege:
+
+```sql
+SELECT user_id, _distance
+FROM vector_search(
+    "table" = "lance_catalog.default.items",
+    "column" = "embedding",
+    "query_vector" = "[0.1,0.2,0.3,0.4]",
+    "metric" = "l2",
+    "top_k" = "10",
+    "filter" = "category = 'book'",
+    "prefilter" = "true",
+    "use_index" = "true",
+    "approx_mode" = "fast",
+    "ef" = "64"
+)
+ORDER BY _distance, user_id;
+```
+
+This returns up to ten eligible rows ranked by distance; the actual IDs and recall depend on the data and ANN search. Running `EXPLAIN` for the query includes `lanceApproxMode=FAST`, confirming the requested policy. It does not prove that every subindex executed ACORN.
+
+The current native implementation dispatches separately inside each HNSW subindex (an IVF partition), using the number of nodes passing the prefilter:
+
+| Runtime condition | Path |
+|---|---|
+| No effective prefilter, or all nodes pass | Ordinary HNSW traversal. |
+| Fewer than roughly 10% of nodes pass | Flat scoring over the remaining nodes. |
+| A partial filter remains and the sparse-filter rule does not apply | `fast` uses ACORN; `normal` and `accurate` use regular filtered graph traversal. |
+| ACORN returns too few required candidates and the query has no distance bounds | Retry with regular filtered graph traversal. |
+
+The threshold applies within each subindex, not to the whole table. There is no separate force-ACORN property in this interface. In Doris, distance-range safety rules can also select Flat Search before native graph dispatch; see [Radius and Range Search](#radius-and-range-search).
 
 ### Radius and Range Search
 
@@ -1172,7 +1186,7 @@ This reduces storage I/O, network transfer, and memory usage. The benefit is usu
 
 Doris uses two-phase reading only when all of the following conditions are met:
 
-1. The query reads Lance through `vector_search()` or `full_text_search()` and its plan contains a TopN eligible for lazy materialization. This switch does not currently apply to ordinary Lance table scans or Lance file TVFs.
+1. The query reads Lance through `vector_search()` or `full_text_search()` and its plan contains a TopN eligible for lazy materialization. An ordinary SQL query rewritten to these search TVFs can also qualify; unreplaced scalar table scans and Lance file TVFs do not.
 2. The Boolean session variable `enable_lance_lazy_materialization` is `true`, its default value.
 3. At least one top-level column can be deferred. A column used only by the final `SELECT` projection can be deferred. A column used by a Post-filter, `ORDER BY`, or another expression before TopN must be read in Phase 1. Nested subcolumns cannot currently be deferred.
 

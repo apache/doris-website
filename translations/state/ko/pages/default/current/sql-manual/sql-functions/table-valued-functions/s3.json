@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/table-valued-functions/s3",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/s3.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/s3.md",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "e541db8b9515db333675605dc654d78c65da40497622077c4a2188b3d3b156f6",
+    "sourceTechnicalHash": "7b142cddadfd30d33c8fc728c5fa2c37bd8c9a140d0d07509bc970bc8346fd67",
+    "targetHash": "bf8d750ca8578cf95b7e2877ecff3cc4522827e4ccd34607d16aa3c592de73c4",
+    "reviewStatus": "manual",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T14:40:00.345Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "e541db8b9515db333675605dc654d78c65da40497622077c4a2188b3d3b156f6",
+      "targetHash": "3393d380831245cbc72a069567985259ee221b0704c20d70e4e46a4a1d8df2ef",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");�20�20�20�20\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/s3.md",
+        "blob": "d1adc3eba8a0d22cd9c3ab280298e33e8add87f0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/s3.md",
+        "blob": "99c5bedc781a88b67500c5fec97a1b51830a90c7"
+      }
+    }
+  }
+}

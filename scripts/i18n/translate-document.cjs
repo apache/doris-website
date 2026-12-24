@@ -2,9 +2,10 @@ const assert = require('node:assert/strict');
 const {hash} = require('./state.cjs');
 const {policy, inspectDocument} = require('./document-checks.cjs');
 const {planIncremental} = require('./incremental-document.cjs');
+const {controlCharacterCheck, AddedControlCharacterError} = require('./control-characters.cjs');
 
-// Three total attempts. Content validation on the last usable response is
-// advisory; transport failures with no document cannot produce a candidate.
+// Three total attempts. Ordinary validation warnings can be retained on the
+// last response. Added control characters always block the candidate.
 async function translateCandidate(options, request, metadata = {}) {
     const {source, onAttempt = () => {}} = options;
     const feedback = [], history = [];
@@ -15,7 +16,8 @@ async function translateCandidate(options, request, metadata = {}) {
             assert(typeof answer?.translation === 'string' && answer.translation.trim(), 'Model returned no translated document');
             result = await inspectDocument({...options, translation: answer.translation});
         } catch (error) {
-            const issues = [{check: 'request', message: error.message}];
+            const check = error instanceof AddedControlCharacterError ? controlCharacterCheck : 'request';
+            const issues = [{check, message: error.message}];
             history.push({attempt, issues});
             onAttempt({attempt, issues});
             feedback.push({attempt, issues});
@@ -24,6 +26,8 @@ async function translateCandidate(options, request, metadata = {}) {
         }
         history.push({attempt, issues: result.issues});
         onAttempt({attempt, issues: result.issues});
+        const controlIssue = result.issues.find(issue => issue.check === controlCharacterCheck);
+        if (attempt === 3 && controlIssue) throw new Error(`No usable document after three attempts: ${controlIssue.message}`);
         if (!result.issues.length || attempt === 3) {
             const generation = {policy, ...metadata, attempts: attempt, acceptedWithWarnings: result.issues.length > 0,
                 sourceHash: hash(source), targetHash: hash(result.target), warnings: result.issues, history};

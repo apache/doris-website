@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "lakehouse/catalogs/lance-catalog/doris-type-mapping",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+    "sourceTechnicalHash": "63b321c8a2ec75862946de9b68ee96dafc802fc06db509fbdfab660a8bffce12",
+    "targetHash": "81407d693e7fc718dedcf467c93dcc659d145c0d322d6d6c864ebbb680331f34",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-13T01:17:21.830Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "06e0e501c62983e3f6fa68e00710a0adc70207f9180f59ae3157a14c9ec4f688",
+      "targetHash": "81407d693e7fc718dedcf467c93dcc659d145c0d322d6d6c864ebbb680331f34",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "ddca6a38afb9e269e5c81fa7acaede2fe35ba1a9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/lance-catalog/doris-type-mapping.md",
+        "blob": "a8d4d702c71b7cca870a219b3f2325ea021e87a9"
+      }
+    }
+  }
+}

@@ -95,7 +95,9 @@ mysql> select * from test_s3load;
 10 rows in set (0.04 sec)
 ```
 
-## 使用 TVF 导入
+<a id="使用-tvf-导入"></a>
+
+## 使用 TVF 导入 {#load-with-tvf}
 
 ### 第 1 步：准备数据
 
@@ -127,6 +129,8 @@ DISTRIBUTED BY HASH(user_id) BUCKETS 10;
 ```
 
 ### 第 3 步：使用 TVF 导入数据
+
+以下示例使用访问密钥。Doris 3.0.6 及以上版本支持[使用 IAM 角色导入](../import-way/insert-into-manual.md#s3-iam-role)。使用该方式时，请将 `S3()` 中的 `s3.access_key` 和 `s3.secret_key` 替换为 `s3.role_arn`。如果信任策略要求 External ID，还需设置 `s3.external_id`。
 
 ```sql
 INSERT INTO test_s3load
@@ -170,4 +174,4 @@ mysql> select * from test_s3load;
 10 rows in set (0.04 sec)
 ```
 
-Doris也支持`AWS Assume Role`的方式使用S3 Load 和 TVF 请参考[AWS 集成](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-authentication).
+从 Doris 3.0.6 开始，S3 Load 和 TVF 均支持通过 AWS AssumeRole 访问 S3。有关角色权限和信任策略，请参阅 [AWS 认证与授权](../../../admin-manual/auth/integrations/aws-authentication-and-authorization.md#assumed-role-认证鉴权)。

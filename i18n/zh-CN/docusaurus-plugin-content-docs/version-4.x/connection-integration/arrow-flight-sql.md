@@ -72,6 +72,33 @@ Doris 中查询结果以列存格式的 Block 组织。在 2.1 之前的版本�
 | FE   | `fe/log/fe.log`  | `Arrow Flight SQL service is started` |
 | BE   | `be/log/be.INFO` | `Arrow Flight Service bind to host`   |
 
+## 认证与元数据可见性
+
+4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，已[绑定认证集成](../sql-manual/sql-statements/account-management/CREATE-USER.md)的账号不能使用 Flight SQL 本地密码认证。请在切换账号认证方式前核对客户端的登录方式。
+
+在 4.1.6 中，`GetCatalogs` 只返回当前账号有权查看的 Catalog，并按名称排序。客户端应按名称选择 Catalog，避免依赖第一项是 `internal`。4.2.0 仍将 `internal` 列在首位，不能根据列表判断账号是否有权访问其中的数据。
+
+## 预处理查询的参数绑定
+
+自 4.1.5 起，Arrow Flight SQL 支持为预处理查询绑定一行标量参数。4.2.0 继续支持此用法。每次执行前须为全部 `?` 占位符提供值，允许绑定 `NULL`。可重复执行同一个预处理查询，每次绑定新的一行。
+
+以下片段使用已连接的 JDBC `Connection conn`。第一次返回 `42`，第二次返回 SQL `NULL`。
+
+```java
+try (PreparedStatement stmt = conn.prepareStatement("SELECT CAST(? AS INT) AS value_int")) {
+    stmt.setInt(1, 42);
+    try (ResultSet rows = stmt.executeQuery()) {
+        if (rows.next()) System.out.println(rows.getInt(1));
+    }
+    stmt.setNull(1, java.sql.Types.INTEGER);
+    try (ResultSet rows = stmt.executeQuery()) {
+        if (rows.next()) System.out.println(rows.getObject(1));
+    }
+}
+```
+
+支持布尔、带符号整数、有限浮点数、十进制数、字符串、日期和时间戳等标量。不支持一次绑定多行、字典编码或复杂类型参数。带绑定参数的查询无法转发到 Master FE，遇到此限制时请直接连接 Master FE。
+
 ## 4.1.5 起的类型映射与资源释放
 
 自 4.1.5 版本起，嵌套 ARRAY / MAP / STRUCT 的 Arrow Schema 保留子字段逻辑类型信息及 NULL 属性。`DATETIME` 使用无时区 Timestamp，`TIMESTAMPTZ` 使用带时区注解的 Timestamp，采用会话时区（`Z` 规范化为 `UTC`）；两者不能按同一种时区语义解析。超出支持范围的时间戳会报错，不会截断或回绕后继续返回。

@@ -8,13 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "6e929513742565e816506c13ca9f31d0c056a4ab4b9f1c70aff0ef26a384bcac",
-    "sourceTechnicalHash": "f8b1209a68f3e4c0a30a8244226e58f8beee42dd22fe1c09a044ea8756414a68",
-    "targetHash": "3bfe7c31bf9304bdba323ca11be50d8e08eaf67aa8cdeac3f24ec5491a9f6d3f",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+    "sourceTechnicalHash": "1fe28439f1f1b30dfac08549ac27057fb9e050a3bf95666ed4310c28f96ca8d5",
+    "targetHash": "f7707fa6814029e83da7ff1cfb926848b76729684cb534549ae5b77cc85316d4",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:18:07.097Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T08:12:01.022Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "a175a55cc4812b991a1a249d26b0a984ac9c3df37220b86ecf2a6f07dc909545",
+      "targetHash": "f7707fa6814029e83da7ff1cfb926848b76729684cb534549ae5b77cc85316d4",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 6: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"0\"]; received [\"inlineCode\",null,null,\"false\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
+        "blob": "1a7155573efc2b069cc557b1b4dcea667d13c696"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-oceanbase.md",
+        "blob": "fc335114c057c29cb5b0e27b5743d9f8be1b4a95"
+      }
+    }
   }
 }

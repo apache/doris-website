@@ -46,7 +46,7 @@ SHOW TABLETS FROM <table_name>
     [ PARTITIONS ( <partition_name> [, ... ] ) ]
     [ WHERE <where_condition> ]
     [ ORDER BY <column_name> [ ASC | DESC ] [, ... ] ]
-    [ LIMIT [ <offset>, ] <row_count> ]
+    [ LIMIT [ <offset>, ] <row_count> | LIMIT <row_count> OFFSET <offset> ]
 ```
 
 ## 参数
@@ -93,12 +93,19 @@ SHOW TABLETS FROM <table_name>
 
 > 可选。限制返回行数。Tablet 数量较多时建议配合使用。
 >
-> `LIMIT` 与 `OFFSET` 在排序之后生效。未指定 `ORDER BY` 时，扫描到足够行数即停止，结果是按 `(TabletId, ReplicaId)` 排序的前缀。
+> 需要稳定分页时，请显式指定 `ORDER BY TabletId, ReplicaId`。不指定 `ORDER BY` 和 `LIMIT` 时，结果按 `TabletId`、`ReplicaId` 排序。
+
+:::caution 4.1 系列自 4.1.6 起的分页行为
+
+- `LIMIT 0` 返回空集。4.1.5 和 4.2.0 会把 `LIMIT 0` 当作未指定行数限制，可能返回全部匹配行。
+- 只指定正数 `LIMIT` 而未指定 `ORDER BY` 时，Doris 按扫描顺序返回结果。4.1.5 和 4.2.0 会对已扫描到的部分结果按 `TabletId`、`ReplicaId` 排序。两种方式都不保证返回全表中 ID 最小的若干行。
+
+:::
 
 :::caution 版本行为变更（4.1.4）
 
 - 4.1.4 之前，指定 `ORDER BY` 时可能只对扫描到的前若干行做排序，导致返回的并不是真正的全局 Top-N。4.1.4 起修复为先收集全部 Tablet 再排序。
-- 4.1.4 之前，单独指定 `OFFSET`（不带正数 `LIMIT`）会被忽略，且 `OFFSET` 大于总行数时会清空整个结果。4.1.4 起 `OFFSET` 始终生效。
+- 4.1.4 起，`OFFSET` 在排序后生效。偏移量达到或超过匹配行数时返回空集。
 
 :::
 
@@ -133,8 +140,8 @@ SHOW TABLETS FROM <table_name>
 | ReplicaId | Int | 副本 ID |
 | BackendId | Int | 副本所在的 BE 节点 ID |
 | SchemaHash | Int | 副本对应的 Schema Hash |
-| Version | Int | 副本当前的可见版本 |
-| LstSuccessVersion | Int | 最近一次成功导入的版本 |
+| Version | Int | 副本当前的版本。自 4.1.6 / 4.2.0 起，存算分离模式显示所在分区的可见版本，`WHERE Version = ...` 也按该值过滤。 |
+| LstSuccessVersion | Int | 最近一次成功导入的版本。自 4.1.6 / 4.2.0 起，存算分离模式同样显示所在分区的可见版本。 |
 | LstFailedVersion | Int | 最近一次失败的版本，`-1` 表示没有失败版本 |
 | LstFailedTime | String | 最近一次版本失败的时间，无失败时为 `\N` |
 | LocalDataSize | Int | 副本的本地数据大小（字节）。存算分离模式下通常为 `0`，详见下方「存算分离模式下的数据大小语义」 |

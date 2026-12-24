@@ -32,19 +32,21 @@ PROPERTIES (
 );
 ```
 
+此 CREATE 示例适用于存算一体模式。存算分离模式必须在分组名称后增加 `FOR <compute_group>`，详见 [绑定计算组](./workload-group-bind-compute-group)。
+
 **参数说明**：
 
 | 参数名 | 类型 | 默认值 | 取值范围 | 说明 |
 |---|---|---|---|---|
 | `max_concurrency` | 整型 | 2147483647 | [0, 2147483647] | 最大查询并发数。默认值为整型最大值，即不限并发。运行中的查询数量达到上限时，新查询进入排队逻辑。 |
 | `max_queue_size` | 整型 | 0 | [0, 2147483647] | 排队队列长度。队列已满时，新查询直接被拒绝。默认值为 0，即不排队。 |
-| `queue_timeout` | 整型 | 0 | [0, 2147483647] | 查询在队列中的最大等待时间，单位为毫秒。超时后直接向客户端返回失败。默认值为 0，即进入队列后立即返回失败。 |
+| `queue_timeout` | 整型 | 0 | [0, 2147483647] | 排队超时时间，单位毫秒。默认为 0，表示使用查询超时时间；正数表示取该值与查询超时时间中的较小值。0 不表示禁用排队，是否允许排队由 `max_queue_size` 决定。 |
 
 **示例说明**：
 
 以上配置在单 FE 场景下的含义：
 
-- 集群同时运行的查询数最多为 10 个
+- 该 Workload Group 在此 FE 上同时运行的查询数最多为 10 个（每条查询使用默认的 1 个 Slot 时）
 - 并发已满时，新查询进入队列，队列最大长度为 20
 - 队列中的查询最长等待 3 秒（3000 毫秒），超时则返回失败
 
@@ -77,21 +79,22 @@ mysql [(none)]> SHOW WORKLOAD GROUPS\G;
 *************************** 1. row ***************************
                           Id: 1
                         Name: normal
-                   cpu_share: 20
-                memory_limit: 50%
-    enable_memory_overcommit: true
+             min_cpu_percent: 0%
+             max_cpu_percent: 100%
+          min_memory_percent: 0%
+          max_memory_percent: 100%
              max_concurrency: 2147483647
               max_queue_size: 0
                queue_timeout: 0
-              cpu_hard_limit: 1%
              scan_thread_num: 16
   max_remote_scan_thread_num: -1
   min_remote_scan_thread_num: -1
-        memory_low_watermark: 50%
-       memory_high_watermark: 80%
-                         tag: 
+        memory_low_watermark: 75%
+       memory_high_watermark: 85%
+               compute_group: default
        read_bytes_per_second: -1
 remote_read_bytes_per_second: -1
+          slot_memory_policy: none
            running_query_num: 0
            waiting_query_num: 0
 ```
@@ -121,7 +124,7 @@ SET bypass_workload_group = true;
 <!-- 知识类型: 故障排查 -->
 
 ### Q: 新查询立即报错，未进入排队
-`queue_timeout = 0` 或 `max_queue_size = 0` 导致查询无法排队。调整 `max_queue_size` > 0 且 `queue_timeout` > 0。
+当并发或资源条件不满足时，`max_queue_size = 0` 或队列已满会直接拒绝新查询。允许排队时应设置 `max_queue_size > 0`；`queue_timeout = 0` 会使用查询超时时间，也可设置正数指定更短的排队超时。
 
 ### Q: 队列满后查询被拒绝
 `max_queue_size` 配置过小。增大 `max_queue_size`，或提高 `max_concurrency`。

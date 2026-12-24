@@ -8,7 +8,7 @@
 
 ## Description
 
-Extracts the Unix millisecond timestamp from a UUID v7 and converts it to a date and time in the selected time zone; returns `NULL` for `NULL` input.
+Supported since version 4.2.0. Extracts the Unix millisecond timestamp from a UUID v7 and converts it to a date and time in the selected time zone; returns `NULL` for `NULL` input.
 
 ## Alias
 

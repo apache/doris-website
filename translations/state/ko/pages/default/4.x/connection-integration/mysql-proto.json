@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "connection-integration/mysql-proto",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/connection-integration/mysql-proto.mdx",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/connection-integration/mysql-proto.mdx",
+    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceHash": "6893b14d3a84d4adf41b658df18009eb2092c05ec855ef8cb20ca986133416dd",
+    "sourceTechnicalHash": "223a56d25fd19955f4bb97e72f172d493f84375da2dd2d77efda82a8ba9d1614",
+    "targetHash": "ffaabd1d9b1af3bfd0d3877da9b85fb01a3c1f6ad3176bca5b6ca982e4ab59d1",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-13T21:39:59.151Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6893b14d3a84d4adf41b658df18009eb2092c05ec855ef8cb20ca986133416dd",
+      "targetHash": "ffaabd1d9b1af3bfd0d3877da9b85fb01a3c1f6ad3176bca5b6ca982e4ab59d1",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"query_port\"]; received [\"inlineCode\",null,null,\"fe.conf\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"fe.conf\"]; received [\"inlineCode\",null,null,\"query_port\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"query_port\"]; received [\"inlineCode\",null,null,\"fe.conf\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 20: expected [\"inlineCode\",null,null,\"mysql\"]; received [\"inlineCode\",null,null,\"bin/\"]\nprotected node 21: expected [\"inlineCode\",null,null,\"bin/\"]; received [\"inlineCode\",null,null,\"mysql\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/connection-integration/mysql-proto.mdx",
+        "blob": "67d86eaea8d9c82b6a39deab4606dcc91627f0c4"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/connection-integration/mysql-proto.mdx",
+        "blob": "ffd299e7a0519d205ce5491173f4743aeaaeb83a"
+      }
+    }
+  }
+}

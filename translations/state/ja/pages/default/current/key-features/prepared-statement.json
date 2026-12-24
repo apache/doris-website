@@ -8,13 +8,57 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/prepared-statement.mdx",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/key-features/prepared-statement.mdx",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "fdc267dba9012490934edcf0689928200d0cedd68a99e0cb9b303c72551cbef7",
-    "sourceTechnicalHash": "5d345d872ccaf17ee319de64384c6f3e27537d8004f49fc3d7110b40f8dad499",
-    "targetHash": "7907ae6ee1b0ac47130d2c79712e5f8b126194b8d32d36383176a2ae587db362",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "10a52b4a5f90b2e7d4e99d3da7527381b3a049528657abba8c5e3a2fd6adee76",
+    "sourceTechnicalHash": "85fb00ac670f0fa266241a714495bc4872b52f0f30a4dd5733eb90725bfbfc60",
+    "targetHash": "bc53563c6b3e00fa970e3713b86f2e7f184bccce867fc1b0d17dad5cd9bffabf",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:50:40.615Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T08:56:33.711Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "10a52b4a5f90b2e7d4e99d3da7527381b3a049528657abba8c5e3a2fd6adee76",
+      "targetHash": "bc53563c6b3e00fa970e3713b86f2e7f184bccce867fc1b0d17dad5cd9bffabf",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"100000\",\"16\",\"30000\",\"4\",\"4\",\"4\",\"4\",\"64\",\"65536\",\"96\"]; received [\"1\",\"1\",\"100000\",\"16\",\"2\",\"2\",\"30000\",\"4\",\"4\",\"4\",\"4\",\"5\",\"64\",\"65536\",\"96\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"COM_STMT_PREPARE\"]; received [\"inlineCode\",null,null,\"PreparedStatement\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"COM_STMT_EXECUTE\"]; received [\"inlineCode\",null,null,\"COM_STMT_PREPARE\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 41: expected [\"link\",\"./group-commit\",null]; received [\"inlineCode\",null,null,\"INSERT INTO t VALUES (?, ?, ?)\"]\nprotected node 42: expected [\"inlineCode\",null,null,\"INSERT INTO t VALUES (?, ?, ?)\"]; received [\"link\",\"./group-commit\",null]\nprotected node 46: expected [\"inlineCode\",null,null,\"useServerPrepStmts=true\"]; received [\"inlineCode\",null,null,\"cachePrepStmts=true\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/prepared-statement.mdx",
+        "blob": "f308be00182e7344663c15dee5f5ef67b9003be2"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/prepared-statement.mdx",
+        "blob": null
+      }
+    }
   }
 }

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "install/deploy-on-kubernetes/doris-operator/status-and-troubleshooting",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/install/deploy-on-kubernetes/doris-operator/status-and-troubleshooting.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/doris-operator/status-and-troubleshooting.md",
+    "sourceCommit": "3385bce4672ec271e2f5bb545314fd18d2ae6ca9",
+    "sourceHash": "f32a23f470e75289ebab1fa069a08a55b62ec3c05faa4c1cf54ea3ba7db8a9ac",
+    "sourceTechnicalHash": "d5dc6d5c04b41bc7e250db83ff5d1dfb6a24967080a3ea74c6d8b4efc63dc7b5",
+    "targetHash": "784dd19fbc6e2a20b2887ecc510a44560d8b8667a35effa549d5b57626b7b8c2",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-21T21:47:04.996Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f32a23f470e75289ebab1fa069a08a55b62ec3c05faa4c1cf54ea3ba7db8a9ac",
+      "targetHash": "784dd19fbc6e2a20b2887ecc510a44560d8b8667a35effa549d5b57626b7b8c2",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/install/deploy-on-kubernetes/doris-operator/status-and-troubleshooting.md",
+        "blob": "b0ef2a50c099f0619384b12a8f1bef7c26fd7138"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/install/deploy-on-kubernetes/doris-operator/status-and-troubleshooting.md",
+        "blob": "6c730d033cd6346ca9ee8363a06d079d471284a5"
+      }
+    }
+  }
+}

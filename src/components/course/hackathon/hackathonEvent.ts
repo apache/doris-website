@@ -1,24 +1,20 @@
+import {translate} from '@docusaurus/Translate';
 import { buildSlackEntryUrl } from '@site/src/components/slack-redirect/slack-attribution.logic';
 
-// Temporary pages for the Apache Doris session at the Community over Code 2026
-// hackathon (Glasgow). The /course entry and the four Track A task pages read
-// everything event-specific from here, so the whole hackathon block can be
-// switched off or removed after the event without touching the course itself.
+// Permanent task pages for the Apache Doris Hackathon. The /course entry and
+// the task pages read everything hackathon-specific from here, so the whole
+// hackathon block can be switched off or changed without touching the course
+// itself. Nothing here is tied to a date or a venue.
 
 /** Shows the "Doris 101 | Hackathon" switch in the /course path card. */
 export const HACKATHON_COURSE_TRACK_ENABLED = true;
 
 export const HACKATHON_EVENT = {
-    name: 'Apache Doris Hackathon',
-    conference: 'Community over Code 2026',
-    city: 'Glasgow',
-    dateLong: 'Tuesday 13 October',
-    dateShort: 'Tue 13 Oct',
-    time: '11:20–15:00',
-    room: 'Wee Dram Room',
-    eventUrl: 'https://events.apache.org/events/2026/community-over-code/doris.html',
-    basePath: '/course/hackathon/glasgow-2026',
-    // Set to null to render a dashed "TBA" placeholder instead.
+    name: translate({id: "landing.hackathonEvent.001", message: "Apache Doris Hackathon"}),
+    basePath: '/course/hackathon',
+    // Set to null to render a dashed "TBA" placeholder instead. The file and
+    // folder names are the published starter-kit artifact; they keep their
+    // original name so existing downloads and submissions stay valid.
     starterKitUrl:
         'https://github.com/morningman/demo-env/releases/download/for-hackathon/doris-hackathon-glasgow-2026.zip' as
             string | null,
@@ -27,15 +23,13 @@ export const HACKATHON_EVENT = {
     /** Participants open a pull request that adds <their GitHub ID>/ under this folder. */
     submitUrl: 'https://github.com/morningman/demo-env/tree/main/doris-hackathon-glasgow-2026' as string | null,
     submitLabel: 'morningman/demo-env' as string | null,
-    deadline: '31 October' as string | null,
     /** Apache Doris Slack channel for questions, submissions and badges. */
     slackChannel: '#dev',
 } as const;
 
 /** Tracked entry to the Apache Doris Slack (see developer_docs/slack-utm-convention.md). */
 export const HACKATHON_SLACK_URL = buildSlackEntryUrl({
-    medium: 'event',
-    campaign: 'coc2026_hackathon',
+    medium: 'website',
     content: 'hackathon_task_page',
 });
 
@@ -63,7 +57,7 @@ export interface HackathonTaskMeta {
     slug: string;
     title: string;
     duration: string;
-    /** Poster pitch, used on the task tiles. */
+    /** Short pitch, used on the task tiles. */
     pitch: string;
 }
 
@@ -71,30 +65,30 @@ export const HACKATHON_TASKS: HackathonTaskMeta[] = [
     {
         code: 'A1',
         slug: 'a1-hybrid-search',
-        title: 'Hybrid Search App',
-        duration: '60–120 min',
-        pitch: 'Keywords, meaning and filters in one SQL query. Build a search box over the Apache Doris docs.',
+        title: translate({id: "landing.hackathonEvent.002", message: "Hybrid Search App"}),
+        duration: translate({id: "landing.courseExtra.hackathonEvent.001", message: "60–120 min"}),
+        pitch: translate({id: "landing.hackathonEvent.003", message: "Keywords, meaning and filters in one SQL query. Build a search box over the Apache Doris docs."}),
     },
     {
         code: 'A2',
         slug: 'a2-mcp',
-        title: 'Ask Doris with MCP',
-        duration: '45–90 min',
-        pitch: 'Plug Doris into your AI assistant with the Doris MCP Server, and make it answer real questions with real SQL.',
+        title: translate({id: "landing.hackathonEvent.004", message: "Ask Doris with MCP"}),
+        duration: translate({id: "landing.courseExtra.hackathonEvent.002", message: "45–90 min"}),
+        pitch: translate({id: "landing.hackathonEvent.005", message: "Plug Doris into your AI assistant with the Doris MCP Server, and make it answer real questions with real SQL."}),
     },
     {
         code: 'A3',
         slug: 'a3-log-search',
-        title: 'Log Search Explorer',
-        duration: '60–120 min',
-        pitch: 'A mini Kibana where everything is SQL: BM25 search, filters and live counts over 200,000 log lines.',
+        title: translate({id: "landing.hackathonEvent.006", message: "Log Search Explorer"}),
+        duration: translate({id: "landing.courseExtra.hackathonEvent.003", message: "60–120 min"}),
+        pitch: translate({id: "landing.hackathonEvent.007", message: "A mini Kibana where everything is SQL: BM25 search, filters and live counts over 200,000 log lines."}),
     },
     {
         code: 'A4',
         slug: 'a4-agent-traces',
-        title: 'Agent Trace Explorer',
-        duration: '60–120 min',
-        pitch: 'Store messy AI-agent JSON in a VARIANT column and query it like real columns. No schema migrations.',
+        title: translate({id: "landing.hackathonEvent.008", message: "Agent Trace Explorer"}),
+        duration: translate({id: "landing.courseExtra.hackathonEvent.004", message: "60–120 min"}),
+        pitch: translate({id: "landing.hackathonEvent.009", message: "Store messy AI-agent JSON in a VARIANT column and query it like real columns. No schema migrations."}),
     },
 ];
 
@@ -106,7 +100,7 @@ export function getHackathonTask(code: HackathonTaskCode): HackathonTaskMeta {
     return task;
 }
 
-/** Site-relative route of a task page, e.g. /course/hackathon/glasgow-2026/a1-hybrid-search */
+/** Site-relative route of a task page, e.g. /course/hackathon/a1-hybrid-search */
 export function hackathonTaskPath(task: HackathonTaskMeta): string {
     return `${HACKATHON_EVENT.basePath}/${task.slug}`;
 }
@@ -115,9 +109,9 @@ export function hackathonTaskPath(task: HackathonTaskMeta): string {
 export const HACKATHON_TRACK_B = {
     code: 'B',
     slug: 'track-b',
-    title: 'Docs to Demo',
-    duration: '30–60 min',
-    pitch: 'Pick a feature page of the docs, run it on your local Doris, and add a step-by-step demo to it with a pull request.',
+    title: translate({id: "landing.hackathonEvent.010", message: "Docs to Demo"}),
+    duration: translate({id: "landing.courseExtra.hackathonEvent.005", message: "30–60 min"}),
+    pitch: translate({id: "landing.hackathonEvent.011", message: "Pick a feature page of the docs, run it on your local Doris, and add a step-by-step demo to it with a pull request."}),
 } as const;
 
 export function hackathonTrackBPath(): string {
@@ -141,7 +135,7 @@ export const HACKATHON_PAGE_LINKS: HackathonPageLink[] = [
     })),
     {
         code: HACKATHON_TRACK_B.code,
-        title: `Track B · ${HACKATHON_TRACK_B.title}`,
+        title: `${translate({id: "landing.hackathonEvent.012", message: "Track B · "})}${HACKATHON_TRACK_B.title}`,
         duration: HACKATHON_TRACK_B.duration,
         path: hackathonTrackBPath(),
     },

@@ -10,6 +10,36 @@
 
 This document lists Doris Flink Connector release notes in reverse chronological order.
 
+## 26.4.1
+
+Source: [Release Note 26.4.1](https://github.com/apache/doris-flink-connector/issues/729)
+
+### Features and Improvements
+
+- Support parallel incremental reads by tablet group, restoring with changed source parallelism, and the `scan.parallelism` option; coordinate external offset publication after successful checkpoints. [#709](https://github.com/apache/doris-flink-connector/pull/709)
+- Restore incremental startup from saved external offsets while keeping restored Flink Source state authoritative. [#708](https://github.com/apache/doris-flink-connector/pull/708)
+- Adapt the incremental source to Doris Changelog naming, including configuration options, Java APIs, and hidden columns. [#710](https://github.com/apache/doris-flink-connector/pull/710)
+- Avoid repeated FE health checks during Stream Load to prevent checkpoint blocking when automatic redirection is enabled without explicit BE nodes. [#701](https://github.com/apache/doris-flink-connector/pull/701)
+- Disable parallel artifact uploads in the JDK 8 and JDK 17 staging deployment scripts. [#700](https://github.com/apache/doris-flink-connector/pull/700)
+- Close authenticated Flight SQL sessions when readers finish to prevent idle FE session accumulation. [#719](https://github.com/apache/doris-flink-connector/pull/719)
+- Capture the initial incremental start timestamp before planning snapshot tablets to avoid missing rows from partitions created during startup. [#720](https://github.com/apache/doris-flink-connector/pull/720)
+- Support `scan.startup.mode=committed-offset` for PostgreSQL CDC database synchronization. [#721](https://github.com/apache/doris-flink-connector/pull/721)
+- Upgrade Testcontainers to 1.21.4 for compatibility with current Docker engines. [#714](https://github.com/apache/doris-flink-connector/pull/714)
+- Harden GitHub Actions permissions and dependency pinning, and strengthen branch protection. [#723](https://github.com/apache/doris-flink-connector/pull/723)
+- Use Apache Doris 4.1.5 for integration and end-to-end tests and update DATETIME assertions. [#728](https://github.com/apache/doris-flink-connector/pull/728)
+
+### Upgrade Notes
+
+- The five `source.binlog.*` options are renamed to `source.changelog.*` without deprecated aliases. Related Java APIs are also renamed. Incremental reads require a Doris build supporting the renamed Changelog feature. [#710](https://github.com/apache/doris-flink-connector/pull/710)
+- Source split and enumerator state serialization is upgraded to version 4. Earlier checkpoint/savepoint formats are not supported. [#709](https://github.com/apache/doris-flink-connector/pull/709)
+- External offsets restore Source progress only, not Flink operator state or sink transactions. Restarting from external offsets can replay records and does not provide end-to-end exactly-once recovery. [#708](https://github.com/apache/doris-flink-connector/pull/708)
+
+### Thanks
+
+- @JNSimba
+- @morningman
+- @xxntti3n
+
 ## 26.3.0
 
 Source: [Release Note 26.3.0](https://github.com/apache/doris-flink-connector/issues/699)

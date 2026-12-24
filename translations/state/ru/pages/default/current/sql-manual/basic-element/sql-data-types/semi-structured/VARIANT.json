@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/basic-element/sql-data-types/semi-structured/VARIANT",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "732ce284d8eb7bd65963028b6771a40b35f34b483d388c96ecb688f61e4f8ecb",
+    "sourceTechnicalHash": "122150439d02829eae99e5f6138d1bbfe3a16d496477d44aad88c48ce789ba7f",
+    "targetHash": "8f03a8554a123be58a77d79e347b02902b8060220fa2bb3237cbf25c58b887a7",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-19T23:39:51.010Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": false,
+      "sourceHash": "732ce284d8eb7bd65963028b6771a40b35f34b483d388c96ecb688f61e4f8ecb",
+      "targetHash": "8f03a8554a123be58a77d79e347b02902b8060220fa2bb3237cbf25c58b887a7",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "request",
+              "message": "QA protected-content check: a fenced code block or standalone HTML comment changed or moved"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"PARSE_TO_VARIANT\"]; received [\"inlineCode\",null,null,\"INSERT\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"INSERT\"]; received [\"inlineCode\",null,null,\"PARSE_TO_VARIANT\"]\nprotected node 173: expected [\"inlineCode\",null,null,\"json\"]; received [\"inlineCode\",null,null,\"DESC\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
+        "blob": "7cef535840536e48aaa4c207a30d635a578483a0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
+        "blob": "9e7c7cd9cc4352a750fb1487c09810c0c5cb3f7c"
+      }
+    }
+  }
+}

@@ -138,7 +138,7 @@ curl http://cloud_host:brpc_listen_port/brpc_metrics
 | `doris_fe_report_queue_size` |  | Num | BE 的各种定期汇报任务在 FE 端的队列长度 | 该值反映了汇报任务在 Master FE 节点上的阻塞程度，数值越大，表示 FE 处理能力不足 | P0 |
 | `doris_fe_request_total` |  | Num | 所有通过 MySQL 端口接收的操作请求（包括查询和其他语句） |  |  |
 | `doris_fe_routine_load_error_rows` |  | Num | 统计集群内所有 Routine Load 作业的错误行数总和 |  |  |
-| `doris_fe_routine_load_receive_bytes` |  | 字节 | 统计集群内所有 Routine Load 作业接收的数据量大小 |  |  |
+| `doris_fe_routine_load_receive_bytes` |  | 字节 | 统计 Routine Load 作业接收的源消息正文的累计字节数，在 WHERE 过滤之前计量。包含被 WHERE 条件过滤掉的数据，不代表实际写入表的数据量。 |  |  |
 | `doris_fe_routine_load_rows` |  | Num | 统计集群内所有 Routine Load 作业接收的数据行数 |  |  |
 | `doris_fe_routine_load_get_meta_latency` |  | 毫秒 | 统计集群内所有 Routine Load Job 获取元数据的延迟 |  |  |
 | `doris_fe_routine_load_get_meta_count` |  | Num | 统计集群内所有 Routine Load Job 获取元数据的操作次数 |  |  |
@@ -150,6 +150,8 @@ curl http://cloud_host:brpc_listen_port/brpc_metrics
 | `doris_fe_routine_load_abort_task_num` |  | Num | 统计集群内所有 Routine Load Job 失败的 Task 数量 |  |  |
 | `doris_fe_rps` |  | Num | 当前 FE 每秒请求数量（包含查询以及其他各类语句） | 和 QPS 配合来查看集群处理请求的量 | P0 |
 | `doris_fe_scheduled_tablet_num` |  | Num | Master FE 节点正在调度的 tablet 数量。包括正在修复的副本和正在均衡的副本 | 该数值可以反映当前集群正在迁移的 tablet 数量。如果长时间有值，说明集群不稳定 | P0 |
+| `doris_fe_stats_cache_load_rejected` |  | 次 | 当前 FE 因加载队列饱和而拒绝统计信息缓存加载任务的累计次数。4.1.6 / 4.2.0 起支持 | 若持续增长，检查加载耗时、请求量和 [stats_fetch_queue_size](../config/fe-config.md#stats_fetch_queue_size) |  |
+| `doris_fe_streaming_job_per_job_lag_messages` | `{job_id, job_name}` | 条 | [S3 通知导入](../../data-operate/import/import-way/streaming-job/continuous-load-s3-notification.md)最近一次观测到的 SQS 可见消息数估计值，不含已接收但仍在处理的消息。4.1.6 / 4.2.0 起支持 | 仅 Master FE 提供。无法获取消息数时不输出此指标 |  |
 | `doris_fe_tablet_max_compaction_score` |  | Num | 各个 BE 节点汇报的 Compaction Score。如 {backend="172.21.0.1:9556"} 表示 "172.21.0.1:9556" 这个 BE 的汇报值 |  |  |
 | `doris_fe_tablet_num` |  | Num | 各个 BE 节点当前 tablet 总数。如 {backend="172.21.0.1:9556"} 表示 "172.21.0.1:9556" 这个 BE 的当前 tablet 数量 | 可以查看 tablet 分布是否均匀以及绝对值是否合理 | P0 |
 | `doris_fe_tablet_status_count` |  | Num | 统计 Master FE 节点 Tablet 调度器所调度的 tablet 数量的累计值 |  |  |
@@ -229,6 +231,7 @@ curl http://cloud_host:brpc_listen_port/brpc_metrics
 | 名称 | 标签 | 单位 | 含义 | 说明 | 等级 |
 | --- | --- | --- | --- | --- | --- |
 | `doris_be_active_scan_context_count` |  | Num | 展示当前由外部直接打开的 scanner 的个数 |  |  |
+| `doris_be_ann_index_build_index_threads` |  | 个 | 当前 BE 为 ANN 索引构建预留的 OpenMP 线程数。构建调用结束时归还线程 | 自 4.1.6 / 4.2.0 起，结合[单次预留数和总上限](../../table-design/index/vector-index/index-management.md#ann-build-threads)判断其他构建调用是否需要等待 |  |
 | `doris_be_add_batch_task_queue_size` |  | Num | 记录导入时，接收 batch 的线程池的队列大小 | 如果大于 0，则表示导入任务的接收端出现积压 | P0 |
 | `agent_task_queue_size` |  | Num | 展示各个 Agent Task 处理队列的长度，如 `{type="CREATE_TABLE"}` 表示 CREATE_TABLE 任务队列的长度 |  |  |
 | `doris_be_brpc_endpoint_stub_count` |  | Num | 已创建的 brpc stub 的数量，这些 stub 用于 BE 之间的交互 |  |  |

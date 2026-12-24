@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "lakehouse/catalogs/maxcompute-catalog",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/lakehouse/catalogs/maxcompute-catalog.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/lakehouse/catalogs/maxcompute-catalog.md",
+    "sourceCommit": "73d6800c9fba475ab2eccf1382216666b5223f95",
+    "sourceHash": "a2e116cb6566421b70794370966ef617f9e890fd0b61f5e8c1d7812537d3fc41",
+    "sourceTechnicalHash": "4514246fbf4369b5ba295315ef476d07a9f0ed98730b10350d6cdc9fbc20ec61",
+    "targetHash": "1778f1fd71ecb400fc13c55b9b81acaadc7385f982a969b40eb70ef6cd844bca",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-15T00:36:02.026Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "a2e116cb6566421b70794370966ef617f9e890fd0b61f5e8c1d7812537d3fc41",
+      "targetHash": "1778f1fd71ecb400fc13c55b9b81acaadc7385f982a969b40eb70ef6cd844bca",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/lakehouse/catalogs/maxcompute-catalog.md",
+        "blob": "bbf6238faf91e11e3ae80447d4e4ac745a3d34e6"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/lakehouse/catalogs/maxcompute-catalog.md",
+        "blob": "9248ce265eb3968313a3f949b59343f67158d17b"
+      }
+    }
+  }
+}

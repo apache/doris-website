@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/system-tables/overview.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "98173d751fb746af9a9a50f900eec54041c8321b88f847d9cf03ab84653f791a",
-    "sourceTechnicalHash": "b1ec176ccdb7c59b6e79bcd6fb100e6d5b505391ea53f086d5a9f2b2aea9bfe3",
-    "targetHash": "a1684565135a925ab1b48690ba5f0e1243c01a9a4de8c39e360112a312862c9c",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+    "sourceTechnicalHash": "4e9e646bb3b4b1e117a253f83f8381a02ceb0a094d4aa00099504c9d5e977840",
+    "targetHash": "be5041658375da09e3aebef696e598a87d948ca3eecb027c14562416b8e3b4ae",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:11:17.800Z",
+    "translatedAt": "2026-12-21T14:05:13.137Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "98173d751fb746af9a9a50f900eec54041c8321b88f847d9cf03ab84653f791a",
-      "targetHash": "a1684565135a925ab1b48690ba5f0e1243c01a9a4de8c39e360112a312862c9c",
+      "sourceHash": "c83a07149076db6a8331b5e8bef3bdfe2a97c0e66da876cdcface211391352c1",
+      "targetHash": "be5041658375da09e3aebef696e598a87d948ca3eecb027c14562416b8e3b4ae",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/overview.md",
+        "blob": "4a67789127e7c7e4c90baeea862d0d0c1b5e0d60"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/overview.md",
+        "blob": "d7b7a869cd71a2557bcf387ae83c11b8f2e9985f"
+      }
     }
   }
 }

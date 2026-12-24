@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "data-operate/import/import-way/streaming-job/continuous-load-s3",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/continuous-load-s3.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/continuous-load-s3.md",
+    "sourceCommit": "060685ca7597183b740b337fbef4fb1ec81f2683",
+    "sourceHash": "e5c89eadbfe0b2709080a7b51d51cab5155fbec0f79876ad6456ab26bd70425a",
+    "sourceTechnicalHash": "a9ca2611ca188e7b37eb2049a948e4ff249441596b31fa147f726c4ba840e6d9",
+    "targetHash": "620bd542de94a5262e9cd61b2b963ef65f71665d2eac39ab391df8cae40f112b",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-05T20:22:43.672Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e5c89eadbfe0b2709080a7b51d51cab5155fbec0f79876ad6456ab26bd70425a",
+      "targetHash": "620bd542de94a5262e9cd61b2b963ef65f71665d2eac39ab391df8cae40f112b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4.1.5\",\"4.1.6\"]; received [\"0\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"4.1.5\",\"4.1.6\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/data-operate/import/import-way/streaming-job/continuous-load-s3.md",
+        "blob": "936d05dce30d54c265d1a99b4a41f418f65d4235"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/data-operate/import/import-way/streaming-job/continuous-load-s3.md",
+        "blob": "de5481bb4fed8a0824ed879ceb801a3529e4b855"
+      }
+    }
+  }
+}

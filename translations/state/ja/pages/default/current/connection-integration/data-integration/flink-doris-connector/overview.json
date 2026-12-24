@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/data-integration/flink-doris-connector/overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/overview.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "fe58aa90a42bef398174b5844d97890e465a2323649bed2b936c9b5bd5820a77",
-    "sourceTechnicalHash": "f3387e8cf56a8e6fe23ca93ec788f9fc5a4aefe2b4011da51ef96659ac8a79fa",
-    "targetHash": "cdca76354651b18448056e03379753ebb1d8c44f880c3fba129cba60e00bd7e0",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "cd5aeafb4c82fb725506162d3d126c81a050c2efc01aaed6a74bb71833d51342",
+    "sourceTechnicalHash": "d3523e6e37c72ea8a5f2ff7ece0f7a8f87a4cfd508a80e2aad76626b54d3e386",
+    "targetHash": "e31234da7cd603b2d280f6982208c2bb7998102814105c6cf36b83664775d941",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T13:19:43.742Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T00:47:39.804Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "cd5aeafb4c82fb725506162d3d126c81a050c2efc01aaed6a74bb71833d51342",
+      "targetHash": "e31234da7cd603b2d280f6982208c2bb7998102814105c6cf36b83664775d941",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/flink-doris-connector/overview.md",
+        "blob": "58e2435fd039e60b6cd5fed1a89c87cebc328d78"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/overview.md",
+        "blob": "27d012818bdb00898dcd922703870416fcb387ea"
+      }
+    }
   }
 }

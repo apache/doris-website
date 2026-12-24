@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/open-api/fe-http/upload-action.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/open-api/fe-http/upload-action.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "e3fe2cedc250612698af1e78f68a806c6b0f748a15b15e159ba8183c9f4d89a4",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "dd3a5f3db55a4948c051c2e6c50496aa55e4dd7665bcfb67bdb5f0f70c1d9af2",
     "sourceTechnicalHash": "3beaafdcc3e5765e6f8f781250cadcc72749ec5cd7bebd64f2c959f21e5585c2",
-    "targetHash": "43e2e84f716bf99b9ce5e76fcc690eced47067f80a53714b649ffe8901ae0db7",
+    "targetHash": "dcd4ef54cbe0469350976744c6be4a40287a0f6d6c5a9f258e064afbcadf8cb8",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:07:55.223Z",
+    "translatedAt": "2026-12-21T14:03:33.153Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "e3fe2cedc250612698af1e78f68a806c6b0f748a15b15e159ba8183c9f4d89a4",
-      "targetHash": "43e2e84f716bf99b9ce5e76fcc690eced47067f80a53714b649ffe8901ae0db7",
+      "sourceHash": "dd3a5f3db55a4948c051c2e6c50496aa55e4dd7665bcfb67bdb5f0f70c1d9af2",
+      "targetHash": "dcd4ef54cbe0469350976744c6be4a40287a0f6d6c5a9f258e064afbcadf8cb8",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/open-api/fe-http/upload-action.md",
+        "blob": "f9af0cffc5e4fa81c73a6b30ef8dcb6a935a2aa7"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/open-api/fe-http/upload-action.md",
+        "blob": "fab5a97a902d0c28650c68c438573aa5132893f0"
+      }
     }
   }
 }

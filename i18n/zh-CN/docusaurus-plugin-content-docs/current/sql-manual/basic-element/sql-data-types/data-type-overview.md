@@ -39,7 +39,7 @@
 
 ## 日期类型
 
-日期类型包括 DATE、TIME、DATETIME、TIMESTAMP_NS 和 TIMESTAMPTZ。DATE 只存储精确到天的日期；DATETIME 存储不带时区、最高微秒精度的日期时间；TIMESTAMP_NS 存储不带时区、固定纳秒精度的日期时间，年份范围为 1677 到 2262；TIME 只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**；TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
+日期类型包括 DATE、TIME、DATETIME、TIMESTAMP_NS 和 TIMESTAMPTZ。DATE 只存储精确到天的日期；DATETIME 存储不带时区、最高微秒精度的日期时间；自 4.2.0 起，TIMESTAMP_NS 存储不带时区、固定纳秒精度的日期时间，年份范围为 1677 到 2262；TIME 只存储时间，且**暂时不支持建表存储，只能在查询过程中使用**；TIMESTAMPTZ 是带时区信息的日期时间类型，存储时转换为 UTC 时间，查询时根据会话时区自动转换显示。
 
 对日期类型进行计算，或将其转换为数字，请使用类似 [TIME_TO_SEC](../../sql-functions/scalar-functions/date-time-functions/time-to-sec), [DATE_DIFF](../../sql-functions/scalar-functions/date-time-functions/datediff), [UNIX_TIMESTAMP](../../sql-functions/scalar-functions/date-time-functions/unix-timestamp) 等函数，直接将其 CAST 为数字类型的结果不受保证。在未来的版本中，此类 CAST 行为将会被禁止。
 
@@ -59,7 +59,26 @@
 
 ## 二进制类型
 
-1. [VARBINARY](./binary-type/VARBINARY)：变长二进制字节序列，M 为最大长度（单位：字节）。与 VARCHAR 类似，但按字节序存储与比较，不涉及字符集或排序规则，适合存储任意二进制数据（如文件片段、加密数据、压缩数据等）。自 4.0 起支持，当前不支持建表和存储，可以结合Catalog 映射其他数据库的BINARY到DORIS中使用。
+1. [VARBINARY](./binary-type/VARBINARY) 表示文件片段、加密数据、压缩数据等变长二进制数据，不涉及字符集或排序规则。`VARBINARY(M)` 中的 `M` 表示最大字节数。自 Doris 4.0 版本起，支持通过 Catalog 查询外部二进制列。自 Doris 5.0.0 版本起，支持在创建 Iceberg 表时定义二进制列。Doris 内表不支持 `VARBINARY` 列。
+
+## FILE 类型 {#file-type}
+
+自 Doris 4.2.1 起支持 `FILE` 类型，用于表示内联内容或文件描述符。`FILE` 不能在内表或外表的建表语句中显式声明，也不能通过 `CAST` 或 `TRY_CAST` 构造。它与读取外部文件的 [FILE 表值函数](../../sql-functions/table-valued-functions/file.md) 用途不同。
+
+自 Doris 5.0.0 起，[Paimon BLOB 列](../../../lakehouse/catalogs/paimon-catalog.mdx#read-blob) 映射为 `FILE` 类型。当前开发版尚不支持读取 Paimon BLOB。
+
+开发版中，`uri`、`content_type` 和 `checksum` 为 STRING 类型，4.x 中为 VARCHAR 类型。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `uri` | STRING | 文件位置 |
+| `offset` | BIGINT | 内容在文件内的起始字节偏移量 |
+| `size` | BIGINT | 内容的字节数 |
+| `content_type` | STRING | 内容类型 |
+| `checksum` | STRING | 校验值 |
+| `inline` | VARBINARY | 内联的原始字节 |
+
+所有字段都可为空。用 `ELEMENT_AT(image, 'size')` 等表达式读取前五个字段，用 [FL_GET_BINARY](../../sql-functions/scalar-functions/binary-functions/fl-get-binary.md) 提取内联内容。要一次展开六个字段，可使用 [EXPLODE_FILE](../../sql-functions/table-functions/explode-file.md)。
 
 ## 半结构化类型
 
@@ -71,7 +90,7 @@ Doris 提供以下半结构化数据类型，适用于不同场景：
 
 3. 支持嵌套的不固定 schema，适合点查的数据类型 **[JSON](../../basic-element/sql-data-types/semi-structured/JSON.md)**：常用于高并发点查场景，schema 灵活可以写入任何合法的 JSON 数据，采用二进制格式存储，提取字段的性能比普通 JSON String 快 2 倍以上。
 
-4. **[FILE](semi-structured/FILE.md)**：在查询中表示一个文件，可以用地址指向远端文件，也可以直接保存文件的二进制内容，同时携带大小、内容类型等信息。
+4. **[FILE](semi-structured/FILE.md)**（自 4.1.6 / 4.2.1 版本起）：在查询中表示一个文件，可以用地址指向远端文件，也可以直接保存文件的二进制内容，同时携带大小、内容类型等信息。
 
 ## 聚合类型
 
@@ -96,4 +115,4 @@ IP 类型以二进制形式存储 IP 地址，比用字符串存储更省空间�
 
 ## UUID
 
-[UUID](./uuid.md) 128 位标识符类型，固定占用 16 字节。接受标准或紧凑十六进制文本，输出小写标准文本，支持比较、排序、分组和关联。。
+自 4.2.0 起，[UUID](./uuid.md) 用 16 字节存储 128 位标识符。接受标准或紧凑十六进制文本，输出小写标准文本，支持比较、排序、分组和关联。使用 `UUID_V4()` 或 `UUID_V7()` 生成原生 UUID 值，`UUID()` 仍返回字符串。

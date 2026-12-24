@@ -57,6 +57,12 @@ Doris 通过 BE 配置文件中的以下参数控制文件缓存行为。
 
 查询会话的同名变量需要一并开启，取值和升级默认值说明见[会话变量列表](../../sql-manual/basic-element/session-variables.md#enable_file_cache)。
 
+### 异步回填与重启后的淘汰顺序
+
+自 4.1.4 起，可在 BE 上设置 `enable_async_file_cache_write=true`，把普通远端读取的缓存写入交给后台线程。默认关闭。显式预热和下载仍按同步语义完成。该设置适用于查询等待本地写盘时间较长的情况。调大并发前应先检查磁盘负载与 [BE 待写字节上限](../../admin-manual/config/be-config.md#async_file_cache_write_max_pending_bytes)。
+
+自 4.2.0 起，`file_cache_background_lru_dump_tail_record_num` 从 `5000000` 改为 `0`，默认不再通过后台转储恢复 LRU 队列尾部顺序。此设置不关闭 File Cache。需要保留旧策略时，可将其设回正数。
+
 ### 配置写入路径仅缓存索引
 
 当本地缓存空间有限，并且查询性能更依赖索引和 Segment 元数据时，可以启用索引优先（index-only）写入策略。该策略限制的是导入、Schema Change 和 Compaction 等写入路径向 File Cache **主动写入**的内容，不影响查询读取未命中数据后的缓存回填，也不影响缓存预热。
@@ -231,6 +237,8 @@ SELECT * FROM large_table;
 后续缓存未命中仍允许写入 File Cache；当查询的缓存占用超过配额时，BE 会通过查询级 LRU 记录和其他缓存队列释放空间。该机制不会把查询切换为“后续不再写缓存”的模式。
 
 ### 按远端扫描回填字节数停止写入
+
+> Doris 4.1 系列自 4.1.4 起支持此功能，4.2.0 也支持。4.0 系列不支持。
 
 `file_cache_query_limit_bytes` 用于限制单个 SELECT 查询在**每个 BE** 上因远端扫描缓存未命中而获准回填 File Cache 的累计字节数。该机制仅在存算分离模式且 BE 的 `enable_file_cache=true` 时生效，不依赖 `enable_file_cache_query_limit` 或 `file_cache_query_limit_max_percent`。
 
@@ -490,6 +498,8 @@ curl {be_ip}:{brpc_port}/vars
 
 ### SQL Profile 缓存指标
 
+自 4.1.6 / 4.2.0 起，扫描 Doris 内表时，`BytesScannedFromCache`、`BytesScannedFromRemote` 和 `BytesWriteIntoCache` 在扫描期间按增量更新。其他缓存明细在扫描器结束时汇总。分析命中率和 I/O 次数时，请查看查询结束后的完整 Profile。
+
 SQL Profile 中缓存相关指标位于 `SegmentIterator` 节点下：
 
 | 指标名称 | 含义 |
@@ -515,7 +525,7 @@ SQL Profile 中缓存相关指标位于 `SegmentIterator` 节点下：
 | `SegmentFooterIndexNumLocalIOTotal` / `SegmentFooterIndexNumRemoteIOTotal` | Segment footer 和内部索引的本地 / 远程读取次数 |
 | `SegmentFooterIndexLocalIOUseTimer` / `SegmentFooterIndexRemoteIOUseTimer` | Segment footer 和内部索引的本地 / 远程读取耗时 |
 
-您可以通过[查询性能分析](../../query-acceleration/performance-tuning-overview/analysis-tools#doris-profile)查看完整的查询性能报告。
+您可以通过[查询性能分析](../../query-acceleration/performance-tuning-overview/analysis-tools.md#doris-profile分析执行层瓶颈)查看完整的查询性能报告。
 
 `NumPeerIOTotal`、`PeerIOUseTimer`、`SameCGPeerIOTotal`、`CrossCGPeerIOTotal` 等指标用于判断数据是否来自其他 BE 的缓存（Peer 读），详见 [Peer 读：Query Profile 指标](./file-cache-peer-read#query-profile-指标)。
 

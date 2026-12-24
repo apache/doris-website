@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-table.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-table.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "3d7cd8411f1c3367254819687d23b825a41bd4b94ecb18ebaf6912b9c85c9593",
-    "sourceTechnicalHash": "2b34cee584df9be347573e9278e85ce2f08dfca451b28183b79d628d8f3434b7",
-    "targetHash": "55aa392123e6aad45832d84355075387bf20fd6edf19dcda189d71a4adb1fdce",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "c3decb86242fb3f90e20c23b2c0110c65256944dc6cf822178db956a621937c0",
+    "sourceTechnicalHash": "92e33f851a538f8f5c9acca8429235a4a3c85f3c373943296712cc07ec8e9562",
+    "targetHash": "5ad6f59de8263ef12cf979ecd4a00d04035f2a40916858a937ab1df8cdf3ce6e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:18:07.096Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T04:54:19.670Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c3decb86242fb3f90e20c23b2c0110c65256944dc6cf822178db956a621937c0",
+      "targetHash": "5ad6f59de8263ef12cf979ecd4a00d04035f2a40916858a937ab1df8cdf3ce6e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-postgresql-table.md",
+        "blob": "bb02ca356af3c84a2e59087b10620b6664264154"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-postgresql-table.md",
+        "blob": "dacde248809707ad141213504acd9799d882f14a"
+      }
+    }
   }
 }

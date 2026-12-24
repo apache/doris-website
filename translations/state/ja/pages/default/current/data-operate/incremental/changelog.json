@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "data-operate/incremental/changelog",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/data-operate/incremental/changelog.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/incremental/changelog.md",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "f869506012d1a634a4d9bd7807196722a88d348170cd0f0fcfe39d26b9528ad8",
+    "sourceTechnicalHash": "ac35d2d1d7f5a5a5caed34f7425037f482daafcd31dfe89e9285eea44b471b70",
+    "targetHash": "1e399aa4cf66dcdec6c39d71f318771a7e8438dba094b70b5433315225c6e077",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-18T18:56:46.200Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f869506012d1a634a4d9bd7807196722a88d348170cd0f0fcfe39d26b9528ad8",
+      "targetHash": "1e399aa4cf66dcdec6c39d71f318771a7e8438dba094b70b5433315225c6e077",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 196: expected [\"inlineCode\",null,null,\"changelog.need_historical_value\"]; received [\"inlineCode\",null,null,\"append_only\"]\nprotected node 197: expected [\"inlineCode\",null,null,\"append_only\"]; received [\"inlineCode\",null,null,\"changelog.need_historical_value\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/incremental/changelog.md",
+        "blob": "0a39d3719b6cf2fdf8e8f7c84cdffb5e89ad2ca2"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/incremental/changelog.md",
+        "blob": "9a8826c3a9225b574ea85d7b02c63b664499db68"
+      }
+    }
+  }
+}

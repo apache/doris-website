@@ -38,6 +38,8 @@ Please refer to the **HDFS IO Optimization** section in the [HDFS Documentation]
 
 ## Split Count Limit
 
+In 4.2.0, the defaults for `num_partitions_in_batch_mode` and `num_files_in_batch_mode` changed from `1024` to `1`. These thresholds determine when Doris starts fetching scan ranges in batches. They do not limit the total number of files a query can read. See [external table scan session variables](../../sql-manual/basic-element/session-variables.md#num_partitions_in_batch_mode).
+
 When querying external tables (Hive, Iceberg, Paimon, etc.), Doris splits files into multiple splits for parallel processing. In some scenarios, especially when there are a large number of small files, too many splits may be generated, leading to:
 
 1. Memory pressure: Too many splits consume a significant amount of FE memory
@@ -87,7 +89,7 @@ File Scanner V2 **always performs safe partition pruning and expression ZoneMap 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `enable_runtime_filter_partition_prune` | `true` | Whether to enable Runtime Filter partition pruning. File Scanner V2 always enables safe partition pruning, so setting it to `false` has no effect on it |
-| `enable_expr_zonemap_filter` | `false` | Whether to enable expression ZoneMap filtering. File Scanner V2 always enables safe expression ZoneMap filtering |
+| `enable_expr_zonemap_filter` | `true` (`false` before 4.2.0) | Whether to enable expression ZoneMap filtering. File Scanner V2 always enables safe expression ZoneMap filtering |
 
 ### BE-Side Fine-Grained Split Refinement
 

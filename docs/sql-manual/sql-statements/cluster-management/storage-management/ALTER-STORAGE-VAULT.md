@@ -27,6 +27,8 @@ PROPERTIES (<storage_vault_property>)
 >
 >- s3.access_key: ak for s3 vault
 >- s3.secret_key: sk for s3 vault
+>- `gs.credential_provider_type` (since 4.2.0) accepts `DEFAULT` or `COMPUTE_ENGINE` for a GCP vault. Anonymous access is not supported.
+>- `gs.impersonation_service_account` (since 4.2.0) specifies the email address of the service account to impersonate. Omit this property to keep the existing setting or pass an empty string to disable impersonation.
 >- vault_name: The name of the vault. When a vault is set as the default storage vault using the statement `SET <original_vault_name> DEFAULT STORAGE VAULT`, its name cannot be modified. To rename the vault, you must first unset the default storage vault by executing the `UNSET DEFAULT STORAGE VAULT` command, and then modify its name. Finally, if you need to set the renamed vault as the default storage vault, you can use the statement `SET <new_vault_name> DEFAULT STORAGE VAULT`.
 >- use_path_style: Whether to allow path style url, optional values are true, false. The default value is false.
 
@@ -62,3 +64,16 @@ PROPERTIES (
   "hadoop.username" = "hdfs"
 );
 ```
+
+To switch an existing [GCP vault](./CREATE-STORAGE-VAULT.md) to Application Default Credentials (ADC) and disable impersonation, run the following statement.
+
+```sql
+ALTER STORAGE VAULT gcp_iam_vault
+PROPERTIES (
+    "type" = "S3",
+    "gs.credential_provider_type" = "DEFAULT",
+    "gs.impersonation_service_account" = ""
+);
+```
+
+The vault now accesses storage directly with the ADC identity. Changing unrelated properties such as `use_path_style` preserves the existing authentication settings.

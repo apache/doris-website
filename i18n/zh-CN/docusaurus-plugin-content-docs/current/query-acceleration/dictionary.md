@@ -251,6 +251,8 @@ PROPERTIES('data_lifetime' = '600');
 
 ## 使用与管理
 
+自 4.2.0 起，`SHOW DICTIONARIES` 只列出当前用户可见的字典。`EXPLAIN DICTIONARY` 也检查目标字典的可见性，`REFRESH DICTIONARY` 要求目标字典的 `LOAD` 权限和源列的 `SELECT` 权限。以上检查针对 internal Catalog 下的字典对象，不能仅凭源表的读取权限刷新字典。
+
 ### 导入（刷新）数据
 
 <!-- 知识类型: 操作步骤 -->

@@ -9,6 +9,9 @@
 ## Description
 
 This statement is used to delete a Table.
+
+Verify the object type before dropping an object in an external catalog. Doris 4.1.6 and 4.2.0 reject `DROP TABLE` on a view, even with `IF EXISTS`. In the current development version, plugin-based external catalogs may dispatch the operation based on the actual object type. Neither the statement type nor `IF EXISTS` reliably protects a view from accidental deletion. Use `DROP VIEW` to drop a view.
+
 ## Syntax
 
 ```sql

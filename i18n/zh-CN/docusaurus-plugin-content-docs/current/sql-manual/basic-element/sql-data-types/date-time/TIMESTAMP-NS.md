@@ -8,7 +8,7 @@
 
 ## 描述
 
-`TIMESTAMP_NS` 用于存储不带时区、固定纳秒精度的日期时间，适合事件时间、链路追踪以及 `DATETIME(6)` 的微秒精度无法满足需求的场景。
+自 4.2.0 版本起支持。`TIMESTAMP_NS` 用于存储不带时区、固定纳秒精度的日期时间，适合事件时间、链路追踪以及 `DATETIME(6)` 的微秒精度无法满足需求的场景。
 
 Doris 在内部使用相对于 Unix epoch 的有符号 64 位纳秒数存储该类型。因此，一个 `TIMESTAMP_NS` 列占用 8 字节，精确取值范围为：
 
@@ -21,6 +21,12 @@ Doris 在内部使用相对于 Unix epoch 的有符号 64 位纳秒数存储该�
 与 `DATETIME(p)` 不同，`TIMESTAMP_NS` 的精度不可配置，`TIMESTAMP_NS(9)` 等声明均不合法。
 
 `TIMESTAMP_NS` 可以作为 Key 列、分区列、分桶列、Sequence 列和值列，也可以用于 `ARRAY`、`MAP`、`STRUCT` 和带类型的 `VARIANT` 值。
+
+:::caution 滚动升级
+
+使用 `TIMESTAMP_NS` 要求所有参与执行的 BE 支持执行版本 14 或更高，且 FE 的 `be_exec_version` 至少为 `14`。请先完成 BE 升级，再启用含此类型的查询。若升级后仍提示执行版本过低，请检查是否手动固定了旧值。
+
+:::
 
 ## 语法
 

@@ -1,5 +1,5 @@
 import usePhone from '@site/src/hooks/use-phone';
-import { Pagination } from 'swiper';
+import { Pagination } from 'swiper/modules';
 import React, { useCallback, useState } from 'react';
 import { Swiper, SwiperClass, SwiperSlide } from 'swiper/react';
 import 'swiper/css';

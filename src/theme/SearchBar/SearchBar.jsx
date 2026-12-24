@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import useIsBrowser from '@docusaurus/useIsBrowser';
@@ -19,7 +19,7 @@ import {
     useAllContextsWithNoSearchContext,
 } from '../../utils/proxiedGenerated';
 import LoadingRing from '../LoadingRing/LoadingRing';
-import { VERSIONS, DEFAULT_VERSION } from '@site/src/constant/version';
+import { VERSIONS } from '@site/src/constant/version';
 import styles from './SearchBar.module.css';
 import { normalizeContextByPath } from '../../utils/normalizeContextByPath';
 import { searchResultLimits } from "../../utils/proxiedGeneratedConstants";
@@ -30,6 +30,8 @@ import {searchWithLocaleFallback} from '@site/src/utils/searchInput';
 import {fetchContextIndexes, searchAcrossContexts} from '@site/src/utils/searchContexts';
 import {isTranslatedLocale} from '@site/src/utils/localization';
 import {searchIndexBaseUrl} from '@site/src/utils/searchVersion';
+import {searchMessages} from '@site/src/utils/searchMessages';
+import {ALL_SEARCH_CONTEXT, docSearchSourceVersion, resolveSearchScope} from '@site/src/utils/searchScopes';
 
 const searchContextsByWorker = searchAcrossContexts(searchByWorker);
 
@@ -49,7 +51,6 @@ async function fetchAutoCompleteJS() {
 const SEARCH_PARAM_HIGHLIGHT = '_highlight';
 export default function SearchBar({ handleSearchBarToggle }) {
     const isBrowser = useIsBrowser();
-    const [curVersion, setCurVersion] = useState(DEFAULT_VERSION);
     const location = useLocation();
     const {
         siteConfig: { baseUrl },
@@ -57,6 +58,8 @@ export default function SearchBar({ handleSearchBarToggle }) {
     } = useDocusaurusContext();
     const [isDocsPage] = useIsDocPage(false);
     const sourceVersions = useAllDocsData()[docsPluginIdForPreferredVersion ?? 'default']?.versions ?? [];
+    const sourceOnlyVersion = isTranslatedLocale(currentLocale)
+        ? docSearchSourceVersion(location.pathname,sourceVersions,Array.isArray(searchContextByPaths)?searchContextByPaths:[]) : null;
     const versionUrl = isTranslatedLocale(currentLocale) ? baseUrl
         : searchIndexBaseUrl(baseUrl, sourceVersions, {pathname: location.pathname});
 
@@ -65,10 +68,10 @@ export default function SearchBar({ handleSearchBarToggle }) {
 
     const history = useHistory();
     const searchBarRef = useRef(null);
+    const sourceSearchRef = useRef(null);
     const indexStateMap = useRef(new Map());
-    // Should the input be focused after the index is loaded?
-    const focusAfterIndexLoaded = useRef(false);
     const [loading, setLoading] = useState(false);
+    const [loadError, setLoadError] = useState(false);
     const [inputChanged, setInputChanged] = useState(false);
     const [inputValue, setInputValue] = useState('');
     const search = useRef(null);
@@ -76,13 +79,10 @@ export default function SearchBar({ handleSearchBarToggle }) {
     // finished after a newer call started) can abort before wrapping the
     // input with a second autocomplete instance — see #3655 race.
     const loadToken = useRef(0);
-    const prevSearchContext = useRef('');
-    const [searchContext, setSearchContext] = useState('');
-    useEffect(() => {
+    const searchContext = useMemo(() => {
         if (!Array.isArray(searchContextByPaths)) {
-            return;
+            return '';
         }
-        let nextSearchContext = '';
         // searchContextByPaths is expressed relative to the docs root
         // (e.g. ['docs']), so we must strip both the locale prefix and the
         // /docs/<version>/ version segment before matching. Subtracting
@@ -97,42 +97,56 @@ export default function SearchBar({ handleSearchBarToggle }) {
             parts.splice(1, 1);
         }
         const uri = parts.join('/');
-        let matchedPath;
         for (const _path of searchContextByPaths) {
             const path = typeof _path === 'string' ? _path : _path.path;
             if (uri === path || uri.startsWith(`${path}/`)) {
-                matchedPath = path;
-                break;
+                return path;
             }
         }
-        if (matchedPath) {
-            nextSearchContext = matchedPath;
-        }
-        if (prevSearchContext.current !== nextSearchContext) {
-            // Reset index state map once search context is changed.
-            indexStateMap.current.delete(nextSearchContext);
-            prevSearchContext.current = nextSearchContext;
-        }
-        setSearchContext(nextSearchContext);
-    }, [location.pathname, locales, currentLocale]);
+        return isTranslatedLocale(currentLocale) ? resolveSearchScope({}, {
+            contexts: searchContextByPaths, versions: sourceVersions, managed: true,
+        }).context : '';
+    }, [location.pathname, locales, currentLocale, sourceVersions]);
     const hidden = !!hideSearchBarWithNoSearchContext && Array.isArray(searchContextByPaths) && searchContext === '';
+    const indexKey = `${versionUrl}:${searchContext}`;
+
+    useEffect(() => {
+        setLoadError(false);
+        setLoading(false);
+        return () => {
+            ++loadToken.current;
+            indexStateMap.current.clear();
+            search.current?.autocomplete.destroy();
+            search.current = null;
+        };
+    }, [versionUrl, searchContext, sourceOnlyVersion]);
 
     const loadIndex = useCallback(
         async (forceLoad = false) => {
-            if (hidden || (indexStateMap.current.get(searchContext) && !forceLoad)) {
+            if (sourceOnlyVersion || hidden || (indexStateMap.current.get(indexKey) && !forceLoad)) {
                 // Do not load the index (again) if its already loaded or in the process of being loaded.
                 return;
             }
             const myToken = ++loadToken.current;
-            indexStateMap.current.set(searchContext, 'loading');
+            indexStateMap.current.set(indexKey, 'loading');
             search.current?.autocomplete.destroy();
             search.current = null;
             setLoading(true);
-            const [autoComplete] = await Promise.all([
-                fetchAutoCompleteJS(),
-                fetchContextIndexes(fetchIndexesByWorker, versionUrl, searchContext),
-            ]);
-            if (myToken !== loadToken.current) {
+            setLoadError(false);
+            let autoComplete;
+            try {
+                [autoComplete] = await Promise.all([
+                    fetchAutoCompleteJS(),
+                    fetchContextIndexes(fetchIndexesByWorker, versionUrl, searchContext),
+                ]);
+            } catch {
+                if (myToken !== loadToken.current) return;
+                indexStateMap.current.delete(indexKey);
+                setLoading(false);
+                setLoadError(true);
+                return;
+            }
+            if (myToken !== loadToken.current || !searchBarRef.current) {
                 // Superseded by a newer loadIndex; don't mount a second autocomplete on the same input.
                 return;
             }
@@ -174,12 +188,8 @@ export default function SearchBar({ handleSearchBarToggle }) {
                         message: 'See all results',
                     });
                 }
-                if (
-                    searchContext &&
-                    Array.isArray(searchContextByPaths) &&
-                    (!useAllContextsWithNoSearchContext || !isEmpty)
-                ) {
-                    params.set('ctx', searchContext);
+                if (searchContext && Array.isArray(searchContextByPaths)) {
+                    params.set('ctx', useAllContextsWithNoSearchContext && isEmpty ? ALL_SEARCH_CONTEXT : searchContext);
                 }
                 if (!isTranslatedLocale(currentLocale) && versionUrl !== baseUrl) {
                     if (!versionUrl.startsWith(baseUrl)) {
@@ -201,6 +211,9 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 });
                 return a;
             };
+            // Autocomplete reparents the input and can blur it while mounting.
+            const restoreFocus = document.activeElement === searchBarRef.current;
+            const pendingQuery = searchBarRef.current.value;
             search.current = autoComplete(
                 searchBarRef.current,
                 {
@@ -230,8 +243,15 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 [
                     {
                         source: debounce(async (input, callback) => {
-                            const result = await searchWithLocaleFallback(searchContextsByWorker, versionUrl, searchContext, input, searchResultLimits);
-                            callback(result);
+                            try {
+                                const result = await searchWithLocaleFallback(searchContextsByWorker, versionUrl, searchContext, input, searchResultLimits);
+                                callback(result);
+                            } catch {
+                                if (myToken !== loadToken.current) return;
+                                indexStateMap.current.delete(indexKey);
+                                setLoadError(true);
+                                callback([]);
+                            }
                         }, 300),
                         templates: {
                             suggestion: SuggestionTemplate,
@@ -268,17 +288,23 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 .on('autocomplete:closed', () => {
                     searchBarRef.current?.blur();
                 });
-            indexStateMap.current.set(searchContext, 'done');
+            // Autocomplete was not listening while its index loaded. Replay
+            // the current input so the user's first query needs no extra key.
+            if (pendingQuery) {
+                search.current.autocomplete.setVal('');
+                search.current.autocomplete.setVal(pendingQuery);
+            }
+            indexStateMap.current.set(indexKey, 'done');
             setLoading(false);
-            if (focusAfterIndexLoaded.current) {
+            if (restoreFocus) {
                 const input = searchBarRef.current;
+                input.focus();
                 if (input.value) {
                     search.current?.autocomplete.open();
                 }
-                input.focus();
             }
         },
-        [hidden, searchContext, versionUrl, baseUrl, history],
+        [hidden, indexKey, searchContext, versionUrl, baseUrl, history, sourceOnlyVersion],
     );
     useEffect(() => {
         if (!Mark) {
@@ -297,16 +323,17 @@ export default function SearchBar({ handleSearchBarToggle }) {
             const mark = new Mark(root);
             mark.unmark();
             if (keywords.length !== 0) {
-                mark.mark(keywords);
+                // Search tokens normalize ё to е; preserve both spellings
+                // when highlighting the original Russian document.
+                mark.mark(keywords, currentLocale === 'ru' ? {synonyms: {'е': 'ё'}} : {});
             }
             // Apply any keywords to the search input so that we can clear marks in case we loaded a page with a highlight in the url
             setInputValue(keywords.join(' '));
             search.current?.autocomplete.setVal(keywords.join(' '));
         });
-    }, [isBrowser, location.search, location.pathname]);
+    }, [isBrowser, location.search, location.pathname, currentLocale]);
     const [focused, setFocused] = useState(false);
     const onInputFocus = useCallback(() => {
-        focusAfterIndexLoaded.current = true;
         loadIndex();
         setFocused(true);
         handleSearchBarToggle?.(true);
@@ -321,39 +348,17 @@ export default function SearchBar({ handleSearchBarToggle }) {
         },
         [handleSearchBarToggle],
     );
-    const onInputMouseEnter = useCallback(() => {
-        loadIndex();
-    }, [loadIndex]);
     const onInputChange = useCallback(event => {
         setInputValue(event.target.value);
         if (event.target.value) {
             setInputChanged(true);
+            loadIndex();
         }
-    }, []);
+    }, [loadIndex]);
 
     // Implement hint icons for the search shortcuts on mac and the rest operating systems.
     const isMac = isBrowser ? /mac/i.test(navigator.userAgentData?.platform ?? navigator.platform) : false;
 
-    useEffect(() => {
-        const pathHaveVer = VERSIONS.some(item => location.pathname.includes(item));
-        if (!pathHaveVer && curVersion !== '2.1') {
-            setCurVersion('2.1');
-        } else {
-            VERSIONS.forEach(item => {
-                if (location.pathname.includes(item) && item !== curVersion) {
-                    setCurVersion(item);
-                }
-            });
-        }
-    }, [location.pathname]);
-    useEffect(() => {
-        // On mount the page's search context is not resolved yet, and an empty
-        // one would load every context index. Leave that to focus or hover.
-        if (!searchContext && useAllContextsWithNoSearchContext) {
-            return;
-        }
-        loadIndex(true);
-    }, [curVersion]);
     useEffect(() => {
         if (!searchBarShortcut) {
             return;
@@ -362,6 +367,7 @@ export default function SearchBar({ handleSearchBarToggle }) {
         const handleShortcut = event => {
             if ((isMac ? event.metaKey : event.ctrlKey) && (event.key === 'k' || event.key === 'K')) {
                 event.preventDefault();
+                if(sourceOnlyVersion) {sourceSearchRef.current?.focus();return;}
                 searchBarRef.current?.focus();
                 onInputFocus();
             }
@@ -370,7 +376,7 @@ export default function SearchBar({ handleSearchBarToggle }) {
         return () => {
             document.removeEventListener('keydown', handleShortcut);
         };
-    }, [isMac, onInputFocus]);
+    }, [isMac, onInputFocus, sourceOnlyVersion]);
     useEffect(() => {
         if (inputValue) {
             const inputDoms = document.getElementsByClassName('navbar__search-input');
@@ -404,6 +410,18 @@ export default function SearchBar({ handleSearchBarToggle }) {
         search.current?.autocomplete.setVal('');
     }, [location.pathname, location.search, location.hash, history]);
 
+    if(sourceOnlyVersion) {
+        const sourceBase=baseUrl.endsWith('/'+currentLocale+'/')?baseUrl.slice(0,-(currentLocale.length+1)):baseUrl;
+        const params=new URLSearchParams({ctx:'docs',version:'docs/'+sourceOnlyVersion+'/'});
+        if(inputValue)params.set('q',inputValue);
+        return <div className={clsx('navbar__search',styles.searchBarContainer)}>
+            <a ref={sourceSearchRef} className={styles.searchSourceLink} href={`${sourceBase}search/?${params}`} hrefLang="en"
+                title={searchMessages(currentLocale).sourceOnly} data-source-search={sourceOnlyVersion}>
+                {translate({id:'theme.SearchPage.searchSource',message:'Search the source documents'})} ({sourceOnlyVersion})
+            </a>
+        </div>;
+    }
+
     return (
         <div
             className={clsx('navbar__search', styles.searchBarContainer, {
@@ -411,6 +429,7 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 [styles.focused]: focused,
             })}
             hidden={hidden}
+            aria-busy={loading || undefined}
             // Manually make the search bar be LTR even if in RTL
             dir="ltr"
         >
@@ -418,7 +437,6 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 placeholder={searchLabel}
                 aria-label={searchLabel}
                 className={clsx('navbar__search-input', styles.navbarSearchInput)}
-                onMouseEnter={onInputMouseEnter}
                 onFocus={onInputFocus}
                 onBlur={onInputBlur}
                 onChange={onInputChange}
@@ -426,6 +444,15 @@ export default function SearchBar({ handleSearchBarToggle }) {
                 value={inputValue}
             />
             <LoadingRing className={styles.searchBarLoadingRing} />
+            {loadError && <div className={styles.searchLoadError} role="status">
+                <span>{searchMessages(currentLocale).error}</span>
+                <button type="button" onClick={() => {
+                    loadIndex(true);
+                    searchBarRef.current?.focus();
+                }}>
+                    {searchMessages(currentLocale).retry}
+                </button>
+            </div>}
             {searchBarShortcut &&
                 searchBarShortcutHint &&
                 (inputValue !== '' ? (

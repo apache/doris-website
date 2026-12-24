@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/workload-management/spill-disk",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/workload-management/spill-disk.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/spill-disk.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "7a46fae088073b365bbebdf12d13964a245fd61430add19aafe2653b81aa5bf3",
+    "sourceTechnicalHash": "628f70ba2d72cc4867e96926184001d550485f72a07810fcffc7c7e1406ad2cc",
+    "targetHash": "e147081e4cf9c9ed7977ef8ffa3faad7e7e8150731cab7a4b918c19b13a87464",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T16:34:04.426Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "7a46fae088073b365bbebdf12d13964a245fd61430add19aafe2653b81aa5bf3",
+      "targetHash": "e147081e4cf9c9ed7977ef8ffa3faad7e7e8150731cab7a4b918c19b13a87464",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 34: expected [\"inlineCode\",null,null,\"max_concurrency\"]; received [\"inlineCode\",null,null,\"slot_memory_policy\"]\nprotected node 35: expected [\"inlineCode\",null,null,\"slot_memory_policy\"]; received [\"inlineCode\",null,null,\"max_concurrency\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/spill-disk.md",
+        "blob": "eb0b46dd72708f7c105d135e9c5a11a38d395ae8"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/spill-disk.md",
+        "blob": "bcd5ddf783f76863d29c28d3ba48270e4b11809d"
+      }
+    }
+  }
+}

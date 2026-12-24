@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-pg-catalog.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-pg-catalog.md",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "4aeaaac0be3b07633a2d3ba18dc8568873b98bef994ad93a8d70259f63e0e5d0",
-    "sourceTechnicalHash": "189c1e77d4fab0aeb7fb1ecffd2b074906127fe3c4c244ae7a25dd9e384b76e4",
-    "targetHash": "3d476b2fca279dc0d53452d6f67e80d7fe92cb5b9251c7cbefebe6b401b2b57c",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "6d10642aba9fb56bbfcac4aaed7de58a29efcdd5f2f4074153f8d4cf16ec0642",
+    "sourceTechnicalHash": "f8aacc8d81cb44cfeb93bb9bbd5430beed9588dd3222735db7bef643a0e9e199",
+    "targetHash": "d09e13989416ca171986eeca4599d4e4e1516b59886cb337d06a0690917cd335",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:13:52.226Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-19T19:22:44.968Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6d10642aba9fb56bbfcac4aaed7de58a29efcdd5f2f4074153f8d4cf16ec0642",
+      "targetHash": "d09e13989416ca171986eeca4599d4e4e1516b59886cb337d06a0690917cd335",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-pg-catalog.md",
+        "blob": "43d54eb9a2fe261318bba5212bb113e8607fff10"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-pg-catalog.md",
+        "blob": "1b3f16b637f07a94ef8e92e471bfc51b5691627c"
+      }
+    }
   }
 }

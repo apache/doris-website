@@ -8,13 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
-    "sourceCommit": "8dd8cb1f5ce4154d6f537595ac445d1b9ca2431d",
-    "sourceHash": "2375517acc50a23a789a4ccfe075a7046b2964579e3e447dea0fe2b403f8f16e",
-    "sourceTechnicalHash": "67b43439aa0ca11c4764d03f90b5c78def71e5500d68d62e07e943f8b15e9bd4",
-    "targetHash": "3285ecf6c787b039e329e2e1045a72c8cc021430dfbfb48d9c85adc5d98f04de",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "732ce284d8eb7bd65963028b6771a40b35f34b483d388c96ecb688f61e4f8ecb",
+    "sourceTechnicalHash": "122150439d02829eae99e5f6138d1bbfe3a16d496477d44aad88c48ce789ba7f",
+    "targetHash": "420a3fe58ac8f3e83ac883b9762b75f8cd38a47b445e49f64703a39474897005",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T18:27:30.344Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-21T05:29:51.842Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "732ce284d8eb7bd65963028b6771a40b35f34b483d388c96ecb688f61e4f8ecb",
+      "targetHash": "420a3fe58ac8f3e83ac883b9762b75f8cd38a47b445e49f64703a39474897005",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"PARSE_TO_VARIANT\"]; received [\"inlineCode\",null,null,\"INSERT\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"INSERT\"]; received [\"inlineCode\",null,null,\"PARSE_TO_VARIANT\"]\nprotected node 173: expected [\"inlineCode\",null,null,\"json\"]; received [\"inlineCode\",null,null,\"DESC\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "request",
+              "message": "QA protected-content check: a fenced code block or standalone HTML comment changed or moved"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "request",
+              "message": "QA protected-content check: a fenced code block or standalone HTML comment changed or moved"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 8: expected [\"inlineCode\",null,null,\"PARSE_TO_VARIANT\"]; received [\"inlineCode\",null,null,\"INSERT\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"INSERT\"]; received [\"inlineCode\",null,null,\"PARSE_TO_VARIANT\"]\nprotected node 173: expected [\"inlineCode\",null,null,\"json\"]; received [\"inlineCode\",null,null,\"DESC\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
+        "blob": "7cef535840536e48aaa4c207a30d635a578483a0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md",
+        "blob": "9e7c7cd9cc4352a750fb1487c09810c0c5cb3f7c"
+      }
+    }
   }
 }

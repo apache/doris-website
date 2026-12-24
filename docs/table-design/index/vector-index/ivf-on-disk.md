@@ -56,7 +56,7 @@ under the License.
 
 When the vector scale reaches tens of millions or more, the index memory cost of pure in-memory IVF rises rapidly and becomes a resource bottleneck. The design goals of `ivf_on_disk` include:
 
-- Preserve the parameter model and retrieval semantics of IVF (`nlist` / `nprobe`).
+- Preserve the parameter model and retrieval semantics of IVF (`ivf_cluster_rows` or `nlist`, plus `ivf_nprobe_ratio` or `ivf_nprobe`).
 - Switch from a "must reside fully in memory" mode to a "disk + dedicated cache" mode.
 - Allow users to continue using existing ANN SQL usage and operational practices.
 
@@ -73,7 +73,7 @@ The following table helps you quickly decide when to choose `ivf_on_disk` over `
 | Inverted list storage | Fully in memory    | Mainly on disk, loaded on demand via cache  |
 | Memory usage         | High, grows linearly with data volume | Significantly lower, can be explicitly capped by the cache limit |
 | Query latency        | Lowest              | Slightly higher than in-memory IVF, affected by cache hit ratio |
-| Parameter model      | `nlist` / `nprobe`  | Identical                                   |
+| Parameter model      | Adaptive or fixed list sizing and probing | Identical |
 | Query functions      | ANN query functions | Identical                                   |
 | Applicable scale     | Small to medium     | Tens of millions and above                  |
 | Migration cost       | -                   | Low, only requires changing `index_type`    |
@@ -93,8 +93,7 @@ CREATE TABLE vec_tbl (
     INDEX idx_emb (embedding) USING ANN PROPERTIES (
         "index_type" = "ivf_on_disk",
         "metric_type" = "l2_distance",
-        "dim" = "768",
-        "nlist" = "1024"
+        "dim" = "768"
     )
 ) ENGINE=OLAP
 DUPLICATE KEY(id)
@@ -104,7 +103,7 @@ PROPERTIES ("replication_num" = "1");
 
 Key notes:
 
-- Both `ivf` and `ivf_on_disk` must explicitly specify `nlist`.
+- If `nlist` is omitted, both `ivf` and `ivf_on_disk` use `ivf_cluster_rows=384` to derive a list count for each Segment. Set `ivf_cluster_rows` (1 to 65536) to change the target vectors per list, or set `nlist` for a fixed count. The two properties cannot be combined.
 - `metric_type` supports `l2_distance` and `inner_product`.
 - The query functions remain the same: `l2_distance_approximate` / `inner_product_approximate`.
 
@@ -112,13 +111,15 @@ Key notes:
 
 <!-- Knowledge type: Configuration parameters -->
 
-`ivf_nprobe` remains the most critical query-phase parameter for the IVF family:
+The default `ivf_nprobe=-1` probes `max(1, ceil(ivf_nprobe_ratio * actual_segment_nlist))` lists in each Segment. The default ratio is `0.05`, and valid values range from 0 to 1. To adjust the fraction or override it with a fixed list count:
 
 ```sql
-SET ivf_nprobe = 64;
+SET ivf_nprobe_ratio = 0.1;
+SET ivf_nprobe = 64;  -- Overrides the ratio
+SET ivf_nprobe = -1;  -- Uses the ratio again
 ```
 
-In general, a larger `nprobe` yields a higher recall, but query latency rises accordingly.
+Probing more lists can improve recall but increases query latency and may read more lists from disk. See [IVF index parameters](./ivf.md#index-and-query-parameters) for list sizing and the BE list cap.
 
 ### 3) BE cache configuration
 
@@ -188,10 +189,10 @@ Reading guidance:
 
 The recommended iterative tuning steps are:
 
-1. Start tests by reusing the baseline `nlist` / `ivf_nprobe` parameters from `ivf`.
+1. Start with the default adaptive list sizing and 5% probe ratio, then measure recall and latency on your data.
 2. Set `ann_index_ivf_list_cache_limit` according to the memory budget, then observe the hit ratio and latency variation.
 3. If recall is stable but latency jitter is significant, prioritize raising the cache ratio and re-test the hit situation.
-4. After the cache ratio changes, jointly adjust `ivf_nprobe` again to balance recall and latency.
+4. After changing cache coverage, adjust `ivf_nprobe_ratio` or set a positive `ivf_nprobe` to balance recall and latency.
 
 ## FAQ
 
@@ -199,7 +200,7 @@ The recommended iterative tuning steps are:
 
 **Q1: Is there any difference in SQL usage between `ivf_on_disk` and `ivf`?**
 
-There is no difference. When creating the index, you only need to change `index_type` to `ivf_on_disk`. The query functions (`l2_distance_approximate` / `inner_product_approximate`) and parameters (`ivf_nprobe`) remain the same.
+There is no difference. When creating the index, change `index_type` to `ivf_on_disk`. The query functions (`l2_distance_approximate` / `inner_product_approximate`), list sizing (`ivf_cluster_rows` or `nlist`), and probe settings (`ivf_nprobe_ratio` or `ivf_nprobe`) remain the same.
 
 **Q2: What is the percentage baseline for `ann_index_ivf_list_cache_limit`?**
 

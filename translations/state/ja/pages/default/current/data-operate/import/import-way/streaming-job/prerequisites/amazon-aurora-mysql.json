@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
-    "sourceCommit": "5fda1b3f1951c28633678a1759f2a09601734325",
-    "sourceHash": "a26ae88ea722583e332f686cbee7f436f3808fbb79bfff389a5cf092a88c10ba",
-    "sourceTechnicalHash": "cb4e42b5320102fac21dc52e7827ecda60dc50683c525968a4aa287a97c1df78",
-    "targetHash": "032a632daba158eabb11da02405316c280fc33993e62ff85780acc7eefa50e06",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "759e5ae48c52eea367ba319669a53c930ac2c338deae3af72ca0b0cc4477066e",
+    "sourceTechnicalHash": "31147660f7fd46b88eeba6adae9b4b0c5a9578d70461c7fcf41342b58f70ad9b",
+    "targetHash": "a1cd965397c1f99b4176362a2c249a9a4e35182028f30bda713219093c844623",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T15:18:07.096Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-18T05:01:45.265Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "759e5ae48c52eea367ba319669a53c930ac2c338deae3af72ca0b0cc4477066e",
+      "targetHash": "a1cd965397c1f99b4176362a2c249a9a4e35182028f30bda713219093c844623",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
+        "blob": "cf65dd9d8ff3e34a99bfaf7f6f3f19fd2e35c500"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
+        "blob": "ee534736ac3f98295a876aa99498340eab09a450"
+      }
+    }
   }
 }

@@ -36,9 +36,9 @@ CREATE TABLE IF NOT EXISTS ${table_name} (
 PROPERTIES("replication_num" = "1");
 ```
 
-VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。该限制适用于 `CREATE TABLE` 和 `ALTER TABLE`，不限制 VARIANT 值中的 JSON 字段名。
+VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。此限制只针对列名，VARIANT 值中的 JSON 字段名可以包含点号。若 JSON 键名本身含有点号，参见[保留 JSON 键名中的点号](#keep-dotted-keys-distinct)。
 
-`ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 同样要求 VARIANT 顶层列名不含点号。例如，以下语句会被拒绝：
+除 `CREATE TABLE` 外，自 4.1.6 / 4.2.0 起，`ALTER TABLE` 的 `ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 也会检查 VARIANT 顶层列名。例如，以下语句会被拒绝：
 
 ```sql
 ALTER TABLE ${table_name} ADD COLUMN `v.x` VARIANT;
@@ -62,7 +62,7 @@ PROPERTIES("replication_num" = "1");
 ### 查询语法
 
 ```sql
--- 访问嵌套字段（返回类型为 VARIANT，需要显式或隐式 CAST 才能聚合/比较）
+-- 访问嵌套字段，返回类型为 VARIANT。可用的运算取决于执行格式。
 SELECT v['properties']['title'] FROM ${table_name};
 
 -- 聚合前显式 CAST 为确定类型
@@ -75,6 +75,59 @@ SELECT *
 FROM ${table_name}
 WHERE ARRAY_CONTAINS(CAST(v['tags'] AS ARRAY<TEXT>), 'Doris');
 ```
+
+### 保留 JSON 键名中的点号 {#keep-dotted-keys-distinct}
+
+自 4.2.0 起，OLAP 表可在建表时设置表属性 `variant_escape_dots_in_keys=true`，区分键名中的字面点号与嵌套路径。该属性对表中所有 VARIANT 列生效。例如，日志中可能同时出现顶层键 `a.b` 和对象 `a` 下的键 `b`。旧存储方式会把点号视为路径分隔符，两个值可能发生路径冲突。
+
+:::caution 升级顺序
+
+先升级全部 FE、BE，存算分离集群还需升级 Meta Service。滚动升级期间保持 `enable_variant_escape_dots_in_keys=false`。创建采用新编码的表后，不支持降级或加入不支持该编码的旧节点。
+
+:::
+
+#### 建表与读取
+
+先在各 FE 开启 `enable_variant_v2`，再开启 [enable_variant_escape_dots_in_keys](../../../../admin-manual/config/fe-config.md#enable_variant_escape_dots_in_keys)。两者默认均为 `false`。后一个开关还会改变**新建含 VARIANT 列的表**的默认设置。要继续使用旧格式，请在建表时显式指定 `"variant_escape_dots_in_keys" = "false"`。已有表的存储方式不变。
+
+在已有数据库中使用具备建表、导入和查询权限的账号执行下例。用 `PARSE_TO_VARIANT` 把 JSON 文本解析为对象，避免将它作为普通字符串写入。
+
+```sql
+CREATE TABLE dotted_keys (id INT, v VARIANT)
+DUPLICATE KEY(id)
+DISTRIBUTED BY HASH(id) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES
+    (1, PARSE_TO_VARIANT('{"a.b":1,"a":{"b":2},"a%2Eb":3}'));
+
+SELECT v['a.b'] AS dotted, v['a']['b'] AS nested_value, v['a%2Eb'] AS literal_percent
+FROM dotted_keys;
+```
+
+```text
++--------+--------------+-----------------+
+| dotted | nested_value | literal_percent |
++--------+--------------+-----------------+
+| 1      | 2            | 3               |
++--------+--------------+-----------------+
+```
+
+#### 查询键名和存储路径
+
+用方括号取值时直接写原始键名。Schema Template 中的路径、倒排索引的 `field_pattern` 和 `SEARCH` 中的字段路径使用存储编码。每一级键名中的 `%` 编为 `%25`，字面点号编为 `%2E`。层级之间仍用点号分隔。设置 `describe_extend_variant_column=true` 后，`DESC` 显示的也是存储路径。
+
+| 原始 JSON 内容 | SQL 取值 | 存储路径 |
+| --- | --- | --- |
+| `{"a.b":1}` | `v['a.b']` | `a%2Eb` |
+| `{"a":{"b":2}}` | `v['a']['b']` | `a.b` |
+| `{"a%2Eb":3}` | `v['a%2Eb']` | `a%252Eb` |
+
+#### 限制与迁移
+
+- `variant_escape_dots_in_keys` 是建表属性，不能放在 VARIANT 列属性中，也不能通过 `ALTER TABLE ... SET` 修改。已有表需要改用新编码时，请新建表并从保留了原始键名的数据源重新导入。已拆成嵌套路径的数据无法仅靠切换开关还原。
+- CTAS 未显式指定时会继承已启用转义的 OLAP 源表设置。异步物化视图要求含 VARIANT 列的各 OLAP 基表设置一致，显式指定的值也必须与它们一致。
+- 启用转义后不能同时使用 `variant_enable_nested_group=true`。读取这类表的 VARIANT 列仍需 V2 执行，关闭 `enable_variant_v2` 会导致读取这些列和写入失败。
 
 ## 基本类型
 
@@ -114,7 +167,7 @@ INSERT INTO vartab VALUES
 除基本类型外，VARIANT 还可通过 Schema Template 声明以下扩展类型：
 
 - Number（扩展）
-  - Decimal：Decimal32 / Decimal64 / Decimal128 / Decimal256
+  - Decimal：Decimal32 / Decimal64 / Decimal128。Decimal256 仅限 V1 模板，详见下文。
   - LargeInt
 - Datetime
 - Timestamptz
@@ -123,7 +176,9 @@ INSERT INTO vartab VALUES
 - Boolean
 - ARRAY&lt;T&gt;（T 为以上任意类型，仅支持一维）
 
-注意：预定义的 Schema 只能在建表时指定，当前不支持通过 ALTER 修改（后续可能支持“新增”子列定义，但不支持修改既有子列类型）。
+自 4.1.6 / 4.2.0 起，创建使用 VARIANT V2 的表时，Schema Template 中的 `DECIMAL` 精度最多为 38，数组元素也受此限制。例如，`DECIMAL(38, 2)` 可用，但 `DECIMAL(39, 2)` 和 `ARRAY<DECIMAL(76, 2)>` 会触发 `Decimal256 is not supported in VARIANT templates`。即使开启 `enable_decimal256`，该限制仍然生效。需要更高精度时，可将该字段单独存为 Decimal256 列。V1 模板不受此限制。
+
+预定义的 Schema 只能在建表时指定，当前不支持通过 `ALTER TABLE` 修改。
 
 示例：
 
@@ -247,6 +302,7 @@ v1 VARIANT<
 VARIANT 支持对子列建立 BloomFilter 与 Inverted Index 两类索引。
 - 高基数等值/IN 过滤：优先使用 BloomFilter（更省存储、写入更高效）。
 - 需要分词、短语、范围检索：使用 Inverted Index，并根据需求设置 `parser`/`analyzer` 等属性。
+- 需要在整列中搜索关键词：Doris 4.2 起支持 [VARIANT 值索引](../../../../table-design/index/inverted-index/variant-values-index.md)。
 
 ```sql
 ...  
@@ -257,7 +313,7 @@ SELECT * FROM tbl WHERE v['id'] = 12345678;
 SELECT * FROM tbl WHERE v['id'] IN (1, 2, 3);
 ```
 
-给 VARIANT 列创建 Inverted Index 后，所有子列将继承相同的索引属性（如分词方式）。
+给 VARIANT 列创建普通倒排索引后，所有子列将继承相同的索引属性（如分词方式）。
 
 ```sql
 CREATE TABLE IF NOT EXISTS tbl (
@@ -317,7 +373,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-关闭 norms 不影响 `MATCH` 过滤，但 `score()` 读到缺少 norms 的段时会报错。BE 配置项 `inverted_index_skip_norms_for_variant` 可统一关闭 VARIANT 路径的 norms，详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
+关闭 norms 不影响 `MATCH` 过滤，但对分词索引执行 BM25 打分时，读取缺少 norms 的段会报错。4.1.5 中，BE 的 `inverted_index_skip_norms_for_variant=true` 会覆盖显式设置的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，显式索引属性优先。可以在 BE 上默认跳过 norms，再仅为需要打分的路径设置 `"norms" = "true"`。已有段不会自动补齐 norms。详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
 
 ### 索引失效问题
 
@@ -412,8 +468,27 @@ SELECT v FROM variant_tbl WHERE k = 2;
 
 ## 支持的运算与 CAST 规则
 
-- VARIANT 本身不支持与其他类型直接比较/运算，两个 VARIANT 之间也不支持直接比较。
-- 如需比较、过滤、聚合、排序，请对子列显式或隐式 CAST 到确定类型。
+自 4.2.0 起，使用 Variant V2 执行的值可以直接参与等值关联、分组、排序和去重。对于 Doris 内表和 `PARSE_TO_VARIANT` 生成的值，先检查处理查询的 FE 是否开启 `enable_variant_v2`（默认 `false`）。仍使用旧执行格式时，需先将值转换成具体类型。[Iceberg V3](../../../../lakehouse/catalogs/iceberg-catalog.mdx) 的 Variant 列直接采用 V2 执行格式。
+
+| 场景 | Variant V2 的行为 |
+| --- | --- |
+| 等值比较和关联 | 两个 VARIANT 值支持 `=`、`!=` 和 NULL 安全的 `<=>`。对象的字段顺序不影响相等性 |
+| 分组和去重 | 支持 `GROUP BY`、`DISTINCT`、`COUNT(DISTINCT ...)`、`UNION DISTINCT`、`INTERSECT` 和 `EXCEPT` |
+| 排序和窗口 | 支持 `ORDER BY`、Top N 和窗口中的 `PARTITION BY`、`ORDER BY` |
+| 大小比较和算术 | 对根值使用 `>`、`<` 等条件或做数值运算前，先 CAST 到目标类型。可排序不代表可以直接写范围谓词 |
+
+例如，在已开启 `enable_variant_v2` 的 FE 上，下列两个对象分在同一组，结果为一行，`events` 为 `2`。
+
+```sql
+WITH logs AS (
+    SELECT PARSE_TO_VARIANT('{"id":1,"region":"east"}') AS v
+    UNION ALL
+    SELECT PARSE_TO_VARIANT('{"region":"east","id":1}')
+)
+SELECT COUNT(*) AS events FROM logs GROUP BY v;
+```
+
+需要指定数值精度、日期格式或数组元素类型时，可按下例转换子列。
 
 ```sql
 -- 显式 CAST
@@ -426,7 +501,6 @@ SELECT * FROM tbl WHERE v['bool'];
 SELECT * FROM tbl WHERE v['str'] MATCH 'Doris';
 ```
 
-- VARIANT 本身不可直接用于 ORDER BY、GROUP BY、JOIN KEY 或聚合参数；对子列 CAST 后可正常使用。
 - 字符串类型可隐式转换为 VARIANT。
 
 | VARIANT         | Castable | Coercible |

@@ -110,6 +110,8 @@ Parameter descriptions:
 - `tokenize_on_chars`: a character list or category. Categories support `whitespace`, `letter`, `digit`, `punctuation`, `symbol`, `cjk`
 - `extra_chars`: additional ASCII characters to split on (such as `[]().`)
 
+Since 4.2.0, setting `mode` explicitly on an `ngram` tokenizer enables the tokenization rules for [Gram indexes (Experimental)](./gram-index.md). The analyzer must have no character filters or token filters, and the index must use the `SNII` format. In 4.2.0, you cannot combine `mode` with `max_ngram_diff`. The current development version ignores `max_ngram_diff` when `mode` is set.
+
 #### Ngram Range Limits (Since 4.1.5)
 
 Since 4.1.5, the `ngram` tokenizer supports `max_ngram_diff` to relax the previous limit of `1` on the difference between maximum and minimum gram lengths. For ordinary `ngram` tokenizers without a `mode` property, creation validates the following conditions:
@@ -209,8 +211,8 @@ table_properties;
 
 Notes:
 
-1. A custom analyzer is set in the index `PROPERTIES` through `analyzer`.
-2. The only property that can be used together with `analyzer` is `support_phrase`.
+1. Specify only one of `analyzer`, `parser`, or `normalizer` in the index `PROPERTIES`.
+2. Use `support_phrase` to control whether the index stores term positions. Since 4.1.5, you can also use `norms` to control whether the index stores document lengths for BM25. Keep norms enabled if you need [relevance scoring](./scoring.md) on tokenized text.
 
 ---
 
@@ -310,18 +312,16 @@ SHOW ALTER TABLE COLUMN WHERE TableName='articles';
 
 ### Building an Index
 
-After adding an index, you must build the index for existing data:
+In compute-storage integrated mode, build an added inverted index for existing data explicitly:
 
 ```sql
--- Build a specific index (non-cloud mode)
 BUILD INDEX idx_content_chinese ON articles;
-
--- Build all indexes (cloud mode)
-BUILD INDEX ON articles;
-
--- Check the build progress
-SHOW BUILD INDEX WHERE TableName='articles';
+SHOW BUILD INDEX WHERE TableName = 'articles';
 ```
+
+In Doris 4.1.5 compute-storage decoupled mode, adding the tokenized index in the previous example builds historical data through schema change. Wait for `SHOW ALTER TABLE COLUMN` to report `FINISHED`; an additional `BUILD INDEX` for that index is unnecessary and is rejected as not needed.
+
+Separate historical backfill is supported for non-tokenized inverted indexes and NGram BloomFilter indexes added with `enable_add_index_for_new_data=true`. In this case, the cloud syntax is `BUILD INDEX ON table_name`, without an index name. See the [deployment-specific build example](./overview.md#cloud-index-build). Since 4.2.0, compute-storage decoupled mode also supports building tokenized SNII inverted indexes for existing data. See [BUILD INDEX](../../../sql-manual/sql-statements/table-and-view/index/BUILD-INDEX.md).
 
 ### Key Notes
 

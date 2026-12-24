@@ -34,13 +34,17 @@ SET GLOBAL enable_audit_plugin = true;
 
 开启后，Doris 会将后续产生的审计日志写入 `__internal_schema.audit_log` 表。
 
-如需停止向审计日志表写入数据，可以关闭插件：
+在 Doris 4.2.0 之前的版本中，或当 `query_audit_always_on` 关闭时，可以停止向审计日志表写入数据：
 
 ```sql
 SET GLOBAL enable_audit_plugin = false;
 ```
 
 关闭插件后，Doris 将停止向 `__internal_schema.audit_log` 表写入新记录，已写入的记录仍然保留。该变量不控制下文介绍的 `fe.audit.log` 文件。
+
+### 强制开启查询审计
+
+从 Doris 4.2.0 开始，可在每台 FE 的 `fe.conf` 中设置 `query_audit_always_on = true` 并重启各 FE，强制开启 MySQL 查询审计。该配置项默认为 `false`，启用后无法在运行时关闭查询审计。
 
 ## 查看审计日志表
 

@@ -36,7 +36,7 @@ Each rule is defined by the following properties that determine its behavior and
 |------|------|------|
 | `sql` | Regular expression that matches the query statement | Java regular expression string |
 | `sqlHash` | Hash value that matches the query statement | SQL hash value string |
-| `cardinality` | Maximum number of rows allowed to scan | Positive integer |
+| `cardinality` | Maximum estimated row count per scan node | Positive integer |
 | `partition_num` | Maximum number of partitions allowed to scan | Positive integer |
 | `tablet_num` | Maximum number of tablets allowed to scan | Positive integer |
 | `global` | Whether the rule is global | `"true"` (global) / `"false"` (only applies to bound users) |
@@ -62,7 +62,9 @@ PROPERTIES
 );
 ```
 
-When a single-table scan exceeds 1000 rows, the query is rejected.
+Doris rejects the query before execution if any scan node is expected to scan more than 1,000 rows.
+
+Starting with 4.1.6 / 4.2.0, when an external file scan node enforces a `LIMIT`, Doris checks the smaller of the estimated row count and the limit on that node. For example, if the estimate is 10,000 rows and the scan node enforces `LIMIT 100`, the rule checks 100 rows and allows the query. If the limit applies only to the final result, the rule checks 10,000 rows and blocks the query. Use `EXPLAIN` to see which node enforces the limit.
 
 #### Scenario 2: Limit the Number of Scanned Partitions
 
@@ -169,7 +171,7 @@ Similarly, you can use regular expressions to block `set global` (to prevent uni
 
 ### Notes
 
-- **Estimation method**: The number of scanned rows, partitions, and tablets is estimated at the planning stage based on the worst case (only partition pruning and tablet pruning are considered; other filter conditions are not). Queries whose actual scan volume is less than the configured value may also be blocked.
+- Doris checks **estimated row, partition, and tablet counts** during planning. An overestimate can block a query even if the actual scan would stay below the threshold.
 - **Performance impact**: Regex matching is a compute-intensive operation. Too many or overly complex regex rules put significant pressure on FE CPU, so add them carefully.
 - **Temporarily disable a rule**: Change the `"enable"` property of the rule to `"false"` to disable it temporarily without deleting the rule.
 
@@ -226,6 +228,7 @@ Conditions specify when the policy is triggered. Multiple conditions are separat
 | `be_scan_bytes` | The number of bytes scanned by a SQL within a single BE process. Cumulative value under concurrent execution (unit: bytes) |
 | `query_time` | The execution time of a SQL on a single BE process (unit: milliseconds) |
 | `query_be_memory_bytes` | The memory used by a SQL within a single BE process. Cumulative value under concurrent execution (unit: bytes) |
+| `be_scan_bytes_from_remote_storage` | Supported since 4.1.3. Cumulative bytes the query scans from remote storage on a single BE. Use a nonnegative integer threshold to limit large remote scans. |
 
 #### Actions
 
@@ -311,7 +314,7 @@ CONDITIONS(username='test_user', query_time > 3000)
 ACTIONS(cancel_query);
 ```
 
-Similarly, `username` can be combined with `be_scan_rows`, `be_scan_bytes`, or `query_be_memory_bytes` to limit the scan volume or BE memory usage of a specific user.
+Combine `username` with `be_scan_rows`, `be_scan_bytes`, `be_scan_bytes_from_remote_storage`, or `query_be_memory_bytes` to limit scans or BE memory usage for a specific user. See the [Workload Policy examples](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY.md#examples).
 
 ### Notes
 - **Asynchronous execution latency**: Policies are checked by an asynchronous thread every 500 ms, so policy enforcement has some lag. Queries that run for a very short time may complete before the check is triggered and bypass the policy.

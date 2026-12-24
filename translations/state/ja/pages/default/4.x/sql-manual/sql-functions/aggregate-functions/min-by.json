@@ -8,13 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "versioned_docs/version-4.x/sql-manual/sql-functions/aggregate-functions/min-by.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-functions/aggregate-functions/min-by.md",
-    "sourceCommit": "f9184fac0bbfb81ef27a7f834ad53f1764cc8929",
-    "sourceHash": "d38ac023c2d1d64b6c8ec36f972bd8992481703655d550d962b211b1dd2beaa2",
-    "sourceTechnicalHash": "1bdbbf385ea0c9a1dbb46190bcf1d3168e673f18d9d80786d925572236cb1474",
-    "targetHash": "2042d384890e45fe4ebd72d5fdb186430dfeb69703c51b9dca63b029f7ddd91b",
+    "sourceCommit": "a3630231339a95694e946147eb1601a336951094",
+    "sourceHash": "78438fc7c1973a39f525a80f103f312e6b124b16b0bca0ed11f14eb3a509129e",
+    "sourceTechnicalHash": "7524574a89e7d9eddd7be449ddddb48eac539cb10cf9c8b12a47b2edd3d87002",
+    "targetHash": "bc7d933d8e86d6d09663648af2328c2b9edc052206479c12808329cc833258a5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T05:12:57.465Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-11-14T16:50:44.959Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "78438fc7c1973a39f525a80f103f312e6b124b16b0bca0ed11f14eb3a509129e",
+      "targetHash": "bc7d933d8e86d6d09663648af2328c2b9edc052206479c12808329cc833258a5",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 5: expected [\"inlineCode\",null,null,\"NULL\"]; received [\"inlineCode\",null,null,\"<expr2>\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"<expr2>\"]; received [\"inlineCode\",null,null,\"MIN_BY\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"MIN_BY\"]; received [\"inlineCode\",null,null,\"<expr1>\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"4.0\",\"4.1\",\"4.1\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.2\"]; received [\"2\",\"4.0\",\"4.1\",\"4.1\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.2\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"<expr2>\"]; received [\"inlineCode\",null,null,\"NULL\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"MIN_BY\"]; received [\"inlineCode\",null,null,\"NULL\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 10: expected [\"inlineCode\",null,null,\"MIN\"]; received [\"inlineCode\",null,null,\"<expr1>\"]\nprotected node 11: expected [\"inlineCode\",null,null,\"<expr1>\"]; received [\"inlineCode\",null,null,\"MIN\"]\nprotected node 32: expected [\"inlineCode\",null,null,\"k1\"]; received [\"inlineCode\",null,null,\"k4\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 5: expected [\"inlineCode\",null,null,\"NULL\"]; received [\"inlineCode\",null,null,\"<expr2>\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"<expr2>\"]; received [\"inlineCode\",null,null,\"MIN_BY\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"MIN_BY\"]; received [\"inlineCode\",null,null,\"<expr1>\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/sql-manual/sql-functions/aggregate-functions/min-by.md",
+        "blob": "091e95a2c1789418ace140f01c09d3542fd25529"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/sql-manual/sql-functions/aggregate-functions/min-by.md",
+        "blob": "d4480b2748b8f0f209156e22666475780e9dbdb8"
+      }
+    }
   }
 }

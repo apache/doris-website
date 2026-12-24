@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/query-acceleration/optimization-technology-principle/topn-optimization.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/query-acceleration/optimization-technology-principle/topn-optimization.md",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "42b95df505229d91bdf1c66b3e324485566602e3aab688eee22cf30b3041488f",
-    "sourceTechnicalHash": "9e1b391349df0120b9812e9951feaaa79e500e51e75c882710c7dfe2215340fe",
-    "targetHash": "552047bc204899138c6fe751a3e03b645c453a0eecf54eb90c4da97961afa033",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "c669bbfe9185c5469857baece695a17b0d81ce2b448ba5137cbae4ec9bd721b7",
+    "sourceTechnicalHash": "3a1a752bd64c4d727b18ef33bc342ab74dd217d936c286000e7fd334b8a0dcff",
+    "targetHash": "b128e49a51249a03304e49a53626ed2a9ecda66517e991596ca506bba7090836",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:13:52.224Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-21T04:59:15.522Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "c669bbfe9185c5469857baece695a17b0d81ce2b448ba5137cbae4ec9bd721b7",
+      "targetHash": "b128e49a51249a03304e49a53626ed2a9ecda66517e991596ca506bba7090836",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/query-acceleration/optimization-technology-principle/topn-optimization.md",
+        "blob": "bea580ba71aabfb88e864c184046509a3a8b0a50"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/query-acceleration/optimization-technology-principle/topn-optimization.md",
+        "blob": "e765ff800ca4ec808462ae008ec4178434cdb7da"
+      }
+    }
   }
 }

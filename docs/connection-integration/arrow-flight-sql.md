@@ -72,6 +72,33 @@ How to verify successful startup:
 | FE   | `fe/log/fe.log`  | `Arrow Flight SQL service is started` |
 | BE   | `be/log/be.INFO` | `Arrow Flight Service bind to host`   |
 
+## Authentication and Metadata Visibility
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, accounts [bound to an authentication integration](../sql-manual/sql-statements/account-management/CREATE-USER.md) cannot use local password authentication over Flight SQL. Check the client's login method before changing how the account authenticates.
+
+In 4.1.6 and the current development version, `GetCatalogs` returns only the catalogs the current account can see, sorted by name. Select a catalog by name instead of assuming that `internal` is the first entry. In 4.2.0, `internal` still appears first. The list alone does not establish permission to read the data in a catalog.
+
+## Binding Parameters to Prepared Queries
+
+Since 4.1.5, Arrow Flight SQL has supported binding one row of scalar parameters to a prepared query. This is also supported in 4.2.0. Supply a value for every `?` placeholder before execution. You can bind `NULL` and run the same prepared query multiple times with a new row of values each time.
+
+The following example uses an open JDBC connection, `Connection conn`. The first execution returns `42` and the second returns SQL `NULL`.
+
+```java
+try (PreparedStatement stmt = conn.prepareStatement("SELECT CAST(? AS INT) AS value_int")) {
+    stmt.setInt(1, 42);
+    try (ResultSet rows = stmt.executeQuery()) {
+        if (rows.next()) System.out.println(rows.getInt(1));
+    }
+    stmt.setNull(1, java.sql.Types.INTEGER);
+    try (ResultSet rows = stmt.executeQuery()) {
+        if (rows.next()) System.out.println(rows.getObject(1));
+    }
+}
+```
+
+Supported scalar types include booleans, signed integers, finite floating-point values, decimals, strings, dates, and timestamps. A single binding cannot contain multiple rows, dictionary-encoded parameters, or complex types. In the current development version, Arrow Flight SQL connections do not support forwarding queries to the master FE. If a query requires forwarding, connect directly to the master FE.
+
 ## Type Mapping and Resource Release Since 4.1.5
 
 Since version 4.1.5, Arrow schemas preserve child-field logical type metadata and nullability in nested ARRAY / MAP / STRUCT values. `DATETIME` uses a timestamp without a time zone; `TIMESTAMPTZ` uses a timestamp annotated with the session time zone (`Z` is normalized to `UTC`). Parse the two types according to their different time zone semantics. Timestamps outside the supported range cause an error rather than being truncated or wrapped.

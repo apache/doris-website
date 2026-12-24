@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "e4f2c79061892cd0d5cc98abe1cb7bcf1f0151d7e5b5db1d54fe888e6434367a",
-    "sourceTechnicalHash": "d3633a5c461d931c15b930df41259630dfd40d2263f49b3eda7ddf59543c90eb",
-    "targetHash": "41ab0cb0d92330e7b7984ffa6b89074a1d6b3171a2a1b0b80d9b325f39c601c1",
+    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
+    "sourceHash": "366a70288d10c02b34cb8b54d749c3d56730fd2f2ef0765f0c7f787e1fc39b73",
+    "sourceTechnicalHash": "408f21865827e3c77b88e77938cafd65940e3dd6144d8ce82967d25472e763ae",
+    "targetHash": "904068f6ba6beb1fff70d11854852fbe34411746db81cdd494010e4799c36b5b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:13:52.226Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-19T19:24:19.262Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "366a70288d10c02b34cb8b54d749c3d56730fd2f2ef0765f0c7f787e1fc39b73",
+      "targetHash": "904068f6ba6beb1fff70d11854852fbe34411746db81cdd494010e4799c36b5b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
+        "blob": "f7bebe94c702919c67dfe634a52dc2ca4c320149"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalogs/jdbc-sqlserver-catalog.md",
+        "blob": "a43ec0464a6a6e12be7115cb0bd55baa7c20f844"
+      }
+    }
   }
 }

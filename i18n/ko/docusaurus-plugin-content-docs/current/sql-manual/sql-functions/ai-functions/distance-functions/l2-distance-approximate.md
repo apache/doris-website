@@ -2,13 +2,13 @@
 {
     "title": "L2_DISTANCE_APPROXIMATE",
     "language": "ko",
-    "description": "l2distance의 근사 버전입니다. 해당 배열 컬럼에 ann 인덱스가 생성되어 있으면 이 함수의 결과를 인덱스에서 가져올 수 있습니다."
+    "description": "l2distance의 근사 버전입니다. 해당 배열 열에 ANN 인덱스가 구축되어 있으면 인덱스에서 이 함수의 결과를 가져올 수 있습니다."
 }
 ---
 
 ## 설명 {#description}
 
-`l2_distance`의 근사 버전입니다. 해당 배열 컬럼에 ann 인덱스가 생성되어 있으면 이 함수의 결과를 인덱스에서 가져올 수 있습니다.
+`l2_distance`의 근사 버전입니다. 해당 배열 열에 ANN 인덱스가 구축되어 있으면 인덱스에서 이 함수의 결과를 가져올 수 있습니다.
 
 ## 구문 {#syntax}
 
@@ -19,15 +19,23 @@ L2_DISTANCE_APPROXIMATE(<array1>, <array2>)
 ## 매개변수 {#parameters}
 
 | 매개변수 | 설명 |
-| -- |--|
-| `<array1>` | 첫 번째 벡터입니다(벡터 값은 좌표를 나타냅니다). 입력 배열의 하위 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE이며, 요소 수는 array2와 같아야 합니다. |
-| `<array2>` | 두 번째 벡터입니다(벡터 값은 좌표를 나타냅니다). 입력 배열의 하위 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE을 지원하며, 요소 수는 array1과 같아야 합니다. |
+| -- | -- |
+| `<array1>` | 첫 번째 벡터입니다. 지원하는 배열 요소 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE입니다. 비어 있지 않은 배열에는 `NULL` 요소를 포함할 수 없습니다. 4.2.1부터는 배열 자체가 `NULL`이거나 빈 배열(`[]`)이어도 됩니다. |
+| `<array2>` | 두 번째 벡터입니다. 지원하는 배열 요소 타입은 TINYINT, SMALLINT, INT, BIGINT, LARGEINT, FLOAT, DOUBLE입니다. 비어 있지 않은 배열에는 `NULL` 요소를 포함할 수 없습니다. 4.2.1부터는 배열 자체가 `NULL`이거나 빈 배열(`[]`)이어도 됩니다. |
 
-## 반환 값 {#return-value}
+두 배열이 모두 비어 있지 않으면 요소 개수가 같아야 합니다.
 
-유클리드 공간에서 두 점 사이의 거리를 반환합니다(벡터 값은 좌표를 나타냅니다). 반환 타입은 `FLOAT`입니다.
+## 반환값 {#return-value}
 
-입력 배열 중 하나라도 `NULL`이거나 `NULL` 요소를 포함하면 함수가 오류를 반환합니다.
+두 벡터 사이의 유클리드 거리를 널을 허용하는 `FLOAT` 타입으로 반환합니다. 배열 입력에는 다음 규칙이 적용됩니다.
+
+- 어느 한쪽 배열 자체가 `NULL`이거나 빈 배열(`[]`)이면 결과는 `NULL`입니다. `NULL`/`NULL`과 `[]`/`[]` 조합도 여기에 포함됩니다.
+- 비어 있지 않은 배열에 `NULL` 요소가 포함되어 있으면 오류가 발생합니다. 다른 인수로 `NULL`이나 `[]`를 전달해도 해당 배열은 유효한 입력이 되지 않습니다.
+- 비어 있지 않은 두 배열의 요소 개수가 다르면 오류가 발생합니다.
+
+4.2.1부터는 반환값에 널이 허용되며, `NULL`이나 빈 배열을 입력하면 `NULL`을 반환합니다. 4.2.1 이전에는 반환 타입이 널을 허용하지 않는 `FLOAT`입니다. `NULL` 배열을 입력하면 `First argument for function l2_distance_approximate cannot be null`과 같은 오류가 발생합니다. 빈 배열을 입력하면 다른 배열도 비어 있는 경우를 제외하고 요소 개수 불일치 오류가 발생합니다.
+
+ANN 인덱스의 사용 조건과 쿼리 동작은 [벡터 검색 개요](../../../../table-design/index/vector-index/overview.md#empty-vectors-and-null-distances)를 참고하세요.
 
 ## 예제 {#example}
 
@@ -57,7 +65,7 @@ FROM S3(
   "format" = "csv");
 ```
 
-ann 인덱스로 가속할 수 있는 ann topn 검색을 수행합니다.
+ANN 인덱스로 가속할 수 있는 TopN 검색을 실행합니다.
 
 ```sql
 SELECT id,
@@ -88,17 +96,7 @@ LIMIT  10
 10 rows in set (0.08 sec)
 ```
 
-입력 배열이 `NULL`이면 함수가 오류를 반환합니다.
-
-```sql
-SELECT L2_DISTANCE_APPROXIMATE(NULL, [1, 2]);
-```
-
-```text
-ERROR 1105 (HY000): errCode = 2, detailMessage = (127.0.0.1)[INVALID_ARGUMENT]First argument for function l2_distance_approximate cannot be null
-```
-
-입력 배열에 `NULL` 요소가 포함되어 있으면 함수가 오류를 반환합니다.
+입력 배열에 `NULL` 요소가 포함되어 있으면 함수는 오류를 반환합니다.
 
 ```sql
 SELECT L2_DISTANCE_APPROXIMATE([1, NULL], [1, 2]);
@@ -106,4 +104,19 @@ SELECT L2_DISTANCE_APPROXIMATE([1, NULL], [1, 2]);
 
 ```text
 ERROR 1105 (HY000): errCode = 2, detailMessage = (127.0.0.1)[INVALID_ARGUMENT]First argument for function l2_distance_approximate cannot have null
+```
+
+4.2.1부터는 빈 배열이나 `NULL`을 입력하면 `NULL`을 반환합니다.
+
+```sql
+SELECT L2_DISTANCE_APPROXIMATE(CAST([] AS ARRAY<FLOAT>), [1, 2]) AS empty_result,
+       L2_DISTANCE_APPROXIMATE(CAST(NULL AS ARRAY<FLOAT>), [1, 2]) AS null_result;
+```
+
+```text
++--------------+-------------+
+| empty_result | null_result |
++--------------+-------------+
+|         NULL |        NULL |
++--------------+-------------+
 ```

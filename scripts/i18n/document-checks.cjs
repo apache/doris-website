@@ -9,6 +9,7 @@ const {spawnSync} = require('node:child_process');
 const {hash} = require('./state.cjs');
 const {structure, alignHeadings} = require('./structure.cjs');
 const {protectionSignature, protectedContent} = require('./protection.cjs');
+const {controlCharacterCheck, checkControlCharacters} = require('./control-characters.cjs');
 
 const policy = 'whole-document-v1';
 const signature = parsed => protectionSignature(parsed, {normalizeProseNumbers: true});
@@ -64,6 +65,7 @@ function checkLinks({root, targetPath, target}) {
 
 async function checkSyntax(target, extension) {
     const parsed = await structure(target, extension);
+    if (parsed.format === 'code') return;
     if (parsed.format === 'mdx') {
         const {compile} = await import('@mdx-js/mdx');
         const {escapeMarkdownHeadingIds} = require('@docusaurus/utils');
@@ -90,10 +92,26 @@ function checkFrontMatter(source, target, locale) {
         assert.equal(after.language,locale,`Set front matter language to ${locale}`);
 }
 
+function trimDocument(target, verbatimRanges = []) {
+    let range = 0;
+    const trimmed = target.replace(/[\t ]+$/gm, (whitespace, offset) => {
+        while (range < verbatimRanges.length && verbatimRanges[range].end <= offset) range++;
+        return verbatimRanges[range]?.start <= offset ? whitespace : '';
+    });
+    // An unclosed fence or comment can include the final blank lines.
+    if (verbatimRanges.at(-1)?.end === target.length && /[\r\n]$/.test(target)) return trimmed;
+    return trimmed.replace(/(?:\r?\n)*$/, ending => ending.startsWith('\r\n') ? '\r\n' : '\n');
+}
+
 async function inspectDocument({source, translation, extension, glossary, targetLocale, targetScriptPattern,
     root, targetPath, preserveFormatting = false}) {
     let target = translation.replace(/^```(?:markdown|mdx?)\s*\n([\s\S]*)\n```\s*$/, '$1');
-    if (!preserveFormatting) target = target.replace(/[\t ]+$/gm, '').replace(/\n*$/, '\n');
+    if (!preserveFormatting) {
+        // Keep the original candidate when it cannot be parsed. The normal
+        // syntax check below reports the parser error in the issues array.
+        const formatted = await structure(target, extension).catch(() => null);
+        if (formatted) target = trimDocument(target, formatted.verbatimRanges);
+    }
     const issues = [];
     const check = async (name, fn) => {
         try {await fn();} catch (error) {issues.push({check: name, message: error.message});}
@@ -105,6 +123,10 @@ async function inspectDocument({source, translation, extension, glossary, target
         // Older targets rely on the render-time heading bridge. Validate the
         // same aligned view without adding anchors to untouched target blocks.
         if (!preserveFormatting) target = aligned;
+    });
+    await check(controlCharacterCheck, () => {
+        checkControlCharacters(source, translation);
+        if (target !== translation) checkControlCharacters(source, target);
     });
     await check('syntax', () => checkSyntax(target, extension));
     await check('frontmatter', () => checkFrontMatter(source, target, targetLocale));

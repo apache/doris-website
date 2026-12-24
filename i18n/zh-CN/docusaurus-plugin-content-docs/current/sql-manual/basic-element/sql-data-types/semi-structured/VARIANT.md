@@ -24,7 +24,7 @@ VARIANT 类型用于存储半结构化 JSON 数据，可以包含对象、数组
 本页描述 Doris 5.0.0 及之后版本中的 VARIANT。与 Doris 4.x 相比，最容易影响已有 SQL 的差异有：
 
 - `INSERT` 会把字符串作为 VARIANT 字符串写入，不再按 JSON 解析，从 `s3()`、`hdfs()` 等表函数执行 `INSERT INTO ... SELECT` 也是如此。用 `INSERT` 写入 JSON 文本时请使用 `PARSE_TO_VARIANT`；Stream Load 等导入作业仍会解析 JSON。
-- 整个 VARIANT 值支持 `GROUP BY`、`DISTINCT` 和集合运算；两个 VARIANT 值之间可以用 `=`、`!=`、`<=>` 比较，也可以作为 Join 键、`ORDER BY` 键和窗口键。
+- 整个 VARIANT 值支持 `GROUP BY`、`DISTINCT` 和集合运算；两个 VARIANT 值之间可以用 `=`、`!=`、`<=>` 比较，也可以作为 Join 键、`ORDER BY` 键和窗口键。4.2.0 已在 Variant V2 执行路径上支持这些操作，开发版无需额外启用 V2。
 - `VARIANT_TYPE` 返回单个类型名称（如 `object`），不再返回从路径到类型的映射。
 - VARIANT 数组可以用整数下标访问，下标从 1 开始。
 
@@ -81,7 +81,7 @@ field_definition:
 - `field_definition` 列表就是 [Schema Template](#schema-template)，用于固定部分路径的存储类型。
 - `properties(...)` 用于设置列级存储属性，参见[列属性](#column-properties)。
 - VARIANT 列可以是 `NULL` 或 `NOT NULL`，默认值只能是 `NULL`。
-- VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。该限制适用于 `CREATE TABLE` 和 `ALTER TABLE`，不限制 VARIANT 值中的 JSON 字段名。
+- VARIANT 顶层列名不能包含点号（`.`），使用反引号引用也不允许，例如 `` `v.x` VARIANT `` 是非法列定义。此限制只针对列名，VARIANT 值中的 JSON 字段名可以包含点号。参见[保留 key 中的点号](#keep-dotted-keys-distinct)。
 
 ```sql
 CREATE TABLE IF NOT EXISTS example_tbl (
@@ -113,31 +113,28 @@ VARIANT 列在表中的使用范围：
 
 ### 解析错误 {#parse-errors}
 
-[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md)、[TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 和导入作业使用同一个 JSON 解析器。导入作业处理错误的方式与 `TRY_PARSE_TO_VARIANT` 相同：
+[PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/parse-to-variant.md) 遇到解析错误会使查询失败。[TRY_PARSE_TO_VARIANT](../../../sql-functions/scalar-functions/variant-functions/try-parse-to-variant.md) 对解析失败的行返回 SQL `NULL`。Stream Load 等导入作业使用同一个 JSON 解析器，处理解析错误的方式与 `TRY_PARSE_TO_VARIANT` 相同：该值导入为 SQL `NULL`。`NOT NULL` 列如何处理这类行，参见[导入 VARIANT 数据](../../../../data-operate/import/complex-types/variant.md)。
 
 | 输入 | `PARSE_TO_VARIANT` | `TRY_PARSE_TO_VARIANT` 与导入作业 |
 | --- | --- | --- |
 | 合法 JSON | 解析后的值 | 解析后的值 |
-| 非法 JSON 文本，如 `hello` 或 `{"id":` | 保留为 VARIANT 字符串 | 保留为 VARIANT 字符串 |
-| 包含超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值的 JSON，如 `{"a": 1, "n": 100000000000000000000}` | 整段文本保留为 VARIANT 字符串，因此 `v['a']` 返回 `NULL` | 整段文本保留为 VARIANT 字符串 |
-| 空字符串 | 空对象 `{}` | 空对象 `{}` |
+| SQL `NULL` | SQL `NULL` | SQL `NULL` |
+| 空输入 `''` 或格式错误的 JSON，如 `'{"id":'` | 报错 | SQL `NULL` |
+| 数值超出解析器支持范围的 JSON，如 `{"a": 1, "n": 100000000000000000000}` | 报错 | SQL `NULL` |
 | 嵌套超过 128 层 | 报错 | SQL `NULL` |
 | 对象 key 超过 `variant_max_json_key_length` 字节（BE 配置，默认 255） | 报错 | SQL `NULL` |
 | 同一对象中有重复 key | 报错 | SQL `NULL` |
 | 不是合法 UTF-8 的字符串 | 报错 | SQL `NULL` |
 
-嵌套深到 JSON 解析器本身拒绝的文档（约 1000 层）属于非法 JSON，因此会保留为字符串。
-
-有两个 BE 配置会改变上述规则：
-
-- `variant_throw_exeception_on_invalid_json`（默认 `false`）：设置为 `true` 后，解析器无法接受的文本（包括含超范围数值的 JSON）不再保留为 VARIANT 字符串，而是对 `PARSE_TO_VARIANT` 报错，对 `TRY_PARSE_TO_VARIANT` 和导入作业返回 SQL `NULL`。
-- `variant_enable_duplicate_json_path_check`（默认 `false`）：设置为 `true` 后，对象中重复的 key 保留第一个值，不再报错。含 `.` 的 key 与嵌套路径重复时，写入也不再失败，只会存储其中一个值。
+:::info 版本说明
+上述规则自 Doris 4.2.0 版本起适用。在 4.2.x 中，只有 FE 配置 `enable_variant_v2` 为 `true` 时才完整适用。4.2.0 之前，非法 JSON 文本（包括含超范围数值的 JSON）保留为 VARIANT 字符串，空字符串变为空对象 `{}`。BE 配置 `variant_throw_exeception_on_invalid_json` 和 `variant_enable_duplicate_json_path_check` 可以改变这些规则，二者均已在 4.2.0 中移除。
+:::
 
 如需让含超范围整数的文档保持结构，可以先转换为 JSON：`CAST(CAST(text AS JSON) AS VARIANT)`。不超过 38 位的整数保持为精确的数值，更大但仍在 `LARGEINT` 范围内的整数变为字符串，再大的整数变为 `DOUBLE`。`PARSE_TO_VARIANT(CAST(text AS JSON))` 无法解决这个问题，因为它会重新解析 JSON 文本。
 
 ```sql
 SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
-       VARIANT_TYPE(PARSE_TO_VARIANT('{"id":'))    AS invalid_json,  -- string
+       TRY_PARSE_TO_VARIANT('{"id":') IS NULL     AS invalid_json,  -- 1
        VARIANT_TYPE(CAST('{"id": 1}' AS VARIANT))  AS string_cast;   -- string
 ```
 
@@ -155,10 +152,39 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 | 根值为空数组 `[]` 或空对象 `{}` | 保留 |
 | 根值中的 `DATE`、`DATETIME` 值（如 `CAST(date_col AS VARIANT)`），以及所在路径上还有其他类型值的日期 | 以文本形式存储，读回时是字符串。只存日期的对象路径会保留日期类型。 |
 | 同一路径上混有布尔值和数值 | 布尔值可能读回为 `1` 或 `0`，取决于同一次写入中值的先后顺序以及 Compaction |
-| 含 `.` 的 key，如 `{"a.b": 1}` | 按嵌套路径存储：`{"a":{"b":1}}`，`v['a.b']` 和 `v['a']['b']` 都返回 `1`。如果一个文档同时包含 key `a.b` 和 `a` 下的 key `b`，整条 INSERT 或整个导入作业都会失败，除非 `variant_enable_duplicate_json_path_check` 为 `true`。 |
+| 含 `.` 的 key，如 `{"a.b": 1}` | 默认把点号当作路径分隔符，读回 `{"a":{"b":1}}`，`v['a.b']` 和 `v['a']['b']` 都返回 `1`。如果一个文档同时包含 key `a.b` 和 `a` 下的 key `b`，整条 INSERT 或整个导入作业都会失败。如需保留 key 中的点号，建表时设置表属性 `"variant_escape_dots_in_keys" = "true"`，参见[保留 key 中的点号](#keep-dotted-keys-distinct)。 |
 | 对象 key | 按字节序返回 |
 
 这些规则会受同一次写入的其他行以及 DOC mode 影响，因此不要依赖 `null` 值或空容器在写入后仍然保留。在 Schema Template 中声明过的路径会转换为声明的类型，参见 [Schema Template](#schema-template)。
+
+### 保留 key 中的点号 {#keep-dotted-keys-distinct}
+
+自 4.2.0 版本起，表属性 `variant_escape_dots_in_keys`（默认 `false`）会把含 `.` 的 key 作为一个完整的 key 存储，而不是拆成嵌套路径，作用于表中所有 VARIANT 列。这样，一个文档可以同时包含 key `a.b` 和 `a` 下的 key `b`：
+
+```sql
+CREATE TABLE dotted_keys (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1", "variant_escape_dots_in_keys" = "true");
+
+INSERT INTO dotted_keys VALUES (1, PARSE_TO_VARIANT('{"a.b": 1, "a": {"b": 2}}'));
+
+SELECT v,                         -- {"a":{"b":2},"a.b":1}
+       v['a.b']    AS dotted,     -- 1
+       v['a']['b'] AS nested      -- 2
+FROM dotted_keys;
+```
+
+- 该属性只能在建表时设置：`CREATE TABLE`、CTAS，或创建异步物化视图时。`ALTER TABLE ... SET` 会拒绝该属性，在 VARIANT 列的 `properties(...)` 中设置也会被拒绝。
+- CTAS 没有设置该属性时，只要查询用到的某张 OLAP 表启用了该属性，新表也会启用。异步物化视图沿用其含 VARIANT 列的 OLAP 基表的取值；这些基表的取值不一致，或显式指定的值与基表不同时，无法创建。
+- 启用该属性的表，其 VARIANT 列不能开启 NestedGroup（`variant_enable_nested_group`）。
+- Schema Template 路径、索引的 `field_pattern`，以及开启 `describe_extend_variant_column` 后 `DESC` 显示的路径，都使用 key 的存储形式：`%` 写作 `%25`，key 中的点号写作 `%2E`。例如，路径 `'a%2Eb'` 匹配 key `a.b`，路径 `'a.b'` 匹配 `a` 下的 `b`。
+- 4.2.0 之前的版本无法读取这类表。请在所有 FE 和 BE 节点都升级后再创建，创建后不要降级到更早的版本。
+- 在 4.2.x 中，只有 FE 配置 `enable_variant_v2` 和 `enable_variant_escape_dots_in_keys` 都为 `true` 时才能设置该属性。`enable_variant_escape_dots_in_keys` 为 `true` 期间，`CREATE TABLE` 和 CTAS 会为含 VARIANT 列的表启用该属性，除非语句中显式设置为 `false`。
+
+当前开发版在普通建表时默认保留旧路径编码。需要区分键名时，显式设置 `variant_escape_dots_in_keys=true`，无需设置 4.2.x 的两项 FE 开关。存算分离部署还应先确认 Meta Service 支持该编码。已有表需要迁移时，请新建表并从保留原始键名的数据源重新导入。
+
+方括号使用原始键名，`SEARCH` 的字段路径与 `field_pattern` 使用存储编码。例如，`v['a%2Eb']` 读取字面键 `a%2Eb`，对应的存储路径是 `a%252Eb`。
 
 ## 类型推断与类型冲突 {#type-inference-and-type-conflicts}
 
@@ -169,7 +195,7 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 | `BIGINT` 范围内的整数 | `tinyint`、`smallint`、`int` 或 `bigint` 中能容纳该值的最小类型 |
 | 超出 `BIGINT` 范围、不超过 18446744073709551615 的整数 | `decimal` |
 | 带小数部分或指数的数值 | `double` |
-| 超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值 | 不作为数值处理：整段文本都是非法 JSON（参见[解析错误](#parse-errors)） |
+| 超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值 | 按解析错误处理，参见[解析错误](#parse-errors) |
 | 字符串 | `string` |
 | `true`、`false` | `bool` |
 | `null` | `null` |
@@ -194,7 +220,7 @@ SELECT VARIANT_TYPE(PARSE_TO_VARIANT('{"id": 1}')) AS valid_json,    -- object
 
 - `v['key']` 和 `v['a']['b']` 读取对象成员；`v['arr'][1]` 读取数组元素，下标从 1 开始，`-1` 表示最后一个元素。[ELEMENT_AT](../../../sql-functions/scalar-functions/variant-functions/element-at.md) 与之等价。
 - 结果是 `VARIANT` 值。key 不存在、下标为 `0` 或越界、对数组使用字符串 key、对对象使用整数下标、对标量值使用 key，都返回 SQL `NULL`。
-- 在计算出的值中，含 `.` 的 key 是一个整体：`v['a.b']` 读取 key `a.b`，而 `v['a']['b']` 读取 `a` 下的 `b`。存储不保留这种区分，参见[写入后值的规范化](#what-storage-keeps)。
+- 对于计算出的值或启用了 `variant_escape_dots_in_keys` 的表，`v['a.b']` 读取 key `a.b`，`v['a']['b']` 读取 `a` 下的 `b`。默认存储行为参见[写入后值的规范化](#what-storage-keeps)。
 - 路径不会自动展开数组。对于 `{"a": [{"b": 1}]}`，`v['a']['b']` 返回 `NULL`，应写作 `v['a'][1]['b']`。
 
 ```sql
@@ -311,6 +337,40 @@ VARIANT 中有两种 null：
 | `CAST(v AS STRING)` | SQL `NULL` | 字符串 `null` |
 
 值写入表后，数组之外、值为 `null` 的对象成员会被移除，读取时返回 SQL `NULL`；根值 `null` 读回为 `{}`（参见[写入后值的规范化](#what-storage-keeps)）。因此对于已存储的数据，`v['a'] IS NULL` 无法区分成员不存在和成员为 `null`。
+
+### 空对象与空字符串 {#empty-objects-and-empty-strings}
+
+用 `PARSE_TO_VARIANT('{}')` 写入空对象后，`CAST(v AS STRING)` 返回长度为 2 的字符串 `'{}'`。直接写入字符串字面量 `'{}'` 的转换结果相同，可以用 `VARIANT_TYPE(v)` 区分 `object` 和 `string`。用 `INSERT` 写入 SQL 字符串 `''` 时，存储的是长度为 0 的空 VARIANT 字符串；SQL `NULL` 转换后仍是 `NULL`。
+
+空字符串不是合法的 JSON，因此解析时的处理不同：`PARSE_TO_VARIANT('')` 报错，`TRY_PARSE_TO_VARIANT('')` 返回 SQL `NULL`，导入作业把空字段导入为 SQL `NULL`。如需解析出空字符串值，请使用 `PARSE_TO_VARIANT('""')`。
+
+```sql
+CREATE TABLE variant_empty (k INT, v VARIANT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO variant_empty VALUES
+    (1, PARSE_TO_VARIANT('{}')),
+    (2, '{}'),
+    (3, ''),
+    (4, NULL);
+
+SELECT k, CAST(v AS STRING) AS text, LENGTH(CAST(v AS STRING)) AS len, VARIANT_TYPE(v) AS type
+FROM variant_empty
+ORDER BY k;
+```
+
+```text
++------+------+------+--------+
+| k    | text | len  | type   |
++------+------+------+--------+
+|    1 | {}   |    2 | object |
+|    2 | {}   |    2 | string |
+|    3 |      |    0 | string |
+|    4 | NULL | NULL | NULL   |
++------+------+------+--------+
+```
 
 ## 比较、分组与排序 {#comparison-grouping-and-ordering}
 
@@ -454,6 +514,8 @@ PROPERTIES ("replication_num" = "1");
 - `IPV4`、`IPV6`
 - `ARRAY<T>`，`T` 为以上类型之一（仅支持一维）
 
+当前开发版本在建表时会检查模板字段和数组元素中的 `DECIMAL` 精度。超过 38 时，即使开启 `enable_decimal256` 也会报错 `Decimal256 is not supported in VARIANT templates`。例如，`DECIMAL(38, 2)` 可用，`DECIMAL(39, 2)` 和 `ARRAY<DECIMAL(76, 2)>` 会被拒绝。需要更高精度时，请将该字段单独存为 Decimal256 列。4.1.6 / 4.2.0 起，使用 VARIANT V2 的表也会执行这项检查。
+
 ### 写入模板路径 {#writing-to-template-paths}
 
 在声明过的路径上，每个值都按非严格模式的 CAST 规则转换为声明类型。无法转换的值存为 `NULL`，读回时该路径不存在；这一行的其余部分照常写入。转换可能会改变值：
@@ -538,13 +600,13 @@ v1 VARIANT<
 > NULL
 ```
 
-匹配成功的路径默认参与子列列式提取（Subcolumnization）。如果匹配的路径过多、生成了过多子列，可以考虑开启 `variant_enable_typed_paths_to_sparse`（参见[列属性](#column-properties)）。
+匹配成功的路径始终参与子列列式提取（Subcolumnization），且不计入 `variant_max_subcolumns_count`，因此请避免使用会匹配大量路径的过宽通配符。
 
 列创建后不能修改 Schema Template，参见 [ALTER TABLE](#alter-table)。
 
 ## ALTER TABLE {#alter-table}
 
-`ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 同样要求 VARIANT 顶层列名不含点号。例如，以下语句会被拒绝：
+除 `CREATE TABLE` 外，自 4.1.6 / 4.2.0 起，`ALTER TABLE` 的 `ADD COLUMN`（含批量添加）、`MODIFY COLUMN` 和 `RENAME COLUMN` 也会检查 VARIANT 顶层列名。例如，以下语句会被拒绝：
 
 ```sql
 ALTER TABLE example_tbl ADD COLUMN `v.x` VARIANT;
@@ -556,7 +618,7 @@ ALTER TABLE example_tbl ADD COLUMN `v.x` VARIANT;
 - `ADD COLUMN` 新增可为 NULL 的 VARIANT 列，可以带 Schema Template 和属性。
 - `DROP COLUMN`、`RENAME COLUMN` 和 `MODIFY COLUMN ... COMMENT '...'`。
 - `ADD INDEX` 和 `DROP INDEX`。带 `field_pattern` 的索引只能在 `CREATE TABLE` 中定义。
-- 对没有 Schema Template 的列：把 `NOT NULL` 改为 `NULL`，以及修改 `variant_doc_materialization_min_rows`。`MODIFY COLUMN` 需要给出完整的列定义，未写出的属性取对应 `default_variant_*` 会话变量的值，因此取值与会话变量不同的属性都要写出。
+- 对没有 Schema Template 的列：把 `NOT NULL` 改为 `NULL`，以及修改 `variant_doc_materialization_min_rows`（4.2 版本之前创建、没有开启 DOC mode 且 `variant_max_subcolumns_count = 0` 的列只能保持 `0`）。`MODIFY COLUMN` 需要给出完整的列定义，未写出的属性取默认值（参见[列属性](#column-properties)），因此取值与默认值不同的属性都要写出。
 
 不支持：
 
@@ -588,8 +650,7 @@ CREATE TABLE example_table (
       'path_2' : STRING,
       properties(
           'variant_max_subcolumns_count' = '2048',
-          'variant_enable_typed_paths_to_sparse' = 'true',
-          'variant_sparse_hash_shard_count' = '64'
+          'variant_doc_hash_shard_count' = '64'
       )
   >
 );
@@ -597,40 +658,22 @@ CREATE TABLE example_table (
 
 | 属性 | 默认值 | ALTER | 描述 |
 | --- | --- | --- | --- |
-| `variant_max_subcolumns_count` | `2048` | 否 | 单个数据文件中参与子列列式提取（Subcolumnization）的动态路径数上限；非空值多的路径优先入选，其余路径存入稀疏列。`0` 表示不限制。取值范围 0 到 100000，建议不超过 10000。默认值已足够覆盖大多数 workload；如果确实需要大规模子列，优先考虑 [DOC mode](./variant-workload-guide.md#doc-mode-template)。 |
-| `variant_enable_typed_paths_to_sparse` | `false` | 否 | 默认情况下，Schema Template 路径一定参与子列列式提取，且不计入 `variant_max_subcolumns_count`。设置为 `true` 后，这些路径也计入上限，并可能存入稀疏列。 |
-| `variant_sparse_hash_shard_count` | `1` | 否 | 稀疏路径按 Hash 分散到的物理稀疏列数量。取值范围 0 到 1024，`0` 按 `1` 处理。 |
+| `variant_max_subcolumns_count` | `2048` | 否 | 单个数据文件中参与子列列式提取（Subcolumnization）的动态路径数上限；非空值多的路径优先入选，其余路径存入稀疏列。`0` 表示动态路径都不参与子列列式提取（Subcolumnization），全部存入稀疏列；4.2 版本之前创建的列中 `0` 仍表示不限制，参见[稀疏列机制](#sparse-columns)。取值范围 0 到 100000，建议不超过 10000。默认值已足够覆盖大多数 workload；如果确实需要大规模子列，优先考虑 [DOC mode](./variant-workload-guide.md#doc-mode-template)。 |
+| `variant_enable_typed_paths_to_sparse` | `false` | 否 | 自 4.2.1 版本起已废弃并忽略（仅校验取值为 `true` 或 `false`，以兼容 4.2.1 之前 `SHOW CREATE TABLE` 及存量视图 SQL 的解析回放；输出中的 `variant_sparse_hash_shard_count` 同样会被忽略，需要保留分片数时请改为 `variant_doc_hash_shard_count`）。4.2.1 起新建列的 Schema Template 路径一定参与子列列式提取，且不计入 `variant_max_subcolumns_count`；4.2.1 版本之前设置为 `true` 的存量列保持原样（这些路径计入上限，并可能存入稀疏列）。 |
+| `variant_doc_hash_shard_count` | `1` | 否 | 稀疏路径按 Hash 分散到的物理稀疏列数量；开启 DOC mode 时，为存储的文档被拆分到的列数。取值范围 0 到 1024，`0` 按 `1` 处理。4.2 版本之前只在开启 DOC mode 时生效。 |
 | `variant_max_sparse_column_statistics_size` | `10000` | 否 | 单个数据文件中记录统计信息的稀疏路径数上限。超过后，查询没有统计信息的路径时无法跳过稀疏列。取值范围 1 到 50000。 |
-| `variant_enable_doc_mode` | `false` | 否 | 开启 DOC mode。不能与 `variant_max_subcolumns_count`、`variant_enable_typed_paths_to_sparse`、`variant_max_sparse_column_statistics_size`、`variant_sparse_hash_shard_count` 同时设置。 |
-| `variant_doc_materialization_min_rows` | `0` | 仅限没有 Schema Template 的列 | 仅用于 DOC mode。行数少于该值的写入只存储文档，待 Compaction 把文件合并到该阈值后再执行子列列式提取。`0` 表示写入时即执行子列列式提取。取值范围 0 到 1000000000。 |
-| `variant_doc_hash_shard_count` | `64` | 否 | 仅用于 DOC mode。存储的文档被拆分到的列数。取值范围 0 到 1024，`0` 按 `1` 处理。 |
+| `variant_enable_doc_mode` | `false` | 否 | 开启 DOC mode，额外保存完整文档。可以与 `variant_max_subcolumns_count`、`variant_doc_materialization_min_rows`、`variant_doc_hash_shard_count` 同时设置，不能与 `variant_max_sparse_column_statistics_size` 同时设置。 |
+| `variant_doc_materialization_min_rows` | `0` | 仅限没有 Schema Template 的列 | 行数少于该值的数据文件不执行子列列式提取，动态路径存入稀疏列（开启 DOC mode 时只存储文档），待 Compaction 写出的数据文件达到该阈值后再执行。`0` 表示写入时即执行子列列式提取。取值范围 0 到 1000000000。4.2 版本之前只在开启 DOC mode 时生效。 |
 
 表中 **ALTER** 列表示 `ALTER TABLE ... MODIFY COLUMN` 能否修改该属性，参见 [ALTER TABLE](#alter-table)。稀疏列和 DOC mode 相关属性的用法参见[宽列](#wide-columns)。
-
-### 会话变量 {#session-variables}
-
-| 变量 | 默认值 | 描述 |
-| --- | --- | --- |
-| `default_variant_max_subcolumns_count` | `2048` | 定义 VARIANT 列时未指定 `variant_max_subcolumns_count` 所使用的值。 |
-| `default_variant_enable_typed_paths_to_sparse` | `false` | 未指定 `variant_enable_typed_paths_to_sparse` 时使用的值。 |
-| `default_variant_sparse_hash_shard_count` | `0` | 未指定 `variant_sparse_hash_shard_count` 时使用的值；`0` 按 `1` 处理。 |
-| `default_variant_max_sparse_column_statistics_size` | `10000` | 未指定 `variant_max_sparse_column_statistics_size` 时使用的值。 |
-| `default_variant_enable_doc_mode` | `false` | 未指定 `variant_enable_doc_mode` 时使用的值。 |
-| `default_variant_doc_materialization_min_rows` | `0` | 未指定 `variant_doc_materialization_min_rows` 时使用的值。 |
-| `default_variant_doc_hash_shard_count` | `64` | 未指定 `variant_doc_hash_shard_count` 时使用的值。 |
-| `describe_extend_variant_column` | `false` | 为 `true` 时，`DESC` 还会列出 VARIANT 列的子列。 |
-
-`default_variant_*` 变量在定义列时生效，包括 `CREATE TABLE` 和 `ALTER TABLE`。修改这些变量不影响已有的列，但会影响之后省略了该属性的 `MODIFY COLUMN`。
 
 ### BE 配置 {#be-configuration}
 
 | 配置项 | 默认值 | 描述 |
 | --- | --- | --- |
-| `variant_max_json_key_length` | `255` | JSON 对象 key 的最大字节数，超过即为解析错误。取值范围 1 到 65535。 |
-| `variant_throw_exeception_on_invalid_json` | `false` | 为 `false` 时，JSON 解析器无法接受的文本保留为 VARIANT 字符串；为 `true` 时，按解析错误处理。 |
-| `variant_enable_duplicate_json_path_check` | `false` | 为 `false` 时，对象中重复的 key 是解析错误；为 `true` 时，保留第一个值，忽略重复出现的 key。 |
+| `variant_max_json_key_length` | `255` | `PARSE_TO_VARIANT`、`TRY_PARSE_TO_VARIANT` 或导入作业解析 JSON 时允许的对象 key 最大字节数。超过该限制会触发解析错误，取值范围为 1 到 65535。 |
 
-这三项都支持运行时修改。解析错误的处理方式参见[解析错误](#parse-errors)。
+该配置支持运行时修改。解析错误的处理方式参见[解析错误](#parse-errors)。
 
 ## Variant 索引 {#variant-indexes}
 
@@ -639,6 +682,7 @@ CREATE TABLE example_table (
 VARIANT 支持对子列建立 BloomFilter 与 Inverted Index 两类索引。
 - 高基数等值/IN 过滤：优先使用 BloomFilter（更省存储、写入更高效）。
 - 需要分词、短语、范围检索：使用 Inverted Index，并根据需求设置 `parser`/`analyzer` 等属性。
+- 需要在整列中搜索关键词：Doris 4.2 起支持 [VARIANT 值索引](../../../../table-design/index/inverted-index/variant-values-index.md)。
 
 只有当过滤条件按路径的存储类型比较时，才能使用索引或 BloomFilter。数值路径需要显式 CAST；字符串路径与字符串字面量比较则不需要 CAST。
 
@@ -651,7 +695,7 @@ SELECT * FROM tbl WHERE CAST(v['id'] AS BIGINT) = 12345678;
 SELECT * FROM tbl WHERE CAST(v['id'] AS BIGINT) IN (1, 2, 3);
 ```
 
-给 VARIANT 列创建 Inverted Index 后，所有子列将继承相同的索引属性（如分词方式）。
+给 VARIANT 列创建普通倒排索引后，所有子列将继承相同的索引属性（如分词方式）。
 
 ```sql
 CREATE TABLE IF NOT EXISTS tbl (
@@ -709,7 +753,7 @@ CREATE TABLE IF NOT EXISTS tbl (
 );
 ```
 
-关闭 norms 不影响 `MATCH` 过滤，但 `score()` 读到缺少 norms 的段时会报错。BE 配置项 `inverted_index_skip_norms_for_variant` 可统一关闭 VARIANT 路径的 norms，详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
+关闭 norms 不影响 `MATCH` 过滤，但对分词索引执行 BM25 打分时，读取缺少 norms 的段会报错。4.1.5 中，BE 的 `inverted_index_skip_norms_for_variant=true` 会覆盖显式设置的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，显式索引属性优先。可以在 BE 上默认跳过 norms，再仅为需要打分的路径设置 `"norms" = "true"`。已有段不会自动补齐 norms。详见[记录长度与 norms 属性](../../../../table-design/index/inverted-index/scoring.md#记录长度与-norms-属性)。
 
 ### 索引失效问题 {#when-indexes-dont-work}
 
@@ -737,6 +781,7 @@ CREATE TABLE IF NOT EXISTS tbl (
    );
    SELECT * FROM tbl WHERE v_str MATCH 'Doris';
    ```
+4. 路径存储在稀疏列中：子路径索引依赖子列。超出 `variant_max_subcolumns_count` 的路径没有子列；`variant_max_subcolumns_count = 0` 时，所有动态路径都没有子列；行数少于 `variant_doc_materialization_min_rows` 的数据文件也没有动态子列，直到 Compaction 写出的数据文件达到该阈值。路径没有子列时，`SEARCH()` 会报错 “SEARCH index unavailable for Variant field”，`MATCH` 默认回退为读取值逐行匹配（`enable_match_without_inverted_index = false` 时报错）。可以用 Schema Template 固定路径，或参见[稀疏列机制](#sparse-columns)。
 
 ## 宽列 {#wide-columns}
 
@@ -744,27 +789,71 @@ CREATE TABLE IF NOT EXISTS tbl (
 
 如果你要决定什么时候选 Sparse、什么时候选 DOC mode，请先看 [VARIANT 使用与配置指南](./variant-workload-guide.md)。本节只说明机制本身及其相关属性。
 
-注意：这两种机制**互斥**——启用 DOC 编码后将无法使用稀疏列机制，反之亦然。
+开启 DOC 编码时，`variant_max_subcolumns_count`、`variant_doc_materialization_min_rows` 和 `variant_doc_hash_shard_count` 同样生效：最多提取 `variant_max_subcolumns_count` 个路径，其余路径从文档中读取；`variant_max_sparse_column_statistics_size` 不能与 DOC 编码同时设置。各参数在不同场景下的取值参见 [VARIANT 存储原理与场景调优](./variant-storage-tuning.md)。
 
 ### 稀疏列机制 {#sparse-columns}
 
 **机制说明**
 
 - 系统会按“非空比例/稀疏度”对路径排序：高频（不稀疏）路径优先执行子列列式提取（Subcolumnization），并存为独立子列；可执行 Subcolumnization 的最大子列数量由 `variant_max_subcolumns_count` 指定，其余低频（稀疏）路径会被合并存放到稀疏列中。
-- 在 Schema Template 中声明过的路径，默认不会被放入稀疏列；可通过 `variant_enable_typed_paths_to_sparse` 允许这些路径进入稀疏列。
-- 稀疏列支持 sharding：通过将稀疏子路径分散到多个稀疏列中，降低单列读取负担、提升读取效率；可通过 `variant_sparse_hash_shard_count` 指定稀疏列的实际存储个数。
+- 在 Schema Template 中声明过的路径不会被放入稀疏列（4.2 版本之前设置了 `variant_enable_typed_paths_to_sparse = true` 的列除外）。
+- 设置 `variant_max_subcolumns_count = 0` 时，所有动态路径都存入稀疏列；Schema Template 路径仍参与子列列式提取（Subcolumnization）。适合值主要被整体读取的场景。如果希望所有动态路径都参与子列列式提取（Subcolumnization），比如要保留它们的子路径索引，请把该值设置得比不同路径的数量更大：
+  ```sql
+  -- 所有动态路径都在稀疏列中
+  v VARIANT<properties('variant_max_subcolumns_count' = '0')>
+
+  -- 所有动态路径都成为子列（路径数量不超过该值时）
+  v VARIANT<properties('variant_max_subcolumns_count' = '2048')>
+  ```
+
+  从 4.2 版本起，任何建表语句中的 `0` 都是这个语义，包括 `CREATE TABLE`、`CREATE TABLE LIKE` 和 `CREATE TABLE AS SELECT`。4.2 版本之前创建的列保持原有行为：`0` 表示所有动态路径都参与子列列式提取（Subcolumnization），不限制数量。`SHOW CREATE TABLE` 在 VARIANT 列的类型后面用注释标出列的行为：`/* variant_serialize_type = v1 */` 表示 4.2 版本之前创建的列，`/* variant_serialize_type = v2 */` 表示 4.2 版本起创建的列。注释只用于查看，执行这段输出时会被忽略，建出的总是新列。
+
+  ```sql
+  -- 4.1 版本
+  CREATE TABLE old_t (
+      k INT,
+      v VARIANT<properties('variant_max_subcolumns_count' = '0')>
+  )
+  DUPLICATE KEY(k) DISTRIBUTED BY HASH(k) BUCKETS 1;
+  INSERT INTO old_t VALUES (1, PARSE_TO_VARIANT('{"a": 1, "b": "x"}'));
+
+  -- 升级到 4.2 版本后：new_t 的定义与 old_t 相同，count 也是 0
+  CREATE TABLE new_t LIKE old_t;
+  INSERT INTO new_t SELECT * FROM old_t;
+
+  SET describe_extend_variant_column = true;
+  DESC old_t;  -- 列出子列 v.a 和 v.b，因为 old_t 保持原有语义
+  DESC new_t;  -- 不列出子列，因为 new_t 把 a 和 b 存入稀疏列
+  SHOW CREATE TABLE old_t;  -- v 的类型后面是 /* variant_serialize_type = v1 */
+  SHOW CREATE TABLE new_t;  -- v 的类型后面是 /* variant_serialize_type = v2 */
+  ```
+
+  `CREATE TABLE AS SELECT` 把查询计算出的 VARIANT（如 `PARSE_TO_VARIANT(...)`、`TRY_PARSE_TO_VARIANT(...)`、子路径 `v['a']`）存为新列时，`variant_max_subcolumns_count` 取表达式类型的值：`PARSE_TO_VARIANT` 和 `TRY_PARSE_TO_VARIANT` 为 `0`，动态路径都存入稀疏列；子路径取源列的值。需要默认上限时，把表达式 CAST 为 VARIANT，例如 `CAST(PARSE_TO_VARIANT(s) AS VARIANT)` 的上限为 `2048`。
+- 稀疏列支持 sharding：通过将稀疏子路径分散到多个稀疏列中，降低单列读取负担、提升读取效率；可通过 `variant_doc_hash_shard_count` 指定稀疏列的实际存储个数。4.0、4.1 版本用 `variant_sparse_hash_shard_count` 设置这个分片数；4.2 版本起它仍可写出，但值会被忽略。
+
+:::caution 回滚
+升级到 4.2 版本后，一旦创建了新的 VARIANT 列，就不能再回滚到 4.2 之前的版本。新列按本页描述的 4.2 语义存储：例如 `variant_max_subcolumns_count` 为 `0` 的新列，旧版本会把 `0` 当作不限制，它的 Compaction 会丢掉只保存在稀疏列中的路径。以下方式都会创建新的 VARIANT 列：
+
+- `CREATE TABLE` 定义 VARIANT 列。
+- `CREATE TABLE LIKE`，或重新执行 `SHOW CREATE TABLE` 的输出，表中有 VARIANT 列，包括复制 4.2 版本之前创建的表。
+- `CREATE TABLE AS SELECT` 的结果中有 VARIANT 列。
+- `ALTER TABLE ... ADD COLUMN` 新增 VARIANT 列，在 4.2 版本之前创建的表上新增也一样。
+- 新建的异步物化视图中有 VARIANT 列。
+
+`SHOW CREATE TABLE` 中标有 `/* variant_serialize_type = v2 */` 的列就是新列。
+:::
 
 **参考说明**
 
 - JSON key 总量大，但各个 JSON key 的“非空比例/稀疏度”都比较接近、缺乏区分度：这种情况下很难区分哪些列是真正稀疏的，稀疏列机制的效果会被降低。
 - `variant_max_subcolumns_count` 默认就是 `2048`，已经足够覆盖大多数 workload。不要为了预留更多自动提取子列而激进调大；如果场景确实需要大规模子列列式提取（Subcolumnization），优先参考 [DOC mode](./variant-workload-guide.md#doc-mode-template)。实践上仍建议不超过 **10000**。
-- `variant_sparse_hash_shard_count` 的设置可按“进入稀疏列的总列数 / 128”粗略估算。例如：VARIANT 中所有 JSON key 为 1 万，设置 `variant_max_subcolumns_count = 2000`，进入稀疏列的总列数约为 8000，则 `variant_sparse_hash_shard_count` 可参考 `8000/128`。
+- `variant_doc_hash_shard_count` 的设置可按“进入稀疏列的总列数 / 128”粗略估算。例如：VARIANT 中所有 JSON key 为 1 万，设置 `variant_max_subcolumns_count = 2000`，进入稀疏列的总列数约为 8000，则 `variant_doc_hash_shard_count` 可参考 `8000/128`。
 
 ### DOC 编码机制 {#doc-encoding-doc-mode}
 
 **机制说明**
 
-- 子路径仍可执行子列列式提取（Subcolumnization）用于按路径查询，同时会额外保存一份“原始 JSON”作为存储字段，以便更快返回整条 JSON 文档。
+- 子路径仍可执行子列列式提取（Subcolumnization）用于按路径查询，最多提取 `variant_max_subcolumns_count` 个路径，同时会额外保存一份“原始 JSON”作为存储字段，以便更快返回整条 JSON 文档。
 - DOC 编码支持 sharding：原始 JSON 会被拆分到多个列中存储，读取整条 JSON 时再组装这些分片；可通过 `variant_doc_hash_shard_count` 指定 DOC 编码的实际分片数。
 - 小批量写入时可以暂不执行子列列式提取（Subcolumnization），后续合并时再触发：该行为由 `variant_doc_materialization_min_rows` 决定。例如 `variant_doc_materialization_min_rows = 10000`，当写入行数低于 1 万时，该批次只写入原始 JSON，不会触发 Subcolumnization。
 - 对超宽列 workload，DOC mode 也是更稳定的选择，尤其是在 Subcolumnization 规模接近万列时。相比默认的即时 Subcolumnization，compaction 内存可下降约 2/3，在稀疏宽列导入场景下导入性能可提升约 5~10 倍。
@@ -789,7 +878,10 @@ CREATE TABLE example_table (
 
 - 需开启 `variant_enable_doc_mode`。
 - DOC mode 下，Schema Template 字段只能是字符串、整数、`FLOAT`、`DOUBLE`、`BOOLEAN` 以及由这些类型组成的数组。
-- `variant_doc_hash_shard_count` 的设置可按 “JSON key 的总个数 / 128” 粗略估算。
+- 开启 DOC mode 时，`variant_doc_hash_shard_count` 的设置可按 “JSON key 的总个数 / 128” 粗略估算。
+- 新建的 DOC mode 列默认分片数为 `1`（4.2 版本之前为 64）。
+- 4.2 版本起，`variant_doc_hash_shard_count` 在开启和不开启 DOC mode 时都生效。4.2 版本之前创建的 DOC mode 表，其 `SHOW CREATE TABLE` 输出可以直接执行，分片数保持原值；这样的输出没有写出 `variant_max_subcolumns_count`，因此建出的新列最多提取 `2048` 个路径，需要其他取值时请写出 `variant_max_subcolumns_count`。
+- 4.2 版本之前创建的 DOC mode 列保持原有行为：数据文件达到行数阈值后提取所有路径，分片数保持建表时的值。
 
 ### 达到上限后的行为与调优建议 {#behavior-at-limits-and-tuning-suggestions}
 
@@ -877,8 +969,8 @@ SELECT * FROM example_table WHERE data_string LIKE '%doris%';
    - 不相同。查询中计算出的 JSON `null` 是 VARIANT `null` 值，而不存在的路径是 SQL `NULL`。值写入表后，数组之外、值为 `null` 的对象成员会被移除，读取时返回 SQL `NULL`。参见 [NULL 语义](#null-semantics)。
 2. 为什么执行 `INSERT INTO t VALUES (1, '{"a": 1}')` 后，`v['a']` 返回 `NULL`？
    - `INSERT` 会把字符串作为 VARIANT 字符串写入，不做解析；从 `s3()`、`hdfs()` 或其他字符串列执行 `INSERT INTO ... SELECT` 也是如此。请使用 `PARSE_TO_VARIANT('{"a": 1}')`，或通过 Stream Load 等导入作业导入数据。参见[写入数据](#write-data)。
-3. 为什么一整个合法的 JSON 文档被存成了字符串？
-   - 文档中可能包含超出 [-2^63, 2^64 - 1] 的整数，或超出 `DOUBLE` 范围的数值。解析器会拒绝这样的文档，默认情况下它会保留为字符串。参见[解析错误](#parse-errors)。
+3. 为什么 `PARSE_TO_VARIANT` 拒绝语法合法的 JSON 文档？
+   - 检查数值是否超出支持范围、对象中是否有重复 key，或 key 是否超过配置的字节上限。参见[解析错误](#parse-errors)。
 4. 为什么我的查询/索引没有生效？
    - 请检查是否把路径 CAST 为其存储类型（隐式的数值比较无法使用索引）、是否因为类型冲突被提升为 JSONB、或是否误以为给 VARIANT“整体”建的索引可用于子列。
 5. 为什么 `ORDER BY v['a']` 把 `"10"` 排在 `9` 之后，或者 `GROUP BY v['a']` 把 `1` 和 `"1"` 分成两组？

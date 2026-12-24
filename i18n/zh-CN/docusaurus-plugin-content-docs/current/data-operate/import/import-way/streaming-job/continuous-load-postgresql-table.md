@@ -17,12 +17,16 @@
 }
 ---
 
+:::caution 实验性功能
+
+Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
+
+:::
+
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: PostgreSQL 实时数据同步 / 单表 SQL 映射 CDC 接入 -->
 
 SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md) 实现，目标是一张已存在的 Doris 表（`INSERT INTO tbl SELECT * FROM cdc_stream(...)`），借助 Doris SQL 的表达能力支持列映射、过滤和数据转换，适用于对数据需要做加工的实时同步场景。
-
-> SQL 映射同步自 4.1.0 版本起支持。
 
 通过集成 [Flink CDC](https://github.com/apache/flink-cdc) 的读取能力，Doris 从 PostgreSQL 读取变更日志（WAL），实现源表到目标表的全量 + 增量同步。若希望 Doris 自动创建下游表、按库为单位同步一组表，请参考 [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)。
 
@@ -54,6 +58,8 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 ### 步骤 1：创建导入作业
 
+请使用 PostgreSQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业，将 PostgreSQL 中 `public.source_table` 同步到 Doris 的 `db1.tbl1`：
 
 ```sql
@@ -66,8 +72,8 @@ SELECT * FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "database" = "postgres",
     "schema" = "public",
     "table" = "source_table",
@@ -97,15 +103,15 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | --- | --- | --- | --- |
 | `type` | 是 | - | 数据源类型，填写 `postgres`。 |
 | `jdbc_url` | 是 | - | PostgreSQL JDBC 连接串。 |
-| `driver_url` | 是 | - | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。 |
+| `driver_url` | 是 | - | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | `driver_class` | 是 | - | JDBC 驱动类名，例如 `org.postgresql.Driver`。 |
-| `user` | 是 | - | 数据库用户名。 |
-| `password` | 是 | - | 数据库密码。 |
+| `user` | 是 | - | 源端同步账号的用户名。 |
+| `password` | 是 | - | 该同步账号的密码。 |
 | `database` | 否 | JDBC URL 中的数据库名 | PostgreSQL 数据库名。显式设置时覆盖 JDBC URL 中的数据库名；UTF-8 编码后不能超过 63 字节。 |
 | `schema` | 是 | - | Schema 名称。 |
 | `table` | 是 | - | 需要同步的表名。SQL Mapping 每个作业只支持一张源表。 |
 | `offset` | 是 | - | 启动位点。`initial`：全量 + 增量同步；`snapshot`：仅全量同步；`latest`：仅同步作业启动后的增量；也可设置 JSON 精确位点，例如 `{"lsn":"12345678"}`。PostgreSQL 不支持 `earliest`。 |
-| `snapshot_split_size` | 否 | `40960`（4.1.4 之前为 `8096`） | split 的大小（行数）。全量同步时，表会被切分成多个 split。必须为正整数。 |
+| `snapshot_split_size` | 否 | `40960` | split 的大小（行数）。全量同步时，表会被切分成多个 split。必须为正整数。 |
 | `snapshot_parallelism` | 否 | `1` | 全量阶段的并行度，即单次 Task 最多调度的 split 数量。必须为正整数。 |
 | `skip_snapshot_backfill` | 否 | `false` | 是否跳过快照期间的 WAL 回填。设置为 `true` 时采用 at-least-once 语义。 |
 | `slot_name` | 否 | `doris_cdc_<job_id>` | 逻辑复制槽名称。名称只能包含小写字母、数字和下划线，不能以数字开头，最长 63 个字符。自定义复制槽必须预先创建，且不会由 Doris 删除。 |
@@ -127,8 +133,8 @@ FROM cdc_stream(
     "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
     "driver_url" = "postgresql-42.5.1.jar",
     "driver_class" = "org.postgresql.Driver",
-    "user" = "postgres",
-    "password" = "postgres",
+    "user" = "<sync-user>",
+    "password" = "<sync-password>",
     "schema" = "public",
     "table" = "source_table",
     "offset" = "initial",

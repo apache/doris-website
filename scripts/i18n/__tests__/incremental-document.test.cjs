@@ -14,7 +14,7 @@ const options = {previousSource, previousTarget, extension: '.md',
 const noFullTranslation = async () => {throw new Error('Unexpected full translation');};
 const unchanged = async () => {throw new Error('Unexpected model call');};
 
-test('line ratio counts replacements once, additions, deletions, and the exact 30% boundary', () => {
+test('line ratio counts replacements once, additions, deletions, and blank lines', () => {
     const atBoundary = previousSource.replace('Alpha.', 'Updated alpha.').replace('Bravo.', 'Updated bravo.')
         .replace('Charlie.', 'Updated charlie.');
     assert.deepEqual(sourceChange(previousSource, atBoundary), {changedLines: 3, totalLines: 10, ratio: 0.3});
@@ -47,23 +47,26 @@ test('a small update sends only the changed paragraph and preserves other target
         previousSource.replace('Alpha.', 'Updated alpha.'), result.target));
 });
 
-test('exactly 30% is incremental; an update above it uses full translation', async () => {
-    const source = previousSource.replace('Alpha.', 'Updated alpha.').replace('Bravo.', 'Updated bravo.')
-        .replace('Charlie.', 'Updated charlie.');
-    const adapter = {translateDocument: noFullTranslation, translateChanges: async ({changes}) => {
-        assert.equal(changes.length, 3);
-        return {translations: changes.map(item => ({id: item.id, text: '更新。'}))};
-    }};
-    assert.equal((await translateManagedDocument({...options, source, adapter})).generation.mode, 'incremental');
-    let fullCalls = 0;
-    const result = await translateManagedDocument({...options, source: source.replace('Delta.', 'Updated delta.'),
-        adapter: {translateChanges: unchanged, translateDocument: async () => {
-            fullCalls++;
-            return {translation: previousTarget};
-        }}});
-    assert.equal(fullCalls, 1);
+test('40% and exactly 50% use changed blocks, while 60% triggers full translation', async () => {
+    const updated = count => prose.slice(0, count).reduce(
+        (text, line) => text.replace(line, 'Updated ' + line), previousSource);
+    for (const count of [4, 5]) {
+        const result = await translateManagedDocument({...options, source: updated(count),
+            adapter: {translateDocument: noFullTranslation, translateChanges: async ({changes}) => {
+                assert.equal(changes.length, count);
+                return {translations: changes.map(item => ({id: item.id, text: '更新。'}))};
+            }}});
+        assert.equal(result.generation.mode, 'incremental');
+        assert.equal(result.generation.reason, 'source-change-within-50-percent');
+        assert.equal(result.generation.sourceChange.ratio, count / 10);
+        assert.equal(result.reusedUnits, 10 - count);
+    }
+    const result = await translateManagedDocument({...options, source: updated(6),
+        adapter: {translateChanges: unchanged, translateDocument: async () => ({translation: previousTarget})}});
+    assert.equal(result.requests, 1);
     assert.equal(result.generation.mode, 'full');
-    assert.equal(result.generation.reason, 'source-change-exceeds-30-percent');
+    assert.equal(result.generation.reason, 'source-change-exceeds-50-percent');
+    assert.equal(result.generation.sourceChange.ratio, 0.6);
 });
 
 test('legacy targets keep their headings unchanged while validation uses render-time English anchors', async () => {

@@ -20,14 +20,16 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Feature overview + architecture selection decision -->
 <!-- Applicable scenarios: Real-time data ingestion selection / continuous load operations -->
 
 Doris supports continuously loading data from multiple data sources into Doris tables through **Streaming Job**. After a Job is submitted, Doris keeps the load job running, reading data from the source in real time and writing it into the Doris table.
-
-:::tip
-This feature is supported starting from version 4.1.0.
-:::
 
 This document helps you answer the following questions:
 
@@ -35,17 +37,18 @@ This document helps you answer the following questions:
 - How do you choose between SQL Mapping Sync and Auto Table Creation Sync?
 - How do job states transition, and how does automatic recovery work?
 - How do you view, pause, resume, and delete load jobs in daily operations?
+- How do you [monitor job status and backlog](#monitoring-metrics)?
 - What are the common FE and Job configuration parameters?
 
 ## Supported Data Sources and Sync Modes
 
-Continuous load supports the following data sources and sync modes:
+Continuous load supports the following data sources and sync modes. S3 notification and one-time ingestion are supported starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series.
 
 | Data Source | Supported Versions | SQL Mapping Sync                                                  | Auto Table Creation Sync                                                | Configuration Guide                                                                                                                       |
 | :---------- | :----------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| MySQL       | 5.6, 5.7, 8.0.x    | [MySQL CDC with SQL Mapping](./continuous-load-mysql-table.md)    | [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md) | [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md)                   |
-| PostgreSQL  | 14, 15, 16, 17     | [PostgreSQL CDC with SQL Mapping](./continuous-load-postgresql-table.md) | [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md) | [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) |
-| OceanBase   | MySQL compatibility mode | -                                                           | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) (since version 4.1.4) | -                                                                                                                                         |
+| MySQL       | 5.6, 5.7, 8.0.x    | [MySQL CDC with SQL Mapping](./continuous-load-mysql-table.md)    | [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md) | [Generic MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) · [Google Cloud SQL for MySQL](./prerequisites/cloud-sql-mysql.md) |
+| PostgreSQL  | 14, 15, 16, 17     | [PostgreSQL CDC with SQL Mapping](./continuous-load-postgresql-table.md) | [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md) | [Generic PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
+| OceanBase   | MySQL compatibility mode | -                                                           | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) | -                                                                                                                                         |
 | S3          | -                  | [S3 Continuous Load](./continuous-load-s3.md)                     | -                                                                       | -                                                                                                                                         |
 
 For how upstream column types map to Doris types, see Data Type Mapping for [MySQL](./data-type-mapping-mysql.md), [PostgreSQL](./data-type-mapping-postgresql.md), and [OceanBase](./data-type-mapping-oceanbase.md).
@@ -97,6 +100,8 @@ A Streaming Job transitions between the following states during execution. **SQL
 
 After a job enters `PAUSED`, the scheduler periodically tries to recover it using an **exponential backoff strategy**. On recovery, the job returns to `PENDING` and continues to create subtasks. **No manual intervention is required: transient failures (network jitter, brief upstream unavailability, and so on) are absorbed automatically.**
 
+Since 4.1.6 / 4.2.0, when Doris detects an unsupported schema change, the job pauses with `[SCHEMA_CHANGE_UNSUPPORTED]` and **is not resumed automatically**. Check and prepare a compatible target table first, and then run `RESUME JOB` manually to accept the changes of this round.
+
 Use the appropriate command for each scenario:
 
 - **Resume immediately, or start manually after troubleshooting**: use [`RESUME JOB`](#resume-a-load-job)
@@ -138,12 +143,12 @@ Result columns:
 | Comment           | Job comment                                                              |
 | Properties        | Job properties                                                           |
 | CurrentOffset     | The offset that the Job has finished processing. Only set when ExecuteType=Streaming |
-| EndOffset         | The maximum EndOffset retrieved from the data source. Only set when ExecuteType=Streaming |
+| EndOffset         | The latest observed source position. Only set when `ExecuteType=STREAMING`. In S3 notification mode, `fileName` identifies a batch position and `lagMessages` estimates the visible SQS backlog. |
 | LoadStatistic     | Job statistics                                                           |
 | ErrorMsg          | Error message of the Job                                                 |
 | JobRuntimeMsg     | Runtime hints of the Job                                                 |
-| LagBytes          | Number of backlog bytes in the source log (MySQL / OceanBase binlog or PostgreSQL WAL). `-1` means the value is currently unavailable, for example for an S3 data source or during the full snapshot phase. **Since version 4.1.4**, this column replaces the former `Lag` column (in seconds) and is reported in bytes |
-| LastSourceEventTimestamp | Timestamp (in Unix seconds) of the latest source event recorded in the committed offset. Empty when unavailable. **Added in version 4.1.4** |
+| LagBytes          | Number of backlog bytes in the source log (MySQL / OceanBase binlog or PostgreSQL WAL). `-1` means the value is currently unavailable, for example for an S3 data source or during the full snapshot phase. |
+| LastSourceEventTimestamp | Timestamp (in Unix seconds) of the latest source event recorded in the committed offset. Empty when unavailable. |
 | LastTaskSuccessTime | Time when the most recent Task completed successfully                  |
 
 ### View Task Status
@@ -187,6 +192,68 @@ Resume a job that is in the `PAUSED` state:
 RESUME JOB WHERE jobName = <job_name>;
 ```
 
+### Change the tables in a CDC job {#change-include-tables}
+
+Since 4.2.0, you can pause a MySQL, PostgreSQL, or OceanBase Auto Table Creation Sync job and use [ALTER JOB](../../../../sql-manual/sql-statements/job/ALTER-JOB.md) to change `include_tables` without recreating the job. This changes which source tables the job syncs. For column additions or drops, see the Schema Change guide for your data source. SQL Mapping Sync jobs that use the CDC Stream TVF cannot switch tables this way.
+
+:::caution Specify the complete list of tables
+
+`include_tables` must be a nonempty, comma-separated string. List **every table to sync after the change**, including the tables you want to keep. Do not insert spaces after commas. Even if the job originally synced the entire database, it syncs only the listed tables once you supply an explicit list. An empty string cannot restore whole-database sync.
+
+:::
+
+#### Add a table
+
+This example uses `multi_table_sync` from the [MySQL quick start](./continuous-load-mysql-database.md#quick-start). The job already syncs `user_info` and `order_info`. To add `payment_info`, first create it with a primary key in the same source database. Make sure the source account can read the table and its changes. You need the `LOAD` privilege on the target database and permission to create tables if Doris needs to create a target table.
+
+1. **Confirm that the job has committed an incremental offset.** If the job starts with a full snapshot, wait for it to finish and for incremental sync to start. Insert a test row in a source table and verify that the change reaches Doris and `CurrentOffset` advances. For MySQL, check the binlog file and position. Rows in the target table alone do not prove that the offset has been committed.
+
+   ```sql
+   SELECT Name, Status, CurrentOffset, ErrorMsg
+   FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   ```
+
+2. **Pause the job and wait for running tasks to finish.** The first query should return `PAUSED` and the second should return `0`.
+
+   ```sql
+   PAUSE JOB WHERE jobname = 'multi_table_sync';
+   SELECT Status FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   SELECT COUNT(*) FROM tasks("type" = "insert")
+   WHERE JobName = 'multi_table_sync' AND Status = 'RUNNING';
+   ```
+
+3. **Submit the new list and resume the job.** Use the same source type and target database as the original job.
+
+   ```sql
+   ALTER JOB multi_table_sync
+   FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+   TO DATABASE target_test_db;
+
+   RESUME JOB WHERE jobname = 'multi_table_sync';
+   ```
+
+4. **Verify the result.** Run the query from step 1 again to check the job status and offset. Doris takes a full snapshot of the new table only. Even if you created the job with `offset="latest"`, the snapshot includes existing rows in the new table. When incremental sync resumes, insert test rows in the new table and a retained table, then check the corresponding rows in Doris.
+
+#### Remove and re-add a table
+
+To stop syncing `order_info`, wait for incremental sync to resume, then repeat step 2. After confirming that the job is paused, run the following statements.
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+Doris keeps the target table and its existing data but stops syncing changes to `order_info`. If you re-add the table, Doris loads a new snapshot into the existing target table without clearing it first. Check for stale rows if any source rows were deleted while the table was excluded.
+
+#### Restrictions and troubleshooting
+
+- If you see `Cannot alter include_tables before an incremental offset is committed`, resume the original job. Wait for it to commit an incremental offset, then pause it again before changing the list. Retain the source logs long enough to cover the pause and the additional snapshot.
+- You cannot change the table list and reset `offset` in the same statement. The job's `exclude_tables`, source database, schema, and per-table mappings remain fixed.
+- Before incremental sync resumes, you can add more tables but cannot remove any tables added in the current round. Resubmitting the same set of tables preserves snapshot progress.
+- For PostgreSQL, Doris adds any missing source tables to the default publication it manages. If you manage the publication yourself, add the new tables first. Doris only checks its coverage. Removing a table from the sync list does not remove it from the publication.
+
 ### Delete a Load Job
 
 Permanently delete the specified job. After deletion, the job is no longer scheduled:
@@ -194,6 +261,74 @@ Permanently delete the specified job. After deletion, the job is no longer sched
 ```sql
 DROP JOB WHERE jobName = <job_name>;
 ```
+
+## Monitoring Metrics
+
+The master FE exposes job counts by state, per-job metrics, and FE-wide metrics at `/metrics`. For Prometheus scrape configuration, see [Monitoring and Alerting](../../../../admin-manual/maint-monitor/monitor-alert.md).
+
+Before running this command, replace `fe_host` and `8030` with the host and HTTP port of the master FE.
+
+```shell
+curl -fsS http://fe_host:8030/metrics | grep -E '^doris_fe_(streaming_job_|job\{.*type="STREAMING_JOB")'
+```
+
+In this example, the S3 notification job `s3_event_job` has completed 8 tasks successfully and its SQS queue has approximately 12 visible messages.
+
+```text
+doris_fe_job{job="load", type="STREAMING_JOB", state="RUNNING"} 1
+doris_fe_streaming_job_per_job_lag_messages{job_id="12345", job_name="s3_event_job"} 12
+doris_fe_streaming_job_per_job_succeed_task_count{job_id="12345", job_name="s3_event_job"} 8
+```
+
+### Job States
+
+`doris_fe_job{type="STREAMING_JOB"}` counts jobs by `state`. The `PAUSED` count includes jobs paused manually (`USER_PAUSED`) and jobs paused due to errors (`ABNORMAL_PAUSED`). Adding all three counts would double-count paused jobs.
+
+Use the following PromQL expression to alert only on jobs paused due to errors. When the alert fires, check `ErrorMsg` for paused jobs in [`jobs()`](#view-load-status).
+
+```text
+doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
+```
+
+### Per-Job Metrics
+
+Each gauge has `job_id` and `job_name` labels. If you drop a job and create another with the same name, use `job_id` to distinguish them.
+
+| Metric | Description |
+| --- | --- |
+| `doris_fe_streaming_job_per_job_scanned_rows` | Total rows scanned. |
+| `doris_fe_streaming_job_per_job_filtered_rows` | Total rows filtered out. |
+| `doris_fe_streaming_job_per_job_load_bytes` | Total bytes loaded. |
+| `doris_fe_streaming_job_per_job_succeed_task_count` | Total successful tasks. |
+| `doris_fe_streaming_job_per_job_failed_task_count` | Total failed tasks. |
+| `doris_fe_streaming_job_per_job_lag_bytes` | Last successfully observed CDC log backlog in bytes, corresponding to `LagBytes` in `jobs()`. A value of `-1` means no valid measurement is available, for example during a full snapshot or for S3 ingestion. |
+| `doris_fe_streaming_job_per_job_lag_messages` | Only for [S3 notification ingestion](./continuous-load-s3-notification.md) starting with 4.1.6 / 4.2.0. Corresponds to `EndOffset.lagMessages`. The FE omits this metric when the visible SQS message count is unavailable. |
+| `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | Source event time of the latest committed batch in Unix seconds. A value of `0` means unavailable. |
+| `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | Completion time of the last successful task in Unix seconds. A value of `0` means no successful task is recorded. |
+
+To check whether a job has stalled, look for a growing backlog, then check the last successful task time and the failure count. The source event time can remain unchanged when the source is idle.
+
+### FE-Wide Metrics
+
+These counters aggregate all continuous load jobs on the FE and have no per-job labels.
+
+| Metric | Description |
+| --- | --- |
+| `doris_fe_streaming_job_total_rows` | Total rows scanned. |
+| `doris_fe_streaming_job_filter_rows` | Total rows filtered out. |
+| `doris_fe_streaming_job_load_bytes` | Total bytes loaded. |
+| `doris_fe_streaming_job_task_execute_count` | Total successful tasks. |
+| `doris_fe_streaming_job_task_execute_time` | Total execution time of successful tasks in milliseconds. |
+| `doris_fe_streaming_job_task_failed_count` | Total failed tasks. |
+| `doris_fe_streaming_job_get_meta_count` | Total attempts to fetch source metadata, including failed attempts. |
+| `doris_fe_streaming_job_get_meta_latency` | Total time spent fetching source metadata in milliseconds. |
+| `doris_fe_streaming_job_get_meta_fail_count` | Number of source metadata fetch failures that paused a job. |
+
+## Configure CDC drivers and snapshot parallelism
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, you need the global `ADMIN` privilege to download a CDC JDBC driver from an HTTP or HTTPS URL. If you lack this privilege, use a driver preinstalled on the cluster.
+
+In these versions, Auto Table Creation Sync (`FROM ... TO ...`) sets snapshot parallelism automatically based on the CPU core count of the BE running the task. With the default limit, an 8-core BE can schedule four splits at once. To keep scheduling one split at a time, set `"snapshot_parallelism" = "1"` in the source properties. This change does not affect the CDC Stream TVF default for SQL Mapping Sync.
 
 ## Common Parameters
 
@@ -225,24 +360,17 @@ Only upstream tables **with a primary key** can be synchronized (both sync metho
 
 ### Schema Change (DDL)
 
-DDL sync applies **only to Auto Table Creation Sync**; SQL Mapping (TVF) does not sync any DDL — the `cdc_stream()` table function always forces `schema_change_enabled` to `false`.
+DDL sync applies only to [Auto Table Creation Sync](#capability-comparison); SQL Mapping Sync does not sync DDL. By default, supported column additions and drops are synchronized automatically. Since 4.1.6 / 4.2.0, the job pauses when Doris detects an unsupported column or primary key change, and you must handle the change manually before resuming the job. If you maintain the target table schema yourself, you can disable schema synchronization with `schema_change_behavior=ignore`. Doris 4.1.5 skips unsupported changes and does not provide a parameter to disable schema synchronization.
 
-- **PostgreSQL** (supported since 4.1): only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-- **MySQL** (supported since 4.1.4): only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-- **OceanBase** (supported since 4.1.4): only `ADD COLUMN` and `DROP COLUMN` are synced. **Column type changes, `RENAME COLUMN`, and primary key / constraint / index / partition changes are NOT synced** — apply them manually in Doris.
-
-Auto Table Creation Sync enables Schema Change Sync by default. Doris 4.1 currently does not provide a SQL property to disable it.
-
-:::caution Behavior change (4.1.4)
-
-- Starting from version 4.1.4, an added column **no longer carries the `DEFAULT` value of the upstream column** (for MySQL, PostgreSQL, and OceanBase). The new column has no default value in Doris, and historical rows are not backfilled.
-- PostgreSQL schema change detection is now driven by Relation events: only `ADD COLUMN` and `DROP COLUMN` are recognized; a change that both adds and drops columns (possibly a `RENAME`) is skipped, as are column type changes. This capability applies only to the Auto Table Creation Sync (at-least-once) path; the TVF / exactly-once path does not support it.
-
-:::
+For supported changes, configuration, and recovery steps, see Schema Change Sync for [MySQL](./schema-change-mysql.md), [PostgreSQL](./schema-change-postgresql.md), and [OceanBase](./schema-change-oceanbase.md).
 
 ## FAQ
 
 <!-- Knowledge type: FAQ / troubleshooting -->
+
+### How do I recover from an unsupported source schema change? {#recover-from-an-unsupported-source-schema-change}
+
+Since 4.1.6 / 4.2.0, an auto table creation job can pause with `[SCHEMA_CHANGE_UNSUPPORTED]` and report `CANNOT_RESUME_ERR` when Doris cannot apply a source schema change automatically. This error does not trigger automatic recovery. Check the Doris target table and adjust it if needed, and then run [`RESUME JOB`](#resume-a-load-job) manually. For the detailed steps, see the recovery steps in Schema Change Sync for [MySQL](./schema-change-mysql.md#recovery-after-an-unsupported-change), [PostgreSQL](./schema-change-postgresql.md#recovery-after-an-unsupported-change), and [OceanBase](./schema-change-oceanbase.md#recovery-after-an-unsupported-change).
 
 ### MySQL Connection Error: Public Key Retrieval is not allowed
 

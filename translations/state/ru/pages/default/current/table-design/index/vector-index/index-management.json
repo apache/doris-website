@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "table-design/index/vector-index/index-management",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/table-design/index/vector-index/index-management.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/table-design/index/vector-index/index-management.md",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "6b2fbb3d6a085aac608e69a88a45d11de150ed2b1023107f8a136d99df813eda",
+    "sourceTechnicalHash": "951b604da0ab5fb30ab8953b440de31ff3be9b3062c2292c0bb90f6870826b0c",
+    "targetHash": "cdd85d428292bdb73edd2674cdcf7b151734fb204c4b8723b62bb3f189b9f45e",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-20T23:25:17.692Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "6b2fbb3d6a085aac608e69a88a45d11de150ed2b1023107f8a136d99df813eda",
+      "targetHash": "cdd85d428292bdb73edd2674cdcf7b151734fb204c4b8723b62bb3f189b9f45e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/table-design/index/vector-index/index-management.md",
+        "blob": "6ede518d6215cd6ba70b3c4258652fdf1f3db7bf"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/table-design/index/vector-index/index-management.md",
+        "blob": "41cf4da54b598a63ac5b98fdf4044c7f4686a04a"
+      }
+    }
+  }
+}

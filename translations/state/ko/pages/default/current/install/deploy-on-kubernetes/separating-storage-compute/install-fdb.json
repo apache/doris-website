@@ -8,29 +8,48 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "5e1c2edefcbc11390a7aa9cb2f8c86c8c7e09ff026151069676421cfb8077b06",
-    "sourceTechnicalHash": "06d8f72da6b9057486d4727f59ff55cfa2f155859ffcb3302e86c32c7e5fa26a",
-    "targetHash": "6f11b5886ec9c4076cbf926304fddea5a043228345a9d9b2aec5a0c394215e6b",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "69e06404a152a79d76b78f5b832d2d9e4455c02f68f2b5c3785ece490e8fb62c",
+    "sourceTechnicalHash": "1bc946d9fa6563d62d9fbbb79436f7eed0b9de822efba73cdfea103dbc389718",
+    "targetHash": "f74a9a4c61501022d39bbd66a9bfc9573ba3a6440c843b589bfaf0df1117da8a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:04:20.247Z",
+    "translatedAt": "2026-12-12T08:19:08.486Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "5e1c2edefcbc11390a7aa9cb2f8c86c8c7e09ff026151069676421cfb8077b06",
-      "targetHash": "6f11b5886ec9c4076cbf926304fddea5a043228345a9d9b2aec5a0c394215e6b",
+      "sourceHash": "69e06404a152a79d76b78f5b832d2d9e4455c02f68f2b5c3785ece490e8fb62c",
+      "targetHash": "f74a9a4c61501022d39bbd66a9bfc9573ba3a6440c843b589bfaf0df1117da8a",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"1000\",\"132\",\"16\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.35.0\",\"2.35.0\",\"20\",\"200\",\"200\",\"256\",\"256\",\"256\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"4059\",\"5\",\"50\",\"500\",\"64\",\"64\",\"64\",\"64\",\"64\",\"7\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1.67\",\"7.1.67\",\"7.3\",\"7.3.69\",\"7.3.69\",\"8\",\"8\",\"8\",\"9\"]; received [\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"1\",\"10\",\"10\",\"10\",\"100\",\"100\",\"100\",\"100\",\"1000\",\"132\",\"16\",\"17.6\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2.35.0\",\"2.35.0\",\"20\",\"200\",\"200\",\"256\",\"256\",\"256\",\"3\",\"3\",\"3\",\"3\",\"4\",\"4\",\"4\",\"4\",\"4\",\"4.4\",\"4059\",\"5\",\"50\",\"500\",\"64\",\"64\",\"64\",\"64\",\"64\",\"7\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1\",\"7.1.67\",\"7.1.67\",\"7.3\",\"7.3.69\",\"7.3.69\",\"8\",\"8\",\"8\",\"9\",\"9\",\"9\"]\nprotected node 6: expected [\"inlineCode\",null,null,\"d062b417991432f511bf907ba8649bf919ebc17d\"]; received [\"inlineCode\",null,null,\"branch-2.35.0\"]\nprotected node 7: expected [\"inlineCode\",null,null,\"branch-2.35.0\"]; received [\"inlineCode\",null,null,\"d062b417991432f511bf907ba8649bf919ebc17d\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
+        "blob": "fccc3dcbcc9d735deac6d6f9f25012ab3942a559"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/install-fdb.md",
+        "blob": "51832a3534f0257fdd17a6945f80d906ec8a969a"
+      }
     }
   }
 }

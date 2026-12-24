@@ -69,7 +69,7 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 通过在 `be.conf` 文件中添加：
 
-```max_base_compaction_threads=5```
+`max_base_compaction_threads=5`
 
 之后重启 BE 进程以生效该配置。
 
@@ -77,7 +77,9 @@ BE 启动后，可以通过以下命令动态设置配置项。
 
 BE 启动后，通过下面命令动态设置配置项 `streaming_load_max_mb`:
 
-```curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024```
+```bash
+curl -X POST http://{be_ip}:{be_http_port}/api/update_config?streaming_load_max_mb=1024
+```
 
 返回值如下，则说明设置成功。
 
@@ -342,8 +344,50 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 * 描述：当使用 odbc 外表时，如果 odbc 源表的某一列类型不是 HLL, CHAR 或者 VARCHAR，并且列值长度超过该值，则查询报错'column value length longer than buffer length'. 可增大该值
 * 默认值：100
 
+### ANN 索引
+
+#### `ann_index_build_threads_per_task`
+
+* 类型：int32
+* 默认值：`-1`
+* 是否支持动态修改：否
+* 描述：4.1.6 / 4.2.0 起支持。指定每次 ANN 索引训练或添加向量时预留的 OpenMP 线程数。可设为正整数，或设为 `-1` 自动选择。BE 首次使用时检测到的可用 CPU 核数少于 32 时自动选择 1 个线程，否则选择 4 个。实际预留数不超过 `omp_threads_limit`。修改后需重启 BE。详见 [ANN 索引管理](../../table-design/index/vector-index/index-management.md#ann-build-threads)。
+
+#### `enable_ann_index_empty_array`
+
+* 类型：bool
+* 默认值：false
+* 是否支持动态修改：是
+* 描述：自 4.2.1 版本起支持。允许向 `ARRAY<FLOAT> NOT NULL` 的 ANN 索引列写入空数组 `[]`。数据行保留，但空数组不生成 ANN 索引条目。非空向量仍须符合 `dim`，且不含 `NULL` 元素；不支持 SQL `NULL` 向量。此配置不控制标量距离函数的 NULL 返回规则。
+
+所有 FE 和 BE 升级到 4.2.1 或更高版本后，再在所有 BE 上开启。写入空数组后，后续 compaction、索引重建和 Group Commit WAL 回放仍需要开启。关闭配置不会改变已有数据的读取，但后续写入或重建可能失败。不支持降级到不支持稀疏 ANN 行号的旧版本。查询及排序限制见[空向量与 NULL 距离](../../table-design/index/vector-index/overview.md#empty-vectors-and-null-distances)。
+
+#### `ann_index_build_min_segment_rows`
+
+* 类型：int64
+* 默认值：0
+* 是否支持动态修改：是
+* 描述：构建 segment ANN 索引所需的最少非空向量数，必须大于等于 `0`。实际门槛为此值与算法最少训练样本数的较大值。`0` 表示不增加额外门槛，不会关闭算法自身的训练要求。自 4.2.1 版本起，包含数据行但全为空数组的 segment 会保存空索引，不受此门槛限制。详见 [ANN 索引管理](../../table-design/index/vector-index/index-management.md#empty-vectors-and-segment-indexes)。
+
 ### 查询
 
+#### `enable_task_executor_in_internal_table`
+
+* 类型：bool
+* 描述：控制内表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `enable_task_executor_in_external_table`
+
+* 类型：bool
+* 描述：控制外表扫描是否使用 Task Executor。4.2.0 默认关闭，使用线程池调度。修改后需重启 BE。
+* 默认值：false（4.1.5 为 true）
+
+#### `lookup_connection_cache_block_pool_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。每个点查连接缓存条目保留的可复用结果块数。范围为 `1` 到 `32`。宽表、高连接数场景建议先使用默认值，避免预留过多内存。可动态修改。
+* 默认值：1
 #### `ignore_not_found_file_in_external_table`
 
 * 类型：bool
@@ -415,6 +459,24 @@ Thrift 服务器接收请求消息的大小（字节数）上限。如果客户�
 
 ### compaction
 
+#### `enable_compaction_task_tracker`
+
+* 类型：bool
+* 描述：4.0.6 / 4.1.1 起支持。控制 BE 是否跟踪 Compaction 任务，可动态修改。详见 [be_compaction_tasks](../system-tables/information_schema/be_compaction_tasks.md)。
+* 默认值：true
+
+#### `compaction_task_tracker_max_records`
+
+* 类型：int32
+* 描述：4.0.6 / 4.1.1 起支持。每个 BE 保留的已结束 Compaction 任务数，可动态修改。非正值停止保留新的历史记录，不限制活跃任务数。
+* 默认值：10000
+
+
+#### `compaction_promotion_version_count`
+
+* 类型：int64
+* 描述：只适用于 Unique Key Merge-on-Write 表。控制是否按版本跨度将 Cumulative Compaction 的输出提升到 Base 层。4.2.0 起默认不按版本跨度触发。可动态修改。
+* 默认值：9223372036854775807（4.2.0 之前为 1000）
 #### `disable_auto_compaction`
 
 * 类型：bool
@@ -837,10 +899,18 @@ BaseCompaction:546859:
 #### `streaming_load_max_mb`
 
 * 类型：int64
-* 描述：用于限制数据格式为 csv 的一次 Stream load 导入中，允许的最大数据量。
+* 描述：限制单次 Stream Load 的最大请求体大小。未设置 `read_json_by_line=true` 的 JSON 导入还受 `streaming_load_json_max_mb` 限制。
   - Stream Load 一般适用于导入几个 GB 以内的数据，不适合导入过大的数据。
-* 默认值：10240（MB）
+* 默认值：102400（MB）
 * 可动态修改：是
+
+以上为源码默认值，实际生效值以部署环境配置为准。具有 ADMIN_PRIV 权限的用户可通过 `SHOW BACKEND CONFIG LIKE 'streaming_load_max_mb';` 查看各 BE 的实际配置。该参数支持动态修改，无需重启 BE。托管云服务用户应通过服务提供的配置管理方式或联系管理员确认和调整配置。
+
+**版本说明：**
+
+- 在 3.x 系列中，`streaming_load_max_mb` 的默认值从 Doris 3.0.2 起由 10240 MB（10 GB）提高到 102400 MB（100 GB）；3.0.0 和 3.0.1 的默认值仍为 10 GB。
+- 2.1 系列从 2.1.7 起进行相同调整。
+- 4.x 和 dev 沿用 100 GB 的默认值。实际生效值以部署环境配置为准。
 
 #### `streaming_load_json_max_mb`
 
@@ -1029,10 +1099,64 @@ BaseCompaction:546859:
 
 ### 存储
 
+#### `s3_client_http_scheme`
+
+* 类型：string
+* 描述：自 4.2.0 起，未显式指定协议的 S3 Endpoint 默认使用 HTTPS。可设为 `http` 或 `https`，已指定协议的地址不受影响。修改后需重启 BE。
+* 默认值：`https`（4.2.0 之前为 `http`）
+
+#### `enable_kuromoji_analyzer`
+
+* 类型：bool
+* 描述：自 4.1.6 / 4.2.0 起支持，可动态修改。启用 [Kuromoji 日文分词](../../table-design/index/inverted-index/overview.md#kuromoji)。参与写入、建索引和查询的 BE 都要开启，并能从 `${inverted_index_dict_path}/kuromoji` 加载词典。
+* 默认值：false
+
+#### `enable_gram_index_regexp`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。控制是否尝试用 [Gram 索引（Experimental）](../../table-design/index/inverted-index/gram-index.md) 过滤 `LIKE` 和 `REGEXP` 常量模式的候选行。关闭后仍按原始表达式匹配。
+* 默认值：true
+
+#### `gram_index_max_candidate_ratio_bp`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。当 Segment 没有可用的词项分布预算时，用候选行占比判断是否放弃 Gram 过滤。单位为基点，15 表示 0.15%。非负整数，0 关闭此比例检查。
+* 默认值：15
+
+#### `gram_index_candidate_ratio_min_rows`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。仅对行数达到此下限的 Segment 应用 Gram 候选行比例检查。非负整数，0 表示不限制最少行数。
+* 默认值：65536
+
+#### `enable_gram_index_adaptive_density`
+
+* 类型：bool
+* 描述：自 4.2.0 起支持，可动态修改。构建稀疏 Gram 索引时，按 Segment 的样本估算切分密度。关闭或样本不足时使用分词器配置的 `density`。不影响 dense 模式。
+* 默认值：true
+
+#### `gram_index_min_literal_bytes`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时希望覆盖的最短固定文本长度，单位为字节。取正整数，实际使用该值与分词器 `max_gram` 中的较大值。
+* 默认值：12
+
+#### `gram_index_density_coverage_permille`
+
+* 类型：int32
+* 描述：自 4.2.0 起支持，可动态修改。估算 Gram 密度时的目标窗口覆盖率，取值为 1 至 1000，单位为千分之一。950 表示目标覆盖率 95%。
+* 默认值：950
+
+#### `gram_index_density_sample_bytes`
+
+* 类型：int64
+* 描述：自 4.2.0 起支持，可动态修改。稀疏 Gram 索引每个 Segment 用于估算密度的采样字节预算，取非负整数。样本包含每行的管理开销。
+* 默认值：4194304
+
 #### `inverted_index_skip_norms_for_variant`
 
 * 类型：bool
-* 描述：自 4.1.5 版本起支持，支持动态修改。设为 `true` 时，为 VARIANT 子路径生成的倒排索引统一省略 Norms，无论索引的 `norms` 属性为何值。这可以减少多子路径索引的空间开销，但这些索引不再支持依赖 Norms 的 BM25 `score()` 评分。默认保留 Norms。详见 [相关性评分](../../table-design/index/inverted-index/scoring.md)。
+* 描述：自 4.1.5 起支持，可动态修改。设为 `true` 时，默认不为 VARIANT 路径上的分词倒排索引写入 Norms，以节省存储空间。4.1.5 中该配置会覆盖显式的 `"norms" = "true"`。自 4.1.6 / 4.2.0 起，索引显式指定的 `norms` 优先，仅在未指定时才使用此配置。依赖 Norms 的 BM25 `score()` 无法在缺少 Norms 的分词索引上执行。详见[相关性评分](../../table-design/index/inverted-index/scoring.md)。
 * 默认值：false
 
 #### `default_num_rows_per_column_file_block`
@@ -1392,6 +1516,47 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 
 ### 存算分离模式
 
+#### `warm_up_rowset_state_gc_grace_period_seconds`
+
+* 类型：int64
+* 描述：4.1.6 / 4.2.0 起支持，可动态修改。指定从 Rowset 预热开始到允许回收其状态记录的最短时间，单位为秒。后台清理时，只回收已结束且本地元数据中已找不到对应 Rowset 的记录。预热早于元数据同步时，保留近期记录可以避免重复预热。此项不控制缓存文件的过期时间。
+* 默认值：3600
+
+#### `file_cache_background_lru_dump_tail_record_num`
+
+* 类型：int64
+* 描述：自 4.2.0 起默认关闭 File Cache 的 LRU 队列尾部转储。正数指定要保留的尾部记录数。可动态修改。
+* 默认值：0（4.2.0 之前为 5000000）
+
+#### `enable_cloud_make_rs_visible_on_be`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认开启。控制 BE 是否处理使已提交 Rowset 可见的任务。请同时核对 FE 的 `enable_notify_be_after_load_txn_commit`。可动态修改。
+* 默认值：true（4.2.0 之前为 false）
+
+#### `cloud_mow_sync_rowsets_when_load_txn_begin`
+
+* 类型：bool
+* 描述：自 4.2.0 起默认关闭。控制 Merge-on-Write 表在开始导入事务时是否同步 Rowset。可动态修改。
+* 默认值：false（4.2.0 之前为 true）
+
+#### `enable_cloud_single_rowset_compaction`
+
+* 类型：bool
+* 描述：4.2.0 新增。允许在 `size_based` 策略下对含重叠 Segment 的单个 Rowset 进行[分组 Compaction](../trouble-shooting/compaction.md#存算分离下单个-rowset-的分组-compaction)。可动态修改。
+* 默认值：false
+
+#### `cloud_single_rowset_compaction_min_segments`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 至少包含这么多重叠单元才考虑分组 Compaction。首次按 Segment 数判断，已分组时按组数判断。可动态修改。
+* 默认值：512
+
+#### `cloud_single_rowset_compaction_segment_group_size`
+
+* 类型：int32
+* 描述：4.2.0 新增。单个 Rowset 分组 Compaction 每组最多包含的 Segment 数，已有分组时按组计。取值大于 1 时才能执行分组。可动态修改。
+* 默认值：64
 #### `deploy_mode`
 
 * 默认值：""
@@ -1475,7 +1640,7 @@ load tablets from header failed, failed tablets size: xxx, path=xxx
 #### `async_file_cache_write_max_pending_bytes`
 
 * 类型：int64
-* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。取值为 `-1` 表示不限制。
+* 描述：自 4.1.4 版本起新增。异步写 File Cache 的待写入数据总量上限，单位为字节。超过后新的回写请求会被丢弃（不影响查询正确性，只是不再写入缓存）。在 4.1.5 和 4.2.0 中，`-1` 表示取 1 GiB 和 BE 内存上限 1% 中的较大值。显式设置时必须为正数。该上限包含排队和正在执行的任务，由成功初始化的缓存实例均分。
 * 默认值：-1
 
 #### `enable_file_cache_write_from_s3_file_writer`

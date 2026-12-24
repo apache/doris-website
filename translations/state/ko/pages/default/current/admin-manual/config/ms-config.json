@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/config/ms-config.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/config/ms-config.md",
-    "sourceCommit": "84f382d820669d8811a29dd2ae820d45c596e987",
-    "sourceHash": "a7dbf4061a9ee8c9251f5133dd41a22746d3f455be17f34c0e851a0d47fba739",
-    "sourceTechnicalHash": "a38446236635fce679ec0ddec310a0d43c6a648dec4383f328edd97fc3059194",
-    "targetHash": "d5b4215121d9095a289d1510bc798c6accab91c725a64af3330def52fb7bcc9e",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "7ae167643911336e7aa1e75e1ae2813439abc1f42684422d70f535790a12beb1",
+    "sourceTechnicalHash": "3af8d9a04575fe8e907b4f447571fdcefb0be10a27418630d8c76f1ac107cf05",
+    "targetHash": "ff74934714ae91ed785900cd74e08ac23085897166751d64fe058ffb40ca7109",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T22:09:06.540Z",
+    "translatedAt": "2026-12-21T14:01:35.504Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "a7dbf4061a9ee8c9251f5133dd41a22746d3f455be17f34c0e851a0d47fba739",
-      "targetHash": "d5b4215121d9095a289d1510bc798c6accab91c725a64af3330def52fb7bcc9e",
+      "sourceHash": "7ae167643911336e7aa1e75e1ae2813439abc1f42684422d70f535790a12beb1",
+      "targetHash": "ff74934714ae91ed785900cd74e08ac23085897166751d64fe058ffb40ca7109",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/config/ms-config.md",
+        "blob": "db7ff2968c6fe1c386e23c2571f988e55b7cf8f5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/config/ms-config.md",
+        "blob": "c8f4619dc82d1bf5b75aa01dc6c419564d6527f4"
+      }
     }
   }
 }

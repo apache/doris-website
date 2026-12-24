@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "admin-manual/system-tables/information_schema/workload_groups",
+    "locale": "ko",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/admin-manual/system-tables/information_schema/workload_groups.md",
+    "targetPath": "i18n/ko/docusaurus-plugin-content-docs/version-4.x/admin-manual/system-tables/information_schema/workload_groups.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "92519932da95dd59e17a8d22c49bbfbaccaa5512e759dd5c3404a689c6aa727f",
+    "sourceTechnicalHash": "657a94b7ae6d788c3dd89dfa80004e41383296267b3a3bdeb3e72927c7b6a842",
+    "targetHash": "b1f5a8f4760995ad30f8e181095a7d609d51b353f28c3659e7f5387de3801ec6",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T15:01:17.392Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "92519932da95dd59e17a8d22c49bbfbaccaa5512e759dd5c3404a689c6aa727f",
+      "targetHash": "b1f5a8f4760995ad30f8e181095a7d609d51b353f28c3659e7f5387de3801ec6",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/admin-manual/system-tables/information_schema/workload_groups.md",
+        "blob": "8bf4382f983d4b4c543e38206e8b1bdaa24a3133"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/admin-manual/system-tables/information_schema/workload_groups.md",
+        "blob": "319d99047e44189c4a223861a86a7531006c5ad8"
+      }
+    }
+  }
+}

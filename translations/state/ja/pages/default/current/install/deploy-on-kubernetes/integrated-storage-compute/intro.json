@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "b1d5ba5805581c58b64404811d1b749b637e33214d3096b8bf5671c97a58619a",
-    "sourceTechnicalHash": "98038fec513aee6b8cf966e7bb2b1477e327e33d5dc696f4791f430de0dc7be3",
-    "targetHash": "b6522b2ba3f087ec0d8a470383c73c4e144b7918f292ac5fbcadb236f3d5f8ba",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "f77c9bdb018a0c1e7f061e75417aaf6dc472acb6b16e68c890f2be03218d72e4",
+    "sourceTechnicalHash": "d6c4003b442a318aac8c1dee58276d79816eb4defb76945e290fda69237ec2c7",
+    "targetHash": "36ce638fdea543636da090a217cccb6a3b6986ef23aa8b3464a9b31dd62aafb3",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T12:03:12.426Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-12T08:29:38.168Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "f77c9bdb018a0c1e7f061e75417aaf6dc472acb6b16e68c890f2be03218d72e4",
+      "targetHash": "36ce638fdea543636da090a217cccb6a3b6986ef23aa8b3464a9b31dd62aafb3",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
+        "blob": "8646a0bd91ac6ff960c2a98ba6248940ca308dd4"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
+        "blob": "fc8790245c21f099aeb9deef2638e6e29a8b6a59"
+      }
+    }
   }
 }

@@ -108,12 +108,14 @@ ANALYZE TABLE lineitem (l_orderkey, l_linenumber) WITH SAMPLE ROWS 100000;
 ANALYZE TABLE lineitem WITH SYNC WITH HOT VALUE;
 ```
 
-不要将 `WITH HOT VALUE` 与 `WITH SAMPLE` 一起使用；抽样收集始终收集高频值，因此与 `WITH SAMPLE` 同时指定该选项时会被拒绝。不指定 `WITH HOT VALUE` 时，Doris 保持原有行为：
+当前开发版允许将 `WITH HOT VALUE` 与 `WITH SAMPLE` 一起使用，但抽样收集会忽略 `WITH HOT VALUE`。是否收集高频值取决于每列采用的估算方法。
 
 | 收集方式 | 是否收集高频值 |
 | -------- | ---------------- |
-| 全量收集 | 不收集 |
-| 抽样收集 | 始终收集 |
+| 全量收集 | 指定 `WITH HOT VALUE` 时收集 |
+| 抽样收集 | DUJ1 估算收集，线性估算不收集 |
+
+自 4.1.6 / 4.2.0 起，使用线性估算的采样收集会跳过高频值统计，避免再次扫描样本。此时 [SHOW COLUMN STATS](../../sql-manual/sql-statements/statistics/SHOW-STATS.md) 返回的 `hot_values` 显示为 `null`，表示未收集高频值。行数、基数等其他统计信息仍可正常使用。
 
 ### 自动收集
 
@@ -340,6 +342,10 @@ avg_size_byte: 4.0
       trigger: MANUAL
   query_times: 0
  updated_time: 2024-07-11 15:15:33
+  update_rows: 0
+last_analyze_row_count: 5
+last_analyze_version: 2
+   hot_values: null
 1 row in set (0.36 sec)
 ```
 
@@ -424,7 +430,14 @@ DROP STATS table_name;
 | `analyze_record_limit`                       | 控制统计信息作业执行记录的持久化行数              | `20000`                 |
 | `stats_cache_size`                           | FE 侧统计信息缓存的条数                           | `500000`                |
 | `statistics_simultaneously_running_task_num` | 可同时执行的异步统计作业数量                      | `3`                     |
-| `statistics_sql_mem_limit_in_bytes`          | 每个统计 SQL 可占用的 BE 内存大小                 | `2L * 1024 * 1024`（2 GiB） |
+| `statistics_sql_mem_limit_in_bytes`          | 每个统计 SQL 可占用的 BE 内存大小                 | `2147483648`（2 GiB） |
+| [statistics_sql_max_scanners_concurrency](../../admin-manual/config/fe-config.md#statistics_sql_max_scanners_concurrency) | 统计 SQL 每个内表扫描实例的最大扫描并发数 | `1` |
+| [statistics_sql_max_file_scanners_concurrency](../../admin-manual/config/fe-config.md#statistics_sql_max_file_scanners_concurrency) | 统计 SQL 每个文件扫描实例的最大扫描并发数 | `1` |
+| [stats_fetch_queue_size](../../admin-manual/config/fe-config.md#stats_fetch_queue_size) | 每台 FE 等待加载统计信息缓存的任务数上限 | `100000` |
+
+自 4.1.6 / 4.2.0 起，统计 SQL 可单独限制内表扫描和文件扫描的并发度。两项限制均可动态调整，取值为 `0` 至 `256` 的整数。设为 `0` 时分别继承全局变量 `max_scanners_concurrency` 和 `max_file_scanners_concurrency`。它们控制单个扫描实例的并发度，不限制同一时刻运行的统计作业数。
+
+自 4.1.6 / 4.2.0 起，可通过 `stats_fetch_queue_size` 限制缓存加载队列长度。队列已满时，FE 拒绝新的加载请求，相应查询按统计信息未知处理。若 `doris_fe_stats_cache_load_rejected` 持续增长，请检查统计信息加载耗时及请求量，再决定是否调大 `stats_fetch_queue_size`。修改该正整数配置后需重启 FE。
 
 ## 常见问题（FAQ）
 
@@ -531,7 +544,7 @@ SET GLOBAL table_stats_health_threshold = 95;
 
 ### Q6：自动收集占用资源过多怎么办？
 
-自动收集采用采样且单线程串行执行，通常资源占用可控。但下列场景可能内存占用偏高：
+自动收集通常采用采样方式。以下场景仍可能占用较多内存：
 
 - 分区数量众多的表。
 - 单个 Tablet 体积庞大的表。
@@ -541,4 +554,4 @@ SET GLOBAL table_stats_health_threshold = 95;
 1. 建表时合理规划 Tablet 数量，避免超大 Tablet。
 2. 在系统低峰期开启自动收集（参见 `auto_analyze_start_time`/`auto_analyze_end_time`）。
 3. 在低峰期手动收集大表。
-4. Doris 3.x 系列将进一步优化此类场景。
+4. 检查统计 SQL 的扫描并发限制。如果已调高并发度，可将对应的 [FE 配置项](#fe-配置项) 调回默认值 `1`。

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/auth/security-overview",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/auth/security-overview.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/auth/security-overview.md",
+    "sourceCommit": "af18139fb593de5bf9970531ca7e6474533b3fe6",
+    "sourceHash": "cbf188832542bb0fa4bf6ce4af1e0d23627c9618029e18fba7fe84da550664c0",
+    "sourceTechnicalHash": "c5dc485037d970b41754aeaf4ff92186da51ebaa54f2c9d4c07b15927a009f5c",
+    "targetHash": "2fa4be2b00995baf2538c3f5b1a0eea64671234a6f577278ac1bcd4dc3787cc1",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-11-24T07:37:14.765Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 2,
+      "acceptedWithWarnings": false,
+      "sourceHash": "cbf188832542bb0fa4bf6ce4af1e0d23627c9618029e18fba7fe84da550664c0",
+      "targetHash": "2fa4be2b00995baf2538c3f5b1a0eea64671234a6f577278ac1bcd4dc3787cc1",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Concept overview + Architecture selection decision -->\"]; received [\"html\",null,null,\"<!-- Тип материала: обзор концепций и выбор архитектурного решения -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenarios: Security architecture planning / Authentication and authorization solution selection / Security compliance review -->\"]; received [\"html\",null,null,\"<!-- Сценарии применения: планирование архитектуры безопасности / выбор решения для аутентификации и авторизации / проверка соответствия требованиям безопасности -->\"]\nprotected node 14: expected [\"html\",null,null,\"<!-- Knowledge type: Capability list -->\"]; received [\"html\",null,null,\"<!-- Тип материала: перечень возможностей -->\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/auth/security-overview.md",
+        "blob": "e33d439e12a5eb7ddae7a7aae73f5ea83fe8b5c9"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/auth/security-overview.md",
+        "blob": "5629cc687ab343514403db07e61ff7d9e2d81a77"
+      }
+    }
+  }
+}

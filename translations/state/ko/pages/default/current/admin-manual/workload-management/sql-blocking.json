@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/sql-blocking.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/workload-management/sql-blocking.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "ff072dec64191262fbc2cf6f059ba7dfd74344ee2216184e4d9525a8e717b652",
-    "sourceTechnicalHash": "1550f3ab157d6da757cf1895904215b954dab5a6c5055932c07e2a9e40a76682",
-    "targetHash": "fa7c7edf9bb9bf9e0c032260a46232ad1d331e2f47fe4ae551f49d77bf2885a2",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
+    "sourceTechnicalHash": "7c8fb5cbfcd91ba9411665eab956a45c855d8e742e1ba0ac49a71e9512febf76",
+    "targetHash": "222f6178b586e78adea4497d3104a3188ce389f795fe84e61f5fc520732d0b1a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:14:18.327Z",
+    "translatedAt": "2026-12-21T14:14:12.142Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ff072dec64191262fbc2cf6f059ba7dfd74344ee2216184e4d9525a8e717b652",
-      "targetHash": "fa7c7edf9bb9bf9e0c032260a46232ad1d331e2f47fe4ae551f49d77bf2885a2",
+      "sourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
+      "targetHash": "222f6178b586e78adea4497d3104a3188ce389f795fe84e61f5fc520732d0b1a",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/sql-blocking.md",
+        "blob": "3aa8eca0b4331f07a52459be17e603b6d4310158"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/sql-blocking.md",
+        "blob": "2c18e74ec9c9cc84f78c260cf24d2bc9e01ff429"
+      }
     }
   }
 }

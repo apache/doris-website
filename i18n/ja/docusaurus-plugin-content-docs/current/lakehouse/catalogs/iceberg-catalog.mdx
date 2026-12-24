@@ -1,31 +1,37 @@
 ---
 {
-    "title": "Iceberg Catalog",
+    "title": "Iceberg カタログ",
     "language": "ja",
-    "description": "Apache Doris Iceberg Catalog：HMS、Glue、REST、JDBC を介して Iceberg テーブルに接続します。HDFS やクラウドストレージ上のデータをクエリおよび書き込みでき、タイムトラベル、スキーマ進化、DDL 操作、テーブル最適化機能を利用できます。"
+    "description": "Apache Doris の Iceberg カタログでは、HMS、Glue、REST、JDBC を介して Iceberg テーブルに接続できます。HDFS やクラウドストレージ上のデータのクエリと書き込みに加え、タイムトラベル、スキーマ進化、DDL 操作、テーブルの最適化をサポートします。"
 }
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Doris は、さまざまなメタデータサービスを介して Iceberg テーブルのデータにアクセスできます。データの読み取りに加え、INSERT、INSERT OVERWRITE、UPDATE、DELETE、MERGE INTO による Iceberg テーブルへの書き込みもサポートしています。
+Doris では、さまざまなメタデータサービスを通じて Iceberg テーブルのデータにアクセスできます。データの読み取りに加え、INSERT、INSERT OVERWRITE、UPDATE、DELETE、MERGE INTO による Iceberg テーブルへの書き込みもサポートしています。
 
-[Apache Doris と Apache Iceberg のクイックスタート](../best-practices/doris-iceberg.md)。
+Iceberg PME で暗号化されたデータの読み取りは、Doris 5.0.0 で HMS および REST カタログを通じて提供される予定です。この読み取り専用機能には、KMS、プライベートな相互 TLS、デプロイに関する個別の前提条件があります。以下に示す一般的な書き込み機能やメタデータテーブル機能は、暗号化テーブルには適用されません。[Iceberg の暗号化データの読み取り（PME）](iceberg-catalog/iceberg-encryption.md)を参照してください。
+
+[Apache Doris と Apache Iceberg のクイックスタート](../best-practices/doris-iceberg.md)を参照してください。
 
 :::tip
-Hive Metastore をメタデータとして使用する Iceberg テーブルには、Hive Catalog からもアクセスできます。ただし、互換性に関する問題を避けるため、Iceberg Catalog を直接使用することを推奨します。
+Hive Metastore をメタデータサービスに使う Iceberg テーブルは、Hive カタログからもアクセスできます。互換性の問題を避けるには、Iceberg カタログを直接使用することを推奨します。
 :::
 
-## 適用シナリオ {#applicable-scenarios}
+## ユースケース {#applicable-scenarios}
 
-| シナリオ | 説明 |
+| ユースケース | 説明 |
 | ----------- | ----------- |
-| クエリの高速化 | Doris の分散コンピューティングエンジンから Iceberg データに直接アクセスし、クエリを高速化します。 |
-| データ統合 | Iceberg データを読み取って Doris の内部テーブルに書き込むか、Doris のコンピューティングエンジンを使用して ZeroETL 操作を実行します。 |
+| クエリの高速化 | Doris の分散コンピューティングエンジンで Iceberg データに直接アクセスし、クエリを高速化します。 |
+| データ統合 | Iceberg データを読み取って Doris の内部テーブルに書き込むか、Doris のコンピューティングエンジンで ZeroETL 処理を行います。 |
 | データの書き戻し | Doris がサポートする任意のデータソースのデータを処理し、Iceberg テーブルのストレージに書き戻します。 |
 
-## Catalog の設定 {#configuring-catalog}
+:::tip
+業務データベースのデータを Doris がクエリする Iceberg テーブルに継続的にレプリケートするには、CDC に対応し、Apache Iceberg に書き込めるオープンソースの EL プラットフォーム [OLake Go](https://olake.io/) を使用できます。[OLake 連携ガイド](../../connection-integration/data-integration/olake.md)を参照してください。
+:::
+
+## カタログの設定 {#configuring-catalog}
 
 ### 構文 {#syntax}
 
@@ -43,13 +49,13 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
 * `<iceberg_catalog_type>`
 
-  Iceberg Catalog の種類です。次の値を指定できます。
+  Iceberg カタログの種類です。次の値を指定できます。
 
   * `hms`：Hive Metastore をメタデータサービスとして使用します。
 
-  * `rest`：Iceberg Rest Catalog インターフェースと互換性のあるメタデータサービスを使用します。
+  * `rest`：Iceberg Rest Catalog インターフェースに対応するメタデータサービスを使用します。
 
-  * `hadoop`：ファイルシステムに保存されたメタデータに直接アクセスします。
+  * `hadoop`：ファイルシステムに格納されたメタデータに直接アクセスします。
 
   * `glue`：AWS Glue をメタデータサービスとして使用します。
 
@@ -61,109 +67,125 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
 * `<warehouse>`
 
-  Iceberg の warehouse パスです。`<iceberg_catalog_type>` が `hadoop` の場合は必須です。
+  Iceberg のウェアハウスパスです。`<iceberg_catalog_type>` が `hadoop` の場合は、このパラメーターを指定する必要があります。
 
-  `warehouse` パスは `Database` パスの一つ上の階層を指す必要があります。たとえば、テーブルのパスが `s3://bucket/path/to/db1/table1` なら、`warehouse` は `s3://bucket/path/to/` です。
+  `warehouse` のパスには、`Database` のパスの親階層を指定します。たとえば、テーブルのパスが `s3://bucket/path/to/db1/table1` の場合、`warehouse` は `s3://bucket/path/to/` です。
 
 * `{MetaStoreProperties}`
 
-  MetaStoreProperties セクションには、Metastore メタデータサービスへの接続情報と認証情報を指定します。[サポートされるメタデータサービス]のセクションを参照してください。
+  MetaStoreProperties には、メタストアサービスへの接続情報と認証情報を指定します。「[対応するメタデータサービス]」を参照してください。
 
 * `{StorageProperties}`
 
-  StorageProperties セクションには、ストレージシステムに関する接続情報と認証情報を指定します。[サポートされるストレージシステム]のセクションを参照してください。
+  StorageProperties には、ストレージシステムの接続情報と認証情報を指定します。「[対応するストレージシステム]」を参照してください。
 
 * `{IcebergProperties}`
 
-  IcebergProperties セクションには、Iceberg Catalog 固有のパラメータを指定します。
+  IcebergProperties には、Iceberg カタログ固有のパラメーターを指定します。
 
     - `list-all-tables`
 
-        Hive Metastore をメタデータサービスとして使用する Iceberg Catalog 向けの設定です。デフォルトは `true` です。デフォルトでは、`SHOW TABLES` は現在のデータベース内のすべての種類のテーブルを一覧表示します。Hive Metastore には Iceberg 以外のテーブルも保存されている場合があります。この方法が最も高性能です。
+        Hive Metastore をメタデータサービスに使用する Iceberg カタログに適用されます。デフォルトは `true` です。デフォルトでは、`SHOW TABLES` は現在のデータベースにあるすべての種類のテーブルを一覧表示します。Hive Metastore には Iceberg 以外のテーブルも格納される場合があります。この設定で最も高い性能が得られます。
 
-        `false` に設定すると、Doris は各テーブルの種類を一つずつ確認し、Iceberg テーブルだけを返します。テーブルが多い場合、このモードの性能は低下します。
+        `false` に設定すると、Doris は各テーブルの種類を個別に確認して、Iceberg テーブルだけを返します。テーブルが多い場合は性能が低下します。
 
     - `iceberg.rest.view-enabled`
 
-        バージョン 4.0.6 以降でサポートされています。
+        バージョン 4.0.6 からサポートしています。
 
-        Iceberg REST Catalog にのみ適用されます。View 関連の操作（`listViews`、`loadView`、`viewExists`、`dropView` など）を有効にするかどうかを指定します。デフォルトは `true` です。
+        Iceberg REST カタログにのみ適用されます。ビュー関連の操作（`listViews`、`loadView`、`viewExists`、`dropView` など）を有効にするかどうかを指定します。デフォルトは `true` です。
 
-        Iceberg REST Catalog の実装によっては Table API を公開していても、View API が利用できないか、エラーを返す場合があります。Doris は `SHOW TABLES` の実行時に `ViewCatalog.listViews()` を呼び出して、テーブル一覧から View を除外します。そのため、このような REST サービスでは `SHOW TABLES` やテーブルメタデータの読み込みに失敗することがあります。
+        Iceberg REST カタログの実装によっては、テーブル API を公開していても、ビュー API が利用できないか、エラーを返すことがあります。`SHOW TABLES` の実行時に、Doris は `ViewCatalog.listViews()` を呼び出してテーブルの一覧からビューを除外します。そのため、このような REST サービスでは、`SHOW TABLES` やテーブルのメタデータの読み込みが失敗することがあります。
 
-        この場合は、このパラメータを `false` に設定してください。Doris が View 関連の操作をすべてスキップし、`SHOW TABLES` などのメタデータ操作を正常に実行できるようになります。
+        この場合は、このパラメーターを `false` に設定します。Doris はビュー関連の操作をすべて省略し、`SHOW TABLES` などのメタデータ操作が正常に動作するようになります。
+
+    - `iceberg.view.dialect-mode`
+
+        5.0.0 からサポートしています。デフォルトは `false` で、Iceberg REST または HMS カタログで有効にできます。有効にすると、Doris は Iceberg ビューに保存された Doris SQL を実行し、ビューに保存された名前空間と宣言済みの列を使用して、呼び出し元の権限を確認します。[Iceberg ビューの方言モード](#view-dialect-mode)を参照してください。
+
+    - `iceberg.view.catalog-mapping.<name>`
+
+        5.0.0 からサポートしています。方言モードで、ビューの SQL で使われるカタログ名、またはビューのデフォルトカタログとして保存された名前を、Doris のカタログにマッピングします。デフォルトではマッピングは設定されていません。[名前解決とカタログのマッピング](#view-dialect-mode-name-resolution)を参照してください。
+
+    - `iceberg.view.compatible-dialects`
+
+        5.0.0 からサポートしています。この予約済みプロパティは現時点では動作に影響しません。デフォルトは `spark` です。カンマ区切りのリストの各非空項目には、大文字と小文字を区別せずに `spark` を指定する必要があります。
+
+    - `iceberg.hms.hive-view.enabled`
+
+        5.0.0 からサポートしています。デフォルトは `false` で、Iceberg HMS カタログでのみ有効にできます。有効にすると、Doris は Hive Metastore にある従来の Hive ビューを一覧表示し、クエリできるようになります。[Iceberg HMS カタログから従来の Hive ビューを読み取る](#iceberg-hms-hive-views)を参照してください。
 
 * `{CommonProperties}`
 
-  CommonProperties セクションには共通プロパティを指定します。詳細は [Catalog の概要](../catalog-overview.md)を参照してください。
+  CommonProperties には、共通プロパティを指定します。共通プロパティの詳細については、[カタログの概要](../catalog-overview.md)を参照してください。
 
 ## メタデータキャッシュ {#meta-cache}
 
-Apache Doris は外部データソースへのアクセス性能を高めるため、Iceberg メタデータをキャッシュします。対象には、読み込んだテーブルメタデータ、パーティションデータ、マニフェスト、派生パーティション投影、最新のスナップショット ID、推定したファイル形式が含まれます。
+Apache Doris は、外部データソースへのアクセスを高速化するため、Iceberg のメタデータをキャッシュします。対象には、読み込んだテーブルメタデータ、パーティションデータ、マニフェスト、パーティションから導出した射影、最新のスナップショット ID、推定したファイル形式が含まれます。
 
 :::tip
-Doris 4.1.x より前のバージョンでは、メタデータキャッシュは主に FE の設定項目によってグローバルに制御されます。詳細は[メタデータキャッシュ](../meta-cache.md)を参照してください。
-Doris 4.1.x 以降、Iceberg Catalog の外部メタデータキャッシュは統一された `meta.cache.*` キーで設定します。以下では現行バージョンの設定項目を説明します。Doris 4.1.x と 4.2.x では異なる設定項目を使用します。これらについては、このページの 4.x 版を参照してください。
+Doris 4.1.x より前のバージョンでは、メタデータキャッシュは主に FE 全体の設定項目で制御します。詳細は[メタデータキャッシュ](../meta-cache.md)を参照してください。
+Doris 4.1.x 以降では、共通の `meta.cache.*` キーで Iceberg カタログの外部メタデータキャッシュを設定します。以下は現行バージョンのエントリです。Doris 4.1.x と 4.2.x では別のエントリを使用します。詳細は、このページの 4.x 版を参照してください。
 :::
 
 ### キャッシュプロパティの設定 {#meta-cache-unified-model}
 
-各キャッシュエントリは、統一された形式の設定キー `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}` を使用します。Iceberg の `<engine>` は `iceberg` です。`meta.cache.iceberg.table.ttl-second` は共有 TTL の設定項目です。`table` と `partition` エントリのデフォルト TTL、および固有の `<entry>` トークンを持たないキャッシュの TTL として使用されます。値を `0` にすると、これらすべてが無効になり、各クエリは最新のスナップショットを直接読み取ります。
+各キャッシュエントリの設定キーは、共通の形式 `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}` に従います。Iceberg の `<engine>` は `iceberg` です。`meta.cache.iceberg.table.ttl-second` は共通の TTL 設定であり、`table` エントリと `partition` エントリのデフォルト TTL、および独自の `<entry>` トークンを持たないキャッシュの TTL を指定します。`0` を指定すると、これらのキャッシュがすべて無効になり、クエリのたびに最新のスナップショットを直接読み取ります。
 
 | プロパティ | 例 | 意味 |
 |---|---|---|
-| `enable` | `true/false` | このキャッシュエントリを有効にするかどうか。 |
-| `ttl-second` | `600`, `0`, `-1` | `0` はエントリを無効にします（直ちに反映され、最新データの確認に使用できます）。`-1` は無期限を意味します。それ以外の正の整数は、アクセス時刻を基準とする TTL を秒単位で指定します。 |
+| `enable` | `true/false` | このキャッシュエントリを有効にするかどうかを指定します。 |
+| `ttl-second` | `600`、`0`、`-1` | `0` はエントリを無効にします。設定はすぐに反映され、最新のデータを確認できます。`-1` は有効期限なしを意味します。その他の正の整数は、アクセス時点を基準とする TTL を秒単位で指定します。 |
 | `capacity` | `10000` | キャッシュエントリの最大件数です。`0` はエントリを無効にします。 |
-| `max-weight` | `1GB` | Doris 4.1.4 以降でサポートされています。エントリが保持すると推定されるメモリ量の上限を指定する任意の設定です。正の値が必要で、`0` は拒否されます。以下で示すエントリだけが受け付けます。 |
+| `max-weight` | `1GB` | Doris 4.1.4 からサポートしています。エントリが保持するメモリの推定量に対する任意の上限です。正の値を指定する必要があり、`0` は拒否されます。以下に示すエントリだけが受け付けます。 |
 
-**有効化の条件：** `enable=true`、`ttl-second != 0`、`capacity > 0` の場合にエントリが有効になります。さらに、FE 全体、Catalog、エントリのメモリ上限が、推定メモリ量に基づくキャッシュへの追加を制御します。[外部メタデータキャッシュのメモリ管理](../external-meta-cache-memory-management)を参照してください。
+**有効になる条件**　`enable=true`、`ttl-second != 0`、`capacity > 0` をすべて満たす場合に、エントリが有効になります。さらに、FE 全体、カタログ、またはエントリのメモリ上限に応じて、推定メモリ使用量に基づきキャッシュへの登録可否が決まります。[外部メタデータキャッシュのメモリ管理](../external-meta-cache-memory-management)を参照してください。
 
 ### キャッシュモジュール {#meta-cache-unified-modules}
 
-次のエントリには固有の設定キーがあり、`max-weight` を指定できます。
+以下のエントリは独自の設定キーを持ち、`max-weight` を指定できます。
 
-| エントリ（`<entry>`） | プロパティキーのプレフィックス | `ENTRY_NAME` | キャッシュ内容と効果 | デフォルトの有効状態 / TTL / 容量 |
+| エントリ（`<entry>`） | プロパティキーのプレフィックス | `ENTRY_NAME` | キャッシュ対象と効果 | デフォルトの有効化設定 / TTL / 容量 |
 |---|---|---|---|---|
-| `table` | `meta.cache.iceberg.table.` | `iceberg-table` | 読み込んだ Iceberg テーブルメタデータ。Catalog への往復通信とメタデータファイルの読み取りを減らします。 | `true` / 86400 秒 / 1000 |
-| `partition` | `meta.cache.iceberg.partition.` | `iceberg-partition` | テーブルスナップショットの生のパーティションデータ。 | `true` / `table` と同じ / 1000 |
-| `manifest` | `meta.cache.iceberg.manifest.` | `iceberg-manifest` | 解析済みのマニフェスト内容。スキャン計画では `enable` が `true` の場合にのみ使用されます。デフォルトは `false` です。 | キャッシュ自体は `true`、その使用は `false` / 無期限 / 100000 |
-| `partition_view` | `meta.cache.iceberg.partition_view.` | `iceberg.mvcc-partition-view`, `iceberg.list-partitions-view` | 一つのエントリ上限を共有する、二つの派生パーティション投影。 | `true` / 86400 秒 / 1000 |
+| `table` | `meta.cache.iceberg.table.` | `iceberg-table` | 読み込み済みの Iceberg テーブルメタデータ。カタログとの往復通信やメタデータファイルの読み取りを減らします。 | `true` / 86400 s / 1000 |
+| `partition` | `meta.cache.iceberg.partition.` | `iceberg-partition` | テーブルのスナップショットの未加工のパーティションデータ。 | `true` / `table` と同じ / 1000 |
+| `manifest` | `meta.cache.iceberg.manifest.` | `iceberg-manifest` | 解析済みのマニフェストの内容。スキャン計画がこのキャッシュを使用するのは `enable` が `true` の場合だけです。デフォルトは `false` です。 | キャッシュ自体は `true`、その利用は `false` / 有効期限なし / 100000 |
+| `partition_view` | `meta.cache.iceberg.partition_view.` | `iceberg.mvcc-partition-view`、`iceberg.list-partitions-view` | パーティションから導出した二つの射影で、単一のエントリ上限を共有します。 | `true` / 86400 s / 1000 |
 
-次のキャッシュには `<entry>` トークンがありません。これらには Catalog と FE 全体のメモリ上限が適用され、TTL は `meta.cache.iceberg.table.ttl-second` から取得されます：`iceberg-latest-snapshot`（最新のスナップショット ID）、`iceberg-format`（推定されたファイル形式）、`iceberg-comment`（テーブルのコメント。認証情報を提供する REST Catalog にのみ作成）、`iceberg-equality-delete-field-ids`。
+以下のキャッシュには `<entry>` トークンがありません。カタログと FE 全体のメモリ上限に従い、TTL には `meta.cache.iceberg.table.ttl-second` の値を使用します。対象は、`iceberg-latest-snapshot`（最新のスナップショット ID）、`iceberg-format`（推定したファイル形式）、`iceberg-comment`（テーブルコメント。認証情報を払い出す REST カタログでのみ作成）、`iceberg-equality-delete-field-ids` です。
 
-Iceberg テーブルの列スキーマは、共有の `default` エンジン（`meta.cache.default.schema.*`）によってキャッシュされます。
+Iceberg テーブルの列スキーマは、共有の `default` エンジン（`meta.cache.default.schema.*`）でキャッシュされます。
 
 :::note
-`iceberg.rest.session` が `user` の場合、共有キャッシュがユーザーごとの認可を迂回してしまうため、`table`、`partition`、`partition_view`、最新スナップショット、形式のキャッシュは作成されません。認証情報を提供する REST Catalog でも `table` キャッシュは作成されません。
+`iceberg.rest.session` が `user` の場合、`table`、`partition`、`partition_view`、最新スナップショット、ファイル形式の各キャッシュは作成されません。共有キャッシュを使用するとユーザーごとの認可を迂回するためです。認証情報を払い出す REST カタログでも、`table` キャッシュは作成されません。
 :::
 
-### 従来のパラメータの対応と変換 {#meta-cache-mapping}
+### 従来のパラメーターのマッピングと移行 {#meta-cache-mapping}
 
-| 従来のプロパティキー | 統一されたキー | 説明 |
+| 従来のプロパティキー | 共通形式のキー | 説明 |
 |---|---|---|
-| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` | テーブルスキーマキャッシュの有効期限 |
+| `schema.cache.ttl-second` | `meta.cache.default.schema.ttl-second` | テーブルスキーマのキャッシュの有効期間 |
 
 ### ベストプラクティス {#meta-cache-best-practices}
 
-* **最新データへのリアルタイムアクセス**：各クエリで Iceberg テーブルの最新スナップショットを参照するには、`meta.cache.iceberg.table.ttl-second` を `0` に設定します。
+* **最新データへのリアルタイムアクセス**　クエリごとに Iceberg テーブルの最新のスナップショットを参照するには、`meta.cache.iceberg.table.ttl-second` を `0` に設定します。
   ```sql
   -- Disable the table, partition, latest-snapshot, and format caches to read the latest snapshot live
   ALTER CATALOG iceberg_ctl SET PROPERTIES ("meta.cache.iceberg.table.ttl-second" = "0");
   ```
-* **性能の最適化**：
-    * マニフェストキャッシュを有効にすると、大きなテーブルのクエリ計画を大幅に高速化できます。マニフェストが大きい場合は `max-weight` でメモリ使用量を制限します。
+* **性能の最適化**
+    * マニフェストキャッシュを有効にすると、大規模テーブルのクエリ計画を大幅に高速化できます。マニフェストが大きい場合は、`max-weight` でメモリ使用量を制限します。
       ```sql
       ALTER CATALOG iceberg_ctl SET PROPERTIES (
         "meta.cache.iceberg.manifest.enable" = "true",
         "meta.cache.iceberg.manifest.max-weight" = "1GB"
       );
       ```
-    * Catalog プロパティの変更に成功すると、影響を受けるメタデータキャッシュは削除され、次回アクセス時に新しい設定で再構築されます。`meta.cache.max-weight` または `schema.cache.ttl-second` を変更すると、Catalog のすべてのキャッシュが削除されます。`meta.cache.<engine>.<entry>.*` を変更すると、そのエンジンのキャッシュが削除されます。実行中のクエリには影響しません。
+    * カタログプロパティの変更に成功すると、対象のメタデータキャッシュは破棄され、次回アクセス時に新しい設定で再構築されます。`meta.cache.max-weight` または `schema.cache.ttl-second` を変更すると、そのカタログのすべてのキャッシュが破棄されます。`meta.cache.<engine>.<entry>.*` を変更すると、そのエンジンのキャッシュが破棄されます。実行中のクエリへの影響はありません。
 
-### 可観測性 {#meta-cache-unified-observability}
+### キャッシュ指標の確認 {#meta-cache-unified-observability}
 
-キャッシュのメトリクスは、システムテーブル `information_schema.catalog_meta_cache_statistics` で確認できます。`ENTRY_NAME` には上の表に示した名前が表示され、`default` エンジンの行は共有のテーブルスキーマキャッシュを表します。
+キャッシュの指標は、`information_schema.catalog_meta_cache_statistics` システムテーブルで確認できます。`ENTRY_NAME` には上の表の名前が表示され、`default` エンジンの行は共有のテーブルスキーマキャッシュを表します。
 
 ```sql
 SELECT engine_name, entry_name,
@@ -174,11 +196,11 @@ WHERE catalog_name = 'iceberg_ctl'
 ORDER BY engine_name, entry_name;
 ```
 
-このシステムテーブルについては、[catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md) のドキュメントを参照してください。
+このシステムテーブルの詳細は、[catalog_meta_cache_statistics](../../admin-manual/system-tables/information_schema/catalog_meta_cache_statistics.md)を参照してください。
 
-## サポートされる Iceberg バージョン {#supported-iceberg-versions}
+## 対応する Iceberg バージョン {#supported-iceberg-versions}
 
-| Doris のバージョン | Iceberg SDK のバージョン |
+| Doris バージョン | Iceberg SDK バージョン |
 | --- | --- |
 | 2.1 | 1.6.1 |
 | 3.0 | 1.6.1 |
@@ -188,33 +210,33 @@ ORDER BY engine_name, entry_name;
 | 4.1.5+ | 1.11.0 |
 | dev (master) | 1.12.0 |
 
-### メタデータと読み取りのエラー（4.1.5 以降） {#metadata-and-read-errors-since-415}
+### メタデータと読み取りエラー（4.1.5 以降） {#metadata-and-read-errors-since-415}
 
-- `DESCRIBE`、`SHOW COLUMNS`、`SHOW CREATE TABLE` は、現在の Iceberg スキーマの必須／任意の宣言を保持します。スキャンでは、スキーマ進化によって欠けているフィールドも引き続き処理できます。表示された NOT NULL 宣言は、すべての過去のファイルにそのフィールドが存在することを保証しません。
-- dev バージョンでは、行単位の書き込みに使用するパーティションメタデータを、シリアライズされたパーティションデータとして保持します。4.1.5 のエラー `Cannot produce Iceberg row IDs with unsupported partition types in spec ...` は以前の Row ID 表現を示すもので、現在の表現には該当しません。
-- コミット済みスナップショットが参照するデータファイルまたは削除ファイルが見つからない場合、`ignore_not_found_file_in_external_table=true` でもクエリは失敗します。欠けたオブジェクトを復元するか、必要なファイルがすべて揃った有効なスナップショットを選択してください。
-- `schema.name-mapping.default` には、有効な Iceberg Name Mapping の JSON 配列を指定する必要があります。無効な値が設定されていると、現在の列名にフォールバックして NULL を返す代わりに、データスキャンが失敗します。Spark などの書き込みツールでプロパティを修正または削除し、Doris でテーブルを更新してください。メタデータシステムテーブルのクエリでは、このデータスキャン時の検証は行われません。
+- `DESCRIBE`、`SHOW COLUMNS`、`SHOW CREATE TABLE` は、現在の Iceberg スキーマで宣言された必須・任意の区別を保持します。スキャン時には、スキーマ進化によってフィールドが存在しないファイルも処理されます。NOT NULL と表示されていても、過去のすべてのファイルにそのフィールドが存在するとは限りません。
+- 開発版では、行レベルの書き込みに関するパーティションメタデータを、シリアライズ済みのパーティションデータとして保持します。4.1.5 のエラー `Cannot produce Iceberg row IDs with unsupported partition types in spec ...` は以前の Row ID 表現に関するもので、現在の表現には当てはまりません。
+- コミット済みのスナップショットが参照するデータファイルや削除ファイルが見つからない場合、`ignore_not_found_file_in_external_table=true` でもクエリは失敗します。欠落したオブジェクトを復元するか、必要なファイルがそろっている有効なスナップショットを選択してください。
+- `schema.name-mapping.default` には、有効な Iceberg Name Mapping の JSON 配列を指定する必要があります。値が無効な場合、データスキャンは失敗します。現在の列名にフォールバックして NULL を返すことはありません。Spark などの書き込み側のツールでプロパティを修正または削除し、Doris でテーブルをリフレッシュしてください。メタデータのシステムテーブルに対するクエリでは、このデータスキャン時の検証は行われません。
 
-### サポートされる Iceberg 形式 {#supported-iceberg-formats}
+### 対応する Iceberg 形式 {#supported-iceberg-formats}
 
 * Iceberg V1/V2 形式をサポートします。
 * Position Delete と Equality Delete の読み取りをサポートします。
 * Deletion Vector の読み取りをサポートします（4.1.0 以降）。
 
-## サポートされるメタデータサービス {#supported-metadata-services}
+## 対応するメタデータサービス {#supported-metadata-services}
 
 * [Hive Metastore](../metastores/hive-metastore.md)
 * [AWS Glue](../metastores/aws-glue.md)
 * [Aliyun DLF](../metastores/aliyun-dlf.md)
 * [Iceberg Rest Catalog](../metastores/iceberg-rest.md)
-* [Iceberg JDBC Catalog](../metastores/iceberg-jdbc.md)（バージョン 4.1.0 以降でサポート）
+* [Iceberg JDBC Catalog](../metastores/iceberg-jdbc.md)（バージョン 4.1.0 以降）
 * [FileSystem](../metastores/filesystem.md)
 
-> 注：Doris のバージョンによって、サポートされるサービスの種類とパラメータは多少異なります。[例]のセクションを参照してください。
+> 注記：対応するサービスの種類とパラメーターは、Doris のバージョンによって多少異なります。「[設定例]」を参照してください。
 
-## Iceberg Catalog の機能サポート一覧 {#iceberg-catalog-feature-support-matrix}
+## Iceberg カタログの機能対応表 {#iceberg-catalog-feature-support-matrix}
 
-| メタデータサービス | テーブルのクエリ | View のクエリ | DDL 操作 | データの書き戻し | システムテーブル（3.1+ 以降でサポート） |
+| メタデータサービス | テーブルのクエリ | ビューのクエリ | DDL 操作 | データの書き戻し | システムテーブル（3.1+ でサポート） |
 | ---------------------- | ----------- | ---------- | ----------------------------- | ----------------------------- | ------------------------------------ |
 | Hive MetaStore | ✅ | ✅ | ✅ | ✅ | ✅ |
 | AWS Glue | ✅ | ✅ | ❌ | ❌ | ✅ |
@@ -222,117 +244,256 @@ ORDER BY engine_name, entry_name;
 | Iceberg Rest Catalog | ✅ | ✅ | サービスプロバイダーによる | サービスプロバイダーによる | サービスプロバイダーによる |
 | FileSystem | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-## サポートされるストレージシステム {#supported-storage-systems}
+`labels` システムテーブルはバージョン 5.0.0 からサポートされ、Iceberg REST カタログでのみ利用できます。後述の [labels](#labels) を参照してください。
+
+## 対応するストレージシステム {#supported-storage-systems}
 
 * [HDFS](../storages/hdfs.md)
 * [AWS S3](../storages/s3.md)
 * [Google Cloud Storage](../storages/gcs.md)
 * [Azure Blob](../storages/azure-blob.md)
-* [Apache Ozone](../storages/ozone.md)（4.0.4 以降でサポート）
+* [Apache Ozone](../storages/ozone.md)（4.0.4 以降）
 * [Aliyun OSS](../storages/aliyun-oss.md)
 * [Tencent COS](../storages/tencent-cos.md)
 * [Huawei OBS](../storages/huawei-obs.md)
 * [MINIO](../storages/minio.md)
 * [SeaweedFS](../storages/seaweedfs.md)
 
-> 注：Doris のバージョンによって、サポートされるサービスの種類とパラメータは多少異なります。[例]のセクションを参照してください。
+> 注記：対応するサービスの種類とパラメーターは、Doris のバージョンによって多少異なります。「[設定例]」を参照してください。
 
-## サポートされるデータ形式 {#supported-data-formats}
+## 対応するデータ形式 {#supported-data-formats}
 
 * [Parquet](../file-formats/parquet.md)
 * [ORC](../file-formats/orc.md)
 
-バージョン 4.1.4 以降、ファイル形式はデータファイル（split）ごとに判定されます。そのため、**Parquet と ORC のデータファイルが混在する一つの Iceberg テーブルも正常にクエリできます**。
+* [Avro](../file-formats/avro.md)（Doris 5.0.0+、実験的機能、読み取り専用）
 
-バージョン 4.1.4 以降、Iceberg の identity パーティションメタデータはすべての split とともに渡され、パスのパーティションキーにはテーブルのすべてのパーティション仕様の identity 列が含まれます。その結果、**パーティション進化**が行われたテーブルでも、パーティション列の値が正しく返されます。
+バージョン 4.1.4 以降では、データファイル（スプリット）ごとにファイル形式を判定します。そのため、**Parquet と ORC の両方のデータファイルを含む単一の Iceberg テーブルを正常にクエリできます**。
+
+バージョン 4.1.4 以降では、Iceberg の identity パーティションのメタデータが各スプリットに渡され、パスから取得するパーティションキーに、テーブルのすべてのパーティション仕様の identity 列が含まれます。そのため、**パーティション進化**を経たテーブルでも、パーティション列の値が正しく返されます。
+
+Doris 5.0.0 以降の実験的な Avro サポートでは、データファイル、Equality Delete ファイル、Position Delete ファイルを読み取れます。Parquet、ORC、Avro が混在するスナップショットにも対応します。Avro の使用には[実験的機能の前提条件](../file-formats/avro.md)を満たす必要があります。Avro への書き込みはサポートしていません。
 
 ## 列の型マッピング {#column-type-mapping}
 
-| Iceberg の型 | Doris の型 | 備考 |
-| -------------------------------------- | -------------------- | --------------------------------------- |
-| boolean | boolean | |
-| integer | int | |
-| long | bigint | |
-| float | float | |
-| double | double | |
-| decimal(P, S) | decimal(P, S) | |
-| date | date | |
-| timestamp（タイムゾーンなしの Timestamp） | datetime(6) | 精度 6 の datetime にマッピングされます |
-| timestamptz（タイムゾーン付きの Timestamp） | TIMESTAMPTZ(6) | 4.1.5 以降、この型は常に `TIMESTAMPTZ(6)` にマッピングされます。`enable.mapping.timestamp_tz` プロパティは互換性のために残されていますが、`false` に設定しても `DATETIME` へのマッピングには戻りません。精度は 6 に制限され、それを超える精度は失われます。以前のバージョンでは、このプロパティで従来のマッピングを選択できます。 |
-| fixed(N) | VARBINARY(N) | 4.1.5 以降、固定長バイナリの長さが保持されます。 |
-| string | string | |
-| binary | VARBINARY | 4.1.5 以降、この型は常に `VARBINARY` にマッピングされます。`enable.mapping.varbinary` プロパティは互換性のために残されていますが、`false` に設定しても `STRING` へのマッピングには戻りません。以前のバージョンでは、このプロパティで従来のマッピングを選択できます。 |
-| uuid | UUID | dev バージョンでは、Iceberg UUID は `enable.mapping.varbinary` に関係なく、Doris ネイティブの `UUID` に直接マッピングされます。Doris 4.1.5 では `VARBINARY(16)` にマッピングされます。 |
-| struct | struct（バージョン 2.1.3 以降でサポート） | |
-| map | map（バージョン 2.1.3 以降でサポート） | |
-| list | array | |
-| other | UNSUPPORTED | |
+読み取り時の型マッピング、精度の規則、未対応の型については、[Iceberg から Doris へのデータ型マッピング](iceberg-catalog/doris-type-mapping.md)を参照してください。
 
-Iceberg UUID は dev バージョンで Doris ネイティブの `UUID` に直接マッピングされます。Doris 4.1.5 では `VARBINARY(16)` にマッピングされます。Parquet への書き込みでは、ネストしたフィールドを含めて UUID の論理型注釈が保持されます。[UUID 型](../../sql-manual/basic-element/sql-data-types/uuid.md)を参照してください。
+### バイナリ列の作成 {#iceberg-binary-columns}
 
-> 注：
->
-> 4.1.5 以降、`timestamp` は `DATETIME(6)` に、`timestamptz` は常に `TIMESTAMPTZ(6)` にマッピングされます。後者はセッションの `time_zone` で表示される時点を表します。`enable.mapping.timestamp_tz=false` で従来のマッピングには戻せません。
->
-> ソースの型にタイムゾーン情報があるかどうかは、`DESCRIBE table_name` ステートメントの Extra 列で確認できます。`WITH_TIMEZONE` と表示される場合、ソースの型はタイムゾーン対応です（3.1.0 以降でサポート）。
->
-> バージョン 4.0.3 以降、`timestamptz`（タイムゾーン付き timestamp）を Doris の `timestamptz` 型にマッピングできます。
+Doris 5.0.0 以降では、Iceberg カタログでの `CREATE TABLE` と `CREATE TABLE AS SELECT`（CTAS）で、`VARBINARY` と `VARBINARY(n)` を使用できます。不正な UTF-8 シーケンスを含む可能性がある生のバイト列には、これらの型を使用してください。Iceberg の `STRING` には有効な UTF-8 が必要です。
+
+Doris は両方の型を Iceberg の `BINARY` にマッピングします。このマッピングはトップレベルの列、`ARRAY` の要素、`MAP` のキーと値、`STRUCT` のフィールドに適用されます。
+
+`VARBINARY(n)` の `n` は、バイト単位の最大長です。Iceberg の `FIXED(n)` では、長さが正確に `n` バイトである必要があります。そのため、Doris は可変長の `BINARY` 列を作成し、宣言された長さは破棄します。たとえば、`DESCRIBE` は `varbinary(2147483647)` と表示します。これは、列を `VARBINARY(16)` と宣言した場合も同じです。
+
+`iceberg_catalog` と `iceberg_db` は、テーブルの作成、データの挿入、クエリの実行が可能な既存の Iceberg カタログとデータベースに置き換えてください。この例では、UTF-8 ではないバイト列と二バイトの配列要素を書き込み、CTAS の実行後に `HEX` でバイト列を確認します。
+
+```sql
+SWITCH iceberg_catalog;
+USE iceberg_db;
+
+CREATE TABLE binary_columns (
+    id INT,
+    payload VARBINARY,
+    arr ARRAY<VARBINARY(4)>
+);
+
+INSERT INTO binary_columns VALUES (1, X'FFFEF8', [X'FFFE']);
+
+CREATE TABLE binary_ctas AS SELECT id, payload, arr FROM binary_columns;
+
+SELECT id, HEX(payload), HEX(arr[1]) FROM binary_ctas;
+```
+
+```text
+1  FFFEF8  FFFE
+```
+
+`ALTER TABLE ... ADD COLUMN` では `VARBINARY` 列を追加できません。`MODIFY COLUMN` でコメントなどの属性を変更するときは、`VARBINARY` を既存の `BINARY` 列に、`VARBINARY(n)` を既存の `FIXED(n)` 列に指定してください。これにより Iceberg 側の型が保持されます。この方法で他の型から `BINARY` に変換することはできません。
+
+### 空間型（Iceberg V3） {#iceberg-spatial-types}
+
+:::tip[サポート開始バージョン]
+Doris 5.0.0 は、Iceberg v3 の Parquet テーブルで空間型の列をサポートします。これらの列をクエリする前に、クエリに関与するすべての FE と BE を 5.0.0 以降にアップグレードしてください。
+:::
+
+Doris は Iceberg の `geometry` を `GEOMETRY` に、`geography` を `GEOGRAPHY` にマッピングします。空間値は、列、配列要素、マップの値、構造体のフィールドに格納できます。これらの型はネストできます。マップのキーには空間型以外の型を使用してください。
+
+[既存のテーブルをクエリする](#iceberg-spatial-read) · [点を書き込んで読み取る](#iceberg-spatial-example) · [空間関数](#iceberg-spatial-functions) · [SQL とストレージの制限](#iceberg-spatial-limits)
+
+#### 型とデフォルト値 {#types-and-defaults}
+
+| 宣言 | デフォルト値 | Doris が保持する内容 |
+| --- | --- | --- |
+| `GEOMETRY('<crs>')` | `OGC:CRS84` | 座標とその座標参照系（CRS）。 |
+| `GEOGRAPHY('<crs>', '<algorithm>')` | `OGC:CRS84`、`spherical` | 経度、緯度、辺を定義するアルゴリズム。 |
+
+Geography の辺を定義するアルゴリズムは、`spherical`、`vincenty`、`thomas`、`andoyer`、`karney` です。Doris はスキーマで指定された CRS とアルゴリズムを保持します。型パラメーターを変更しても座標は変換されません。
+
+#### 既存のテーブルをクエリする {#iceberg-spatial-read}
+
+MySQL クライアントでは、空間型の列を直接選択すると、Z 座標や M 座標、EMPTY 図形も含めて WKT（Well-Known Text）形式で表示されます。カタログ名、データベース名、テーブル名、列名は実際の名前に置き換えてください。
+
+```sql
+SELECT id, geom
+FROM iceberg_catalog.spatial_db.spatial_values
+ORDER BY id
+LIMIT 10;
+```
+
+以下のサンプルテーブルでは、クエリは `POINT (1 2)` を `id` が 1 の行に、`NULL` を `id` が 2 の行に返します。
+
+#### 点を書き込んで読み取る {#iceberg-spatial-example}
+
+テーブルの作成、データの挿入、クエリの実行が可能な既存の Iceberg カタログとデータベースを使用してください。設定については、[Iceberg REST メタストア](../metastores/iceberg-rest.md)を参照してください。`iceberg_catalog` と `spatial_db` は実際の名前に置き換えてください。
+
+この例では、型付き WKB コンストラクターを二つ使用して、点 `(1, 2)` を書き込みます。`ST_AsText` で座標を確認でき、二番目の行で SQL の NULL がどのように返るかを確認できます。
+
+```sql
+SWITCH iceberg_catalog;
+USE spatial_db;
+CREATE TABLE spatial_values (id INT, geom GEOMETRY, geog GEOGRAPHY)
+ENGINE=ICEBERG PROPERTIES ('format-version'='3', 'write.format.default'='parquet');
+INSERT INTO spatial_values VALUES
+(1, ST_GeometryFromWKBTyped('0101000000000000000000F03F0000000000000040'),
+    ST_GeogFromWKB('0101000000000000000000F03F0000000000000040')),
+(2, NULL, NULL);
+SELECT id, ST_AsText(geom), ST_AsText(geog) FROM spatial_values ORDER BY id;
+```
+
+```text
+1  POINT (1 2)  POINT (1 2)
+2  NULL         NULL
+```
+
+#### ネストされた空間値を書き込む {#write-nested-spatial-values}
+
+同じカタログとデータベースで、最初の例の値を、配列、文字列をキーとするマップ、構造体に格納します。
+
+```sql
+CREATE TABLE spatial_nested (
+    id INT, shapes ARRAY<GEOMETRY>, locations MAP<STRING, GEOGRAPHY>,
+    detail STRUCT<shape:GEOMETRY>)
+ENGINE=ICEBERG PROPERTIES ('format-version'='3', 'write.format.default'='parquet');
+INSERT INTO spatial_nested
+SELECT id, array(geom), map('home', geog), named_struct('shape', geom)
+FROM spatial_values;
+SELECT id, size(shapes), ST_AsText(shapes[1]), ST_AsText(locations['home']),
+       ST_AsText(struct_element(detail, 'shape'))
+FROM spatial_nested ORDER BY id;
+```
+
+```text
+1  1  POINT (1 2)  POINT (1 2)  POINT (1 2)
+2  1  NULL         NULL         NULL
+```
+
+Doris は、ネストされた空間値の型パラメーターと元の WKB を保持します。NULL のコンテナー、空のコンテナー、コンテナー内の NULL 値、空間型の EMPTY 値はそれぞれ区別されます。
+
+#### 書き込み時に型を確認する {#check-types-when-writing}
+
+**テーブルを作成する、または空間型の列を追加する。** Iceberg V3 と Parquet を使用し、`CREATE TABLE` または `ALTER TABLE` を実行します。パーティション分割には `id` などの通常の列を使用します。空間型の列の CRS が `projjson:` を介してテーブルプロパティを参照する場合、Doris はその列を読み取れますが、書き込むことはできません。
+
+**既存の空間値を書き込む。** 書き込み先の列の型（`GEOMETRY` または `GEOGRAPHY`）と座標参照系（CRS）に合わせます。`GEOGRAPHY` の場合は、辺のアルゴリズムも一致させてください。配列、マップ、構造体に含まれる空間値にも同じ確認が適用されます。
+
+**WKB から空間値を作成する。** デフォルトの Geometry には [ST_GEOMETRYFROMWKBTYPED](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geometryfromwkbtyped.md)、デフォルトの Geography には [ST_GEOGFROMWKB](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-geogfromwkb.md) を使用します。ISO WKB の生のバイト列は `VARBINARY` として、16進表記の WKB は文字列として渡します。両方の関数は、不正な WKB に対して `NULL` を返します。SQL の `NULL` を渡した場合も同様です。`CAST` で `STRING` または `VARBINARY` からこれらの空間型に直接変換すると失敗します。
+
+**配列、マップ、構造体に欠損した空間値を書き込む。** 空間型の配列要素、マップの値、構造体のフィールドが任意の場合は、書き込み前に `NULL` と判定できる式を使用できます。たとえば、`named_struct('id', id, 'shape', NULL)` では、各行の `id` をコピーし、任意の `shape` に `NULL` を設定できます。他のフィールドやマップのキーも行ごとに計算できます。必須の要素、値、フィールドに `NULL` を書き込むと失敗します。
+
+この規則は `INSERT ... VALUES`、`INSERT ... SELECT`、`UPDATE`、`MERGE` に適用されます。配列、マップ、構造体を `CAST` で囲む場合は、結果のネスト構造を、書き込み先のネスト構造と一致させる必要があります。
+
+#### 値の表示と空間関数の使用 {#iceberg-spatial-functions}
+
+`ST_AsBinary` は、元の ISO WKB のバイト列を `VARBINARY` として返します。Doris は、七つの基本 WKB 図形、XY/XYZ/XYM/XYZM、同じ値の中に混在するバイト順序、EMPTY を保持します。PostGIS EWKB の次元フラグや埋め込み SRID は拒否されます。`OGC:CRS84` または `EPSG:4326` を使用する Geography と Geometry では、経度が `[-180, 180]`、緯度が `[-90, 90]` の範囲内である必要があります。それ以外の Geometry の CRS 文字列は、指定されたまま保持されます。
+
+XY の値に対して、`ST_AsText` と `ST_AsWKT` は WKT を返し、`ST_GeometryType` は図形名を返し、`ST_X` と `ST_Y` は空でない点の座標を返します。これらの関数は、Z 座標や M 座標を含むネイティブな値を拒否します。Arrow Flight SQL クライアントで WKB を取得するには `ST_AsBinary(geom)` を、XY の値をテキストとして取得するには `ST_AsText(geom)` を選択する必要があります。
+
+以下の距離関数と空間関係関数は、デフォルトの型 `GEOGRAPHY('OGC:CRS84', 'spherical')` を持つ、空でない XY の Point、LineString、Polygon を受け付けます。
+
+- [ST_CONTAINS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-contains.md#typed-geography)、[ST_WITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-within.md#typed-geography)、[ST_TOUCHES](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-touches.md#typed-geography) は、包含関係や境界での接触を判定します。
+- [ST_EQUALS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-equals.md) は、二つの図形が同じ点の集合を覆うかどうかを判定します。[ST_OVERLAPS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md) は、同じ次元の図形が部分的に重なるかどうかを判定します。
+- [ST_INTERSECTS](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-intersects.md) は、図形に共通の点があるかどうかを判定します。[ST_DISJOINT](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-disjoint.md) は、共通の点がない場合に `true` を返します。
+- [ST_DISTANCE](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-distance.md#typed-geography) は、球面上の最短距離をメートル単位で返します。[ST_DWITHIN](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-dwithin.md) は、その距離が指定したしきい値以内かどうかを判定します。
+
+[ST_AZIMUTH](../../sql-manual/sql-functions/scalar-functions/spatial-functions/st-azimuth.md) は、二つの点から方位角を計算します。入力が上記の型と図形の要件を満たす場合、`NULL` が返るのは、いずれかの図形が線またはポリゴンのときです。
+
+球面ポリゴンの各リングは、向きにかかわらず、最大で半球となる小さい方の領域を選択します。座標が非常に近い場合、丸めにより境界や距離の判定が不確かになることがあります。結果を確実に判定できないときは、該当する関数がエラーを返します。読み取り、書き込み、WKB でのアクセスでは、元のバイト列が保持されます。
+
+#### SQL とストレージの制限 {#iceberg-spatial-limits}
+
+- 等価結合、グループ化、並べ替え、ウィンドウのパーティションキーには通常の列を使用してください。Doris は、ネストされた空間値を含むキーも含めて、空間値をキーとして受け付けません。順序付き集約や、`LIMIT` を伴う並べ替えを行うクエリにも、この制限が適用されます。たとえば、`ORDER BY id` で並べ替えて空間型の列を返すことや、`FIRST_VALUE(geom) OVER (ORDER BY id)` で空間値を返すことはできます。
+- 通常の SQL 比較、配列の比較、`NULLIF(a, b)` は、空間値のオペランドを受け付けません。`element_at(m, key)` などによる MAP の検索でも、空間値のキーは使用できません。対応する Geography 値の比較には、空間述語を使用してください。WKB のバイト列の完全一致に基づいてグループ化や重複排除を行うには、`hex(ST_AsBinary(geom))` を使用します。
+- `DISTINCT`、行を比較する集合演算（`UNION DISTINCT`、`INTERSECT`、`EXCEPT` など）、空間値を比較または重複排除する集約関数は、空間値の入力を拒否します。詳細は以下の表を参照してください。`UNION ALL` は空間値を返せます。
+- テキストや JSON から空間値を含む型へのキャストは拒否されます。通常の Variant 列と空間型の列は同じテーブルに配置できます。Variant のオブジェクトや配列には、ネイティブな空間値を格納できません。
+- Doris の内部テーブルには、ネイティブな空間型の列を格納できません。空間インデックス、境界によるプルーニング、空間述語のプッシュダウンはサポートしていません。`ANALYZE TABLE` は、通常の列の統計情報を収集し、空間型の列をスキップします。GeoArrow はサポートしていません。
+- `S3` または `LOCAL` のテーブル値関数で Parquet を直接読み取る場合、空間型のアノテーションが付いた列は、生の WKB を `VARBINARY` として返します。BINARY（Doris では `VARBINARY`）として宣言された外部テーブルの列でも、ネストされた列を含め、こうした Parquet 列の有効な WKB を読み取れます。アノテーションのない `BYTE_ARRAY` 列には、通常のバイナリ型のマッピングが適用されます。
+
+| 集約の使用方法 | 規則 |
+| --- | --- |
+| `COUNT`、`ANY_VALUE` | 空間値を受け付けます。 |
+| DISTINCT を指定しない `ARRAY_AGG` または `COLLECT_LIST` | スカラーの `GEOMETRY` または `GEOGRAPHY` を入力として受け付けます。`ARRAY<GEOMETRY>` など、空間値を含むコンテナーは拒否されます。 |
+| `COUNT(DISTINCT ...)`、DISTINCT を指定するコレクションまたは MAP の集約、`COLLECT_SET`、`MULTI_DISTINCT_COUNT`、`GROUP_ARRAY_UNION`、`GROUP_ARRAY_INTERSECT` | ネストされた空間値を含め、空間値の入力を拒否します。 |
+| `MIN`、`MAX`、`LEAST`、`GREATEST`、`COUNT_AT_MIN`、`COUNT_AT_MAX`、`TOPN_ARRAY` | 比較に使用する空間値の入力を拒否します。`TOPN_ARRAY` は、ネストされた空間値も拒否します。 |
+| `MIN_BY` と `MAX_BY` | 並べ替えキーには `id` などの通常の列を使用します。`MIN_BY(geom, id)` はスカラーの空間値を結果として返せません。`MIN_BY(shapes, id)` は空間値の配列を、`id` が最小の行から返します。空間値を含むマップや構造体も返せます。`MAX_BY` にも同じ規則が適用され、キーが最大の行を選びます。 |
+| `MAP_AGG`、`MAP_AGG_V2`、`COUNT_MAP` | DISTINCT を指定しない場合は、通常のキーと空間値を使用できます。`MIN_MAP` と `MAX_MAP` は、ネストされた空間値も含めて空間値を拒否します。 |
+
+集約状態を扱う形式がサポートされている場合、その形式にも同じ制限が適用されます。
 
 ### 列名の大文字と小文字 {#column-name-case}
 
-Doris は Iceberg テーブルの列名の元の大文字と小文字を保持し、読み取り時には大文字と小文字を区別せずに列を照合します。大文字を含む列名や大文字と小文字が混在する列名（例：`UserId`、`ORDER_ID`）も正常にクエリできます。
+Doris は、Iceberg テーブルの列名の大文字と小文字を保持し、読み取り時には大文字と小文字を区別せずに列名を照合します。大文字を含む列名や、大文字と小文字が混在する列名（`UserId` や `ORDER_ID` など）も正常にクエリできます。
 
 :::info バージョンに関する注記
 
-4.0 系の 4.0.8 より前のバージョンでは、読み取り時に列を完全一致で特定していたため、大文字と小文字が混在する列名を持つ Iceberg や Paimon のテーブルでは、別の列を読み取ったり、クエリが失敗したりすることがありました。この問題は 4.0.8 で修正されました。
+4.0 系列の 4.0.8 より前のバージョンでは、読み取り時に列名の完全一致で列を特定していました。そのため、Iceberg や Paimon のテーブルで大文字と小文字が混在する列名を使用すると、別の列を読み取ったり、クエリに失敗したりする場合がありました。この問題は 4.0.8 で修正されました。
 
 :::
 
-## Namespace のマッピング {#namespace-mapping}
+## 名前空間のマッピング {#namespace-mapping}
 
-Iceberg のメタデータ階層は Catalog -> Namespace -> Table です。Namespace は複数階層にできます（Nested Namespace）。
+Iceberg のメタデータ階層は、カタログ -> 名前空間 -> テーブルの順です。名前空間は複数階層にできます（ネストされた名前空間）。
 
 ```
-      ┌─────────┐
-      │ Catalog │
-      └────┬────┘
-           │
-     ┌─────┴─────┐
-  ┌──▼──┐     ┌──▼──┐
-  │ NS1 │     │ NS2 │
-  └──┬──┘     └──┬──┘
-     │           │
-┌────▼───┐    ┌──▼──┐
-│ Table1 │    │ NS3 │
-└────────┘    └──┬──┘
-                 │
-          ┌──────┴───────┐
+      ┌─────────┐             
+      │ Catalog │             
+      └────┬────┘             
+           │                  
+     ┌─────┴─────┐            
+  ┌──▼──┐     ┌──▼──┐         
+  │ NS1 │     │ NS2 │         
+  └──┬──┘     └──┬──┘         
+     │           │            
+┌────▼───┐    ┌──▼──┐         
+│ Table1 │    │ NS3 │         
+└────────┘    └──┬──┘         
+                 │            
+          ┌──────┴───────┐    
      ┌────▼───┐     ┌────▼───┐
      │ Table2 │     │ Table3 │
      └────────┘     └────────┘
 ```
 
 
-バージョン 3.1.2 以降、Doris は Iceberg Rest Catalog の Nested Namespace のマッピングをサポートします。
+バージョン 3.1.2 以降、Doris は Iceberg Rest Catalog のネストされた名前空間のマッピングをサポートしています。
 
-上の例では、テーブルは次の規則で Doris のメタデータにマッピングされます。
+上の例では、テーブルは次のように Doris のメタデータにマッピングされます。
 
-| Catalog | データベース | テーブル |
+| カタログ | データベース | テーブル |
 | --- | --- | --- |
 | Catalog | NS1 | Table1 |
 | Catalog | NS2.NS3 | Table2 |
 | Catalog | NS2.NS3 | Table3 |
 
-Nested Namespace のサポートは明示的に有効にする必要があります。詳細は [Iceberg Rest Catalog](../metastores/iceberg-rest.md) を参照してください。
+ネストされた名前空間のサポートは、明示的に有効にする必要があります。詳細は [Iceberg Rest Catalog](../metastores/iceberg-rest.md) を参照してください。
 
-## 例 {#examples}
+## 設定例 {#examples}
 
 ### Hive Metastore {#hive-metastore}
 <details>
     <summary>バージョン 3.1+</summary>
     <Tabs>
         <TabItem value='HDFS' label='HDFS' default>
-            Kerberos 認証なしで HMS と HDFS のサービスにアクセス
+            Kerberos 認証なしで HMS と HDFS のサービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_hdfs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -343,7 +504,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 'hadoop.username' = 'doris'
             );
             ```
-            Kerberos 認証を有効にして HMS と HDFS のサービスにアクセス
+            Kerberos 認証を有効にして HMS と HDFS のサービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_hdfs_kerberos_hdfs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -367,7 +528,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
             ```
         </TabItem>
         <TabItem value='S3' label='S3'>
-            Kerberos 認証なしで HMS にアクセス
+            Kerberos 認証なしで HMS にアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_s3_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -379,7 +540,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 's3.secret_key' = '<sk>'
             );
             ```
-            IAM Assumed Role を使用して S3 アクセス用の認証情報を取得（3.1.2+）
+            IAM ロールを引き受けて S3 のアクセス認証情報を取得する（3.1.2+）
             ```sql
             CREATE CATALOG iceberg_hms_on_s3_iamrole PROPERTIES (
                 'type' = 'iceberg',
@@ -392,7 +553,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
             ```
         </TabItem>
         <TabItem value='OSS' label='OSS'>
-            Kerberos 認証なしで HMS にアクセス
+            Kerberos 認証なしで HMS にアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_oss_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -405,7 +566,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 'oss.secret_key' = '<sk>'
             );
             ```
-            Kerberos 認証を有効にして HMS にアクセス
+            Kerberos 認証を有効にして HMS にアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_oss_kerberos_new_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -429,7 +590,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
             ```
         </TabItem>
         <TabItem value='COS' label='COS'>
-            Kerberos 認証なしで HMS にアクセス
+            Kerberos 認証なしで HMS にアクセスする
             ```sql
             CREATE CATALOG `iceberg_hms_on_cos_catalog` PROPERTIES (
                 'type' = 'iceberg',
@@ -442,7 +603,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 'cos.access_key' = '<ak>'
             );
             ```
-            Kerberos 認証を有効にして HMS にアクセス
+            Kerberos 認証を有効にして HMS にアクセスする
             ```sql
             CREATE CATALOG `iceberg_hms_on_cos_kerberos_new_catalog` PROPERTIES (
                 'type' = 'iceberg',
@@ -465,7 +626,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
             ```
         </TabItem>
         <TabItem value='OBS' label='OBS'>
-            Kerberos 認証なしで HMS にアクセス
+            Kerberos 認証なしで HMS にアクセスする
             ```sql
             CREATE CATALOG test_iceberg_on_hms_obs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -478,7 +639,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 'obs.secret_key' = '<sk>'
             );
             ```
-            Kerberos 認証を有効にして HMS にアクセス
+            Kerberos 認証を有効にして HMS にアクセスする
             ```sql
             CREATE CATALOG obs PROPERTIES (
                 'type' = 'iceberg',
@@ -563,10 +724,10 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
 </details>
 
 <details >
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
     <Tabs>
         <TabItem value='HDFS' label='HDFS' default>
-            Kerberos 認証なしで HMS と HDFS のサービスにアクセス
+            Kerberos 認証なしで HMS と HDFS のサービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_hdfs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -577,7 +738,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 'fs.defaultFS' = 'hdfs://127.0.0.1:8320'
             );
             ```
-            Kerberos 認証を有効にして HMS と HDFS のサービスにアクセス
+            Kerberos 認証を有効にして HMS と HDFS のサービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_hms_on_hdfs_kerberos_hdfs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -675,7 +836,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
     <summary>バージョン 3.1+</summary>
     <Tabs>
         <TabItem value='S3' label='S3' default>
-            AWS Glue と S3 ストレージサービスは同じ認証情報を共有します。
+            AWS Glue と S3 ストレージサービスで同じ認証情報を使用します。
             ```sql
             CREATE CATALOG `iceberg_glue_on_s3_catalog_` PROPERTIES (
                 'type' = 'iceberg',
@@ -709,21 +870,21 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
                 'type' = 'iceberg',
                 'iceberg.catalog.type' = 'glue',
                 'warehouse' = 's3://bucket/warehouse',
-                'glue.region' = 'us-east-1',
+                'glue.region' = 'us-east-1',                    
                 'glue.endpoint' = 'https://glue.us-east-1.amazonaws.com',
-                'glue.role_arn' = '<role_arn>'
+                'glue.role_arn' = '<role_arn>'                
             );
             ```
         </TabItem>
     </Tabs>
 </details>
 <details >
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
     <Tabs>
         <TabItem value='S3' label='S3' default>
-            AWS Glue と S3 ストレージサービスは同じ認証情報を共有します。
+            AWS Glue と S3 ストレージサービスで同じ認証情報を使用します。
 
-            EC2 以外の環境では、[aws configure](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) を使用して認証情報を設定し、~/.aws ディレクトリに認証情報ファイルを生成する必要があります。
+            EC2 以外の環境では、[aws configure](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) で認証情報を設定し、~/.aws ディレクトリに credentials ファイルを生成する必要があります。
             ```sql
             CREATE CATALOG glue PROPERTIES (
                 'type'='iceberg',
@@ -783,7 +944,7 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
     </Tabs>
 </details>
 <details >
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
     <Tabs>
         <TabItem value='DLF 1.0' label='DLF 1.0' default>
             ```sql
@@ -807,15 +968,15 @@ Nested Namespace のサポートは明示的に有効にする必要がありま
 
 :::caution 動作の変更（4.1.4）
 
-バージョン 4.1.4 以降、`iceberg.rest.signing-name` を `glue`、`s3tables`、`osstables` などのマネージド署名サービスに設定する場合、`'iceberg.rest.sigv4-enabled' = 'true'` も**必ず**設定する必要があります。設定しないと、Catalog の作成時に次のエラーが発生します。
+バージョン 4.1.4 以降、`iceberg.rest.signing-name` に `glue`、`s3tables`、`osstables` などのマネージド署名サービスを指定する場合は、`'iceberg.rest.sigv4-enabled' = 'true'` も**必ず**設定してください。この設定がない場合、カタログの作成は次のエラーで失敗します。
 
 ```text
 Rest Catalog requires sigv4-enabled set to true when signing-name is <name>
 ```
 
-既存の Catalog で `sigv4-enabled` を有効にせずに `signing-name` のみを設定している場合、アップグレード後の検証に失敗するため、このプロパティを追加する必要があります。
+既存のカタログで `signing-name` のみが設定され、`sigv4-enabled` が有効になっていない場合は、アップグレード後に検証が失敗するため、このプロパティを追加する必要があります。
 
-`osstables` を使用する場合は、`iceberg.rest.signing-region` と `iceberg.rest.sigv4-enabled = 'true'` の両方が必要です。設定しないと、次のエラーが報告されます。
+`osstables` を使用する場合は、`iceberg.rest.signing-region` と `iceberg.rest.sigv4-enabled = 'true'` の両方が必要です。設定が不足している場合は、次のエラーが報告されます。
 
 ```text
 Rest Catalog requires signing-region and sigv4-enabled set to true when signing-name is osstables
@@ -861,7 +1022,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
                     );
                     ```
                 </TabItem>
-                <TabItem value='s3-vended' label='提供される認証情報'>
+                <TabItem value='s3-vended' label='払い出し認証情報'>
                     ```sql
                     CREATE CATALOG gravitino_vended_s3 PROPERTIES (
                         'type' = 'iceberg',
@@ -1015,7 +1176,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
                         'gs.endpoint' = 'https://storage.googleapis.com',
                         'gs.access_key' = '<ak>',
                         'gs.secret_key' = '<sk>'
-
+                        
                     );
                     ```
                 </TabItem>
@@ -1038,7 +1199,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
 </details>
 
 <details >
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
 
     <Tabs>
         <TabItem value='S3' label='S3' default>
@@ -1114,15 +1275,15 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
 </details>
 
 ### Iceberg JDBC Catalog {#iceberg-jdbc-catalog}
-:::tip 注
-これは実験的な機能で、バージョン 4.1.0 以降でサポートされています。
+:::tip 注記
+これは実験的機能で、バージョン 4.1.0 からサポートしています。
 :::
 
 <details>
     <summary>バージョン 4.1+</summary>
     <Tabs>
         <TabItem value='PostgreSQL' label='PostgreSQL' default>
-            PostgreSQL をメタデータストレージとして使用し、S3 を併用
+            S3 とともに PostgreSQL をメタデータストレージとして使用する
             ```sql
             CREATE CATALOG iceberg_jdbc_postgresql PROPERTIES (
                 'type' = 'iceberg',
@@ -1144,7 +1305,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
             ```
         </TabItem>
         <TabItem value='MySQL' label='MySQL'>
-            MySQL をメタデータストレージとして使用し、S3 を併用
+            S3 とともに MySQL をメタデータストレージとして使用する
             ```sql
             CREATE CATALOG iceberg_jdbc_mysql PROPERTIES (
                 'type' = 'iceberg',
@@ -1166,7 +1327,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
             ```
         </TabItem>
         <TabItem value='SQLite' label='SQLite'>
-            SQLite をメタデータストレージとして使用（テスト環境向け）
+            SQLite をメタデータストレージとして使用する（テスト環境向け）
             ```sql
             CREATE CATALOG iceberg_jdbc_sqlite PROPERTIES (
                 'type' = 'iceberg',
@@ -1193,7 +1354,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
     <summary>バージョン 3.1+</summary>
     <Tabs>
         <TabItem value='HDFS' label='HDFS' default>
-            Kerberos 認証なしで HDFS サービスにアクセス
+            Kerberos 認証なしで HDFS サービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_fs_on_hdfs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -1203,7 +1364,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
                 'fs.defaultFS' = 'hdfs://127.0.0.1:8320'
             );
             ```
-            Kerberos 認証を有効にして HDFS サービスにアクセス
+            Kerberos 認証を有効にして HDFS サービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_fs_on_hdfs_kerberos_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -1228,7 +1389,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
                 's3.secret_key' = '<sk>'
             );
             ```
-            IAM Assumed Role を使用して S3 アクセス用の認証情報を取得（3.1.2+）
+            IAM ロールを引き受けて S3 のアクセス認証情報を取得する（3.1.2+）
             ```sql
             CREATE CATALOG iceberg_fs_on_s3_iamrole PROPERTIES (
                 'type' = 'iceberg',
@@ -1308,10 +1469,10 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
     </Tabs>
 </details>
 <details >
-    <summary>バージョン 2.1 & 3.0</summary>
+    <summary>バージョン 2.1 と 3.0</summary>
     <Tabs>
         <TabItem value='HDFS' label='HDFS' default>
-            Kerberos 認証なしで HDFS サービスにアクセス
+            Kerberos 認証なしで HDFS サービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_fs_on_hdfs_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -1321,7 +1482,7 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
                 'fs.defaultFS' = 'hdfs://127.0.0.1:8320'
             );
             ```
-            Kerberos 認証を有効にして HDFS サービスにアクセス
+            Kerberos 認証を有効にして HDFS サービスにアクセスする
             ```sql
             CREATE CATALOG iceberg_fs_on_hdfs_kerberos_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -1406,8 +1567,8 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
 <details>
     <summary>バージョン 3.1+</summary>
     <Tabs>
-        <TabItem value='S3 Tables Rest Catalog' label='S3 Tables Rest Catalog' default>
-            [S3 Tables の統合](../best-practices/doris-aws-s3tables.md)ドキュメントを参照してください。
+        <TabItem value='S3 Tables Rest Catalog' label='S3 Tables の REST カタログ' default>
+            [S3 Tables 連携](../best-practices/doris-aws-s3tables.md)を参照してください。
             ```sql
             CREATE CATALOG aws_s3_tables PROPERTIES (
                 'type' = 'iceberg',
@@ -1422,8 +1583,8 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
             );
             ```
         </TabItem>
-        <TabItem value='AWS Glue Rest Catalog' label='AWS Glue Rest Catalog' default>
-            [S3 Tables の統合](../best-practices/doris-aws-s3tables.md)ドキュメントを参照してください。
+        <TabItem value='AWS Glue Rest Catalog' label='AWS Glue の REST カタログ' default>
+            [S3 Tables 連携](../best-practices/doris-aws-s3tables.md)を参照してください。
             ```sql
             CREATE CATALOG glue_s3 PROPERTIES (
                 'type' = 'iceberg',
@@ -1438,8 +1599,8 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
             );
             ```
         </TabItem>
-        <TabItem value='FileSystem Catalog' label='FileSystem Catalog' default>
-            [S3 Tables の統合](../best-practices/doris-aws-s3tables.md)ドキュメントを参照してください。
+        <TabItem value='FileSystem Catalog' label='FileSystem カタログ' default>
+            [S3 Tables 連携](../best-practices/doris-aws-s3tables.md)を参照してください。
             ```sql
             CREATE CATALOG test_s3tables_write_insert PROPERTIES (
                 'type' = 'iceberg',
@@ -1460,8 +1621,8 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
 <details >
     <summary>バージョン 3.0.6+</summary>
     <Tabs>
-        <TabItem value='FileSystem Catalog' label='FileSystem Catalog' default>
-            [S3 Tables の統合](../best-practices/doris-aws-s3tables.md)ドキュメントを参照してください。
+        <TabItem value='FileSystem Catalog' label='FileSystem カタログ' default>
+            [S3 Tables 連携](../best-practices/doris-aws-s3tables.md)を参照してください。
             ```sql
             CREATE CATALOG test_s3tables_catalog PROPERTIES (
                 'type' = 'iceberg',
@@ -1482,8 +1643,8 @@ Rest Catalog requires signing-region and sigv4-enabled set to true when signing-
 <details>
     <summary>バージョン 4.1.4+</summary>
     <Tabs>
-        <TabItem value='OSS Tables REST Catalog' label='OSS Tables REST Catalog' default>
-            設定と使用方法の詳細は、[Alibaba Cloud OSS Tables の統合](../best-practices/doris-aliyun-oss-tables)を参照してください。
+        <TabItem value='OSS Tables REST Catalog' label='OSS Tables の REST カタログ' default>
+            設定方法と使用方法の詳細は、[Alibaba Cloud OSS Tables 連携](../best-practices/doris-aliyun-oss-tables)を参照してください。
             ```sql
             CREATE CATALOG oss_tables PROPERTIES (
                 'type' = 'iceberg',
@@ -1527,16 +1688,16 @@ SELECT * FROM iceberg.iceberg_db.iceberg_tbl LIMIT 10;
 
 ### ファイルメタデータ列 {#file-metadata-columns}
 
-> バージョン 4.2.0 以降でサポートされています。
+> バージョン 4.2.0 からサポートしています。
 
-Doris は Iceberg データテーブルに二つの非表示メタデータ列を公開します。これらを使うと、各クエリ結果の元となった物理データファイルと行を特定できます。
+Doris は Iceberg のデータテーブルに二つの非表示メタデータ列を提供します。これらの列を使うと、クエリ結果の各行がどの物理データファイルのどの行に由来するかを特定できます。
 
 | 列 | 型 | 説明 |
 | --- | --- | --- |
-| `_file` | `STRING NOT NULL` | Iceberg データファイルに記録されている元のパス。 |
-| `_pos` | `BIGINT NOT NULL` | データファイル全体における、ゼロから始まる物理行位置。 |
+| `_file` | `STRING NOT NULL` | Iceberg のデータファイルに対して記録された元のパス。 |
+| `_pos` | `BIGINT NOT NULL` | データファイル全体を基準とする、ゼロ始まりの物理行位置。 |
 
-前提条件：前述の例に従って Iceberg Catalog を設定し、`id` 列を含み、Parquet または ORC ファイルを使用する Iceberg データテーブルを作成します。次のクエリでは、`iceberg_tbl` に `id` が `1` と `2` の行がすでに存在するとします。
+前提条件として、前述の例に従って Iceberg カタログを設定し、`id` 列を含み、Parquet、ORC、Avro のいずれかのファイルを使用する Iceberg データテーブルを作成します。次のクエリは、`iceberg_tbl` に `id` の値が `1` と `2` の行がすでに存在することを前提とします。
 
 ```sql
 SELECT id, `_file`, `_pos`
@@ -1544,7 +1705,7 @@ FROM iceberg.iceberg_db.iceberg_tbl
 ORDER BY `_file`, `_pos`;
 ```
 
-結果の例（ファイルパスはテーブルの場所によって異なります）：
+結果の例を以下に示します。ファイルパスはテーブルの格納場所に依存します。
 
 ```text
 +----+---------------------------------------+------+
@@ -1557,39 +1718,39 @@ ORDER BY `_file`, `_pos`;
 
 デフォルトでは、これらの列は `SELECT *` や `DESC` に表示されません。
 
-非表示列を `SELECT *` と `DESC` に含めるには、セッションで `show_hidden_columns` を有効にします。
+`SELECT *` や `DESC` に非表示列を含めるには、セッションで `show_hidden_columns` を有効にします。
 
 ```sql
 SET show_hidden_columns = true;
 ```
 
-関連するセッション変数：
+関連するセッション変数は以下のとおりです。
 
-| 変数 | 型 | デフォルト | 必須 | 効果 |
+| 変数 | 型 | デフォルト値 | 必須 | 効果 |
 | --- | --- | --- | --- | --- |
-| `show_hidden_columns` | `BOOLEAN` | `false` | いいえ | 非表示列を `SELECT *` と `DESC` に含めます。列を明示的に参照する場合は不要です。 |
-| `enable_file_scanner_v2` | `BOOLEAN` | `true` | いいえ | クエリがこれらのメタデータ列を参照する場合は、有効のままにする必要があります。 |
-| `force_jni_scanner` | `BOOLEAN` | `false` | いいえ | JNI リーダーはこれらのメタデータ列を生成できないため、無効のままにする必要があります。 |
+| `show_hidden_columns` | `BOOLEAN` | `false` | いいえ | `SELECT *` と `DESC` に非表示列を含めます。列を明示的に参照する場合は不要です。 |
+| `enable_file_scanner_v2` | `BOOLEAN` | `true` | いいえ | クエリでこれらのメタデータ列を参照する場合は、有効にしておく必要があります。 |
+| `force_jni_scanner` | `BOOLEAN` | `false` | いいえ | JNI リーダーはこれらのメタデータ列を生成できないため、無効にしておく必要があります。 |
 
-行位置は物理ファイル全体を基準とします。述語によるフィルタリング、削除の処理、スキャンの分割によって、残りの行の番号が振り直されることはありません。そのため、`_file` と `_pos` の組み合わせで、現在のテーブルスナップショット内の物理レコードを特定できます。データファイルの再書き込みやコンパクションで両方の値が変わる可能性があるため、安定した論理行 ID として使用してはいけません。
+行位置は物理ファイル全体を基準とします。述語によるフィルタリング、削除処理、スキャンの分割を行っても、残った行に番号を振り直すことはありません。そのため、`_file` と `_pos` を組み合わせて、現在のテーブルスナップショット内の物理レコードを特定できます。データファイルの書き換えやコンパクションで両方の値が変わる可能性があるため、永続的な論理行 ID として使用しないでください。
 
 :::caution
-これらの列を使用できるのは、FileScannerV2 のネイティブ Parquet または ORC リーダーを介して Iceberg データテーブルを読み取る場合だけです。`enable_file_scanner_v2` が無効、`force_jni_scanner` が有効、または選択したデータファイルにネイティブ Parquet/ORC リーダーを使用できない場合、これらの列を参照するクエリは失敗します。
+これらの列は、Iceberg データテーブルを FileScannerV2 のネイティブ Parquet、ORC、Avro リーダーで読み取る場合にのみ利用できます。Avro の場合は、[実験的機能の前提条件](../file-formats/avro.md)も満たす必要があります。`enable_file_scanner_v2` が無効な場合や、`force_jni_scanner` が有効な場合、選択されたデータファイルでネイティブの Parquet/ORC/Avro リーダーを使用できない場合は、これらの列を参照するクエリが失敗します。
 
-`_file` と `_pos` は予約名であり、大文字と小文字を区別せずに比較されます。Iceberg テーブルの物理列名には使用しないでください。
+`_file` と `_pos` は、大文字と小文字を区別せずに照合される予約名です。Iceberg テーブルの物理列名として使用しないでください。
 :::
 
 ### タイムトラベル {#time-travel}
 
-Iceberg テーブルの特定のスナップショットを読み取れます。
+Iceberg テーブルの特定のスナップショットを読み取ることができます。
 
-デフォルトでは、読み取りリクエストは最新のスナップショットバージョンにアクセスします。
+デフォルトでは、読み取りリクエストは最新バージョンのスナップショットを参照します。
 
-`$snapshots` システムテーブルを使用すると、Iceberg テーブルのスナップショットを照会できます。
+Iceberg テーブルのスナップショットは、`$snapshots` システムテーブルでクエリできます。
 
 :::caution 動作の変更（4.1.4）
 
-バージョン 4.1.4 以降、`iceberg_meta()` テーブル関数は削除されました。代わりに Iceberg システムテーブル（例：`iceberg_tbl$snapshots`）を使用してメタデータを照会してください。以下の[システムテーブル](#system-tables)セクションを参照してください。
+バージョン 4.1.4 で、`iceberg_meta()` テーブル関数は削除されました。メタデータのクエリには Iceberg のシステムテーブル（例：`iceberg_tbl$snapshots`）を使用してください。後述の[システムテーブル](#system-tables)を参照してください。
 
 :::
 
@@ -1612,7 +1773,7 @@ manifest_list: oss://path/to/metadata/snap-6099853805930794326-1-dd46a1bd-219b-4
       summary: {"added-data-files":"1","added-records":"1","added-files-size":"1367","changed-partition-count":"1","total-records":"4","total-files-size":"4109","total-data-files":"3","total-delete-files":"0","total-position-deletes":"0","total-equality-deletes":"0"}
 ```
 
-`FOR TIME AS OF` 句と `FOR VERSION AS OF` 句を使用すると、スナップショット ID またはスナップショットの作成時刻に基づいて過去のデータを読み取れます。例を示します。
+`FOR TIME AS OF` 句と `FOR VERSION AS OF` 句を使用すると、スナップショット ID またはスナップショットの作成時刻を指定して、履歴データを読み取れます。以下に例を示します。
 
 ```sql
 -- Read data as of a specific timestamp
@@ -1622,19 +1783,19 @@ SELECT * FROM iceberg_table FOR TIME AS OF '2023-01-01 00:00:00';
 SELECT * FROM iceberg_table FOR VERSION AS OF 123456789;
 ```
 
-4.1.5 以降、`FOR TIME AS OF` は `yyyy-MM-dd HH:mm:ss` の後に小数秒を 1～9 桁指定できます。値はセッションのタイムゾーンで解釈され、スナップショットの選択に使用するミリ秒に変換されます。例：`FOR TIME AS OF '2024-01-01 12:00:00.123456'`。スナップショットの選択精度はミリ秒です。この構文を受け付けても、スナップショット時刻がナノ秒精度で保持されるわけではありません。
+4.1.5 以降、`FOR TIME AS OF` では、小数秒を 1 桁から 9 桁まで指定できます。小数部は `yyyy-MM-dd HH:mm:ss` の後に記述します。指定値はセッションのタイムゾーンで解釈され、スナップショットの選択用にミリ秒単位に変換されます。たとえば、`FOR TIME AS OF '2024-01-01 12:00:00.123456'` のように指定します。スナップショット選択の精度はミリ秒で、この構文を使ってもスナップショットの時刻はナノ秒精度では保持されません。
 
-Doris 4.1.5 では、列名の変更、列の削除、型の昇格、パーティション進化の後に過去のスナップショットを読み取る際の問題も修正されました。各ファイルは、現在の仕様だけでなく、書き込み時に有効だったパーティション仕様に従って解釈されます。過去のデータを照会するクエリを、現在のマテリアライズドビューを読み取るように書き換えてはいけません。
+Doris 4.1.5 では、列名の変更、列の削除、型の昇格、パーティション進化の後に過去のスナップショットを読み取る際の問題も修正されました。各ファイルは、書き込み時に有効だったパーティション仕様に基づいて解釈されます。履歴クエリを、現在のマテリアライズドビューを読み取るように書き換えてはいけません。
 
-### Branch と Tag {#branch-and-tag}
+### ブランチとタグ {#branch-and-tag}
 
 > 3.1.0 以降。
 >
-> Branch と Tag の作成、削除、管理については、[Branch と Tag の管理]セクションを参照してください。
+> ブランチとタグの作成、削除、管理については、「[ブランチとタグの管理]」を参照してください。
 
-Iceberg テーブルの特定の Branch と Tag を読み取れます。
+Iceberg テーブルの特定のブランチやタグを指定して読み取ることができます。
 
-Spark や Trino などのシステムとの互換性のため、複数の構文をサポートしています。
+Spark/Trino などのシステムとの互換性を確保するため、複数の構文をサポートしています。
 
 ```sql
 -- BRANCH
@@ -1648,68 +1809,69 @@ SELECT * FROM iceberg_tbl@tag("name" = "tag1");
 SELECT * FROM iceberg_tbl FOR VERSION AS OF 'tag1';
 ```
 
-`FOR VERSION AS OF` 構文では、Doris がパラメータをタイムスタンプと Branch/Tag 名のどちらとして扱うかを自動で判定します。
+`FOR VERSION AS OF` 構文では、Doris がパラメーターをタイムスタンプとブランチ名またはタグ名のどちらとして扱うかを自動的に判定します。
 
-### View {#view}
+### ビュー {#view}
 
 > 3.1.0 以降
 
-Iceberg View のクエリをサポートします。View のクエリは通常のテーブルクエリと同じように動作します。次の点に注意してください。
+Iceberg ビューは通常のテーブルと同じようにクエリできます。
 
-- `hms` 型の Iceberg Catalog のみをサポートします。
-- View 定義の SQL は Doris の SQL 方言と互換性が必要です。互換性がない場合は解析エラーが発生します（方言変換機能は将来のバージョンで提供予定です）。
+- メタデータサービスは Iceberg ビューに対応している必要があります。対応するサービスには Hive Metastore（`hms`）や Iceberg REST カタログ（`rest`）があります。REST 経由でのビューの読み取りには、`iceberg.rest.view-enabled` も必要です。この設定のデフォルトは `true` です。
+- デフォルトでは、Doris はビューを書き込んだエンジン向けの SQL を実行します。その SQL で使用する構文と関数は、Doris がサポートしている必要があります。
+- 5.0.0 以降、`iceberg.view.dialect-mode` を有効にすると、ビューに保存されている Doris SQL を実行できます。[Iceberg ビューの方言モード](#view-dialect-mode)を参照してください。
 
-### Iceberg V3 の非表示列（Row Lineage） {#iceberg-v3-hidden-columns-row-lineage}
+### Iceberg V3 の非表示列（行リネージ） {#iceberg-v3-hidden-columns-row-lineage}
 
 :::tip
-これは実験的な機能で、バージョン 4.1.0 以降でサポートされています。
+これは実験的機能で、バージョン 4.1.0 からサポートしています。
 :::
 
-Doris は Iceberg V3 テーブルの Row Lineage 非表示列を照会できます。Iceberg V3 には行の系譜データを含むシステム非表示列が導入されており、データの変更履歴の追跡に使用されます。増分同期やデータ監査に適しています。
+Doris では、Iceberg V3 テーブルの行リネージ用の非表示列をクエリできます。Iceberg V3 では、データの変更履歴を追跡するために、行リネージを格納するシステム管理の非表示列が導入されました。増分同期やデータ監査に適しています。
 
-- `_row_id`：データ行を一意に識別する数値です（データが書き込まれたファイルと位置に基づいて生成されます）。
-- `_last_updated_sequence_number`：この行が最後に変更されたときの Sequence Number です。`UPDATE` または `MERGE INTO` でデータを更新すると、この数値はバージョン番号とともに自動で増加します。
+- `_row_id`：データ行を一意に識別する数値。データを書き込んだファイルとファイル内の位置を基に生成されます。
+- `_last_updated_sequence_number`：この行が最後に変更されたときのシーケンス番号。`UPDATE` または `MERGE INTO` でデータが更新されると、この値はバージョン番号とともに自動的に増加します。
 
-**非表示列を照会する方法：**
+**非表示列のクエリ方法**
 
-デフォルトでは、非表示列は `DESC` や `SELECT *` に表示されません。列名を直接指定すると明示的に照会できます。
+デフォルトでは、`DESC` や `SELECT *` に非表示列は表示されません。列名を直接指定して、明示的にクエリできます。
 
 ```sql
 SELECT id, _row_id, _last_updated_sequence_number FROM iceberg_tbl;
 ```
 
-セッション変数 `show_hidden_columns` を有効にすると、`DESC` や `SELECT *` などの通常の表示にも非表示列を含められます。
+`DESC` や `SELECT *` などの通常の結果にも非表示列を表示するには、セッション変数 `show_hidden_columns` を有効にします。
 
 ```sql
 SET show_hidden_columns = true;
 DESC iceberg_tbl;
 ```
 
-**注意事項：**
+**注記**
 
-1. これらの行単位のパラメータを生成するには、Iceberg テーブルの形式バージョン（`format-version`）を `3` に設定する必要があります。V1 や V2 形式のテーブルで Row Lineage 列を照会すると、エラーになる場合があります。
-2. 非表示列はシステムが管理します。`INSERT` などの書き込みステートメントで、ユーザーが `_row_id` や `_last_updated_sequence_number` 列を明示的に指定したり、書き込んだりすることはできません。バージョン 4.1.4 以降、`format-version >= 3` のテーブルに対する `INSERT` の列リストに Row Lineage 列を指定すると、`Cannot specify invisible column '<name>' in INSERT statement` というエラーが直ちに発生します。
+1. これらの行レベルの値を生成するには、Iceberg テーブルの形式バージョン（`format-version`）を `3` に設定する必要があります。V1 および V2 形式のテーブルで行リネージ列をクエリすると、エラーになる場合があります。
+2. 非表示列はシステムが管理します。`_row_id` や `_last_updated_sequence_number` を `INSERT` などの書き込み文で明示的に指定したり、これらの列に書き込んだりすることはできません。バージョン 4.1.4 以降、`INSERT` 文の列リストに行リネージ列を指定し、対象テーブルが `format-version >= 3` の場合は、`Cannot specify invisible column '<name>' in INSERT statement` というエラーで直ちに失敗します。
 
 ### Iceberg V3 のデフォルト値 {#iceberg-v3-default-values}
 
-> バージョン 4.1.4 以降でサポートされています。
+> バージョン 4.1.4 からサポートしています。
 
-Iceberg V3 では二種類の列デフォルト値が定義されており、Doris は両方をサポートします。
+Iceberg V3 は列のデフォルト値を二種類定義しており、Doris はその両方をサポートしています。
 
-- `initial-default`：列を追加したときに**既存の過去のデータ**に割り当てるデフォルト値です。列が存在する前に書き込まれた古いデータファイルを読み取る場合、Doris は NULL ではなくこのデフォルト値を返します。Parquet と ORC の両方に対応し、最上位の列、`STRUCT` 内のネストしたサブフィールド、全体が存在しない複合型の親列を対象とします。述語評価にも適用されます。
-- `write-default`：書き込み時に**指定されなかった列**に設定するデフォルト値です。`INSERT INTO t (subset of columns) VALUES (...)` では、列リストにない列に現在の `write-default` が書き込まれます（以前のバージョンでは NULL が書き込まれていました）。
+- `initial-default`：列の追加時に**既存の履歴データ**に割り当てるデフォルト値です。列が追加される前に書き込まれたデータファイルを読み取ると、Doris は NULL の代わりにこのデフォルト値を返します。Parquet と ORC の両方に対応し、トップレベルの列、`STRUCT` 内のネストされたサブフィールド、複合型の親列全体が欠落している場合に適用されます。述語の評価時にも有効です。
+- `write-default`：書き込み時に**指定されていない列**に補うデフォルト値です。`INSERT INTO t (subset of columns) VALUES (...)` で列リストに含まれない列には、現在の `write-default` が書き込まれます。これより前のバージョンでは NULL が書き込まれていました。
 
-**DDL でデフォルト値を指定する方法：**
+**DDL でのデフォルト値の指定**
 
 ```sql
 ALTER TABLE iceberg_tbl ADD COLUMN c1 INT DEFAULT 10;
 ```
 
-このステートメントは Iceberg の `write-default` と `initial-default` の両方を設定します。テーブルの `format-version` が `3` であることが**必須**です。V1 と V2 のテーブルは、NULL 以外のデフォルト値を持つ列をサポートしません。
+この文は、Iceberg の `write-default` と `initial-default` の両方を設定します。**テーブルの `format-version` が `3` である必要があります**。V1 および V2 のテーブルでは、NULL 以外のデフォルト値を持つ列はサポートされません。
 
-**`DEFAULT()` 式：**
+**`DEFAULT()` 式**
 
-バージョン 4.1.4 以降、DML で列のデフォルト値を明示的に参照する `DEFAULT(<column>)` 式を使用できます。`INSERT`、`UPDATE ... SET`、`MERGE INTO` の各分岐で使用できます。
+バージョン 4.1.4 以降、`DEFAULT(<column>)` 式を使用して、DML で列のデフォルト値を明示的に参照できます。`INSERT`、`UPDATE ... SET`、`MERGE INTO` の各分岐で使用できます。
 
 ```sql
 INSERT INTO iceberg_tbl VALUES (1, DEFAULT(c1));
@@ -1720,45 +1882,516 @@ MERGE INTO iceberg_tbl t USING src s ON t.id = s.id
 WHEN NOT MATCHED THEN INSERT VALUES (s.id, DEFAULT(c1));
 ```
 
-動作：
+動作は以下のとおりです。
 
-- 書き込み先が Iceberg テーブルの場合、`DEFAULT()` はその書き込みで固定された Iceberg スキーマに対して解決されます。書き込み対象に含まれない列を参照すると、`DEFAULT requires a target column reference` または `Cannot find column information for DEFAULT(<col>)` が報告されます。
-- Iceberg 以外の列では、その列のデフォルト値が使用されます。デフォルト値がなく、列が NOT NULL または自動増分の場合、`Column '<name>' has no default value and does not allow NULL or column is auto-increment` というエラーが発生します。NULL を許容し、デフォルト値がない場合は NULL が使用されます。
+- 書き込み先が Iceberg テーブルの場合、`DEFAULT()` は、その書き込み用に固定された Iceberg スキーマに基づいて解決されます。書き込み対象に含まれない列を参照すると、`DEFAULT requires a target column reference` または `Cannot find column information for DEFAULT(<col>)` が報告されます。
+- Iceberg 以外の列では、その列のデフォルト値を使用します。デフォルト値のない列が NOT NULL または自動採番列の場合は、`Column '<name>' has no default value and does not allow NULL or column is auto-increment` が報告されます。NULL を許容し、デフォルト値がない場合は NULL が使用されます。
 - その他のエラーには、`DEFAULT requires a column reference, but got: <expr>` と `DEFAULT cannot be used on generated column '<name>'` があります。
 
-:::info 注
+:::info 注記
 
-Iceberg の `write-default` は書き込み側コネクタの概念です。`DESCRIBE`、`SHOW CREATE TABLE`、`information_schema.columns.COLUMN_DEFAULT` には**公開されません**。
+Iceberg の `write-default` は、コネクターの書き込み側の概念です。`DESCRIBE`、`SHOW CREATE TABLE`、`information_schema.columns.COLUMN_DEFAULT` には**表示されません**。
 
 :::
+
+## Iceberg ビューの方言モード {#view-dialect-mode}
+
+> 5.0.0 以降
+
+Iceberg ビューは、複数のクエリエンジン向けの SQL を保存できます。各 SQL 文には、`spark` や `doris` などの方言が割り当てられています。[Iceberg のビュー仕様](https://iceberg.apache.org/view-spec/)では、これらのエントリを表現（representation）と呼びます。
+
+Iceberg カタログでは、Doris は通常、ビューの現在のバージョンを書き込んだエンジン向けの SQL を実行します。Spark がそのバージョンを書き込んだ場合、Doris は Spark SQL の解析に失敗することがあります。また、関数の意味が異なる場合は、異なる結果を返すことがあります。`iceberg.view.dialect-mode` を `true` に設定すると、ビューに保存された Doris SQL を実行できます。このモードでは、テーブル名は保存済みの名前空間で解決され、クエリ結果には宣言済みの列と型が使用されます。Doris は、ビューが読み取るテーブルに対する呼び出し元の権限も確認します。
+
+方言モードのデフォルトは `false` です。Hive カタログでは通常、Hive Metastore に保存された SQL のコピーを使用します。[Hive カタログから Iceberg ビューを読み取る](#view-dialect-mode-hive-catalog)を参照してください。
+
+:::caution
+方言モードを有効にする前に、クエリ対象のビューに Doris SQL が保存されていることを確認してください。5.0.0 では、外部ツールで[ビューに Doris SQL を追加](#add-doris-sql-to-view)できます。
+:::
+
+### 対応するカタログ {#view-dialect-mode-catalogs}
+
+| カタログ | 対象範囲 |
+| --- | --- |
+| `iceberg.catalog.type = rest` の Iceberg カタログ | REST カタログ内の Iceberg ビュー。 |
+| `iceberg.catalog.type = hms` の Iceberg カタログ | Hive Metastore 内の Iceberg ビュー。 |
+| Hive Metastore を使用する Hive カタログ | Hive Metastore 内の Iceberg ビュー。従来の Hive ビューには、既存のクエリと権限の規則が適用されます。[Hive カタログから Iceberg ビューを読み取る](#view-dialect-mode-hive-catalog)を参照してください。 |
+
+その他の種類のカタログで `iceberg.view.dialect-mode` を `true` に設定すると、`CREATE CATALOG` と `ALTER CATALOG` の両方で拒否されます。これには、Hadoop、Glue、DLF、JDBC、S3 Tables を使用する Iceberg カタログ、および Alibaba Cloud DLF を使用する Hive カタログが含まれます。
+
+```text
+iceberg.view.dialect-mode=true is supported only by Iceberg REST and HMS catalogs and by Hive catalogs on a Hive Metastore
+```
+
+### カタログプロパティ {#view-dialect-mode-properties}
+
+| プロパティ | デフォルト値 | 対応するカタログ | 説明 |
+| --- | --- | --- | --- |
+| `iceberg.view.dialect-mode` | `false` | [対応するカタログ](#view-dialect-mode-catalogs)を参照。 | 方言モードを有効にします。`true` または `false` を大文字と小文字を区別せずに受け付けます。他の値を指定すると、`The parameter iceberg.view.dialect-mode is wrong, value is ...` を含むエラーが発生します。 |
+| `iceberg.view.catalog-mapping.<name>` | 未設定 | 方言モードと同じ。 | 方言モードでは、大文字と小文字を区別するカタログ名 `<name>` を Doris のカタログにマッピングします。対象となるのは、ビューの SQL で使用されるカタログ名、またはビューに保存されたデフォルトカタログ名です。マッピング元の名前ごとに一つのプロパティを設定します。マッピング元の名前とマッピング先の両方に、空白以外の文字が含まれている必要があります。Doris はクエリ時にマッピング先を検索するため、マッピングの設定後に対象のカタログを作成することもできます。[名前解決とカタログのマッピング](#view-dialect-mode-name-resolution)を参照してください。 |
+| `iceberg.view.compatible-dialects` | `spark` | 方言モードと同じ。 | 予約済みで、現時点では動作に影響しません。カンマ区切りのリストを受け付けます。Doris は空の項目と前後の空白を無視します。空でない項目として指定できるのは `spark` のみで、大文字と小文字は区別しません。他の項目を指定すると `iceberg.view.compatible-dialects currently accepts only spark` が報告されます。 |
+| `iceberg.hms.hive-view.enabled` | `false` | Iceberg HMS のみ。 | Hive Metastore 内の従来の Hive ビューを一覧表示し、読み取ります。`true` または `false` を大文字と小文字を区別せずに受け付けます。このプロパティは方言モードとは独立して動作します。他のカタログで `true` に設定すると、`iceberg.hms.hive-view.enabled=true is supported only by Iceberg HMS catalogs` が報告されます。[Iceberg HMS カタログから従来の Hive ビューを読み取る](#iceberg-hms-hive-views)を参照してください。 |
+
+`CREATE CATALOG` と `ALTER CATALOG` は、これらの任意のプロパティを検証します。変更は以降のクエリに適用されます。マッピング名または値が空白の場合は、`needs a catalog name after the prefix and a Doris catalog name as its value` を含むエラーが発生します。
+
+### クイックスタート {#view-dialect-mode-example}
+
+ビューに対応する Iceberg REST カタログを使用します。REST サービスに接続する主体には、名前空間とビューを作成する権限が必要です。Doris では、カタログを作成・変更でき、ビューをクエリできるアカウントを使用してください。例の両方のビューは、必須の `int` 型の列として `declared_col` を宣言しています。
+
+- `v_demo` には `spark` と `doris` の両方の SQL が保存されています。現在のバージョンは 2 で、`engine-name` は `Spark` に設定されています。
+- `v_spark_only` には `spark` の SQL のみが保存されています。現在のバージョンは 1 です。
+
+| ビュー | 方言 | SQL |
+| --- | --- | --- |
+| `v_demo` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+| `v_demo` | `doris` | `SELECT CAST(42 AS INT) AS doris_value` |
+| `v_spark_only` | `spark` | `SELECT CAST(7 AS INT) AS spark_value` |
+
+サンプルビューを作成するには、次の Python 3 スクリプトを、`demo_db` がまだ存在しないテスト用 REST カタログに対して実行します。このスクリプトは、認証やパスのプレフィックスが設定されていない REST エンドポイントを前提としています。`rest_api` とリクエストの認証情報は、使用するカタログに合わせて変更してください。スクリプトは両方のビューを作成した後、`v_demo` の二番目のバージョンをコミットします。このバージョンでは Doris SQL を追加し、書き込みエンジンとして Spark を記録します。
+
+```python
+import json
+import time
+from urllib.request import Request, urlopen
+
+rest_api = "http://127.0.0.1:8181/v1"
+namespace = "demo_db"
+views_path = f"/namespaces/{namespace}/views"
+
+
+def post(path, body):
+    request = Request(rest_api + path, json.dumps(body).encode(),
+                      {"Content-Type": "application/json"}, method="POST")
+    with urlopen(request) as response:
+        return json.load(response)
+
+
+def version(version_id, representations):
+    return {"version-id": version_id, "schema-id": 0,
+            "timestamp-ms": int(time.time() * 1000),
+            "summary": {"engine-name": "Spark"}, "default-namespace": [namespace],
+            "representations": representations}
+
+
+post("/namespaces", {"namespace": [namespace], "properties": {}})
+schema = {"type": "struct", "schema-id": 0, "fields": [
+    {"id": 1, "name": "declared_col", "type": "int", "required": True}
+]}
+spark = {"type": "sql", "dialect": "spark", "sql": "SELECT CAST(7 AS INT) AS spark_value"}
+doris = {"type": "sql", "dialect": "doris", "sql": "SELECT CAST(42 AS INT) AS doris_value"}
+demo = post(views_path, {"name": "v_demo", "schema": schema, "view-version": version(1, [spark])})
+post(views_path, {"name": "v_spark_only", "schema": schema, "view-version": version(1, [spark])})
+post(f"{views_path}/v_demo", {
+    "requirements": [{"type": "assert-view-uuid", "uuid": demo["metadata"]["view-uuid"]}],
+    "updates": [
+        {"action": "add-view-version", "view-version": version(2, [spark, doris])},
+        {"action": "set-current-view-version", "view-version-id": -1},
+    ],
+})
+```
+
+Doris で、同じ REST カタログを参照するカタログを二つ作成します。`iceberg_ctl` ではデフォルト設定を使用し、`iceberg_view_ctl` では方言モードを有効にします。`uri` は、FE からアクセスできるアドレスに置き換えてください。利用するサービスに応じて、ウェアハウス、認証、[ストレージの設定](#supported-storage-systems)を指定してください。
+
+```sql
+CREATE CATALOG iceberg_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181'
+);
+
+CREATE CATALOG iceberg_view_ctl PROPERTIES (
+    'type' = 'iceberg',
+    'iceberg.catalog.type' = 'rest',
+    'uri' = 'http://127.0.0.1:8181',
+    'iceberg.view.dialect-mode' = 'true'
+);
+```
+
+`v_demo` を `iceberg_ctl` 経由でクエリします。Doris は、書き込みエンジンの `spark` 向けの SQL と、その SQL の列エイリアスを使用します。
+
+```sql
+SELECT * FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++-------------+
+| spark_value |
++-------------+
+|           7 |
++-------------+
+```
+
+同じビューを `iceberg_view_ctl` 経由でクエリします。Doris は Doris SQL を実行し、ビューで宣言された列名を返します。
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+
+| declared_col |
++--------------+
+|           42 |
++--------------+
+```
+
+`DESC` は、両方のカタログで宣言済みの列を表示します。
+
+```sql
+DESC iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------------+------+------+------+---------+-------+
+| Field        | Type | Null | Key  | Default | Extra |
++--------------+------+------+------+---------+-------+
+| declared_col | int  | No   | true | NULL    |       |
++--------------+------+------+------+---------+-------+
+```
+
+`iceberg_ctl` を経由して `declared_col` を直接クエリすると、`Unknown column 'declared_col'` が報告されます。この SQL が公開するのは `spark_value` だけです。方言モードを有効にすると、クエリ結果に `declared_col` が現れます。
+
+Spark SQL のみを含むビューは、`7` を `iceberg_ctl` 経由のクエリに返します。同じビューを `iceberg_view_ctl` 経由でクエリすると、次のエラーが発生します。
+
+```sql
+SELECT * FROM iceberg_view_ctl.demo_db.v_spark_only;
+```
+
+```text
+View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+`ALTER CATALOG` で設定を変更すると、以降のクエリに反映されます。
+
+```sql
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'true');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- Returns 42
+
+ALTER CATALOG iceberg_ctl SET PROPERTIES ('iceberg.view.dialect-mode' = 'false');
+SELECT * FROM iceberg_ctl.demo_db.v_demo;  -- Returns 7
+```
+
+### 方言モードを有効にした場合の動作 {#view-dialect-mode-behavior}
+
+| 動作 | 無効（デフォルト） | 有効 |
+| --- | --- | --- |
+| SQL の実行 | 書き込みエンジン向けの SQL を実行します。[SQL の選択](#view-dialect-mode-sql-selection)を参照してください。 | 保存された Doris SQL を実行します。ビューに Doris SQL がない場合はエラーになります。 |
+| ビューの SQL 内のテーブル名 | ビューが属するカタログとデータベース内で名前を解決します。 | ビューに保存された名前空間とカタログのマッピングを使用します。[名前解決とカタログのマッピング](#view-dialect-mode-name-resolution)を参照してください。 |
+| クエリ結果の列 | SQL で決まる列名と型を使用します。 | ビューで宣言された列名と型を使用します。[宣言済みの列](#view-dialect-mode-columns)を参照してください。 |
+| 権限 | Doris はビューに対する権限を確認します。 | Doris は、ビューの読み取り先に対する権限も確認します。[権限の確認](#view-dialect-mode-privileges)を参照してください。 |
+| `SHOW CREATE VIEW` | エラーを返し、`SHOW CREATE TABLE` を使用するように案内します。 | 宣言済みの列名と Doris SQL を含む `CREATE VIEW` 文を表示します。 |
+| `SHOW CREATE TABLE` | デフォルトの規則で選択された SQL を含む `CREATE VIEW` 文を表示します。 | `SHOW CREATE VIEW` と同じ文を表示します。 |
+
+方言モードのビューに保存された Doris SQL には、次の規則も適用されます。
+
+- 修飾されていないユーザー定義関数は、`CREATE GLOBAL FUNCTION` で作成したグローバル関数の中から解決されます。データベーススコープの関数を呼び出すには、`db.func(...)` を使用します。組み込み関数は通常どおり動作します。
+- Doris は、呼び出し元の `sql_mode` にかかわらず、デフォルトの SQL モードで SQL を解析します。たとえば、`||` は論理 OR を表し、バックスラッシュは文字列内の文字をエスケープします。文字列の連結には `concat()` を使用してください。
+- ビューの本体はクエリである必要があります。`INSERT` や `SELECT ... INTO OUTFILE` などのコマンドを使用すると、`View ... must contain a query` が報告されます。
+- 方言モードのビューが自身を直接または間接的に読み取ると、`Circular external view reference` が報告されます。Doris は、方言モードが無効なカタログをまたぐ循環も検出します。循環の検出ではカタログを個別に識別するため、同じビューに二つのカタログからアクセスする場合は、それぞれのカタログのマッピングを使用できます。
+
+### SQL の選択 {#view-dialect-mode-sql-selection}
+
+**方言モードが無効な場合**
+
+- Iceberg カタログでは、現在のバージョンのサマリーに記録された `engine-name` と大文字と小文字を区別せずに照合して、該当する方言の SQL を使用します。`engine-name` が存在しないか空の場合、Doris は `doris` 方言を探します。一致する方言がなければ、最初の SQL 文を使用します。
+- Hive カタログでは、Hive Metastore に保存された SQL のコピーを使用します。Iceberg は、`hive` の SQL があればそれを保存し、なければ最初の SQL 文を保存します。
+
+**方言モードが有効な場合**
+
+Doris は型が `sql` の表現を対象とし、`doris` 方言を大文字と小文字を区別せずに検索します。Doris SQL が存在しない場合、ビューは `View <view_name>: no executable SQL representation. Stored dialects: [...], enabled converters: []` を返します。このモードでは方言の変換やフォールバックは行われません。
+
+方言名を大文字と小文字を区別せずに比較し、重複があれば `duplicate SQL dialect ...` が報告されます。方言名または SQL 文が空、あるいは空白文字だけの場合は、`invalid SQL representation with an empty dialect or SQL` が報告されます。Doris が選択しない表現にも、これらの検証が適用されます。
+
+SQL の選択に失敗すると、`SELECT`、`SHOW CREATE VIEW`、`SHOW CREATE TABLE` はエラーを返します。`DESC` では引き続き宣言済みの列を確認できます。保存された表現と診断情報を確認するには、[SHOW VIEW DIALECTS](#view-dialect-mode-show) を使用します。
+
+### 名前解決とカタログのマッピング {#view-dialect-mode-name-resolution}
+
+Iceberg ビューの各バージョンには名前空間（`default-namespace`）が記録され、カタログ（`default-catalog`）も記録される場合があります。たとえば Spark は、ビューの作成時に有効だったカタログと名前空間を保存できます。
+
+| SQL 内のテーブル名 | カタログ | 名前空間（Doris ではデータベース） |
+| --- | --- | --- |
+| `tbl` | 保存済みの `default-catalog`。保存されていない場合は、ビューの読み取りに使用したカタログ。 | 保存済みの `default-namespace`。 |
+| `db.tbl` | `tbl` と同じ。 | `db`。 |
+| `ctl.db.tbl` | `ctl`。 | `db`。 |
+| `ctl.ns1.ns2.tbl` | `ctl`。 | ネストされた名前空間 `ns1.ns2`。 |
+
+Doris は、マッピング元のカタログ名を以下の順序で解決します。
+
+1. 名前が現在の Doris カタログまたはその参照先の Iceberg カタログと一致する場合も、明示的な `iceberg.view.catalog-mapping.<name>` を適用します。マッピング先には、現在のカタログ、別のカタログ、または `internal` を指定できます。
+2. マッピングがなく、名前が現在の Doris カタログまたはその参照先の Iceberg カタログと一致する場合は、現在の Doris カタログを使用します。
+3. その他のマッピング元の名前には、同名の別の Doris カタログがすでに存在する場合でも、マッピングが必要です。たとえば、`lakehouse` のマッピングがない場合、Doris は次のエラーを報告します。
+
+```text
+Missing catalog mapping for lakehouse in view `iceberg_view_ctl`.`sales`.`v_orders`
+```
+
+修飾なしのテーブル名を使用するには、名前空間が保存されている必要があります。名前空間が保存されていない場合、Doris は `No default namespace in external view ...` を報告します。
+
+方言モードが無効な場合、カタログ名を含まない名前は、ビュー自身のカタログとデータベースで解決されます。明示的に指定されたカタログ名は、Doris で直接解決されます。
+
+たとえば、Spark が `v_orders` を `USE lakehouse.sales` の実行後に作成するとします。このビューは、`lakehouse` をデフォルトカタログとして、`sales` をデフォルトの名前空間として保存します。ビューの Doris SQL は、Iceberg テーブルと Doris の内部テーブルを結合します。
+
+```sql
+SELECT o.order_id, o.amount, u.level
+FROM orders o
+JOIN doris_dim.dim_db.user_level u ON o.user_id = u.user_id
+```
+
+Doris でクエリに使用するカタログに、両方のマッピングを設定します。
+
+```sql
+ALTER CATALOG iceberg_view_ctl SET PROPERTIES (
+    'iceberg.view.catalog-mapping.lakehouse' = 'iceberg_view_ctl',
+    'iceberg.view.catalog-mapping.doris_dim' = 'internal'
+);
+```
+
+Doris は `orders` を `iceberg_view_ctl.sales.orders` に、`doris_dim.dim_db.user_level` を `internal.dim_db.user_level` に解決します。マッピング元には、ビューで使用している名前を指定します。
+
+### 宣言済みの列 {#view-dialect-mode-columns}
+
+方言モードが有効な場合、宣言された列名が SQL のエイリアスより優先されます。SQL が返す列数は宣言と一致する必要があります。一致しない場合、Doris は `View <view_name> returns <n> columns, but declares <m>` を報告します。結果の各列の型は、宣言された型と一致するか、その型に拡張できる必要があります。拡張可能な列は、Doris が宣言された型にキャストします。
+
+たとえば、`sales.v_order_count` が `cnt` を Iceberg の `int` として宣言し、`SELECT COUNT(*) AS cnt FROM orders` を実行するとします。`COUNT(*)` は `BIGINT` を返すため、次のエラーが発生します。
+
+```text
+View `iceberg_view_ctl`.`sales`.`v_order_count`: column cnt returns BIGINT, which does not widen to its declared type INT
+```
+
+Doris は、結果を検証する前に、宣言に[Iceberg から Doris への型マッピング](iceberg-catalog/doris-type-mapping.md)を適用します。
+
+| SQL の結果の型 | 拡張先の型 |
+| --- | --- |
+| 任意の型 | 同じ型。 |
+| `NULL` | 任意の型。 |
+| `CHAR`、`VARCHAR` | `STRING`、または元の長さ以上の `VARCHAR`。 |
+| `TINYINT`、`SMALLINT`、`INT`、`BIGINT`、`LARGEINT` | より広い範囲を持つ整数型、または整数部の桁数が十分な `DECIMAL`。たとえば、`INT` は `DECIMAL(10, 0)` や `DECIMAL(12, 2)` に拡張できます。 |
+| `DECIMAL(p1, s1)` | `DECIMAL(p2, s2)`。条件は `s2 >= s1` かつ `p2 - s2 >= p1 - s1`。 |
+| `FLOAT` | `DOUBLE`。 |
+| `DATE` | `DATETIME`。 |
+| `DATETIME(s1)` | `DATETIME(s2)`。条件は `s2 >= s1`。 |
+| `TIMESTAMPTZ(s1)` | `TIMESTAMPTZ(s2)`。条件は `s2 >= s1`。 |
+| `ARRAY`、`MAP` | 同じコンテナー型。要素、キー、値の型は、この表に従って拡張できます。 |
+| `STRUCT` | フィールド数が同じで、フィールド名が大文字と小文字を区別せずに一致する構造体。フィールドの型にも同じ規則が適用されます。NULL を許容するフィールドを必須に変更することはできません。 |
+
+- 文字列リテラルまたは `VARCHAR` の結果は、Iceberg の `string` に拡張できます。
+- `42` などの整数リテラルは、Iceberg の `int` に拡張できます。
+- `DATETIME` の結果は、Iceberg の `timestamp` に拡張できます。
+- `COUNT(*)` の列は Iceberg の `long` として宣言するか、結果が範囲内に収まる場合は `CAST(COUNT(*) AS INT)` を使用します。
+- `SUM` を `DECIMAL(10, 2)` 列に適用すると、`DECIMAL(38, 2)` が返ります。ビューで `decimal(20, 2)` を宣言する場合は、`CAST(SUM(amount) AS DECIMAL(20, 2)) AS total` を使用して結果を明示的にキャストします。
+
+### 権限の確認 {#view-dialect-mode-privileges}
+
+デフォルトでは、Doris は呼び出し元がビューに対する権限を持っているかを確認します。方言モードの Iceberg ビューでは、CTE やサブクエリも含め、ビューの SQL が読み取るすべてのテーブルやビューの列に対する権限も確認します。
+
+[マッピングの例](#view-dialect-mode-name-resolution)では、`user1` にビューへの権限だけを付与しても不十分です。
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.v_orders TO user1;
+```
+
+ビューが読み取る二つのテーブルへのアクセス権限を付与します。
+
+```sql
+GRANT SELECT_PRIV ON iceberg_view_ctl.sales.orders TO user1;
+GRANT SELECT_PRIV ON internal.dim_db.user_level TO user1;
+```
+
+SQL が内部ビュー、従来の Hive ビュー、または方言モードが無効なカタログ内の外部ビューを読み取る場合、権限の確認はそのネストされたビューまでで終了します。Iceberg ビューの `security` プロパティが `definer` の場合、方言モードでのクエリは `External view <view_name> requires definer rights` を返して失敗します。
+
+### ビューの SQL を確認する {#view-dialect-mode-show}
+
+**SHOW VIEW DIALECTS**
+
+[SHOW VIEW DIALECTS](../../sql-manual/sql-statements/table-and-view/view/SHOW-VIEW-DIALECTS.md) は保存済みの表現を一覧表示し、選択された SQL を示します。方言モードでは、保存済みの表現ごとに一行が表示されます。方言モードが無効な場合、結果には選択された SQL のみが表示されます。
+
+方言モードが無効な状態で `v_demo` を確認する例を示します。
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| View   | Kind   | Version | Dialect | Selected | Sql                                  | Diagnostic |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+| v_demo | LEGACY |         | spark   | true     | SELECT CAST(7 AS INT) AS spark_value |            |
++--------+--------+---------+---------+----------+--------------------------------------+------------+
+```
+
+方言モードを有効にすると、`doris` の行が選択されます。
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| View   | Kind         | Version | Dialect | Selected | Sql                                   | Diagnostic |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+| v_demo | ICEBERG_VIEW | 2       | spark   | false    | SELECT CAST(7 AS INT) AS spark_value  |            |
+| v_demo | ICEBERG_VIEW | 2       | doris   | true     | SELECT CAST(42 AS INT) AS doris_value |            |
++--------+--------------+---------+---------+----------+---------------------------------------+------------+
+```
+
+Spark SQL しか保存されていないビューでは、`Diagnostic` に行が選択されなかった理由が表示されます。
+
+```sql
+SHOW VIEW DIALECTS FROM iceberg_view_ctl.demo_db.v_spark_only\G
+```
+
+```text
+*************************** 1. row ***************************
+      View: v_spark_only
+      Kind: ICEBERG_VIEW
+   Version: 1
+   Dialect: spark
+  Selected: false
+       Sql: SELECT CAST(7 AS INT) AS spark_value
+Diagnostic: View v_spark_only: no executable SQL representation. Stored dialects: [spark], enabled converters: []
+```
+
+**SHOW CREATE VIEW と SHOW CREATE TABLE**
+
+方言モードでは、両方のコマンドが、宣言済みの列名と選択された SQL を含む同じ `CREATE VIEW` 文を返します。
+
+```sql
+SHOW CREATE VIEW iceberg_view_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| View   | Create View                                                                    | character_set_client | collation_connection |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+| v_demo | CREATE VIEW `v_demo` (`declared_col`) AS SELECT CAST(42 AS INT) AS doris_value | utf8mb4              | utf8mb4_0900_bin     |
++--------+--------------------------------------------------------------------------------+----------------------+----------------------+
+```
+
+方言モードが無効な場合は、`SHOW CREATE TABLE` で Doris が使用する保存済みの定義を確認できます。
+
+```sql
+SHOW CREATE TABLE iceberg_ctl.demo_db.v_demo;
+```
+
+```text
++--------+--------------------------------------------------------------+
+| Table  | Create Table                                                 |
++--------+--------------------------------------------------------------+
+| v_demo | CREATE VIEW `v_demo` AS SELECT CAST(7 AS INT) AS spark_value |
++--------+--------------------------------------------------------------+
+```
+
+ビューに Doris SQL がないために方言モードで両方のコマンドが失敗する場合は、`SHOW VIEW DIALECTS` で保存済みの SQL を確認してください。
+
+### ビューに Doris SQL を追加する {#add-doris-sql-to-view}
+
+Iceberg Java API や、`add-view-version` 更新を伴う REST のビューコミットなど、Iceberg ビューのメタデータを書き込める手段を使用します。以下の Java の例では、既存の SQL を保持し、`doris` の表現を追加した新しいバージョンをコミットします。
+
+```java
+import org.apache.iceberg.catalog.TableIdentifier;
+import org.apache.iceberg.catalog.ViewCatalog;
+import org.apache.iceberg.view.ReplaceViewVersion;
+import org.apache.iceberg.view.SQLViewRepresentation;
+import org.apache.iceberg.view.View;
+import org.apache.iceberg.view.ViewRepresentation;
+import org.apache.iceberg.view.ViewVersion;
+
+// catalog is an initialized ViewCatalog, such as RESTCatalog or HiveCatalog
+static void addDorisSql(ViewCatalog catalog) {
+    View view = catalog.loadView(TableIdentifier.of("demo_db", "v_demo"));
+    ViewVersion current = view.currentVersion();
+
+    ReplaceViewVersion replace = view.replaceVersion()
+            .withSchema(view.schema())
+            .withDefaultNamespace(current.defaultNamespace())
+            .withDefaultCatalog(current.defaultCatalog());
+    // Keep the SQL for existing dialects.
+    for (ViewRepresentation representation : current.representations()) {
+        if (representation instanceof SQLViewRepresentation) {
+            SQLViewRepresentation sql = (SQLViewRepresentation) representation;
+            replace = replace.withQuery(sql.dialect(), sql.sql());
+        }
+    }
+    // Add the Doris SQL.
+    replace.withQuery("doris", "SELECT CAST(42 AS INT) AS doris_value").commit();
+}
+```
+
+方言名 `doris` は、バージョンごとに一度だけ指定してください。SQL は、[名前解決](#view-dialect-mode-name-resolution)、[関数と SQL モード](#view-dialect-mode-behavior)、[宣言済みの列](#view-dialect-mode-columns)の規則に従うクエリである必要があります。
+
+Iceberg では、`replace.drop-dialect.allowed` のデフォルト値は `false` です。そのため、ビューの置き換え時には既存の方言をすべて保持する必要があります。ビューに Doris SQL が含まれる場合、Spark SQL だけを送信する Spark の `CREATE OR REPLACE VIEW` は、デフォルトで失敗します。方言の削除を許可している場合は、Spark SQL だけを送信すると Doris SQL が削除されます。その後は、Doris SQL を復元するまで方言モードでのクエリが失敗します。ビュー定義を変更するたびに、Doris SQL も更新してください。
+
+置き換えに使用するツールが新しいバージョンのサマリーに `engine-name` を記録しない場合、デフォルトモードの Iceberg カタログも、[デフォルトの選択規則](#view-dialect-mode-sql-selection)に従って Doris SQL を選択します。名前解決、列の処理、権限の確認には、引き続きカタログのデフォルトの規則が適用されます。
+
+### Hive カタログから Iceberg ビューを読み取る {#view-dialect-mode-hive-catalog}
+
+Hive カタログでは、`iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>`、`iceberg.view.compatible-dialects` を使用して、Hive Metastore の Iceberg ビューを読み取れます。同じ方言モードの規則が適用されます。
+
+| 動作 | 無効（デフォルト） | 有効 |
+| --- | --- | --- |
+| SQL の実行 | Hive Metastore に保存されたコピーを使用します。これには `hive` の SQL が存在する場合はその SQL が、それ以外の場合は最初の SQL 文が含まれます。 | 保存された Doris SQL を使用します。 |
+| クエリ結果の列 | Hive Metastore に記録された列。 | Iceberg ビューで宣言された列。 |
+| `DROP VIEW` | Hive Metastore のエントリを削除し、ビューのメタデータファイルはストレージに残します。 | Iceberg を通じてビューを削除し、現在のメタデータファイルも削除します。 |
+
+従来の Hive ビューの HiveQL は、そのビューが属するカタログとデータベースで引き続き名前解決されます。Doris は Hive ビュー自体に対する権限を確認します。Hive ビューが Iceberg ビューを読み取る場合、Iceberg ビューにはそれが属するカタログのモードが適用されます。方言モードでは、`SHOW CREATE VIEW` を従来の Hive ビューにも使用できます。
+
+Hive カタログは従来の Hive ビューの読み取りに対応しています。`iceberg.hms.hive-view.enabled` を `true` に設定できるのは Iceberg HMS カタログだけです。
+
+### Iceberg HMS カタログから従来の Hive ビューを読み取る {#iceberg-hms-hive-views}
+
+Iceberg HMS カタログは、通常、Iceberg テーブルと Iceberg ビューを公開します。`iceberg.hms.hive-view.enabled` を `true` に設定すると、従来の Hive ビューを `SHOW TABLES` で一覧表示し、クエリできるようになります。この設定は方言モードとは独立して動作します。
+
+- Doris は保存済みの HiveQL を実行し、テーブル名を Iceberg HMS カタログで解決します。Iceberg テーブルやビューを参照する Hive ビューは、このカタログで実行できます。Hive テーブルを参照するビューでは、クエリが `Table [...] does not exist` を報告するため、Hive カタログからクエリしてください。
+- `DROP VIEW` を実行すると、`DROP VIEW from an Iceberg catalog requires a standard Iceberg view. Use a Hive catalog for traditional Hive views.` が報告されます。
+- Doris は、呼び出し元が Hive ビュー自体に対する権限を持っているかを確認します。
+
+方言モードだけを有効にした場合、従来の Hive ビューをクエリすると、`Traditional Hive view <db>.<view> requires iceberg.hms.hive-view.enabled=true or a Hive catalog` が報告されます。
+
+### 制限事項 {#view-dialect-mode-limitations}
+
+- 列や `*` の修飾子にカタログのマッピングは使えません。`ctl.db.tbl.col` のように、名前が三つを超える部分からなる列参照もサポートしていません。`FROM` や `JOIN` でテーブルにエイリアスを付けて、`alias.col` や `alias.*` を使用してください。
+- `external_catalog.name` を設定していて、ビューに保存された名前空間がその外部カタログの階層で終わる場合は、`db.tbl` のように Doris から参照可能なデータベース名を明示してください。Doris は、その保存済みの名前空間を使って修飾なしのテーブル名を解決できません。
+- 方言モードが無効なカタログのビューから、Doris の内部テーブルを読み取る方言モードのビューを読み取ることはできません。Doris は `Cannot read table ... from an external view: it was not collected before the statement took its read locks. ...` を報告します。`SET_VAR(sql_mode=...)` ヒントによって保存済み定義の解析方法が変わる場合や、行ポリシーのサブクエリが、計画作成前に収集されなかった内部テーブルを読み取る場合にも、同じエラーが発生することがあります。
+- デフォルトの `enable_strict_cast=false` では、Iceberg の必須 `timestamp` フィールドが `STRUCT` 内にある場合、Doris が精度を拡張する処理で `DATETIME(0)` からのキャストに失敗することがあります。NULL を許容しない `DATETIME(6)` の入力列であれば、精度を変更せずに宣言されたフィールドと一致します。
+- 方言モードのビューを読み取るクエリは、SQL Cache を使用しません。
+- 5.0.0 より前の FE はこれらのプロパティを無視します。ローリングアップグレードまたはダウングレード中は、同じクエリでも FE によって異なる結果が返ることがあります。方言モードを有効にする前に、すべての FE を 5.0.0 にアップグレードしてください。
+
+### 方言モードを有効にする場合 {#view-dialect-mode-best-practices}
+
+- 別のエンジンが作成したビューの解析に Doris が失敗するか、予期しない結果を返し、かつそのビューの Doris SQL を保守できる場合は、方言モードを有効にしてください。
+- 既存のビューで方言モードを試すには、[クイックスタート](#view-dialect-mode-example)に従い、同じメタデータサービスを参照する二つ目のカタログを作成します。各ビューをクエリする前に、`SHOW VIEW DIALECTS` で Doris SQL が保存されていることを確認してください。
+- Doris が `Missing catalog mapping for ...` を報告した場合は、該当する名前の `iceberg.view.catalog-mapping.<name>` を設定し、マッピング先のカタログが使用可能であることを確認してください。
+- Iceberg ビューをクエリするユーザーが、そのビューの読み取り先テーブルに対する権限を持っていることを確認してください。
+- 他のエンジンでビュー定義を変更した場合は、Doris SQL も更新してください。
 
 ## システムテーブル {#system-tables}
 
 > 3.1.0 以降
 
-Doris は、Iceberg システムテーブルを照会してテーブルのメタデータ情報を取得できます。システムテーブルを使用すると、スナップショットの履歴、マニフェストファイル、データファイル、パーティションなどのメタデータを確認できます。
+Doris では、Iceberg のシステムテーブルをクエリして、テーブルのメタデータを取得できます。システムテーブルでは、スナップショット履歴、マニフェストファイル、データファイル、パーティションなどのメタデータを確認できます。
 
-Iceberg テーブルのメタデータにアクセスするには、テーブル名の末尾に `$` とシステムテーブル名を付けます。
+Iceberg テーブルのメタデータにアクセスするには、テーブル名の末尾に `$` を付け、その後にシステムテーブル名を指定します。
 
 ```sql
 SELECT * FROM iceberg_table$system_table_name;
 ```
 
-たとえば、テーブルの履歴を確認するには、次を実行します。
+たとえば、テーブルの履歴を確認するには、以下を実行します。
 
 ```sql
 SELECT * FROM iceberg_table$history;
 ```
 
-> `all_manifests` システムテーブルはバージョン 4.0.4 以降でサポートされています。
+> `all_manifests` システムテーブルは、バージョン 4.0.4 からサポートしています。
 >
-> `position_deletes` システムテーブルはバージョン 4.1.4 以降でサポートされています。
+> `position_deletes` システムテーブルは、バージョン 4.1.4 からサポートしています。
+>
+> `labels` システムテーブルは、バージョン 5.0.0 からサポートしており、Iceberg REST カタログでのみ利用できます。
 
 :::caution 動作の変更（4.1.4）
 
-バージョン 4.1.4 以降、Iceberg システムテーブルはネイティブ実行経路で照会され、`iceberg_meta()` テーブル関数は**削除**されました。代わりに `<table>$<system_table_name>` というシステムテーブル構文を使用してください。[ICEBERG_META](../../sql-manual/sql-functions/table-valued-functions/iceberg-meta.md)を参照してください。
+バージョン 4.1.4 以降、Iceberg のシステムテーブルに対するクエリはネイティブの実行経路を使用し、`iceberg_meta()` テーブル関数は**削除されました**。システムテーブルの構文 `<table>$<system_table_name>` を使用してください。[ICEBERG_META](../../sql-manual/sql-functions/table-valued-functions/iceberg-meta.md)を参照してください。
 
-システムテーブル自体へのアクセス構文と返される結果は変わりません。また、システムテーブルで `SHOW CREATE TABLE` を使用できるようになりました。
+システムテーブル自体のアクセス構文と戻り値は従来どおりです。さらに、システムテーブルで `SHOW CREATE TABLE` を使用できるようになりました。
 
 :::
 
@@ -1766,13 +2399,13 @@ SELECT * FROM iceberg_table$history;
 
 テーブルの現在のスナップショットに含まれるすべてのマニフェストエントリを表示します。
 
-`all_entries` と `entries` は似ていますが、`all_entries` にはすべてのスナップショットのエントリが含まれ、`entries` には現在のスナップショットのエントリだけが含まれます。
+`all_entries` と `entries` は似ています。`all_entries` はすべてのスナップショットのエントリを含み、`entries` は現在のスナップショットのエントリだけを含みます。
 
 ```sql
 SELECT * FROM iceberg_table$entries;
 ```
 
-結果：
+実行結果
 
 ```text
 +--------+---------------------+-----------------+----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -1785,13 +2418,13 @@ SELECT * FROM iceberg_table$entries;
 
 ### files {#files}
 
-テーブルの現在のスナップショットに含まれるファイル一覧を表示します。
+テーブルの現在のスナップショットのファイル一覧を表示します。
 
 ```sql
 SELECT * FROM iceberg_table$files;
 ```
 
-結果：
+実行結果
 
 ```text
 +---------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------+---------+-----------+--------------+--------------------+--------------+--------------+-------------------+------------------+-----------------------+-----------------------+--------------+---------------+--------------+---------------+--------------+----------------------+----------------+-----------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -1805,7 +2438,7 @@ SELECT * FROM iceberg_table$files;
 +---------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------+---------+-----------+--------------+--------------------+--------------+--------------+-------------------+------------------+-----------------------+-----------------------+--------------+---------------+--------------+---------------+--------------+----------------------+----------------+-----------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 ```
 
-`files` システムテーブルと同様に、次のシステムテーブルから特定のファイル種別の情報を照会できます。
+`files` システムテーブルと同様に、以下のシステムテーブルを通じて、特定の種類のファイル情報をクエリすることもできます。
 
 ```sql
 -- Query data files for the current snapshot
@@ -1824,19 +2457,19 @@ SELECT * FROM iceberg_table$all_data_files;
 SELECT * FROM iceberg_table$all_delete_files;
 ```
 
-これらのテーブルの結果形式は `files` システムテーブルと似ていますが、それぞれデータファイルまたは削除ファイルに対象を絞っています。`all_` プレフィックスが付くシステムテーブルには、現在のスナップショットだけでなく、すべてのスナップショットのファイルが含まれます。
+これらのテーブルの結果の形式は `files` システムテーブルと似ており、それぞれデータファイルか削除ファイルの一方を対象とします。`all_` プレフィックス付きのシステムテーブルには、すべてのスナップショットのファイルが含まれます。
 
-注：テーブル内に特定の種類のファイルが存在しない場合（削除ファイルがないテーブルで `delete_files` を照会する場合など）、クエリ結果は空になることがあります。
+対象の種類のファイルがテーブルに存在しない場合、クエリ結果が空になることがあります。たとえば、削除ファイルのないテーブルで `delete_files` をクエリした場合が該当します。
 
 ### history {#history}
 
-テーブルのすべての履歴を表示します。
+テーブルの全履歴を表示します。
 
 ```sql
 SELECT * FROM iceberg_table$history;
 ```
 
-結果：
+実行結果
 
 ```text
 +----------------------------+---------------------+---------------------+---------------------+
@@ -1847,15 +2480,95 @@ SELECT * FROM iceberg_table$history;
 +----------------------------+---------------------+---------------------+---------------------+
 ```
 
+### labels {#labels}
+
+> この機能はバージョン 5.0.0 からサポートしています。
+
+REST カタログが Iceberg テーブルに対して提供するテーブルレベル（`object`）とフィールドレベル（`field`）のラベルを、ラベルのキーと値のペアごとに一行ずつ表示します。テーブルの所有者やフィールドのデータ分類などを確認できます。
+
+このシステムテーブルは、`iceberg.catalog.type` が `rest` の場合にのみ利用できます。Doris の追加設定は不要です。REST カタログサービスはテーブルの読み込み時にラベルを返します。ラベルの作成と変更は、サービスプロバイダーを通じて行います。これらのラベルはテーブルやフィールドを説明するもので、[refs](#refs) に表示されるスナップショットのタグとは別のものです。
+
+**フィールド**
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `scope` | `TEXT` | ラベルのスコープ。テーブルレベルのラベルは `object`、フィールドレベルのラベルは `field`。 |
+| `field_id` | `INT` | Iceberg のフィールド ID。`NULL` はテーブルレベルのラベルを表します。 |
+| `field_name` | `TEXT` | 現在のテーブルスキーマで解決されたフィールド名。ネストされたフィールドには `address.city` のような完全なパスを使用します。`NULL` が返るのは、テーブルレベルのラベルの場合、またはフィールド ID が現在のスキーマに存在しない場合です。 |
+| `key` | `TEXT` | ラベルのキー。`key` は Doris の予約語であるため、SQL でこの列を明示的に参照する場合はバッククォートで囲んでください。 |
+| `value` | `TEXT` | ラベルの値。 |
+
+**クエリ例**
+
+以下の例では、`iceberg_ctl` カタログが [Iceberg REST カタログ](#iceberg-rest-catalog)の説明に従って設定されていること、`iceberg_db.iceberg_tbl` テーブルが存在すること、現在のユーザーがそのテーブルをクエリする権限を持っていることを前提とします。REST カタログサービスには以下のラベルが設定されており、同サービスがこれらを返します。
+
+- テーブルレベルのラベル：`owner=team-a`。
+- `email` フィールド（フィールド ID `2`）のラベル：`classification=pii`。
+- ネストされた `address.city` フィールド（フィールド ID `5`）のラベル：`classification=location`。
+
+すべてのラベルをクエリし、スコープ、フィールド ID、ラベルのキーの順に並べ替えます。
+
+```sql
+SELECT * FROM iceberg_ctl.iceberg_db.iceberg_tbl$labels
+ORDER BY scope, field_id, `key`;
+```
+
+実行結果
+
+```text
++--------+----------+--------------+----------------+----------+
+| scope  | field_id | field_name   | key            | value    |
++--------+----------+--------------+----------------+----------+
+| field  |        2 | email        | classification | pii      |
+| field  |        5 | address.city | classification | location |
+| object |     NULL | NULL         | owner          | team-a   |
++--------+----------+--------------+----------------+----------+
+```
+
+`pii` に分類されるフィールドを検索します。
+
+```sql
+SELECT field_name, `key`, value
+FROM iceberg_ctl.iceberg_db.iceberg_tbl$labels
+WHERE scope = 'field' AND `key` = 'classification' AND value = 'pii';
+```
+
+実行結果
+
+```text
++------------+----------------+-------+
+| field_name | key            | value |
++------------+----------------+-------+
+| email      | classification | pii   |
++------------+----------------+-------+
+```
+
+**キャッシュとリフレッシュ**
+
+ラベルはテーブルのメタデータとともにキャッシュされ、`meta.cache.iceberg.table.ttl-second` の設定に従います。サービス側でラベルを変更した後に更新済みのラベルを取得するには、ベーステーブルをリフレッシュしてから `$labels` をクエリしてください。
+
+```sql
+REFRESH TABLE iceberg_ctl.iceberg_db.iceberg_tbl;
+```
+
+リフレッシュ後、次回の `$labels` クエリでテーブルが再読み込みされ、サービスが返すラベルが取得されます。`meta.cache.iceberg.table.ttl-second` を `0` に設定すると、テーブルのメタデータキャッシュが無効になり、クエリごとにラベルが再読み込みされます。キャッシュの設定については、[メタデータキャッシュ](#meta-cache)を参照してください。
+
+**注記**
+
+- REST カタログサービスがラベルを返さない場合、クエリ結果は空になります。スナップショットが存在しないテーブルでも、サービスがラベルを提供していれば、クエリで取得できます。`COUNT(*)` が数えるのは、ラベルのキーと値のペアです。ベーステーブルのデータ行数とは異なります。
+- ラベルはスナップショットとともにバージョン管理されません。`FOR VERSION AS OF` を `$labels` に指定しても、過去のラベルは取得できません。クエリはテーブルの現在の読み込み結果に含まれるラベルを返し、フィールド名は現在のスキーマで解決されます。
+- フィールドのラベルはフィールド ID に関連付けられます。フィールド名を変更すると、`field_name` に新しい名前が表示されます。フィールドを削除してもサービスがそのラベルを返す場合、`field_id` は保持され、`field_name` は `NULL` になります。
+- REST 以外のカタログは `$labels` をサポートしておらず、クエリすると `Unknown sys table` エラーが返ります。サーバー側でのスキャン計画が必須の REST カタログでも、このシステムテーブルはサポートされません。
+
 ### manifests {#manifests}
 
-テーブルのマニフェストファイル情報を表示します。
+テーブルのマニフェストファイルの情報を表示します。
 
 ```sql
 SELECT * FROM iceberg_table$manifests;
 ```
 
-結果：
+実行結果
 
 ```text
 +---------+------------------------------------------------------------------------------------------------------------------------------------------------+--------+-------------------+---------------------+------------------------+---------------------------+--------------------------+--------------------------+-----------------------------+----------------------------+--------------------------------------------------------------------------------+
@@ -1867,17 +2580,17 @@ SELECT * FROM iceberg_table$manifests;
 
 ### all_manifests {#all_manifests}
 
-> この機能はバージョン 4.0.4 以降でサポートされています。
+> この機能はバージョン 4.0.4 からサポートしています。
 
-テーブルのすべての有効なスナップショットに含まれるマニフェストファイル情報を表示します。
+テーブルのすべての有効なスナップショットについて、マニフェストファイルの情報を表示します。
 
-`all_manifests` と `manifests` の構造は同じです。`all_manifests` にはすべての有効なスナップショットのマニフェストファイルが含まれますが、`manifests` には現在のスナップショットのマニフェストファイルだけが含まれます。
+`all_manifests` と `manifests` は同じ構造を持ちます。`all_manifests` はすべての有効なスナップショットのマニフェストファイルを含み、`manifests` は現在のスナップショットのマニフェストファイルだけを含みます。
 
 ```sql
 SELECT * FROM iceberg_table$all_manifests;
 ```
 
-結果形式は `manifests` システムテーブルと同じです。
+結果の形式は `manifests` システムテーブルと同じです。
 
 ### metadata_log_entries {#metadata_log_entries}
 
@@ -1887,7 +2600,7 @@ SELECT * FROM iceberg_table$all_manifests;
 SELECT * FROM iceberg_table$metadata_log_entries;
 ```
 
-結果：
+実行結果
 
 ```text
 +----------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------+------------------+------------------------+
@@ -1907,7 +2620,7 @@ SELECT * FROM iceberg_table$metadata_log_entries;
 SELECT * FROM iceberg_table$partitions;
 ```
 
-結果：
+実行結果
 
 ```text
 +-----------+---------+--------------+------------+-------------------------------+------------------------------+----------------------------+------------------------------+----------------------------+----------------------------+--------------------------+
@@ -1921,20 +2634,20 @@ SELECT * FROM iceberg_table$partitions;
 +-----------+---------+--------------+------------+-------------------------------+------------------------------+----------------------------+------------------------------+----------------------------+----------------------------+--------------------------+
 ```
 
-注：
+注記
 
-1. パーティション化されていないテーブルでは、`partitions` テーブルに `partition` フィールドと `spec_id` フィールドは含まれません。
-2. `partitions` テーブルには、現在のスナップショットにデータファイルまたは削除ファイルを含むパーティションが表示されます。ただし、削除ファイルは適用されないため、パーティション内のすべてのデータ行が削除ファイルによって削除済みとマークされていても、そのパーティションが表示される場合があります。
+1. 非パーティションテーブルでは、`partitions` テーブルに `partition` と `spec_id` のフィールドは含まれません。
+2. `partitions` テーブルには、現在のスナップショットでデータファイルまたは削除ファイルを含むパーティションが表示されます。削除ファイルの内容は適用されないため、パーティション内のすべてのデータ行が削除ファイルによって削除済みとマークされていても、そのパーティションが表示される場合があります。
 
 ### refs {#refs}
 
-テーブルに存在する既知のスナップショット参照（Branch と Tag）をすべて表示します。
+テーブルの既知のスナップショット参照（ブランチとタグ）をすべて表示します。
 
 ```sql
 SELECT * FROM iceberg_table$refs;
 ```
 
-結果：
+実行結果
 
 ```text
 +------+--------+---------------------+-------------------------+-----------------------+------------------------+
@@ -1952,7 +2665,7 @@ SELECT * FROM iceberg_table$refs;
 SELECT * FROM iceberg_table$snapshots;
 ```
 
-結果：
+実行結果
 
 ```text
 +----------------------------+---------------------+---------------------+-----------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
@@ -1967,9 +2680,9 @@ SELECT * FROM iceberg_table$snapshots;
 
 ### INSERT INTO {#insert-into}
 
-INSERT 操作は対象テーブルにデータを追加します。
+INSERT 操作は、対象テーブルにデータを追加します。
 
-例：
+例を以下に示します。
 
 ```sql
 INSERT INTO iceberg_tbl VALUES (val1, val2, val3, val4);
@@ -1979,7 +2692,7 @@ INSERT INTO iceberg_tbl(col1, col2) VALUES (val1, val2);
 INSERT INTO iceberg_tbl(col1, col2, partition_col1, partition_col2) VALUES (1, 2, 'beijing', '2023-12-12');
 ```
 
-バージョン 3.1.0 以降、指定した Branch へのデータ書き込みをサポートします。
+バージョン 3.1.0 以降は、指定したブランチにデータを書き込めます。
 
 ```sql
 INSERT INTO iceberg_tbl@branch(b1) values (val1, val2, val3, val4);
@@ -1988,21 +2701,21 @@ INSERT INTO iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 
 ### INSERT OVERWRITE {#insert-overwrite}
 
-INSERT OVERWRITE 操作は、テーブル内の既存データを新しいデータで完全に置き換えます。
+INSERT OVERWRITE 操作は、テーブルの既存データをすべて新しいデータに置き換えます。
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl VALUES (val1, val2, val3, val4);
 INSERT OVERWRITE TABLE iceberg.iceberg_db.iceberg_tbl(col1, col2) SELECT col1, col2 FROM internal.db1.tbl1;
 ```
 
-バージョン 3.1.0 以降、指定した Branch へのデータ書き込みをサポートします。
+バージョン 3.1.0 以降は、指定したブランチにデータを書き込めます。
 
 ```sql
 INSERT OVERWRITE TABLE iceberg_tbl@branch(b1) values (val1, val2, val3, val4);
 INSERT OVERWRITE TABLE iceberg_tbl@branch(b1) (col3, col4) values (val3, val4);
 ```
 
-バージョン 4.1.0 以降、静的パーティション（またはハイブリッドパーティション）へのデータ書き込みをサポートします。
+バージョン 4.1.0 以降は、静的パーティションまたは静的と動的の混在パーティションにデータを書き込めます。
 
 ```sql
 -- Full Static Partition
@@ -2016,13 +2729,15 @@ SELECT id, name, region FROM source_table;
 
 ### CTAS {#ctas}
 
-`CTAS`（Create Table As Select）ステートメントを使用して、Iceberg テーブルを作成し、データを書き込めます。
+`CTAS`（Create Table As Select）文を使用して、Iceberg テーブルの作成とデータの書き込みを行えます。
 
 ```sql
 CREATE TABLE iceberg_ctas AS SELECT * FROM other_table;
 ```
 
-CTAS では、ファイル形式、パーティション化、その他のプロパティも指定できます。
+Doris 5.0.0 以降では、CTAS が `VARBINARY` のクエリ結果を Iceberg の `BINARY` にマッピングします。[バイナリ列の作成](#iceberg-binary-columns)を参照してください。
+
+CTAS では、ファイル形式、パーティション分割、その他のプロパティを指定できます。
 
 ```sql
 CREATE TABLE iceberg_ctas
@@ -2050,22 +2765,22 @@ INSERT OVERWRITE TABLE iceberg_table@branch(b1) SELECT * FROM other_table;
 ### DELETE {#delete}
 
 :::tip
-これは実験的な機能で、バージョン 4.1.0 以降でサポートされています。
+これは実験的機能で、バージョン 4.1.0 からサポートしています。
 :::
 
-`DELETE` 操作は、指定した条件に一致する Iceberg テーブルのデータ行を削除します。この操作は主に次の仕組みに基づきます。V2 形式のテーブルでは Position Delete ファイルを、V3 形式のテーブルでは Puffin 形式の Deletion Vectors ファイルを書き込みます。
+`DELETE` 操作は、指定した条件に一致する Iceberg テーブルのデータ行を削除します。この操作は主に、V2 形式のテーブルでは Position Delete ファイルを、V3 形式のテーブルでは Puffin 形式の Deletion Vector ファイルを書き込むことで実現されます。
 
-**前提条件：**
+**前提条件**
 
-- Iceberg テーブルの形式バージョン（`format-version`）は 2 以上である必要があります。V1 形式のテーブルでは `DELETE` 操作をサポートしません。
+- Iceberg テーブルの形式バージョン（`format-version`）は 2 以上である必要があります。V1 形式のテーブルは `DELETE` 操作をサポートしていません。
 
-**構文：**
+**構文**
 
 ```sql
 DELETE FROM iceberg_tbl WHERE <condition>;
 ```
 
-**例：**
+**例**
 
 ```sql
 -- Delete a single row
@@ -2078,7 +2793,7 @@ DELETE FROM iceberg_tbl WHERE age > 30 AND name = 'Bob';
 DELETE FROM iceberg_tbl WHERE id IN (SELECT id FROM other_table WHERE status = 'inactive');
 ```
 
-パーティション化されたテーブルでも使用方法は同じです。
+パーティションテーブルでも使用方法は同じです。
 
 ```sql
 DELETE FROM iceberg_partition_tbl WHERE id = 10;
@@ -2087,22 +2802,22 @@ DELETE FROM iceberg_partition_tbl WHERE id = 10;
 ### UPDATE {#update}
 
 :::tip
-これは実験的な機能で、バージョン 4.1.0 以降でサポートされています。
+これは実験的機能で、バージョン 4.1.0 からサポートしています。
 :::
 
-`UPDATE` 操作は、指定した条件に一致する Iceberg テーブルのデータ行を変更します。内部的には、まず削除追跡情報（V2 では Position Delete ファイル、V3 では Puffin 形式の Deletion Vectors）を書き込んで古いデータ行を無効にし、その後、更新後の新しいデータファイルを追加します。V3 形式のオプションが有効な場合、新たに挿入された行の追跡値 `_last_updated_sequence_number` は自動的に進みます。
+`UPDATE` 操作は、指定した条件に一致する Iceberg テーブルのデータ行を変更します。内部では、まず削除を追跡するための情報を、V2 では Position Delete ファイル、V3 では Puffin 形式の Deletion Vector として書き込み、更新前のデータ行を無効にします。続いて、更新後のデータを含む新しいファイルを追加します。V3 形式を使用する場合、挿入された行の追跡値 `_last_updated_sequence_number` は自動的に増加します。
 
-**前提条件：**
+**前提条件**
 
-- Iceberg テーブルの形式バージョン（`format-version`）は 2 以上である必要があります。V1 形式のテーブルでは `UPDATE` 操作をサポートしません。
+- Iceberg テーブルの形式バージョン（`format-version`）は 2 以上である必要があります。V1 形式のテーブルは `UPDATE` 操作をサポートしていません。
 
-**構文：**
+**構文**
 
 ```sql
 UPDATE iceberg_tbl SET <column1> = <value1> [, <column2> = <value2>, ...] WHERE <condition>;
 ```
 
-**例：**
+**例**
 
 ```sql
 -- Update a single column
@@ -2118,7 +2833,7 @@ UPDATE iceberg_tbl SET age = age * 2 + 1, name = concat(name, '-modified') WHERE
 UPDATE iceberg_tbl SET name = 'UpdatedViaSubquery' WHERE id IN (SELECT id FROM other_table);
 ```
 
-パーティション化されたテーブルでも使用方法は同じです。
+パーティションテーブルでも使用方法は同じです。
 
 ```sql
 UPDATE iceberg_partition_tbl SET name = 'Updated' WHERE id = 10;
@@ -2127,16 +2842,16 @@ UPDATE iceberg_partition_tbl SET name = 'Updated' WHERE id = 10;
 ### MERGE INTO {#merge-into}
 
 :::tip
-これは実験的な機能で、バージョン 4.1.0 以降でサポートされています。
+これは実験的機能で、バージョン 4.1.0 からサポートしています。
 :::
 
-`MERGE INTO` 操作は、ソースデータを対象の Iceberg テーブルと照合し、照合結果に応じて挿入、更新、削除を行います。データ同期や増分更新などに適しています。
+`MERGE INTO` 操作は、ソースデータを対象の Iceberg テーブルと照合し、その結果に応じて挿入、更新、削除を行います。データ同期や増分更新などに適しています。
 
-**前提条件：**
+**前提条件**
 
-- Iceberg テーブルの形式バージョン（`format-version`）は 2 以上である必要があります。V1 形式のテーブルでは `MERGE INTO` 操作をサポートしません。
+- Iceberg テーブルの形式バージョン（`format-version`）は 2 以上である必要があります。V1 形式のテーブルは `MERGE INTO` 操作をサポートしていません。
 
-**構文：**
+**構文**
 
 ```sql
 MERGE INTO target_table t
@@ -2147,11 +2862,11 @@ ON <merge_condition>
 [WHEN NOT MATCHED [AND <condition>] THEN INSERT (<columns>) VALUES (<values>)]
 ```
 
-`<source>` にはサブクエリまたは別のテーブルを指定できます。
+`<source>` には、サブクエリまたは別のテーブルを指定できます。
 
-**例：**
+**例**
 
-- 完全な照合操作（更新、削除、挿入を含む）：
+- 照合結果に応じた更新、削除、挿入をすべて行います。
 
     ```sql
     MERGE INTO iceberg_tbl t
@@ -2171,12 +2886,12 @@ ON <merge_condition>
     VALUES (s.id, s.name, s.age);
     ```
 
-    上の例では、次の処理が行われます。
-    * `id = 2` の行は `flag = 'D'` なので削除されます。
-    * `id = 1` の行は新しい `name` と `age` で更新されます。
-    * `id = 4` の行は対象テーブルに存在しないため挿入されます。
+    上の例では、次のように処理されます。
+    * `id = 2` の行は、`flag = 'D'` なので削除されます。
+    * `id = 1` の行は、新しい `name` と `age` で更新されます。
+    * `id = 4` の行は、対象テーブルに存在しないため挿入されます。
 
-- 一致した行の更新だけを実行：
+- 一致する行に対してのみ更新を実行します。
 
     ```sql
     MERGE INTO iceberg_tbl t
@@ -2185,7 +2900,7 @@ ON <merge_condition>
     WHEN MATCHED THEN UPDATE SET name = s.name, age = s.age;
     ```
 
-- 一致しない行の挿入だけを実行：
+- 一致しない行に対してのみ挿入を実行します。
 
     ```sql
     MERGE INTO iceberg_tbl t
@@ -2194,7 +2909,7 @@ ON <merge_condition>
     WHEN NOT MATCHED THEN INSERT (id, name, age) VALUES (s.id, s.name, s.age);
     ```
 
-- サブクエリをデータソースとして使用：
+- サブクエリをデータソースとして使用します。
 
     ```sql
     MERGE INTO iceberg_tbl t
@@ -2203,7 +2918,7 @@ ON <merge_condition>
     WHEN MATCHED THEN UPDATE SET name = 'UpdatedViaSubquery';
     ```
 
-- パーティション化されたテーブルでの `MERGE INTO` 操作：
+- パーティションテーブルで `MERGE INTO` 操作を実行します。
 
     ```sql
     MERGE INTO iceberg_partition_tbl t
@@ -2223,39 +2938,39 @@ ON <merge_condition>
     VALUES (s.id, s.name, s.age, s.dt);
     ```
 
-**注意事項：**
+**注記**
 
-1. 上記の三つの操作（`DELETE`、`UPDATE`、`MERGE INTO`）では、いずれも Iceberg テーブルの形式バージョン（`format-version`）が 2 以上である必要があります。V1 形式のテーブルで実行すると、`must have format version 2 or higher for position deletes` というエラーが発生します。V3 形式のテーブルで実行すると、システムは従来の Position Delete データの代わりに Puffin 形式の Deletion Vectors を使用するほか、内容の更新を伴う場合は書き込むレコードの系譜属性（`_last_updated_sequence_number`）も自動的に調整します。
-2. これらの操作は Parquet と ORC の両方のファイル形式をサポートします。
-3. 同時書き込み時には、Iceberg は楽観的同時実行制御を提供します。書き込みが競合すると、トランザクション競合例外が発生することがあります。
-4. `UPDATE` 操作は、単独で実行する場合も `MERGE INTO` 内で実行する場合も、`age = age * 2 + 1` や `name = concat(name, '-modified')` のような式と関数を使用できます。
-5. これらの操作は、パーティション化されたテーブルとパーティション化されていないテーブルの両方に適用されます。
-6. **バージョン 4.1.4 以降**、`MERGE INTO` はソースと対象テーブルの照合関係を検証します。同じ対象行が複数のソース行と一致する場合、結果が不定になる代わりに、`multiple source rows matched the same target row` というエラーでステートメントが失敗します。一対多の一致が想定される場合は、先にソース側で重複を除去してください。
+1. 上記の三つの操作（`DELETE`、`UPDATE`、`MERGE INTO`）はいずれも、Iceberg テーブルの形式バージョン（`format-version`）が 2 以上である必要があります。V1 形式のテーブルに対してこれらの操作を実行すると、`must have format version 2 or higher for position deletes` が報告されます。V3 形式のテーブルに対して実行する場合、従来の Position Delete データに代わって Puffin 形式の Deletion Vector が使用されます。内容の更新を伴う書き込みでは、書き込まれるレコードの行リネージのライフサイクル属性（`_last_updated_sequence_number`）も自動調整されます。
+2. これらの操作は、Parquet と ORC の両方のファイル形式をサポートします。
+3. 同時書き込みが行われる場合、Iceberg は楽観的同時実行制御を使用します。書き込みが競合すると、操作がトランザクションの競合を示す例外を発生させることがあります。
+4. `UPDATE` 操作は、単独で実行する場合と `MERGE INTO` 内で実行する場合の両方で、`age = age * 2 + 1` や `name = concat(name, '-modified')` などの式や関数を使用できます。
+5. これらの操作は、パーティションテーブルと非パーティションテーブルの両方に適用されます。
+6. **バージョン 4.1.4 以降**、`MERGE INTO` はソースと対象テーブルの対応関係を検証します。複数のソース行が対象テーブルの同じ行に一致する場合、文は `multiple source rows matched the same target row` を返して失敗し、非決定的な結果の生成を防ぎます。一対多の一致が想定される場合は、先にソース側で重複を排除してください。
 
-### 関連パラメータ {#related-parameters}
+### 関連パラメーター {#related-parameters}
 
-* BE（Backend）
+* BE（バックエンド）
 
-  | パラメータ名 | デフォルト値 | 説明 |
+  | パラメーター名 | デフォルト値 | 説明 |
   | ----------------------------------------------------------------------------- | ------------- | ----------- |
-  | `iceberg_sink_max_file_size` | 1GB | データファイルの最大サイズ。書き込むデータがこのサイズを超えると、現在のファイルを閉じ、新しいファイルを作成して書き込みを続けます。 |
-  | `table_sink_partition_write_max_partition_nums_per_writer` | 128 | BE ノード上で各インスタンスが書き込めるパーティションの最大数。 |
-  | `table_sink_non_partition_write_scaling_data_processed_threshold` | 25MB | パーティション化されていないテーブルで書き込みのスケールアウトを開始するデータ量のしきい値。データ量が `table_sink_non_partition_write_scaling_data_processed_threshold` 増えるごとに、新しい writer（インスタンス）を使用します。この仕組みはデータ量に応じて writer 数を調整し、少量のデータではリソースとファイル数を抑えながら、スループットを高めます。 |
-  | `table_sink_partition_write_min_data_processed_rebalance_threshold` | 25MB | パーティション化されたテーブルでリバランスを開始するデータ量の最小しきい値。`current accumulated data volume` - `data volume since last rebalancing` >= `table_sink_partition_write_min_data_processed_rebalance_threshold` の場合にリバランスを開始します。このしきい値を下げると、ファイルサイズの差が大きい場合にバランスを改善できますが、リバランスのコストが増え、性能に影響する可能性があります。 |
-  | `table_sink_partition_write_min_partition_data_processed_rebalance_threshold` | | リバランスを開始するパーティションデータ量の最小しきい値。`current partition data volume` >= `threshold` \* `number of tasks already allocated to the partition` の場合にリバランスを開始します。このしきい値を下げると、ファイルサイズの差が大きい場合にバランスを改善できますが、リバランスのコストが増え、性能に影響する可能性があります。 |
+  | `iceberg_sink_max_file_size` | 1GB | データファイルの最大サイズです。書き込んだデータがこのサイズを超えると、現在のファイルを閉じ、新しいファイルを作成して書き込みを続行します。 |
+  | `table_sink_partition_write_max_partition_nums_per_writer` | 128 | BE ノード上の各インスタンスが書き込めるパーティションの最大数です。 |
+  | `table_sink_non_partition_write_scaling_data_processed_threshold` | 25MB | 非パーティションテーブルで書き込み処理をスケールさせるためのデータ量のしきい値です。データ量が `table_sink_non_partition_write_scaling_data_processed_threshold` だけ増えるごとに、新しいライター（インスタンス）を使用します。データ量に応じてライター数を調整することで、スループットを高めるとともに、データ量が少ない場合のリソース消費とファイル数を抑えます。 |
+  | `table_sink_partition_write_min_data_processed_rebalance_threshold` | 25MB | パーティションテーブルでリバランスを開始する最小データ量のしきい値です。`current accumulated data volume` - `data volume since last rebalancing` >= `table_sink_partition_write_min_data_processed_rebalance_threshold` を満たすと、リバランスが始まります。ファイルサイズの差が大きい場合、しきい値を下げると偏りを減らせますが、リバランスのコストが増え、性能に影響することがあります。 |
+  | `table_sink_partition_write_min_partition_data_processed_rebalance_threshold` | | リバランスを開始する、パーティション内の最小データ量のしきい値です。`current partition data volume` >= `threshold` \* `number of tasks already allocated to the partition` を満たすと、リバランスが始まります。ファイルサイズの差が大きい場合、しきい値を下げると偏りを減らせますが、リバランスのコストが増え、性能に影響することがあります。 |
 
 ## データベースとテーブルの管理 {#database-and-table-management}
 
 ### データベースの作成と削除 {#creating-and-dropping-databases}
 
-`SWITCH` ステートメントで目的の Catalog に切り替え、`CREATE DATABASE` コマンドを実行できます。
+`SWITCH` 文で目的のカタログに切り替え、`CREATE DATABASE` コマンドを実行できます。
 
 ```sql
 SWITCH iceberg;
 CREATE DATABASE [IF NOT EXISTS] iceberg_db;
 ```
 
-完全修飾名を使用してデータベースを作成したり、場所を指定したりすることもできます。現在、場所を指定できるのは HMS 型の Catalog だけです。例：
+完全修飾名でデータベースを作成したり、格納場所を指定したりすることもできます。現時点で格納場所を指定できるのは HMS タイプのカタログのみです。
 
 ```sql
 CREATE DATABASE [IF NOT EXISTS] iceberg.iceberg_db;
@@ -2264,7 +2979,7 @@ CREATE DATABASE [IF NOT EXISTS] iceberg.iceberg_db
 PROPERTIES ('location'='hdfs://172.21.16.47:4007/path/to/db/');
 ```
 
-データベースの場所は、`SHOW CREATE DATABASE` コマンドで確認できます。
+データベースの格納場所は、`SHOW CREATE DATABASE` コマンドで確認できます。
 
 ```sql
 mysql> SHOW CREATE DATABASE iceberg_db;
@@ -2275,23 +2990,23 @@ mysql> SHOW CREATE DATABASE iceberg_db;
 +-------------+-------------------------------------------------------------------------------------------------+
 ```
 
-データベースを削除するには、次を実行します。
+データベースを削除するには、以下を実行します。
 
 ```sql
 DROP DATABASE [IF EXISTS] iceberg.iceberg_db;
 ```
 
 :::caution
-Iceberg データベースを削除するには、先にそのデータベース内のすべてのテーブルを削除する必要があります。削除していない場合はエラーが発生します。
+Iceberg データベースを削除するには、先にそのデータベース内のすべてのテーブルを削除する必要があります。テーブルが残っていると、エラーになります。
 :::
 
 ### テーブルの作成と削除 {#creating-and-dropping-tables}
 
 * **テーブルの作成**
 
-  Doris では、パーティション化された Iceberg テーブルと、パーティション化されていない Iceberg テーブルの両方を作成できます。
+  Doris は、Iceberg でのパーティションテーブルと非パーティションテーブルの両方の作成をサポートします。
 
-  例：
+  例を以下に示します。
 
   ```sql
   -- Create unpartitioned iceberg table
@@ -2333,7 +3048,7 @@ Iceberg データベースを削除するには、先にそのデータベース
   );
   ```
 
-  バージョン 4.1.0 以降、Doris は Iceberg テーブルの作成時にソート列を指定できます。書き込み時に指定した列に従ってデータをソートし、クエリ性能を高めます。
+  バージョン 4.1.0 以降、Doris では Iceberg テーブルの作成時にソート列を指定できます。書き込み時に指定した列に従ってデータがソートされるため、クエリ性能が向上します。
 
   ```sql
   CREATE TABLE ordered_table (
@@ -2352,13 +3067,13 @@ Iceberg データベースを削除するには、先にそのデータベース
   - ソート列を指定しない場合、書き込み時にソートは行われません。
   - デフォルトのソート順は ASC NULLS FIRST です。
 
-  作成後は `SHOW CREATE TABLE` コマンドで Iceberg テーブルの作成ステートメントを確認できます。パーティション関数の詳細は、[パーティション化](#)セクションを参照してください。
+  作成後は、`SHOW CREATE TABLE` コマンドで Iceberg テーブルの作成文を確認できます。パーティション関数の詳細は、「[パーティション分割](#)」を参照してください。
 
 * **テーブルの削除**
 
-  `DROP TABLE` ステートメントで Iceberg テーブルを削除できます。テーブルを削除すると、パーティションデータを含むデータも削除されます。
+  Iceberg テーブルは、`DROP TABLE` 文で削除できます。デフォルトでは、テーブルの削除時にパーティションデータを含むテーブルデータの削除も要求されます。Iceberg REST カタログを使用する場合、4.1 系列の 4.1.6 以降、および 4.2.0 以降では、`iceberg.rest.drop-with-purge-enabled` を `false` に設定すると、データファイルとメタデータファイルを保持したままテーブルの登録を解除できます。[Iceberg REST カタログのパラメーター](../metastores/iceberg-rest.md)を参照してください。
 
-  例：
+  例を以下に示します。
 
   ```sql
   DROP TABLE [IF EXISTS] iceberg_tbl;
@@ -2366,23 +3081,23 @@ Iceberg データベースを削除するには、先にそのデータベース
 
 * **列の型マッピング**
 
-  [列の型マッピング](#)セクションを参照してください。
+  [Iceberg から Doris へのデータ型マッピング](iceberg-catalog/doris-type-mapping.md)と[バイナリ列の作成](#iceberg-binary-columns)を参照してください。
 
-* **パーティション化**
+* **パーティション分割**
 
-    Iceberg のパーティションの種類は、Doris の List パーティションに対応します。そのため、Doris で Iceberg のパーティション化テーブルを作成する際は List パーティション構文を使用しますが、各パーティションを明示的に列挙する必要はありません。データ挿入時に、Doris がデータ値に基づいて対応する Iceberg パーティションを自動で作成します。
+    Iceberg のパーティションは、Doris の List パーティションに対応します。そのため、Doris で Iceberg のパーティションテーブルを作成するときは、List パーティションの構文を使用します。各パーティションを明示的に列挙する必要はありません。データの挿入時に、Doris はデータ値に応じて対応する Iceberg パーティションを自動的に作成します。
 
-    * 単一列または複数列のパーティション化テーブルを作成できます。
+    * 単一の列、または複数の列で分割されたパーティションテーブルを作成できます。
 
-    * パーティション変換関数をサポートし、Iceberg の暗黙的なパーティション化とパーティション進化を利用できます。具体的な Iceberg パーティション変換関数については、[Iceberg partition transforms](https://iceberg.apache.org/spec/#partition-transforms) を参照してください。
+    * パーティション変換関数に対応しており、Iceberg の暗黙的なパーティション分割とパーティション進化を利用できます。具体的な関数については、[Iceberg のパーティション変換](https://iceberg.apache.org/spec/#partition-transforms)を参照してください。
 
         * `year(ts)` または `years(ts)`
 
         * `month(ts)` または `months(ts)`
 
-        * `day(ts)`、`days(ts)`、または `date(ts)`
+        * `day(ts)`、`days(ts)`、`date(ts)` のいずれか
 
-        * `hour(ts)`、`hours(ts)`、または `date_hour(ts)`
+        * `hour(ts)`、`hours(ts)`、`date_hour(ts)` のいずれか
 
         * `bucket(N, col)`
 
@@ -2392,19 +3107,25 @@ Iceberg データベースを削除するには、先にそのデータベース
 
     * Parquet（デフォルト）
 
-        Doris が作成した Iceberg テーブルでは、Datetime は `timestamp_ntz` 型に対応します。
+        Doris が作成する Iceberg テーブルでは、Doris の Datetime 型は `timestamp_ntz` 型に対応します。
 
-        3.1.0 より後のバージョンでは、Datetime 型を Parquet ファイルに書き込む際、物理型には INT96 ではなく INT64 が使用されます。
+        3.1.0 より後のバージョンでは、Datetime 型の値を Parquet ファイルに書き込むときの物理型は INT64 です。以前は INT96 が使用されていました。
 
-        他のシステムが作成した Iceberg テーブルでは、`timestamp` と `timestamp_ntz` の両方が Doris の Datetime 型にマッピングされます。ただし、書き込み時には実際の型に基づいてタイムゾーンの処理が必要かどうかが判定されます。
+        他のシステムが作成した Iceberg テーブルでは、`timestamp` 型と `timestamp_ntz` 型はいずれも Doris の Datetime 型にマッピングされます。書き込み時にタイムゾーンの処理が必要かどうかは、Iceberg の実際の型に基づいて判定されます。
 
     * ORC
 
 * **圧縮形式**
 
-    * Parquet：snappy、zstd（デフォルト）、plain（圧縮なし）。
+  Doris でテーブルを作成し、データを書き込む際には、以下の圧縮コーデックを選択できます。`plain` は圧縮なしを意味します。
 
-    * ORC：snappy、zlib（デフォルト）、zstd、plain（圧縮なし）。
+  | Doris バージョン | Parquet | ORC |
+  | --- | --- | --- |
+  | 4.0.x、4.1.0–4.1.2 | `snappy`、`zstd`（デフォルト）、`plain` | `snappy`、`zlib`（デフォルト）、`zstd`、`plain` |
+  | 4.1.3 およびそれ以降の 4.1 系列 | `snappy`、`zstd`（デフォルト）、`plain`、`lz4` | `snappy`、`zlib`（デフォルト）、`zstd`、`plain`、`lz4` |
+  | 4.2.0 以降（開発版を含む） | `snappy`、`zstd`（デフォルト）、`plain`、`lz4`、`gzip` | `snappy`、`zlib`（デフォルト）、`zstd`、`plain`、`lz4` |
+
+  ファイル形式に応じたコーデックは、Iceberg テーブルプロパティの `write.parquet.compression-codec` または `write.orc.compression-codec` で指定します。テーブル作成時は `PROPERTIES` で指定できます。Doris は従来の `compression-codec` プロパティにも対応しており、このプロパティはファイル形式ごとの設定より優先されます。
 
 * **ストレージ媒体**
 
@@ -2414,13 +3135,13 @@ Iceberg データベースを削除するには、先にそのデータベース
 
 ### スキーマ変更 {#schema-change}
 
-3.1.0 以降、Doris は Iceberg テーブルのスキーマ変更をサポートしており、`ALTER TABLE` ステートメントで変更できます。
+3.1.0 以降、Doris は Iceberg テーブルのスキーマ変更をサポートしています。変更には `ALTER TABLE` 文を使用します。
 
-サポートされるスキーマ変更操作は次のとおりです。
+サポートされるスキーマ変更操作は以下のとおりです。
 
 * **列名の変更**
 
-    `RENAME COLUMN` 句で列名を変更します。バージョン 4.1.4 以降、ネストした型内の列名変更をサポートし、`TO` キーワードを省略できます。
+    `RENAME COLUMN` 句で列名を変更します。バージョン 4.1.4 以降は、ネストされた型の内部にある列の名前も変更でき、`TO` キーワードを省略できます。
 
     ```sql
     ALTER TABLE iceberg_table RENAME COLUMN old_col_name TO new_col_name;
@@ -2432,17 +3153,17 @@ Iceberg データベースを削除するには、先にそのデータベース
     ALTER TABLE iceberg_table RENAME COLUMN s.old_field TO new_field;
     ```
 
-* **列の追加**
+* **単一列の追加**
 
-    `ADD COLUMN` で新しい列を追加します。バージョン 4.1.4 以降、ドット区切りのパス（例：`s.new_field`）を使用して、ネストした型（STRUCT）に新しい列を追加できます。新しく追加するネストしたフィールドは NULL を許容する必要があります。
+    `ADD COLUMN` で新しい列を追加します。バージョン 4.1.4 以降は、ドット区切りのパス（例：`s.new_field`）を指定して、ネストされた型（STRUCT）に列を追加できます。新たに追加するネストフィールドは、NULL を許容する必要があります。
 
-    新しい列の追加時には、NULL 許容属性、デフォルト値、コメント、列の位置を指定できます。
+    列を追加するときには、NULL の許容可否、デフォルト値、コメント、列の位置を指定できます。
 
     ```sql
     ALTER TABLE iceberg_table ADD COLUMN col_name col_type [NULL|NOT NULL, [DEFAULT default_value, [COMMENT 'comment', [FIRST|AFTER col_name]]]];
     ```
 
-    例：
+    例
 
     ```sql
     ALTER TABLE iceberg_table ADD COLUMN new_col STRING NOT NULL DEFAULT 'default_value' COMMENT 'This is a new col' AFTER old_col;
@@ -2450,9 +3171,9 @@ Iceberg データベースを削除するには、先にそのデータベース
 
 * **複数列の追加**
 
-    `ADD COLUMN` で複数の列を追加することもできます。新しい列はテーブルの末尾に追加されます。複数列の追加では列の位置指定はサポートされません。ネストした型への新しい列の追加もサポートされません。
+    `ADD COLUMN` で複数の列を追加することもできます。新しい列はテーブルの末尾に追加されます。複数列をまとめて追加する場合は列の位置を指定できません。また、ネストされた型に列を追加することもできません。
 
-    各列の構文は、単一列の追加と同じです。
+    各列の構文は、単一列を追加する場合と同じです。
 
     ```sql
     ALTER TABLE iceberg_table ADD COLUMN (col_name1 col_type1 [NULL|NOT NULL, [DEFAULT default_value, [COMMENT 'comment']]], col_name2 col_type2 [NULL|NOT NULL, [DEFAULT default_value, [COMMENT 'comment']]] ...);
@@ -2460,7 +3181,7 @@ Iceberg データベースを削除するには、先にそのデータベース
 
 * **列の削除**
 
-    `DROP COLUMN` で列を削除します。バージョン 4.1.4 以降、ドット区切りのパスを使用して、ネストした型内の列を削除できます。
+    `DROP COLUMN` で列を削除します。バージョン 4.1.4 以降は、ドット区切りのパスを指定して、ネストされた型の内部の列を削除できます。
 
     ```sql
     ALTER TABLE iceberg_table DROP COLUMN col_name;
@@ -2471,30 +3192,30 @@ Iceberg データベースを削除するには、先にそのデータベース
 
 * **列の変更**
 
-    `MODIFY COLUMN` ステートメントで、型、NULL 許容、デフォルト値、コメント、列の位置などの列属性を変更します。
+    `MODIFY COLUMN` 文で、型、NULL の許容可否、デフォルト値、コメント、列の位置など、列の属性を変更します。
 
-    バージョン 4.0.4 以降、Doris は複合型（STRUCT、ARRAY、MAP）の変更をサポートします。これには安全な型の昇格と struct フィールドの追加が含まれます。
+    バージョン 4.0.4 以降、Doris は複合型（STRUCT、ARRAY、MAP）の変更に対応しており、安全な型の昇格や構造体へのフィールド追加が可能です。
 
-    ネストした型でサポートされる安全な型の昇格：
-    - INT -> BIGINT、LARGEINT
-    - TINYINT -> SMALLINT、INT、BIGINT、LARGEINT
-    - SMALLINT -> INT、BIGINT、LARGEINT
+    ネストされた型でサポートされる安全な型の昇格は以下のとおりです。
+    - INT -> BIGINT, LARGEINT
+    - TINYINT -> SMALLINT, INT, BIGINT, LARGEINT
+    - SMALLINT -> INT, BIGINT, LARGEINT
     - BIGINT -> LARGEINT
     - FLOAT -> DOUBLE
-    - VARCHAR(n) -> VARCHAR(m)（m > n の場合）
+    - VARCHAR(n) -> VARCHAR(m)（m > n）
 
-    複合型の制約：
-    - 新しいネストしたフィールドはすべて NULL を許容する必要があります。
-    - 任意から必須への変更はできません。
-    - 複合型のデフォルト値は NULL のみをサポートします。
+    複合型には以下の制約があります。
+    - 新規のネストフィールドはすべて NULL を許容する必要があります。
+    - 任意のフィールドを必須に変更することはできません。
+    - 複合型のデフォルト値として指定できるのは NULL のみです。
 
-    注：列属性を変更するときは、変更しない属性もすべて元の値で明示的に指定してください。
+    列の属性を変更する際は、変更しない属性についても元の値を明示的に指定してください。
 
     ```sql
     ALTER TABLE iceberg_table MODIFY COLUMN col_name col_type [NULL|NOT NULL, [DEFAULT default_value, [COMMENT 'comment', [FIRST|AFTER col_name]]]];
     ```
 
-  例：
+  例
 
   ```sql
   CREATE TABLE iceberg_table (
@@ -2505,7 +3226,7 @@ Iceberg データベースを削除するには、先にそのデータベース
   ALTER TABLE iceberg_table MODIFY COLUMN id BIGINT NOT NULL DEFAULT 0 COMMENT 'This is a modified id column';
   ```
 
-  複合型を変更する例：
+  複合型を変更する例
 
   ```sql
   -- Create Iceberg table with complex types
@@ -2522,7 +3243,7 @@ Iceberg データベースを削除するには、先にそのデータベース
   ALTER TABLE iceberg_tbl MODIFY COLUMN user_info STRUCT<name:STRING, scores:ARRAY<BIGINT>, age:INT, email:STRING>;
   ```
 
-* **列の並べ替え**
+* **列順の変更**
 
     `ORDER BY` で新しい列順を指定して、列を並べ替えます。
 
@@ -2530,31 +3251,31 @@ Iceberg データベースを削除するには、先にそのデータベース
     ALTER TABLE iceberg_table ORDER BY (col_name1, col_name2, ...);
     ```
 
-#### ネストした列のスキーマ変更（4.1.4+） {#nested-column-schema-change-414}
+#### ネストされた列のスキーマ変更（4.1.4+） {#nested-column-schema-change-414}
 
-バージョン 4.1.4 以降、`ADD COLUMN`、`DROP COLUMN`、`MODIFY COLUMN`、`RENAME COLUMN` はいずれもドット区切りのパス（例：`a.b.c`）を受け付け、ネストしたフィールドを直接操作できます。この機能は **Iceberg テーブルでのみ**使用できます。他の種類のテーブルで使用すると、`Nested column path is only supported for Iceberg tables: ...` と報告されます。
+バージョン 4.1.4 以降、`ADD COLUMN`、`DROP COLUMN`、`MODIFY COLUMN`、`RENAME COLUMN` のいずれでも、ドット区切りのパス（例：`a.b.c`）を指定して、ネストされたフィールドを直接操作できます。この機能は**Iceberg テーブルでのみ**利用できます。他の種類のテーブルで使用すると、`Nested column path is only supported for Iceberg tables: ...` が報告されます。
 
-一般的な制限とエラー：
+主な制限とエラーを以下に示します。
 
 | エラーメッセージ | 説明 |
 | --- | --- |
-| `New nested field '<path>' must be nullable` | 新しく追加するネストしたフィールドは NULL を許容する必要があります |
-| `Rollup is not supported for Iceberg column operations` | Rollup 句はサポートされません |
-| `PROPERTIES are not supported for Iceberg column operations` | PROPERTIES 句はサポートされません |
-| `KEY is not supported for Iceberg ADD/MODIFY COLUMN` | KEY キーワードはサポートされません |
-| `Generated columns are not supported for Iceberg ADD/MODIFY COLUMN` | 生成列はサポートされません |
-| `Modifying default values is not supported for Iceberg columns` | 既存の列のデフォルト値は変更できません |
-| `ON UPDATE is not supported for Iceberg ADD COLUMN` | ON UPDATE 句はサポートされません |
-| `Modify column type from complex to primitive is not supported` | 複合型からプリミティブ型への変更はサポートされません |
-| `Cannot change MAP key type from ...` / `Cannot <op> MAP key nested column` | MAP キーの型変更や、MAP キーに対するネストした列の操作はサポートされません |
-| `Iceberg does not support comments on collection element or value fields` | コレクション要素や MAP の値フィールドへのコメントはサポートされません |
-| `Multiple Iceberg ALTER clauses are not supported when a statement ...` | ネストした列を含む場合、ステートメントに指定できる ALTER 句は一つだけです |
+| `New nested field '<path>' must be nullable` | 新たに追加するネストフィールドは NULL を許容する必要があります。 |
+| `Rollup is not supported for Iceberg column operations` | Rollup 句はサポートしていません。 |
+| `PROPERTIES are not supported for Iceberg column operations` | PROPERTIES 句はサポートしていません。 |
+| `KEY is not supported for Iceberg ADD/MODIFY COLUMN` | KEY キーワードはサポートしていません。 |
+| `Generated columns are not supported for Iceberg ADD/MODIFY COLUMN` | 生成列はサポートしていません。 |
+| `Modifying default values is not supported for Iceberg columns` | 既存の列のデフォルト値の変更はサポートしていません。 |
+| `ON UPDATE is not supported for Iceberg ADD COLUMN` | ON UPDATE 句はサポートしていません。 |
+| `Modify column type from complex to primitive is not supported` | 複合型からプリミティブ型への変更はサポートしていません。 |
+| `Cannot change MAP key type from ...` / `Cannot <op> MAP key nested column` | MAP キーの型の変更や、MAP キーに対するネスト列操作はサポートしていません。 |
+| `Iceberg does not support comments on collection element or value fields` | コレクションの要素や MAP の値フィールドへのコメントはサポートしていません。 |
+| `Multiple Iceberg ALTER clauses are not supported when a statement ...` | ネストされた列を操作する文に含められる ALTER 句は一つだけです。 |
 
 ### パーティション進化 {#partition-evolution}
 
-バージョン 4.0.2 以降、Doris は `ALTER` ステートメントによる Iceberg テーブルのパーティション進化をサポートします。
+バージョン 4.0.2 以降、Doris では `ALTER` 文による Iceberg テーブルのパーティション進化をサポートしています。
 
-サポートされるパーティション変換は次のとおりです。
+サポートされるパーティション変換は以下のとおりです。
 
 | 変換 | 構文 | 例 |
 |-----------|--------|---------|
@@ -2566,7 +3287,7 @@ Iceberg データベースを削除するには、先にそのデータベース
 | hour | `hour(column)` | `hour(ts)` |
 | identity | `column` | `category` |
 
-サポートされる操作は次のとおりです。
+サポートされる操作は以下のとおりです。
 
 - **パーティションキーの追加**
 
@@ -2578,7 +3299,7 @@ Iceberg データベースを削除するには、先にそのデータベース
     ALTER TABLE prod.db.sample ADD PARTITION KEY bucket(16, id);
     ALTER TABLE prod.db.sample ADD PARTITION KEY truncate(4, data);
     ALTER TABLE prod.db.sample ADD PARTITION KEY year(ts);
-    -- use optional AS keyword to specify a custom name for the partition field
+    -- use optional AS keyword to specify a custom name for the partition field 
     ALTER TABLE prod.db.sample ADD PARTITION KEY bucket(16, id) AS shard;
     ```
 
@@ -2595,7 +3316,7 @@ Iceberg データベースを削除するには、先にそのデータベース
     ALTER TABLE prod.db.sample DROP PARTITION KEY shard;
     ```
 
-- **パーティションキーの置換**
+- **パーティションキーの置き換え**
 
     ```sql
     -- use optional AS keyword to specify a custom name for the partition field
@@ -2603,17 +3324,17 @@ Iceberg データベースを削除するには、先にそのデータベース
 
     -- example
     ALTER TABLE prod.db.sample REPLACE PARTITION KEY ts_day WITH day(ts);
-    -- use optional AS keyword to specify a custom name for the new partition field
+    -- use optional AS keyword to specify a custom name for the new partition field 
     ALTER TABLE prod.db.sample REPLACE PARTITION KEY ts_day WITH day(ts) AS day_of_ts;
     ```
 
-### Branch と Tag の管理 {#managing-branch--tag}
+### ブランチとタグの管理 {#managing-branch--tag}
 
 > 3.1.0 以降
 
-* **Branch の作成**
+* **ブランチの作成**
 
-  構文：
+  構文
 
   ```sql
   ALTER TABLE [catalog.][database.]table_name
@@ -2629,7 +3350,7 @@ Iceberg データベースを削除するには、先にそのデータベース
     <num> { DAYS | HOURS | MINUTES }
   ```
 
-  例：
+  例
 
   ```sql
   -- Create branch "b1".
@@ -2649,24 +3370,24 @@ Iceberg データベースを削除するには、先にそのデータベース
   ALTER TABLE tb1 CREATE BRANCH b1 AS OF VERSION 123456 RETAIN 30 DAYS WITH SNAPSHOT RETENTION 3 SNAPSHOTS 2 DAYS;
   ```
 
-* **Branch の削除**
+* **ブランチの削除**
 
-  構文：
+  構文
 
   ```sql
   ALTER TABLE [catalog.][database.]table_name
   DROP BRANCH [IF EXISTS] <branch_name>;
   ```
 
-  例：
+  例
 
   ```sql
   ALTER TABLE tbl DROP BRANCH b1;
   ```
 
-* **Tag の作成**
+* **タグの作成**
 
-  構文：
+  構文
 
   ```sql
   ALTER TABLE [catalog.][database.]table_name
@@ -2675,7 +3396,7 @@ Iceberg データベースを削除するには、先にそのデータベース
   [RETAIN <num> { DAYS | HOURS | MINUTES }]
   ```
 
-  例：
+  例
 
   ```sql
   -- Create tag "t1".
@@ -2689,28 +3410,28 @@ Iceberg データベースを削除するには、先にそのデータベース
   ALTER TABLE tb1 CREATE OR REPLACE TAG b1 AS OF VERSION 123456 RETAIN 1 DAYS;
   ```
 
-* **Tag の削除**
+* **タグの削除**
 
-  構文：
+  構文
 
   ```sql
   ALTER TABLE [catalog.][database.]table_name
   DROP TAG [IF EXISTS] <tag_name>;
   ```
 
-  例：
+  例
 
   ```sql
   ALTER TABLE tbl DROP TAG t1;
   ```
 
-## Iceberg テーブルアクション {#iceberg-table-actions}
+## Iceberg テーブルのアクション {#iceberg-table-actions}
 
-> この機能はバージョン 4.0.2 以降でサポートされています。各操作に固有のバージョン要件を確認してください。
+> この機能はバージョン 4.0.2 からサポートしています。各操作に必要なバージョンは、個別の説明を参照してください。
 >
-> これは実験的な機能です。
+> これは実験的機能です。
 
-Doris では、`ALTER TABLE EXECUTE` 構文を使用して、特定の Iceberg テーブルアクションを実行できます。この構文は、テーブルの最適化やスナップショット管理など、さまざまな操作に共通のインターフェースを提供します。
+Doris は、`ALTER TABLE EXECUTE` 構文による Iceberg テーブルのアクションの実行をサポートしています。この構文を共通のインターフェースとして、テーブル最適化やスナップショット管理などのさまざまな操作を実行できます。
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
@@ -2718,303 +3439,303 @@ EXECUTE <action_name> ("key1" = "value1", "key2" = "value2", ...)
 [WHERE <condition>]
 ```
 
-* `action_name`：実行する操作の名前
-* `("key1" = "value1", ...)`：キーと値のペアで指定する操作のパラメータ。パラメータ名は二重引用符で囲む必要があります
-* `[WHERE <condition>]`：操作対象のパーティションやデータ範囲を指定する任意の WHERE 条件（一部の操作でのみサポート）
+* `action_name`：実行する操作の名前。
+* `("key1" = "value1", ...)`：キーと値のペアで指定する、操作に関連するパラメーター。パラメーター名は二重引用符で囲む必要があります。
+* `[WHERE <condition>]`：操作の対象となるパーティションやデータ範囲を指定する任意の WHERE 条件。一部の操作でのみ使用できます。
 
 ### cherrypick_snapshot {#cherrypick_snapshot}
 
-`cherrypick_snapshot` 操作は、指定したスナップショットの変更を現在のテーブル状態にマージし、元のスナップショットを変更または削除せずに新しいスナップショットを作成します。
+`cherrypick_snapshot` 操作は、指定されたスナップショットの変更を現在のテーブルの状態にマージし、新しいスナップショットを作成します。元のスナップショットは変更も削除もされません。
 
-> サポートされるバージョン：4.0.2+
+> 対応バージョン 4.0.2+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE cherrypick_snapshot ("snapshot_id" = "<snapshot_id>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `snapshot_id` | Long | はい | マージするスナップショット ID |
+| `snapshot_id` | Long | はい | マージするスナップショットの ID。 |
 
-**戻り値：**
+**戻り値**
 
-`cherrypick_snapshot` 操作を実行すると、次の 2 列を持つ結果セットが返されます。
+`cherrypick_snapshot` 操作を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `source_snapshot_id` | BIGINT | マージされたスナップショット ID |
-| `current_snapshot_id` | BIGINT | マージ操作後に新しく作成され、現在のスナップショットに設定された ID |
+| `source_snapshot_id` | BIGINT | マージされたスナップショットの ID。 |
+| `current_snapshot_id` | BIGINT | マージによって新しく作成され、現在のスナップショットとして設定されたスナップショットの ID。 |
 
-**例：**
+**例**
 
 ```sql
 -- Merge changes from snapshot 123456789 into the current table state
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE cherrypick_snapshot ("snapshot_id" = "123456789");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません
-2. 指定したスナップショットが存在しない場合、操作は失敗します
-3. マージ操作は新しいスナップショットを作成し、元のスナップショットは削除しません
+1. この操作は WHERE 条件をサポートしていません。
+2. 指定したスナップショットが存在しない場合、操作は失敗します。
+3. マージ操作は新しいスナップショットを作成し、元のスナップショットを保持します。
 
 ### expire_snapshots {#expire_snapshots}
 
-`expire_snapshots` 操作は Iceberg テーブルから古いスナップショットを削除し、ストレージ領域を解放するとともにメタデータの性能を改善します。この操作は Apache Iceberg Spark のプロシージャ仕様に従います。
+`expire_snapshots` 操作は、Iceberg テーブルから古いスナップショットを削除し、ストレージ領域を解放してメタデータの処理性能を改善します。この操作は Apache Iceberg の Spark プロシージャ仕様に従います。
 
-> サポートされるバージョン：4.1.0+
+> 対応バージョン 4.1.0+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE expire_snapshots ("key1" = "value1", "key2" = "value2", ...)
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `older_than` | String | いいえ | スナップショットを期限切れにする時刻のしきい値。これより古いスナップショットが削除されます。ISO 日時形式（例：`2024-01-01T00:00:00`）またはミリ秒単位のタイムスタンプをサポートします |
-| `retain_last` | Integer | いいえ | 保持する祖先スナップショットの数。単独で指定すると、`older_than` は自動的に現在時刻に設定されます |
-| `snapshot_ids` | String | いいえ | 期限切れにする特定のスナップショット ID のカンマ区切りリスト |
-| `max_concurrent_deletes` | Integer | いいえ | 削除操作に使用するスレッドプールのサイズ |
-| `clean_expired_metadata` | Boolean | いいえ | `true` に設定すると、未使用のパーティション仕様とスキーマをクリーンアップします |
+| `older_than` | String | いいえ | スナップショットの有効期限を決めるタイムスタンプ。この時刻より古いスナップショットを削除します。ISO 日時形式（例：`2024-01-01T00:00:00`）またはミリ秒単位のタイムスタンプに対応します。 |
+| `retain_last` | Integer | いいえ | 保持する祖先スナップショットの数。単独で指定すると、`older_than` が自動的に現在時刻に設定されます。 |
+| `snapshot_ids` | String | いいえ | 有効期限切れとして削除する特定のスナップショット ID のカンマ区切りリスト。 |
+| `max_concurrent_deletes` | Integer | いいえ | 削除操作に使用するスレッドプールのサイズ。 |
+| `clean_expired_metadata` | Boolean | いいえ | `true` に設定すると、未使用のパーティション仕様とスキーマを削除します。 |
 
-**戻り値：**
+**戻り値**
 
-`expire_snapshots` 操作を実行すると、次の 6 列を持つ結果セットが返されます。
+`expire_snapshots` 操作を実行すると、以下の 6 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `deleted_data_files_count` | BIGINT | 削除されたデータファイルの数 |
-| `deleted_position_delete_files_count` | BIGINT | 削除された Position Delete ファイルの数 |
-| `deleted_equality_delete_files_count` | BIGINT | 削除された Equality Delete ファイルの数 |
-| `deleted_manifest_files_count` | BIGINT | 削除されたマニフェストファイルの数 |
-| `deleted_manifest_lists_count` | BIGINT | 削除されたマニフェストリストファイルの数 |
-| `deleted_statistics_files_count` | BIGINT | 削除された統計ファイルの数 |
+| `deleted_data_files_count` | BIGINT | 削除されたデータファイルの数。 |
+| `deleted_position_delete_files_count` | BIGINT | 削除された Position Delete ファイルの数。 |
+| `deleted_equality_delete_files_count` | BIGINT | 削除された Equality Delete ファイルの数。 |
+| `deleted_manifest_files_count` | BIGINT | 削除されたマニフェストファイルの数。 |
+| `deleted_manifest_lists_count` | BIGINT | 削除されたマニフェストリストファイルの数。 |
+| `deleted_statistics_files_count` | BIGINT | 削除された統計情報ファイルの数。 |
 
-**例：**
+**例**
 
 ```sql
 -- Expire snapshots, keeping only the last 2
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE expire_snapshots ("retain_last" = "2");
 
 -- Expire snapshots older than a specific timestamp
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE expire_snapshots ("older_than" = "2024-01-01T00:00:00");
 
 -- Expire specific snapshots by ID
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE expire_snapshots ("snapshot_ids" = "123456789,987654321");
 
 -- Combine parameters: expire snapshots older than 2024-06-01 but keep at least the last 5
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE expire_snapshots ("older_than" = "2024-06-01T00:00:00", "retain_last" = "5");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません。
-2. `older_than` と `retain_last` の両方を指定した場合、両方の条件が適用されます。`older_than` より古く、かつ直近の `retain_last` 個のスナップショットに含まれないものだけが削除されます。
-3. `snapshot_ids` は単独で使用して、特定のスナップショットを削除できます。
-4. この操作はスナップショットと関連するデータファイルを完全に削除します。慎重に使用してください。
-5. 実行前に `$snapshots` システムテーブルを照会し、テーブルのスナップショット情報を確認することを推奨します。
+1. この操作は WHERE 条件をサポートしていません。
+2. `older_than` と `retain_last` の両方を指定すると、両方の条件が適用されます。`older_than` より古く、かつ最新の `retain_last` 個に含まれないスナップショットだけが削除されます。
+3. `snapshot_ids` を単独で使用して、特定のスナップショットを削除できます。
+4. この操作は、スナップショットと関連するデータファイルを完全に削除します。使用には注意してください。
+5. 実行前に `$snapshots` システムテーブルをクエリして、対象テーブルのスナップショット情報を確認することを推奨します。
 
 ### fast_forward {#fast_forward}
 
-`fast_forward` 操作は、ある Branch の現在のスナップショットを、別の Branch の最新スナップショットまで素早く進めます。
+`fast_forward` 操作は、あるブランチの現在のスナップショットを、別のブランチの最新のスナップショットまで早送りします。
 
-> サポートされるバージョン：4.0.2+
+> 対応バージョン 4.0.2+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE fast_forward ("branch" = "<branch_name>", "to" = "<target_branch>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `branch` | String | はい | 進める Branch の名前 |
-| `to` | String | はい | 対象 Branch の名前。`branch` はこの Branch の最新スナップショットまで進められます |
+| `branch` | String | はい | 早送りするブランチの名前。 |
+| `to` | String | はい | 早送り先のブランチの名前。`branch` はこのブランチの最新のスナップショットまで進みます。 |
 
-**戻り値：**
+**戻り値**
 
-`fast_forward` 操作を実行すると、次の 3 列を持つ結果セットが返されます。
+`fast_forward` 操作を実行すると、以下の 3 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `branch_updated` | STRING | 進められた Branch の名前 |
-| `previous_ref` | BIGINT | 更新前に Branch が指していたスナップショット ID（NULL の場合があります） |
-| `updated_ref` | BIGINT | 更新後に Branch が指すスナップショット ID |
+| `branch_updated` | STRING | 早送りされたブランチの名前。 |
+| `previous_ref` | BIGINT | 早送りの前にブランチが参照していたスナップショットの ID。NULL の場合もあります。 |
+| `updated_ref` | BIGINT | 早送りの後にブランチが参照するスナップショットの ID。 |
 
-**例：**
+**例**
 
 ```sql
 -- Advance the feature branch to the latest snapshot of the main branch
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE fast_forward ("branch" = "feature", "to" = "main");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません
-2. 指定した Branch が存在しない場合、操作は失敗します
-3. 進められるのは Branch のみで、Tag は対象外です
+1. この操作は WHERE 条件をサポートしていません。
+2. 指定したブランチが存在しない場合、操作は失敗します。
+3. 早送りできるのはブランチのみです。タグは対象外です。
 
 ### publish_changes {#publish_changes}
 
-`publish_changes` 操作は、Write-Audit-Publish（WAP）パターンの「Publish」手順です。この処理では、特定の `wap.id` 属性を持つスナップショットを見つけ、現在のテーブル状態に追加します。これにより、検証後に「ステージングされた」データをアトミックに公開できます。
+`publish_changes` 操作は、Write-Audit-Publish（WAP）パターンの公開（Publish）ステップです。特定の `wap.id` 属性を持つスナップショットを検索し、現在のテーブルの状態に追加します。これにより、ステージングされたデータを検証後にアトミックに公開できます。
 
-> サポートされるバージョン：4.1.0+
+> 対応バージョン 4.1.0+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE publish_changes ("wap_id" = "<wap-id>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `wap_id` | String | はい | 公開するスナップショットの `wap.id` |
+| `wap_id` | String | はい | 公開するスナップショットの `wap.id`。 |
 
-**戻り値：**
+**戻り値**
 
-`publish_changes` 操作を実行すると、次の 2 列を持つ結果セットが返されます。
+`publish_changes` 操作を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `previous_snapshot_id` | BIGINT | 公開前のスナップショット ID |
-| `current_snapshot_id` | BIGINT | 公開後の新しいスナップショット ID |
+| `previous_snapshot_id` | BIGINT | 公開前のスナップショットの ID。 |
+| `current_snapshot_id` | BIGINT | 公開後の新しいスナップショットの ID。 |
 
-**例：**
+**例**
 
 ```sql
 ALTER TABLE iceberg_db.iceberg_table
 EXECUTE publish_changes ("wap_id" = "branch-123")
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません
-2. 指定した `wap.id` が存在しない場合、操作は失敗します
+1. この操作は WHERE 条件をサポートしていません。
+2. 指定した `wap.id` が存在しない場合、操作は失敗します。
 
 
 ### rewrite_data_files {#rewrite_data_files}
 
-`rewrite_data_files` 操作は Iceberg テーブルのデータファイルを書き換え、小さなファイルをコンパクションして、クエリ性能とストレージ効率を最適化します。これは同期操作です。
+`rewrite_data_files` 操作は、Iceberg テーブルのデータファイルを書き換え、小さいファイルをまとめることで、クエリ性能とストレージ効率を向上させます。この操作は同期的に実行されます。
 
-> サポートされるバージョン：4.0.2+
+> 対応バージョン 4.0.2+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE rewrite_data_files ("key1" = "value1", "key2" = "value2", ...) [WHERE <condition>]
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | デフォルト値 | 説明 |
+| パラメーター | 型 | デフォルト値 | 説明 |
 | -------- | ---- | ------ | ---- |
-| `target-file-size-bytes` | Long | 536870912 (512MB) | 目標ファイルサイズ（バイト）。出力ファイルの目標サイズ |
-| `min-file-size-bytes` | Long | target-file-size-bytes * 0.75 | 最小ファイルサイズ（バイト）。これより小さいファイルが再書き込みされます。指定しない場合は目標ファイルサイズの 75% がデフォルトです |
-| `max-file-size-bytes` | Long | target-file-size-bytes * 1.8 | 最大ファイルサイズ（バイト）。これより大きいファイルは分割されます。指定しない場合は目標ファイルサイズの 180% がデフォルトです |
-| `min-input-files` | Integer | 5 | 再書き込みを開始する入力ファイルの最小数。再書き込み対象のファイル数がこのしきい値に達した場合にのみ実行されます |
-| `rewrite-all` | Boolean | false | ファイルサイズに関係なく、すべてのファイルを再書き込みするかどうか |
-| `max-file-group-size-bytes` | Long | 107374182400 (100GB) | 単一のファイルグループの最大サイズ（バイト）。一つの再書き込みタスクで処理するデータ量を制限するために使用します |
-| `delete-file-threshold` | Integer | Integer.MAX_VALUE | 再書き込みを開始するために必要な削除ファイルの最小数 |
-| `delete-ratio-threshold` | Double | 0.3 | 再書き込みを開始する削除済みレコードの割合の最小値（削除済みレコード数 / 総レコード数）。範囲：0.0 - 1.0 |
-| `output-spec-id` | Long | 2 | 出力ファイルのパーティション仕様 ID |
+| `target-file-size-bytes` | Long | 536870912 (512MB) | 出力ファイルの目標サイズ。単位はバイトです。 |
+| `min-file-size-bytes` | Long | target-file-size-bytes * 0.75 | ファイルの最小サイズ。単位はバイトです。このサイズより小さいファイルを書き換えます。省略した場合は、目標ファイルサイズの 75% が使用されます。 |
+| `max-file-size-bytes` | Long | target-file-size-bytes * 1.8 | ファイルの最大サイズ。単位はバイトです。このサイズより大きいファイルを分割します。省略した場合は、目標ファイルサイズの 180% が使用されます。 |
+| `min-input-files` | Integer | 5 | 書き換えを開始するために必要な入力ファイルの最小数。書き換え対象ファイルの数がこのしきい値に到達した場合にのみ書き換えが実行されます。 |
+| `rewrite-all` | Boolean | false | ファイルサイズにかかわらず、すべてのファイルを書き換えるかどうかを指定します。 |
+| `max-file-group-size-bytes` | Long | 107374182400 (100GB) | 単一のファイルグループの最大サイズ。単位はバイトです。単一の書き換えタスクが処理するデータ量を制限するために使用します。 |
+| `delete-file-threshold` | Integer | Integer.MAX_VALUE | 書き換えを開始するために必要な削除ファイルの最小数。 |
+| `delete-ratio-threshold` | Double | 0.3 | 書き換えを開始するために必要な削除済みレコードの最小比率（削除済みレコード数 / 総レコード数）。範囲は 0.0 - 1.0 です。 |
+| `output-spec-id` | Long | 2 | 出力ファイルのパーティション仕様 ID。 |
 
-**戻り値：**
+**戻り値**
 
-`rewrite_data_files` 操作を実行すると、次の 4 列を持つ結果セットが返されます。
+`rewrite_data_files` 操作を実行すると、以下の 4 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `rewritten_data_files_count` | INT | 再書き込みされたデータファイルの数 |
-| `added_data_files_count` | INT | 追加された新しいデータファイルの数 |
-| `rewritten_bytes_count` | INT | 再書き込みされたバイト数 |
-| `removed_delete_files_count` | BIGINT | 削除された削除ファイルの数 |
+| `rewritten_data_files_count` | INT | 書き換えられたデータファイルの数。 |
+| `added_data_files_count` | INT | 新しく追加されたデータファイルの数。 |
+| `rewritten_bytes_count` | INT | 書き換えられたバイト数。 |
+| `removed_delete_files_count` | BIGINT | 削除された削除ファイルの数。 |
 
-**例：**
+**例**
 
 ```sql
 -- Rewrite data files with default parameters
 ALTER TABLE iceberg_db.iceberg_table EXECUTE rewrite_data_files();
 
 -- Specify target file size and minimum input files
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE rewrite_data_files (
   "target-file-size-bytes" = "134217728",
   "min-input-files" = "10"
 );
 
 -- Rewrite data in specific partitions using WHERE condition
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE rewrite_data_files (
   "target-file-size-bytes" = "268435456"
 )
 WHERE date_col = '2024-01-01';
 
 -- Rewrite all files
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE rewrite_data_files (
   "rewrite-all" = "true",
   "target-file-size-bytes" = "536870912"
 );
 ```
 
-**注意事項：**
+**注記**
 
-1. `rewrite_data_files` 操作ではデータファイルの読み取りと再書き込みが行われるため、追加の I/O と計算処理の負荷が生じます。クラスタリソースを適切に割り当ててください。
-2. 実行前に[データファイルの分布を確認する](#view-data-file-distribution)セクションの SQL を使用して、再書き込みが必要かどうかを評価できます
-3. WHERE 条件で再書き込みするパーティションやデータ範囲を限定できます。この条件は一致するデータを含まないファイルを除外し、再書き込み対象のファイル数とデータ量を減らします
-4. 実行前に[再書き込み対象ファイルの選択ロジック](#rewrite_data_files-file-selection-strategy)セクションの SQL を使用して、再書き込みされるファイルを計算できます
+1. `rewrite_data_files` 操作は、データファイルの読み取りと書き換えを行うため、追加の I/O と計算処理が発生します。クラスタリソースを適切に確保してください。
+2. 実行前に、[データファイルの分布を確認する](#view-data-file-distribution)に記載の SQL を使用して、書き換えが必要かどうかを判断できます。
+3. WHERE 条件で、書き換え対象のパーティションやデータ範囲を絞り込めます。WHERE 条件を満たすデータを含まないファイルが除外されるため、書き換えるファイル数とデータ量が減ります。
+4. 実行前に、[書き換え対象ファイルの選択ロジック](#rewrite_data_files-file-selection-strategy)に記載の SQL を使用して、書き換えの対象となるファイルを確認できます。
 
 ### rewrite_manifests {#rewrite_manifests}
 
-`rewrite_manifests` 操作では、マニフェストファイルを書き換えて Iceberg テーブルのメタデータを最適化し、クエリ性能を高め、メタデータ処理の負荷を減らせます。
+`rewrite_manifests` 操作は、マニフェストファイルを書き換えて Iceberg テーブルのメタデータを最適化し、クエリ性能を向上させ、メタデータ処理の負荷を軽減します。
 
-大規模な Iceberg テーブルで小さなマニフェストファイルが多数存在すると、クエリ計画の性能に影響します。この操作はその問題に対処します。
+大規模な Iceberg テーブルでは、小さなマニフェストファイルが多数あるとクエリ計画の性能に影響するため、この操作でマニフェストファイルを最適化します。
 
-> サポートされるバージョン：4.1.0+
+> 対応バージョン 4.1.0+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE rewrite_manifests();
 ```
 
-**パラメータ：**
+**パラメーター**
 
-なし
+パラメーターはありません。
 
-**戻り値：**
+**戻り値**
 
-`rewrite_manifests` 操作を実行すると、次の 2 列を持つ結果セットが返されます。
+`rewrite_manifests` 操作を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `rewritten_manifests_count` | BIGINT | 再書き込みされたファイルの数 |
-| `total_data_manifests_count` | BIGINT | 再書き込みされたデータマニフェストファイルの数 |
+| `rewritten_manifests_count` | BIGINT | 書き換えられたファイルの数。 |
+| `total_data_manifests_count` | BIGINT | 書き換えられたデータマニフェストファイルの数。 |
 
-**例：**
+**例**
 
 ```sql
 ALTER TABLE iceberg_db.iceberg_table
@@ -3025,194 +3746,194 @@ EXECUTE rewrite_manifests();
 
 `rollback_to_snapshot` 操作は、Iceberg テーブルを指定したスナップショットにロールバックします。
 
-> サポートされるバージョン：4.0.2+
+> 対応バージョン 4.0.2+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE rollback_to_snapshot ("snapshot_id" = "<snapshot_id>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `snapshot_id` | Long | はい | ロールバック先のスナップショット ID |
+| `snapshot_id` | Long | はい | ロールバック先のスナップショットの ID。 |
 
-**戻り値：**
+**戻り値**
 
-`rollback_to_snapshot` 操作を実行すると、次の 2 列を持つ結果セットが返されます。
+`rollback_to_snapshot` 操作を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `previous_snapshot_id` | BIGINT | ロールバック前の現在のスナップショット ID |
-| `current_snapshot_id` | BIGINT | ロールバック後に現在のスナップショットに設定された ID |
+| `previous_snapshot_id` | BIGINT | ロールバック前に現在のスナップショットだったスナップショットの ID。 |
+| `current_snapshot_id` | BIGINT | ロールバック後に現在のスナップショットとして設定されたスナップショットの ID。 |
 
-**例：**
+**例**
 
 ```sql
 -- Roll back to snapshot 987654321
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE rollback_to_snapshot ("snapshot_id" = "987654321");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません
-2. 指定したスナップショットが存在しない場合、操作は失敗します
-3. 現在のスナップショットがすでに対象のスナップショットである場合は、新しいスナップショットを作成せずに終了します
+1. この操作は WHERE 条件をサポートしていません。
+2. 指定したスナップショットが存在しない場合、操作は失敗します。
+3. 現在のスナップショットがすでに対象のスナップショットである場合は、新しいスナップショットを作成せずに処理が終了します。
 
 ### rollback_to_timestamp {#rollback_to_timestamp}
 
 `rollback_to_timestamp` 操作は、Iceberg テーブルを指定した時点のスナップショットにロールバックします。
 
-> サポートされるバージョン：4.0.2+
+> 対応バージョン 4.0.2+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE rollback_to_timestamp ("timestamp" = "<timestamp>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `timestamp` | String | はい | ロールバック先の時点。次の二つの形式をサポートします：<br />1. ISO 日時形式：`yyyy-MM-dd HH:mm:ss.SSS`（例：`2024-01-01 10:30:00.000`）<br/>2. ミリ秒単位のタイムスタンプ（例：`1704067200000`） |
+| `timestamp` | String | はい | ロールバック先の時刻。以下の二つの形式を使用できます。<br />1. ISO 日時形式 `yyyy-MM-dd HH:mm:ss.SSS`（例：`2024-01-01 10:30:00.000`）<br/>2. ミリ秒単位のタイムスタンプ（例：`1704067200000`） |
 
-**戻り値：**
+**戻り値**
 
-`rollback_to_timestamp` 操作を実行すると、次の 2 列を持つ結果セットが返されます。
+`rollback_to_timestamp` 操作を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `previous_snapshot_id` | BIGINT | ロールバック前の現在のスナップショット ID |
-| `current_snapshot_id` | BIGINT | 指定した時点のスナップショット ID。現在のスナップショットに設定されます |
+| `previous_snapshot_id` | BIGINT | ロールバック前に現在のスナップショットだったスナップショットの ID。 |
+| `current_snapshot_id` | BIGINT | 指定した時点のスナップショットの ID。このスナップショットが現在のスナップショットに設定されます。 |
 
-**例：**
+**例**
 
 ```sql
 -- Roll back to specified point in time (ISO format)
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE rollback_to_timestamp ("timestamp" = "2024-01-01 10:30:00.000");
 
 -- Roll back to specified point in time (timestamp format)
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE rollback_to_timestamp ("timestamp" = "1704067200000");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません
-2. `timestamp` パラメータは ISO 日時形式（`yyyy-MM-dd HH:mm:ss.SSS`）またはミリ秒単位のタイムスタンプ形式をサポートします
-3. 指定した時点に対応するスナップショットがない場合、操作は失敗します
+1. この操作は WHERE 条件をサポートしていません。
+2. `timestamp` パラメーターには、ISO 日時形式（`yyyy-MM-dd HH:mm:ss.SSS`）またはミリ秒単位のタイムスタンプを指定できます。
+3. 指定した時点に対応するスナップショットが存在しない場合、操作は失敗します。
 
 ### set_current_snapshot {#set_current_snapshot}
 
-`set_current_snapshot` 操作は、Iceberg テーブルの現在のスナップショットを、指定したスナップショット ID または参照（Branch または Tag）に設定します。
+`set_current_snapshot` 操作は、指定されたスナップショット ID または参照（ブランチまたはタグ）に基づき、Iceberg テーブルの現在のスナップショットを設定します。
 
-> サポートされるバージョン：4.0.2+
+> 対応バージョン 4.0.2+
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE set_current_snapshot ("snapshot_id" = "<snapshot_id>" | "ref" = "<ref_name>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ | 型 | 必須 | 説明 |
+| パラメーター | 型 | 必須 | 説明 |
 | -------- | ---- | ---- | ---- |
-| `snapshot_id` | Long | いずれか一方 | 現在のスナップショットに設定する ID |
-| `ref` | String | いずれか一方 | 現在のスナップショットに設定する参照名（Branch または Tag） |
+| `snapshot_id` | Long | いずれか一方 | 現在のスナップショットとして設定するスナップショットの ID。 |
+| `ref` | String | いずれか一方 | 現在のスナップショットを指定する参照名（ブランチまたはタグ）。 |
 
-**戻り値：**
+**戻り値**
 
-`set_current_snapshot` 操作を実行すると、次の 2 列を持つ結果セットが返されます。
+`set_current_snapshot` 操作を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ---- | ---- | ---- |
-| `previous_snapshot_id` | BIGINT | 操作前の現在のスナップショット ID |
-| `current_snapshot_id` | BIGINT | 操作後のスナップショット ID（`snapshot_id` パラメータから取得するか、`ref` パラメータから解決されます） |
+| `previous_snapshot_id` | BIGINT | 操作前に現在のスナップショットだったスナップショットの ID。 |
+| `current_snapshot_id` | BIGINT | 操作後のスナップショットの ID。`snapshot_id` パラメーターで指定されるか、`ref` パラメーターから解決されます。 |
 
-**例：**
+**例**
 
 ```sql
 -- Set current snapshot by snapshot ID
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE set_current_snapshot ("snapshot_id" = "123456789");
 
 -- Set current snapshot by branch name
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE set_current_snapshot ("ref" = "feature_branch");
 
 -- Set current snapshot by tag name
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE set_current_snapshot ("ref" = "v1.0");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 条件をサポートしません
-2. `snapshot_id` と `ref` は相互に排他的で、どちらか一方だけ指定できます
-3. 指定したスナップショット ID または参照が存在しない場合、操作は失敗します
-4. 現在のスナップショットがすでに対象のスナップショットである場合は、新しいスナップショットを作成せずに終了します
+1. この操作は WHERE 条件をサポートしていません。
+2. `snapshot_id` パラメーターと `ref` パラメーターは排他的で、指定できるのはいずれか一方だけです。
+3. 指定したスナップショット ID や参照が存在しない場合、操作は失敗します。
+4. 現在のスナップショットがすでに対象のスナップショットである場合は、新しいスナップショットを作成せずに処理が終了します。
 
 ### publish_changes {#publish_changes-1}
 
-`publish_changes` 操作は、WAP（Write-Audit-Publish）モードで、指定した `wap.id` を持つスナップショットを現在のテーブル状態として公開するために使用します。
-指定された `wap_id` と一致する `wap.id` を持つスナップショットを見つけ、現在のテーブルに cherry-pick します。これにより、ステージングされたデータがすべての読み取り操作から見えるようになります。
+`publish_changes` 操作は WAP（Write-Audit-Publish）モードで使用し、指定した `wap.id` を持つスナップショットをテーブルの現在の状態として公開します。
+スナップショットの `wap.id` が指定された `wap_id` に一致するものを検索し、その変更を現在のテーブルにチェリーピックします。これにより、ステージングされたデータがすべての読み取り操作で参照できるようになります。
 
-**構文：**
+**構文**
 
 ```sql
 ALTER TABLE [catalog.][database.]table_name
 EXECUTE publish_changes("wap_id" = "<wap_id>")
 ```
 
-**パラメータ：**
+**パラメーター**
 
-**パラメータ：**
+**パラメーター**
 
-| パラメータ名 | 型 | 必須 | 説明 |
+| パラメーター名 | 型 | 必須 | 説明 |
 | -------------- | ---- | -------- | ----------- |
-| `wap_id` | STRING | はい | 公開する WAP スナップショットの ID |
+| `wap_id` | STRING | はい | 公開する WAP スナップショットの ID。 |
 
-**戻り値：**
+**戻り値**
 
-`publish_changes` を実行すると、次の 2 列を持つ結果セットが返されます。
+`publish_changes` を実行すると、以下の 2 列を含む結果セットが返ります。
 
 | 列名 | 型 | 説明 |
 | ----------- | ---- | ----------- |
-| `previous_snapshot_id` | STRING | 公開操作前の現在のスナップショット ID（存在しない場合は NULL） |
-| `current_snapshot_id` | STRING | 公開後に作成され、現在のスナップショットに設定された新しい ID |
+| `previous_snapshot_id` | STRING | 公開前に現在のスナップショットだったスナップショットの ID。存在しない場合は NULL。 |
+| `current_snapshot_id` | STRING | 公開後に新しく作成され、現在のスナップショットとして設定されたスナップショットの ID。 |
 
-**例：**
+**例**
 
 ```sql
 -- Publish the snapshot whose WAP ID is test_wap_001
-ALTER TABLE iceberg_db.iceberg_table
+ALTER TABLE iceberg_db.iceberg_table 
 EXECUTE publish_changes("wap_id" = "test_wap_001");
 ```
 
-**注意事項：**
+**注記**
 
-1. この操作は WHERE 句も PARTITION/PARTITIONS 句もサポートしません
-2. `write.wap.enabled = true` が設定され、`wap.id` によって WAP スナップショットが生成された Iceberg テーブルでのみ意味があります
-3. 指定した `wap_id` に対応するスナップショットが見つからない場合、操作は失敗し、エラーが発生します
-4. 公開後は、新しいスナップショットが現在のスナップショットになります
-5. 公開前にスナップショットが存在しない場合、`previous_snapshot_id` は NULL になることがあります
+1. この操作は WHERE 句と PARTITION/PARTITIONS 句をサポートしていません。
+2. この操作が意味を持つのは、write.wap.enabled = true が設定され、wap.id を使用して WAP スナップショットが生成された Iceberg テーブルのみです。
+3. 指定した wap_id に対応するスナップショットが見つからない場合、操作は失敗し、エラーを返します。
+4. 公開後は、新しいスナップショットが現在のスナップショットになります。
+5. 公開前にスナップショットが存在しない場合、previous_snapshot_id は NULL になることがあります。
 
 ## Iceberg テーブルの最適化 {#iceberg-table-optimization}
 
 ### データファイルの分布を確認する {#view-data-file-distribution}
 
-次の SQL を使用すると、Iceberg テーブルのデータ分布と削除ファイル数を分析し、`rewrite_data_files` などの最適化が必要かどうかを判断できます。
+以下の SQL を使うと、Iceberg テーブルのデータ分布と削除ファイル数を分析し、`rewrite_data_files` などによる最適化が必要かどうかを判断できます。
 
-- データファイルのサイズ分布を表示します。小さなファイルが多すぎるかどうかを確認できます。
+- データファイルサイズの分布を表示します。小さいファイルが多すぎないかを確認できます。
 
     ```sql
     SELECT
@@ -3264,74 +3985,74 @@ EXECUTE publish_changes("wap_id" = "test_wap_001");
     +--------------------+---------+-------------+---------+
     ```
 
-### Dangling Delete {#dangling-delete}
+### 孤立した削除ファイル（Dangling Delete） {#dangling-delete}
 
-`rewrite_data_files` アクションの実行後、特定の Position Delete への参照がスナップショットのメタデータから削除されずに残ることがあります（Dangling Delete）。この状態でメタデータの行数情報をそのまま使用すると、結果が不正確になる可能性があります。
+`rewrite_data_files` アクションの実行後、一部の Position Delete ファイルへの参照がスナップショットのメタデータに残ることがあります。この状態を Dangling Delete と呼びます。この状態でメタデータの行数情報をそのまま使用すると、結果が正しくない場合があります。
 
-そのため、デフォルトでは `COUNT(*)` クエリで Position Delete ファイルが見つかると、COUNT のプッシュダウン最適化は有効になりません。代わりにファイルを直接読み取って、実際の `COUNT(*)` の結果を取得します。ただし、この方法には時間がかかります。
+このため、デフォルトでは `COUNT(*)` クエリで Position Delete ファイルが見つかると、COUNT のプッシュダウンによる最適化は無効になり、ファイルを直接読み取って実際の `COUNT(*)` の結果を取得します。この方法では、処理に時間がかかります。
 
-Dangling Delete の問題がないことをユーザーが確認できる場合は、Doris のセッション変数 `ignore_iceberg_dangling_delete` を使用してこのチェックを省略できます。この変数のデフォルトは `false` です。`true` に設定すると、システムはメタデータ内の行数情報に基づく `COUNT(*)` の結果を直接返し、クエリ効率を高めます。
+Dangling Delete が発生していないことを保証できる場合は、Doris のセッション変数 `ignore_iceberg_dangling_delete` を使用して、この確認を省略できます。デフォルト値は `false` です。`true` に設定すると、システムは、メタデータの行数情報に基づいて `COUNT(*)` の結果を直接返すため、クエリが効率化されます。
 
-この機能はバージョン 3.1.4 と 4.0.3 以降でサポートされています。
+この機能はバージョン 3.1.4 および 4.0.3 からサポートしています。
 
 ## 付録 {#appendix}
 
-### `rewrite_data_files` のファイル選択戦略 {#rewrite_data_files-file-selection-strategy}
+### `rewrite_data_files` のファイル選択ロジック {#rewrite_data_files-file-selection-strategy}
 
-このセクションでは、再書き込み対象ファイルの選択ロジックを説明します。次の SQL クエリを使用して、システムテーブルの情報に基づき、どのファイルが再書き込みされるかを分析することもできます。実際の再書き込み操作を実行する前に、動作を調査して理解するのに役立ちます。
+ここでは、書き換え対象のファイルを選択する仕組みを説明します。以下の SQL クエリでは、システムテーブルの情報を基に、どのファイルが書き換え対象になるかを分析できます。実際に操作を実行する前に、書き換えの挙動を確認し、問題を調査できます。
 
-再書き込み操作では、二段階のフィルタリングとグループ化を行います。
+書き換え操作では、二段階のフィルタリングとグループ化を行います。
 
-1. 第 1 段階：ファイル単位のフィルタリング
+1. 段階 1：ファイル単位のフィルタリング
 
-    まず、ファイル単位の条件に基づいてファイルを絞り込みます。次のいずれかの条件を満たすファイルだけが再書き込みの候補になります。
+    まず、ファイル単位の条件で絞り込みます。以下の条件のうち少なくとも一つを満たしたファイルだけが書き換え候補になります。
 
-    1. **ファイルサイズが範囲外**：ファイルが `min-file-size-bytes` より小さいか、`max-file-size-bytes` より大きい
-    2. **削除ファイルが多すぎる**：関連する削除ファイルの数 >= `delete-file-threshold`
-    3. **削除率が高い**：削除済みレコードの割合 >= `delete-ratio-threshold`
+    1. **ファイルサイズが範囲外**：ファイルサイズが `min-file-size-bytes` 未満、または `max-file-size-bytes` を超える。
+    2. **削除ファイルが多すぎる**：関連する削除ファイル数 >= `delete-file-threshold`。
+    3. **削除比率が高い**：削除済みレコードの比率 >= `delete-ratio-threshold`。
 
-    **削除ファイルに関する条件について：** 削除ファイルに関する条件（`delete-file-threshold` と `delete-ratio-threshold`）は、ファイルの再書き込み対象の選択に影響しますが、システムテーブルを照会する SQL だけでは正確に計算できません。現在のシステムテーブルの情報では、削除ファイルがどのデータファイルに影響するかを正確に判断するには不十分だからです。削除ファイルは特定のデータファイルだけに影響する場合があり、特に Position Delete ファイルでは、削除ファイルとデータファイルの関連を判断するために、現在のシステムテーブルにはない詳細なメタデータが必要です。実際の再書き込み操作では、システムテーブルに公開されていない詳細なメタデータに基づいて、これらの条件を評価します。
+    **削除ファイルの条件に関する注記**　削除ファイルに関する条件（`delete-file-threshold` と `delete-ratio-threshold`）は書き換え対象の選択に影響しますが、システムテーブルに対する SQL クエリでは正確に計算できません。現在のシステムテーブルの情報だけでは、どのデータファイルが削除ファイルの影響を受けるのかを正確に特定できないためです。特に Position Delete ファイルなどの削除ファイルは、特定のデータファイルだけに影響する場合があります。削除ファイルとデータファイルの関連を判断するには、現在のシステムテーブルにはない、より詳細なメタデータが必要です。実際の書き換え操作では、システムテーブルに公開されていない、より詳細なメタデータを基にこれらの条件を評価します。
 
-2. 第 2 段階：BinPack によるグループ化とグループ単位のフィルタリング
+2. 段階 2：BinPack によるグループ化とグループ単位のフィルタリング
 
-    ファイル単位で絞り込んだ後、ファイルをパーティションごとにまとめます。次に、各パーティション内でファイルサイズと `max-file-group-size-bytes` に基づき、**BinPack アルゴリズム**でファイルをグループ化します。BinPack アルゴリズムはファイルをグループに効率よく詰め込み、再書き込み操作を最適化します。
+    ファイル単位のフィルタリング後、ファイルをパーティションごとにまとめます。次に、各パーティション内で、ファイルサイズと `max-file-group-size-bytes` を基に、**BinPack アルゴリズム**でファイルをグループ化します。このアルゴリズムは、書き換え処理が効率的になるようにファイルをグループに詰め合わせます。
 
-    グループ化後は、グループ単位の条件でファイルグループを絞り込みます。次のいずれかの条件を満たすファイルグループが再書き込みされます。
+    グループ化した後は、グループ単位の条件で絞り込みます。次の条件のいずれか一つでも満たせば、そのファイルグループが書き換えられます。
 
-    1. **十分な数の入力ファイル**：グループ内のファイル数 > 1、かつファイル数 >= `min-input-files`
-    2. **十分なデータ量**：グループ内のファイル数 > 1、かつ合計サイズ > `target-file-size-bytes`
-    3. **データ量が多すぎる**：グループの合計サイズ > `max-file-group-size-bytes`
-    4. **削除ファイルに関する問題があるファイルを含む**：グループ内に、削除ファイルが多すぎるか削除率が高いファイルが少なくとも一つある
+    1. **入力ファイル数が十分**：グループ内のファイル数 > 1、かつファイル数 >= `min-input-files`。
+    2. **データ量が十分**：グループ内のファイル数 > 1、かつ合計サイズ > `target-file-size-bytes`。
+    3. **データ量が多すぎる**：グループの合計サイズ > `max-file-group-size-bytes`。
+    4. **削除ファイルに関する条件を満たすファイルがある**：グループ内の少なくとも一つのファイルで、削除ファイルが多すぎるか、削除比率が高い。
 
-    **BinPack によるグループ化について：** 各パーティション内のファイルをグループ化する BinPack アルゴリズムは複雑な最適化アルゴリズムであり、システムテーブルを照会する SQL では正確に再現できません。このアルゴリズムはファイルサイズと `max-file-group-size-bytes` を考慮してファイルをグループに詰め込むため、単純なパーティション単位のグループ化とは結果が異なる場合があります。したがって、以下の SQL クエリではファイル単位の条件を満たすファイルを特定できますが、最終的に再書き込みされるファイルグループを正確に計算することはできません。
+    **BinPack によるグループ化に関する注記**　各パーティション内のファイルをグループ化する BinPack は複雑な最適化アルゴリズムであり、システムテーブルに対する SQL クエリで正確に再現することはできません。このアルゴリズムは、ファイルサイズと `max-file-group-size-bytes` を考慮してファイルをグループに詰め合わせるため、単純にパーティション単位でグループ化した場合とは結果が異なることがあります。そのため、以下の SQL クエリで特定できるのはファイル単位の条件を満たすファイルまでで、最終的な書き換え対象のファイルグループを正確に求めることはできません。
 
-クエリ戦略の例を示します。
+クエリの例を以下に示します。
 
-- クエリ 1：ファイル単位の条件を満たすファイルを特定
+- クエリ 1：ファイル単位の条件を満たすファイルを特定する
 
-    このクエリは、ファイル単位の条件（ファイルサイズ）を満たし、再書き込みの候補となるファイルを特定します。
+    このクエリは、ファイル単位の条件（ファイルサイズ）を満たす書き換え候補のファイルを特定します。
 
     ```sql
     -- Set parameters (adjust according to your rewrite parameters)
     SET @min_file_size_bytes = 16 * 1024 * 1024;   -- 16 MB (default: target-file-size-bytes * 0.75)
     SET @max_file_size_bytes = 768 * 1024 * 1024;  -- 768 MB (default: target-file-size-bytes * 1.8)
 
-    SELECT
+    SELECT 
         file_path,
         `partition`,
         file_size_in_bytes / 1024.0 / 1024.0 AS file_size_mb,
         record_count,
-        CASE
+        CASE 
             WHEN file_size_in_bytes < @min_file_size_bytes THEN 'Too small'
             WHEN file_size_in_bytes > @max_file_size_bytes THEN 'Too large'
         END AS size_issue
     FROM iceberg_table$data_files
-    WHERE file_size_in_bytes < @min_file_size_bytes
+    WHERE file_size_in_bytes < @min_file_size_bytes 
     OR file_size_in_bytes > @max_file_size_bytes
     ORDER BY `partition`, file_size_in_bytes DESC;
     ```
 
-    **出力例：**
+    **出力例**
 
     ```text
     +----------------------------------------------------------------------------------------+---------------------------+-------------+--------------+------------+
@@ -3346,11 +4067,11 @@ Dangling Delete の問題がないことをユーザーが確認できる場合�
     5 rows in set
     ```
 
-    **注：** このクエリで特定できるのは、ファイル単位の条件（ファイルサイズ）を満たすファイルだけです。実際に再書き込みされるファイルグループは、SQL クエリでは正確に再現できない BinPack グループ化アルゴリズムによって決まります。このクエリで特定したファイルは BinPack によって異なる形でグループ化される場合があり、一部のグループはグループ単位の条件によって除外される可能性があります。
+    **注記**　このクエリで特定できるのは、ファイル単位の条件（ファイルサイズ）を満たすファイルだけです。実際に書き換えられるファイルグループは BinPack アルゴリズムによるグループ化に依存します。SQL クエリでは、このグループ化を正確に再現することはできません。このクエリで特定されたファイルは、BinPack アルゴリズムで別の組み合わせにまとめられる場合があります。また、グループ単位の条件によって一部のグループが除外されることもあります。
 
-- クエリ 2：全体の統計の概要
+- クエリ 2：全体の統計情報を集計する
 
-    このクエリは、ファイル単位の条件を満たすファイルについて、全体の統計を示します。
+    このクエリは、ファイル単位の条件を満たすファイルについて、全体の統計情報を表示します。
 
     ```sql
     -- Set parameters (adjust according to your rewrite parameters)
@@ -3358,7 +4079,7 @@ Dangling Delete の問題がないことをユーザーが確認できる場合�
     SET @max_file_size_bytes = 768 * 1024 * 1024;
 
     WITH file_analysis AS (
-        SELECT
+        SELECT 
             `partition`,
             file_path,
             file_size_in_bytes,
@@ -3366,33 +4087,33 @@ Dangling Delete の問題がないことをユーザーが確認できる場合�
             (file_size_in_bytes < @min_file_size_bytes OR file_size_in_bytes > @max_file_size_bytes) AS meets_file_level_conditions
         FROM iceberg_table$data_files
     )
-    SELECT
-        'Total files' AS metric,
+    SELECT 
+        'Total files' AS metric, 
         COUNT(*) AS value
     FROM file_analysis
     UNION ALL
-    SELECT
-        'Files meeting file-level conditions',
+    SELECT 
+        'Files meeting file-level conditions', 
         SUM(CASE WHEN meets_file_level_conditions THEN 1 ELSE 0 END)
     FROM file_analysis
     UNION ALL
-    SELECT
-        'Total size (GB)',
+    SELECT 
+        'Total size (GB)', 
         ROUND(SUM(file_size_in_bytes) / 1024.0 / 1024.0 / 1024.0, 2)
     FROM file_analysis
     UNION ALL
-    SELECT
-        'Size meeting file-level conditions (GB)',
+    SELECT 
+        'Size meeting file-level conditions (GB)', 
         ROUND(SUM(CASE WHEN meets_file_level_conditions THEN file_size_in_bytes ELSE 0 END) / 1024.0 / 1024.0 / 1024.0, 2)
     FROM file_analysis
     UNION ALL
-    SELECT
-        'Percentage meeting file-level conditions (%)',
+    SELECT 
+        'Percentage meeting file-level conditions (%)', 
         ROUND(SUM(CASE WHEN meets_file_level_conditions THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)
     FROM file_analysis;
     ```
 
-    **出力例：**
+    **出力例**
 
     ```text
     +----------------------------------------------+--------+
@@ -3407,13 +4128,13 @@ Dangling Delete の問題がないことをユーザーが確認できる場合�
     5 rows in set
     ```
 
-    **注意事項：**
+    **注記**
 
-    - 例の `iceberg_table` を実際のテーブル名に置き換えてください
-    - 実際の再書き込みパラメータに合わせて、パラメータ値（`@min_file_size_bytes`、`@max_file_size_bytes`）を調整してください
-    - 上に示したデフォルト値は、再書き込みパラメータのデフォルト（min-file-size-bytes = target-file-size-bytes * 0.75、max-file-size-bytes = target-file-size-bytes * 1.8）に対応しています
+    - 例の `iceberg_table` は、実際のテーブル名に置き換えてください。
+    - パラメーター値（`@min_file_size_bytes`、`@max_file_size_bytes`）は、実際に使用する書き換えパラメーターに合わせて調整してください。
+    - 上記のデフォルト値は、書き換えパラメーターのデフォルト値（min-file-size-bytes = target-file-size-bytes * 0.75、max-file-size-bytes = target-file-size-bytes * 1.8）に対応します。
 
-- スナップショットと Branch の関係を表示：
+- スナップショットとブランチの関係を確認する
 
     ```sql
     SELECT

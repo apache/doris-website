@@ -2,45 +2,45 @@
 {
     "title": "TOKENIZE",
     "language": "en",
-    "description": "The TOKENIZE function tokenizes a string using a specified analyzer and returns the tokenization results as a JSON-formatted string array."
+    "description": "Preview the tokens produced by a built-in or custom analyzer, including Japanese Kuromoji modes and term positions."
 }
 ---
 
 ## Description
 
-The `TOKENIZE` function tokenizes a string using a specified analyzer and returns the tokenization results as a JSON-formatted string array. This function is particularly useful for understanding how text will be analyzed when using inverted indexes with full-text search capabilities.
+`TOKENIZE` analyzes text with the specified analyzer and returns the tokens as a JSON array string. Use it to check how sample text is segmented before creating an inverted index.
 
 ## Syntax
 
 ```sql
-VARCHAR TOKENIZE(VARCHAR str, VARCHAR properties)
+TOKENIZE(<str>, <properties>)
 ```
 
 ## Parameters
 
-- `str`: The input string to be tokenized. Type: `VARCHAR`
-- `properties`: A property string specifying the analyzer configuration. Type: `VARCHAR`
-
-The `properties` parameter supports the following key-value pairs (format: `"key1"="value1", "key2"="value2"`):
+| Parameter | Description |
+| --- | --- |
+| `<str>` | STRING. Text to analyze. |
+| `<properties>` | Constant STRING. Analyzer options in the form `"key1"="value1", "key2"="value2"`. |
 
 ### Common Properties
 
 | Property | Description | Example Values |
 |----------|-------------|----------------|
-| `built_in_analyzer` | Built-in analyzer type | `"english"`, `"chinese"`, `"kuromoji"`, `"unicode"`, `"icu"`, `"basic"`, `"ik"`, `"standard"`, `"none"` |
+| `built_in_analyzer` or `parser` | Built-in analyzer type | `"english"`, `"chinese"`, `"kuromoji"`, `"unicode"`, `"icu"`, `"basic"`, `"ik"`, `"standard"`, `"none"` |
 | `analyzer` | Custom analyzer name (created via `CREATE INVERTED INDEX ANALYZER`) | `"my_custom_analyzer"` |
-| `parser_mode` | Parser mode. For `chinese`, controls segmentation granularity; for `kuromoji`, controls the Japanese segmentation mode | chinese: `"fine_grained"`, `"coarse_grained"`; kuromoji: `"search"` (default), `"normal"`, `"extended"` |
-| `support_phrase` | Enable phrase support (stores position information) | `"true"`, `"false"` |
+| `parser_mode` | Segmentation mode for a built-in analyzer | `chinese` supports `fine_grained` and `coarse_grained`. `ik` supports `ik_smart` and `ik_max_word`. `kuromoji` supports `search` (default), `normal`, and `extended`. |
+| `support_phrase` | Set to `true` to include token positions in the output. Defaults to `false` for `TOKENIZE`. | `"true"`, `"false"` |
 | `lower_case` | Convert tokens to lowercase | `"true"`, `"false"` |
 | `char_filter_type` | Character filter type | Varies by filter |
 | `stop_words` | Stop words configuration | Varies by implementation |
 
 ## Return Value
 
-Returns a `VARCHAR` containing a JSON array of tokenization results. Each element in the array is an object with the following structure:
+Returns a `STRING`, or `NULL` if either argument is `NULL`. Tokenizing an empty string returns an empty string. With `parser="none"`, the result contains the original input as a single token even when the input is empty. For nonempty text, the string contains a JSON array of objects with the following fields.
 
 - `token`: The tokenized term
-- `position`: (Optional) The position index of the token when `support_phrase` is enabled
+- `position` (optional) gives the token position when `support_phrase` is enabled. With `parser="none"`, this field is omitted.
 
 ## Examples
 
@@ -50,7 +50,8 @@ Returns a `VARCHAR` containing a JSON array of tokenization results. Each elemen
 -- Using the standard analyzer
 SELECT TOKENIZE("Hello World", '"built_in_analyzer"="standard"');
 ```
-```
+
+```text
 [{ "token": "hello" }, { "token": "world" }]
 ```
 
@@ -58,15 +59,17 @@ SELECT TOKENIZE("Hello World", '"built_in_analyzer"="standard"');
 -- Using the english analyzer
 SELECT TOKENIZE("running quickly", '"built_in_analyzer"="english"');
 ```
-```
-[{ "token": "run" }, { "token": "quick" }]
+
+```text
+[{ "token": "running" }, { "token": "quickly" }]
 ```
 
 ```sql
 -- Using the unicode analyzer with Chinese text
 SELECT TOKENIZE("Apache Doris数据库", '"built_in_analyzer"="unicode"');
 ```
-```
+
+```text
 [{ "token": "apache" }, { "token": "doris" }, { "token": "数" }, { "token": "据" }, { "token": "库" }]
 ```
 
@@ -74,7 +77,8 @@ SELECT TOKENIZE("Apache Doris数据库", '"built_in_analyzer"="unicode"');
 -- Using the chinese analyzer
 SELECT TOKENIZE("我来到北京清华大学", '"built_in_analyzer"="chinese"');
 ```
-```
+
+```text
 [{ "token": "我" }, { "token": "来到" }, { "token": "北京" }, { "token": "清华大学" }]
 ```
 
@@ -82,7 +86,8 @@ SELECT TOKENIZE("我来到北京清华大学", '"built_in_analyzer"="chinese"');
 -- Using the icu analyzer for multilingual text
 SELECT TOKENIZE("Hello World 世界", '"built_in_analyzer"="icu"');
 ```
-```
+
+```text
 [{ "token": "hello" }, { "token": "world" }, {"token": "世界"}]
 ```
 
@@ -90,7 +95,8 @@ SELECT TOKENIZE("Hello World 世界", '"built_in_analyzer"="icu"');
 -- Using the basic analyzer
 SELECT TOKENIZE("GET /images/hm_bg.jpg HTTP/1.0", '"built_in_analyzer"="basic"');
 ```
-```
+
+```text
 [{ "token": "get" }, { "token": "images" }, {"token": "hm"}, {"token": "bg"}, {"token": "jpg"}, {"token": "http"}, {"token": "1"}, {"token": "0"}]
 ```
 
@@ -98,22 +104,39 @@ SELECT TOKENIZE("GET /images/hm_bg.jpg HTTP/1.0", '"built_in_analyzer"="basic"')
 -- Using the ik analyzer for Chinese text
 SELECT TOKENIZE("中华人民共和国国歌", '"built_in_analyzer"="ik"');
 ```
-```
+
+```text
 [{ "token": "中华人民共和国" }, { "token": "国歌" }]
 ```
 
 ```sql
--- Using the kuromoji analyzer for Japanese text (supported since Doris 5.0.0)
+-- Using the kuromoji analyzer for Japanese text (supported since Doris 4.1.6 / 4.2.0)
 -- In the default search mode, the compound noun is also broken into its parts
 SELECT TOKENIZE("関西国際空港", '"built_in_analyzer"="kuromoji"');
 ```
-```
+
+```text
 [{ "token": "関西" }, { "token": "国際" }, { "token": "空港" }]
+```
+
+After enabling [Kuromoji](../../../../table-design/index/inverted-index/overview.md#kuromoji), available starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, check whether the output includes the term `カメラ` (camera).
+
+```sql
+SELECT TOKENIZE('カメラをつかいます', '"parser"="kuromoji","parser_mode"="search"')
+       LIKE '%"カメラ"%' AS has_camera;
+```
+
+```text
++------------+
+| has_camera |
++------------+
+|          1 |
++------------+
 ```
 
 ### Example 2: Using custom analyzers
 
-First, create a custom analyzer:
+Use an account with global `ADMIN` privileges to create a custom analyzer.
 
 ```sql
 CREATE INVERTED INDEX ANALYZER lowercase_delimited
@@ -128,7 +151,8 @@ Then use it with `TOKENIZE`:
 ```sql
 SELECT TOKENIZE("FOO-BAR", '"analyzer"="lowercase_delimited"');
 ```
-```
+
+```text
 [{ "token": "foo" }, { "token": "bar" }]
 ```
 
@@ -137,8 +161,23 @@ SELECT TOKENIZE("FOO-BAR", '"analyzer"="lowercase_delimited"');
 ```sql
 SELECT TOKENIZE("Hello World", '"built_in_analyzer"="standard", "support_phrase"="true"');
 ```
+
+```text
+[{ "token": "hello", "position": 1 }, { "token": "world", "position": 2 }]
 ```
-[{ "token": "hello", "position": 0 }, { "token": "world", "position": 1 }]
+
+### NULL input
+
+```sql
+SELECT TOKENIZE(NULL, '"parser"="standard"') AS tokens;
+```
+
+```text
++--------+
+| tokens |
++--------+
+| NULL   |
++--------+
 ```
 
 ## Notes
@@ -147,13 +186,13 @@ SELECT TOKENIZE("Hello World", '"built_in_analyzer"="standard", "support_phrase"
 
 2. **Supported Analyzers**: Currently supported built-in analyzers include:
    - `standard`: Standard analyzer for general text
-   - `english`: English language analyzer with stemming
+   - `english` splits text into runs of ASCII letters and digits. It lowercases tokens by default and does not stem them.
    - `chinese`: Chinese text analyzer
-   - `kuromoji`: Japanese morphological analyzer (`parser_mode`: `search`, `normal`, `extended`). Supported since Doris 5.0.0, and disabled by default — set `enable_kuromoji_analyzer = true` in `be.conf` to use it.
    - `unicode`: Unicode-based analyzer for multilingual text
    - `icu`: ICU-based analyzer for advanced Unicode processing
    - `basic`: Basic tokenization
    - `ik`: IK analyzer for Chinese text
+   - `kuromoji`: Japanese morphological analyzer, available since 4.1.6 / 4.2.0. Enable `enable_kuromoji_analyzer` on the BEs and install the dictionary first.
    - `none`: No tokenization (returns original string as single token)
 
 3. **Performance**: The `TOKENIZE` function is primarily intended for testing and debugging analyzer configurations. For production full-text search, use inverted indexes with the `MATCH` or `SEARCH` operators.

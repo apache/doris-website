@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Keep routine version updates disabled; Dependabot security updates
+    # (enabled in .asf.yaml) remain active and are grouped into a single PR
+    # to avoid triggering separate full Build Check runs per advisory.
+    open-pull-requests-limit: 0
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"

@@ -108,12 +108,14 @@ For manual full collection, use `WITH HOT VALUE` to collect hot values:
 ANALYZE TABLE lineitem WITH SYNC WITH HOT VALUE;
 ```
 
-Do not use `WITH HOT VALUE` with `WITH SAMPLE`; sample collection always collects hot values, so specifying this option with `WITH SAMPLE` is rejected. When `WITH HOT VALUE` is not specified, Doris keeps the existing behavior:
+The development version accepts `WITH HOT VALUE` together with `WITH SAMPLE`. Sampling ignores the flag and uses the estimator selected for each column to determine whether to collect hot values.
 
 | Collection method | Hot value collection |
 | ----------------- | -------------------- |
-| Full collection | Disabled |
-| Sample collection | Always enabled |
+| Full collection | Enabled with `WITH HOT VALUE` |
+| Sample collection | Enabled for the DUJ1 estimator and disabled for the linear estimator |
+
+Since 4.1.6 and 4.2.0, sampling with the linear estimator skips hot value collection to avoid scanning the sample a second time. In [SHOW COLUMN STATS](../../sql-manual/sql-statements/statistics/SHOW-STATS.md), `hot_values` displays `null` when hot values were not collected. Other statistics, such as row count and cardinality, remain available.
 
 ### Auto Collection
 
@@ -340,6 +342,10 @@ avg_size_byte: 4.0
       trigger: MANUAL
   query_times: 0
  updated_time: 2024-07-11 15:15:33
+  update_rows: 0
+last_analyze_row_count: 5
+last_analyze_version: 2
+   hot_values: null
 1 row in set (0.36 sec)
 ```
 
@@ -424,7 +430,14 @@ The following FE configuration items usually do not need special attention.
 | `analyze_record_limit`                       | Controls the number of statistics-job execution records persisted | `20000`                  |
 | `stats_cache_size`                           | Number of entries in the FE-side statistics cache | `500000`                 |
 | `statistics_simultaneously_running_task_num` | Number of asynchronous statistics jobs that can run simultaneously | `3`                      |
-| `statistics_sql_mem_limit_in_bytes`          | BE memory each statistics SQL can occupy          | `2L * 1024 * 1024` (2 GiB) |
+| `statistics_sql_mem_limit_in_bytes`          | BE memory each statistics SQL can occupy          | `2147483648` (2 GiB) |
+| [statistics_sql_max_scanners_concurrency](../../admin-manual/config/fe-config.md#statistics_sql_max_scanners_concurrency) | Maximum scanner concurrency per internal table scan instance for statistics SQL | `1` |
+| [statistics_sql_max_file_scanners_concurrency](../../admin-manual/config/fe-config.md#statistics_sql_max_file_scanners_concurrency) | Maximum scanner concurrency per file scan instance for statistics SQL | `1` |
+| [stats_fetch_queue_size](../../admin-manual/config/fe-config.md#stats_fetch_queue_size) | Maximum number of pending statistics cache loads per FE | `100000` |
+
+Since 4.1.6 and 4.2.0, statistics SQL can limit internal table scans and file scans separately. Both limits support dynamic updates and accept integers from `0` to `256`. A value of `0` inherits the global `max_scanners_concurrency` or `max_file_scanners_concurrency` setting, respectively. These limits apply to individual scan instances. They do not limit the number of concurrent statistics jobs.
+
+Since 4.1.6 and 4.2.0, `stats_fetch_queue_size` limits the statistics cache load queue. When the queue is full, the FE rejects new load requests and treats the requested statistics as unknown. If `doris_fe_stats_cache_load_rejected` keeps rising, check load latency and request volume before increasing `stats_fetch_queue_size`. Specify a positive integer and restart the FE for changes to take effect.
 
 ## Frequently Asked Questions (FAQ)
 
@@ -531,7 +544,7 @@ SET GLOBAL table_stats_health_threshold = 95;
 
 ### Q6: What if auto-collection consumes too many resources?
 
-Auto-collection uses sampling and runs serially on a single thread, so resource usage is generally controllable. However, the following scenarios may have higher memory usage:
+Automatic collection usually uses sampling. Memory usage can still be high in the following cases.
 
 - Tables with a large number of partitions.
 - Tables with very large individual tablets.
@@ -541,4 +554,4 @@ Auto-collection uses sampling and runs serially on a single thread, so resource 
 1. Plan tablet counts reasonably at table-creation time and avoid oversized tablets.
 2. Enable auto-collection during system off-peak hours (see `auto_analyze_start_time` / `auto_analyze_end_time`).
 3. Manually collect large tables during off-peak hours.
-4. The Doris 3.x series will further optimize such scenarios.
+4. Check scanner concurrency for statistics SQL. If you increased either limit, try restoring the corresponding [FE setting](#fe-configuration-items) to its default of `1`.

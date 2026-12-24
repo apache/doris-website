@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/table-valued-functions/s3",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/table-valued-functions/s3.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/s3.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "e541db8b9515db333675605dc654d78c65da40497622077c4a2188b3d3b156f6",
+    "sourceTechnicalHash": "7b142cddadfd30d33c8fc728c5fa2c37bd8c9a140d0d07509bc970bc8346fd67",
+    "targetHash": "292651fdfe124c45fe11efe37c8c3287687d5ad45d152516dcec3138dba51fde",
+    "reviewStatus": "manual",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T00:46:46.082Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "e541db8b9515db333675605dc654d78c65da40497622077c4a2188b3d3b156f6",
+      "targetHash": "df9e11def9fd6ad5490dbde51d3677dabcce8679a1e358ea37b3ee4e405ede5f",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");�\"]"
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");����\"]\nprotected node 89: expected [\"code\",\"sql\",null,\"-- Virtual Host AWS Client (Hadoop S3) Mixed Style. Use by setting use_path_style=false and force_parsing_by_standard_uri=true.\\nselect * from s3(\\n    \\\"URI\\\" = \\\"s3://my-bucket.s3.us-west-1.amazonaws.com/resources/doc.txt?versionId=abc123&partNumber=77&partNumber=88\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"format\\\" = \\\"csv\\\",\\n    \\\"use_path_style\\\"=\\\"false\\\",\\n    \\\"force_parsing_by_standard_uri\\\"=\\\"true\\\");\\n\\n-- Path AWS Client (Hadoop S3) Mixed Style. Use by setting use_path_style=true and force_parsing_by_standard_uri=true.\\nselect * from s3(\\n    \\\"URI\\\" = \\\"s3://s3.us-west-1.amazonaws.com/my-bucket/resources/doc.txt?versionId=abc123&partNumber=77&partNumber=88\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"format\\\" = \\\"csv\\\",\\n    \\\"use_path_style\\\"=\\\"true\\\",\\n    \\\"force_parsing_by_standard_uri\\\"=\\\"true\\\");\"]; received [\"code\",\"sql\",null,\"-- Virtual Host AWS Client (Hadoop S3) Mixed Style. Use by setting use_path_style=false and force_parsing_by_standard_uri=true.\\nselect * from s3(\\n    \\\"URI\\\" = \\\"s3://my-bucket.s3.us-west-1.amazonaws.com/resources/doc.txt?versionId=abc123&partNumber=77&partNumber=88\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\" = \\\"region\\\",\\n    \\\"format\\\" = \\\"csv\\\",\\n    \\\"use_path_style\\\"=\\\"false\\\",\\n    \\\"force_parsing_by_standard_uri\\\"=\\\"true\\\");\\n\\n-- Path AWS Client (Hadoop S3) Mixed Style. Use by setting use_path_style=true and force_parsing_by_standard_uri=true.\\nselect * from s3(\\n    \\\"URI\\\" = \\\"s3://s3.us-west-1.amazonaws.com/my-bucket/resources/doc.txt?versionId=abc123&partNumber=77&partNumber=88\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"s3.endpoint\\\" = \\\"endpont\\\",\\n    \\\"s3.region\\\" = \\\"region\\\",\\n    \\\"format\\\" = \\\"csv\\\",\\n    \\\"use_path_style\\\"=\\\"true\\\",\\n    \\\"force_parsing_by_standard_uri\\\"=\\\"true\\\");\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 88: expected [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");    \"]; received [\"code\",\"sql\",null,\"-- Note URI Bucket notation, no need to set use_path_style parameter.\\n-- Virtual-hosted Style will be used to access S3.\\nselect * from s3(\\n    \\\"uri\\\" = \\\"s3://bucket/file/student.csv\\\",\\n    \\\"s3.endpoint\\\"= \\\"endpont\\\",\\n    \\\"s3.region\\\"= \\\"region\\\",\\n    \\\"s3.access_key\\\"= \\\"ak\\\",\\n    \\\"s3.secret_key\\\" = \\\"sk\\\",\\n    \\\"format\\\" = \\\"csv\\\");�\"]"
+            }
+          ]
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/table-valued-functions/s3.md",
+        "blob": "d1adc3eba8a0d22cd9c3ab280298e33e8add87f0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/table-valued-functions/s3.md",
+        "blob": "99c5bedc781a88b67500c5fec97a1b51830a90c7"
+      }
+    }
+  }
+}

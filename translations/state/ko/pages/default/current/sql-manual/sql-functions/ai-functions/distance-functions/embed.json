@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "ad556fcd533a031685b267a37895a7b26b987dba9f2b0a398512f899bd0fdf96",
-    "sourceTechnicalHash": "dbe51ba33ee3b36651525acfe1fa7ddbb3e253196985d5d369f61f518ae35f44",
-    "targetHash": "c203236637205e1904200a49e5e8aa99f75a0717841ffabda101ee9cba325be6",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "1f56518a681f094b31e9a990a0188491c026f21dba8c44c2d1a4cf73f75a0999",
+    "sourceTechnicalHash": "950edc3b6da30347b57aa34c90c517db4d0ed312ca178175552c5465254d919b",
+    "targetHash": "22c5940be729f10e08368123bb46b6bf1ecf4c064054efb4c37b98792ec86710",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T04:35:57.177Z",
+    "translatedAt": "2026-12-20T14:23:22.641Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ad556fcd533a031685b267a37895a7b26b987dba9f2b0a398512f899bd0fdf96",
-      "targetHash": "c203236637205e1904200a49e5e8aa99f75a0717841ffabda101ee9cba325be6",
+      "sourceHash": "1f56518a681f094b31e9a990a0188491c026f21dba8c44c2d1a4cf73f75a0999",
+      "targetHash": "22c5940be729f10e08368123bb46b6bf1ecf4c064054efb4c37b98792ec86710",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
+        "blob": "85a7ed56ef72173c4fc790f24878363abd953b26"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/ai-functions/distance-functions/embed.md",
+        "blob": "5fabc02d10d06d6d6a2a3c402299661071c7d8f4"
+      }
     }
   }
 }

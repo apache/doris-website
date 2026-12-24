@@ -17,6 +17,12 @@
 }
 ---
 
+:::caution 实验性功能
+
+Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
+
+:::
+
 <!-- 知识类型: 操作步骤 + 配置参数 -->
 <!-- 适用场景: MySQL 整库镜像同步到 Doris -->
 
@@ -56,6 +62,8 @@
 
 ### 第一步：创建导入作业
 
+请使用 MySQL 源库中同步账号的用户名和密码，分别替换 `<sync-user>` 和 `<sync-password>`。用户名中不要包含 `@主机` 部分。
+
 使用 [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) 创建持续导入作业：
 
 ```sql
@@ -65,8 +73,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"
@@ -78,7 +86,7 @@ TO DATABASE target_test_db (
 
 上述示例的关键点：
 
-- `database` 指定上游 MySQL 数据库；`include_tables` 用于限定要同步的表，多个表用逗号分隔，留空表示同步整库。
+- `database` 指定上游 MySQL 数据库；`include_tables` 用于限定要同步的表，多个表用逗号分隔。创建时省略该属性表示同步整库。
 - `offset = "initial"` 表示先做全量初始化再切换到增量；如果只需要增量，可改为 `latest`。
 - `TO DATABASE target_test_db` 指定下游 Doris 数据库；通过 `table.create.properties.*` 控制自动建表的表属性（如副本数）。
 
@@ -94,7 +102,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING"
       ExecuteType: STREAMING
 RecurringStrategy: \N
            Status: RUNNING
-       ExecuteSql: FROM MYSQL('include_tables'='user_info,order_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
+       ExecuteSql: FROM MYSQL('include_tables'='user_info,order_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='<sync-user>' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
        CreateTime: 2025-12-10 10:19:35
  SucceedTaskCount: 1
   FailedTaskCount: 0
@@ -116,18 +124,31 @@ CanceledTaskCount: 0
 
 ### 第三步：修改导入作业
 
-如需更新数据源连接信息（例如账号密码轮换），可通过 `ALTER JOB` 修改：
+如需更新数据源连接信息（例如账号密码轮换），请先暂停作业，确认状态为 `PAUSED` 后再通过 `ALTER JOB` 修改：
 
 ```sql
 ALTER JOB <job_name>
 FROM MYSQL (
-    "user" = "root",
-    "password" = "123456"
+    "user" = "<sync-user>",
+    "password" = "<sync-password>"
 )
 TO DATABASE target_test_db
 ```
 
 更多通用操作（暂停、恢复、删除、查看 Task 等）请参考[持续导入概览](./continuous-load-overview.md)。
+
+### 调整同步表范围
+
+自 4.2.0 起，在作业已提交增量位点并已暂停后，可修改 `include_tables`。要在上例中增加 `payment_info`，请保留 `user_info,order_info` 并一并提交新的完整名单。请先按[动态调整 CDC 同步表](./continuous-load-overview.md#change-include-tables)确认位点、暂停并等待正在执行的任务结束，再执行：
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+恢复后只同步名单中的表。保留表沿用原增量位点，新加入的表先补快照。
 
 ## 数据源参数
 
@@ -138,16 +159,16 @@ MySQL 源端 (`FROM MYSQL`) 支持的参数如下：
 | 参数                 | 默认值  | 说明                                                                                                                |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
 | jdbc_url             | -       | MySQL JDBC 连接串                                                                                                   |
-| driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) |
+| driver_url           | -       | JDBC 驱动 jar 包路径，支持文件名、本地绝对路径和 HTTP 地址三种方式，详见 [JDBC Catalog 概述](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)。4.1.6 / 4.2.0 起，HTTP 或 HTTPS 地址需要全局 `ADMIN` 权限，普通账号请使用预装驱动。 |
 | driver_class         | -       | JDBC 驱动类名                                                                                                       |
-| user                 | -       | 数据库用户名                                                                                                        |
-| password             | -       | 数据库密码                                                                                                          |
+| user                 | -       | 源端同步账号的用户名。省略 `@主机` 部分。                                                                           |
+| password             | -       | 该同步账号的密码。                                                                                                  |
 | database             | -       | 数据库名                                                                                                            |
 | include_tables       | -       | 需要同步的表名，多个表用逗号分隔，不填默认所有的表                                                                  |
 | offset               | latest  | `latest`：仅增量同步；`initial`：全量 + 增量同步                                                                    |
 | `schema_change_behavior` | `evolve` | 可选。 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-mysql.md)。 |
-| snapshot_split_size  | 40960（4.1.4 之前为 8096）    | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步                                                   |
-| snapshot_parallelism | 1       | 全量阶段同步的并行度，即单次 Task 最多调度的 split 数量                                                             |
+| snapshot_split_size  | 40960    | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步                                                   |
+| `snapshot_parallelism` | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，未指定时按执行 BE 的 CPU 核数除以 2 向下取整，最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。未指定并行度但指定了 `server_id` 时，自动值还受可用 ID 数量限制。 |
 
 ## 参考手册
 

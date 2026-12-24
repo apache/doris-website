@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md",
+    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
+    "sourceHash": "0c67bee6755e6013e60e6294bf8232f5528176414c982ed3e71d5820f4fb2342",
+    "sourceTechnicalHash": "02d6515299ce2119b818a91b879673a7a222a38ebf06bac0aa4bc3881f0eaae4",
+    "targetHash": "fa637972a0157bb5a079a889994832b4fd0aa51582ddfa7c653fc54ce1744a96",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-10T13:10:12.389Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "no-previous-translation",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "0c67bee6755e6013e60e6294bf8232f5528176414c982ed3e71d5820f4fb2342",
+      "targetHash": "fa637972a0157bb5a079a889994832b4fd0aa51582ddfa7c653fc54ce1744a96",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md",
+        "blob": "7052977c38838bcc3e7d2846a4b9023cec518390"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/sql-manual/sql-functions/scalar-functions/spatial-functions/st-overlaps.md",
+        "blob": "b0c9ae781b06389b1ac2c566edef832497dd94c1"
+      }
+    }
+  }
+}

@@ -128,6 +128,8 @@ This statement returns the workload groups visible to the current user. Common o
 | `running_query_num` | The number of queries currently running in this workload group. |
 | `waiting_query_num` | The number of queries currently waiting in this workload group's queue. |
 
+Starting with 4.1.6 / 4.2.0, `SHOW WORKLOAD GROUPS` runs on the FE that receives the statement. `running_query_num` and `waiting_query_num` reflect the queue on that FE. To troubleshoot queueing in a cluster with multiple FEs, connect to each FE separately.
+
 ## Usage Notes
 
 1. This statement supports only `LIKE` filtering and does not support a `WHERE` clause.

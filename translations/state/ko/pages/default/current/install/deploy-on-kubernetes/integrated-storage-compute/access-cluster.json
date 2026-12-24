@@ -8,38 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "790c3171d1814b4a393b1d064572f7402f9e984c99b1bef26a9d94ae3005e266",
-    "sourceTechnicalHash": "ef9222a75b122b7da289384f9142c42e37389c8e9dc5a34369e24482ae2b2d8b",
-    "targetHash": "369f122bc2cbc9e8f21e7a91c5af09663d4b7f0b8996bef7309b8a77d65f83fc",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "08e18764799e1dbb4dc56f85479e6961e6bbc81b4ae624a2f58391e78e91b32f",
+    "sourceTechnicalHash": "50bcbc28b1340b04663d4294b5bae3b527e0310563683e9fe2990d013ce2ed89",
+    "targetHash": "6030a440e36c16db2338f6fa2e4df9e4a6c108ccf53678395bb36fe09194e861",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:04:52.306Z",
+    "translatedAt": "2026-12-20T14:00:30.000Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "790c3171d1814b4a393b1d064572f7402f9e984c99b1bef26a9d94ae3005e266",
-      "targetHash": "369f122bc2cbc9e8f21e7a91c5af09663d4b7f0b8996bef7309b8a77d65f83fc",
+      "sourceHash": "08e18764799e1dbb4dc56f85479e6961e6bbc81b4ae624a2f58391e78e91b32f",
+      "targetHash": "6030a440e36c16db2338f6fa2e4df9e4a6c108ccf53678395bb36fe09194e861",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 31: expected [\"inlineCode\",null,null,\"Service\"]; received [\"link\",\"install-config-cluster.md#nodeport\",null]\nprotected node 32: expected [\"link\",\"install-config-cluster.md#nodeport\",null]; received [\"link\",\"install-config-cluster.md#loadbalancer\",null]\nprotected node 33: expected [\"link\",\"install-config-cluster.md#loadbalancer\",null]; received [\"inlineCode\",null,null,\"Service\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
+        "blob": "5977c8588fa674aaa21404c703838bc1978a1f1c"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/access-cluster.md",
+        "blob": "5074b886e702c08e1f4eae386759096d39c18a6b"
+      }
     }
   }
 }

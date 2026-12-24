@@ -16,6 +16,12 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenario: Pre-deployment check / Data source onboarding prerequisite configuration -->
 
@@ -99,16 +105,18 @@ After the restart, run the SQL from [Step 1](#step-1-check-the-current-binlog-co
 
 Create a dedicated account for Doris streaming ingestion to facilitate privilege management and auditing.
 
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`. Enter only the username in `user`, without the `@host` suffix.
+
 1. Create the user:
 
     ```sql
-    CREATE USER 'doris_sync'@'%' IDENTIFIED BY '<password>';
+    CREATE USER '<sync-user>'@'%' IDENTIFIED BY '<sync-password>';
     ```
 
 2. Grant the privileges required for sync:
 
     ```sql
-    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'doris_sync'@'%';
+    GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '<sync-user>'@'%';
     ```
 
 Description of the required privileges:
@@ -160,4 +168,4 @@ A: It consumes more storage space. It is recommended to set this value based on 
 | `log_bin` is still `OFF` | The custom cluster parameter group is not bound, or the writer instance has not been restarted | Follow [Step 3](#step-3-apply-the-cluster-parameter-group-and-restart) to bind the parameter group and restart the writer instance |
 | `binlog_format` is not `ROW` | The instance parameter group was modified instead of the cluster parameter group | Set `binlog_format = ROW` in the **DB Cluster Parameter Group** |
 | Doris sync reports that the Binlog file cannot be found | `binlog retention hours` is too small, and the Binlog has been reclaimed | Use `mysql.rds_set_configuration` to increase the retention period to at least 72 hours |
-| Sync user authentication fails | Host restriction on the user or insufficient privileges | Confirm that the user host is `'%'` or the Doris BE egress IP, and that `REPLICATION SLAVE, REPLICATION CLIENT` have been granted |
+| Sync user authentication fails | Host restriction on the user or insufficient privileges | Confirm that the user host is `'%'` or the egress IPs of the Doris FE and BE nodes, and that `REPLICATION SLAVE, REPLICATION CLIENT` have been granted |

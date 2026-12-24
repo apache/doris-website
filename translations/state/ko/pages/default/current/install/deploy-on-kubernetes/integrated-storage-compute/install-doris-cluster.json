@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "56821822efd43ad6dd59023a87e095a887da3886e07ad1410beb4097ac4acb19",
-    "sourceTechnicalHash": "a1391f730074220c621ca75da43b69bf38489e91f13bab6d00a62df750115d46",
-    "targetHash": "49427f378337bf6a44dadfd579bece09e3432bb610a4d324f9238ceea97b25a6",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "58d7d75f879a960f12eeb550b3556e3cfc4f4df6588a21677fa15d113850a60b",
+    "sourceTechnicalHash": "3ba336bf665698c46bc38e181ffbce05545b077f54d54559e2b3e5629218d1b5",
+    "targetHash": "1124c3dba96537017d6d6d6700625a61d4370f40eb04e0ed578e315be7100425",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:03:07.986Z",
+    "translatedAt": "2026-12-12T08:11:48.071Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "56821822efd43ad6dd59023a87e095a887da3886e07ad1410beb4097ac4acb19",
-      "targetHash": "49427f378337bf6a44dadfd579bece09e3432bb610a4d324f9238ceea97b25a6",
+      "sourceHash": "58d7d75f879a960f12eeb550b3556e3cfc4f4df6588a21677fa15d113850a60b",
+      "targetHash": "1124c3dba96537017d6d6d6700625a61d4370f40eb04e0ed578e315be7100425",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
+        "blob": "5e5f544d01942aa6f8345ce3dc815f0b3cd9127b"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-cluster.md",
+        "blob": "dc4a874f9171d44e862a3d768d5917106fd141bd"
+      }
     }
   }
 }

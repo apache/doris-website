@@ -6,8 +6,9 @@ const {spawnSync} = require('node:child_process');
 const {hash} = require('./state.cjs');
 const {structure, alignHeadings} = require('./structure.cjs');
 const {signature} = require('./document-checks.cjs');
+const {checkControlCharacters} = require('./control-characters.cjs');
 
-const threshold = 0.3;
+const threshold = 0.5;
 const verbatimKinds = new Set(['code', 'definition', 'mdxjsEsm', 'mdxFlowExpression', 'mdxTextExpression']);
 
 // Git handles long documents without a quadratic in-memory diff table. Zero
@@ -52,7 +53,7 @@ function blocksFor(raw, parsed) {
 async function planIncremental({source, previousSource, previousTarget, extension}) {
     const change = sourceChange(previousSource, source);
     const full = reason => ({mode: 'full', reason, change});
-    if (change.ratio > threshold) return full('source-change-exceeds-30-percent');
+    if (change.ratio > threshold) return full(`source-change-exceeds-${threshold * 100}-percent`);
     let before, translated, after, aligned;
     try {
         [before, translated, after] = await Promise.all([
@@ -93,14 +94,29 @@ async function planIncremental({source, previousSource, previousTarget, extensio
     }
     reuseUntil(next.blocks.length);
 
-    return {mode: 'incremental', reason: 'source-change-within-30-percent', change, changes,
+    const tail = reused.has(next.blocks.length - 1) ? target.tail : next.tail;
+    const render = values => next.blocks.map((block, index) => {
+        if (!reused.has(index)) return block.leading + values.get(index);
+        const prior = target.blocks[reused.get(index)];
+        // A deleted first block must not leave whitespace before front matter.
+        return (index === 0 ? block.leading : prior.leading) + prior.text;
+    }).join('') + tail;
+
+    return {mode: 'incremental', reason: `source-change-within-${threshold * 100}-percent`, change, changes,
         reusedBlocks: reused.size, async assemble(answer) {
             assert(Array.isArray(answer?.translations) && answer.translations.length === changes.length,
                 'Model returned missing or extra changed blocks');
             const values = new Map(replacements), expected = new Set(changes.map(item => item.id));
             for (const item of answer.translations) {
-                assert(expected.delete(item.id) && typeof item.text === 'string' && item.text.trim(),
+                assert(expected.delete(item.id) && typeof item.text === 'string',
                     'Invalid or duplicate changed block');
+                values.set(Number(item.id.slice(1)), item.text);
+            }
+            // Validate the raw page before wrapper removal and trim can hide
+            // controls. Reused and verbatim blocks count once in this view.
+            checkControlCharacters(source, render(values));
+            for (const item of answer.translations) {
+                assert(item.text.trim(), 'Invalid or duplicate changed block');
                 const index = Number(item.id.slice(1)), block = next.blocks[index];
                 const text = item.text.replace(/^```(?:markdown|mdx?)\s*\n([\s\S]*)\n```\s*$/, '$1').trim()
                     + /\s*$/.exec(block.text)[0];
@@ -109,14 +125,7 @@ async function planIncremental({source, previousSource, previousTarget, extensio
                     `Changed block ${item.id} must preserve its Markdown/MDX block structure`);
                 values.set(index, text);
             }
-            const result = next.blocks.map((block, index) => {
-                if (!reused.has(index)) return block.leading + values.get(index);
-                const prior = target.blocks[reused.get(index)];
-                // When the first block was deleted, its following separator
-                // must not become whitespace before the document/front matter.
-                return (index === 0 ? block.leading : prior.leading) + prior.text;
-            }).join('');
-            return result + (reused.has(next.blocks.length - 1) ? target.tail : next.tail);
+            return render(values);
         }};
 }
 

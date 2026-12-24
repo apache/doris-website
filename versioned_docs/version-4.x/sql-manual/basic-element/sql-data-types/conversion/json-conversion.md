@@ -81,6 +81,8 @@ When parsing numeric values from a JSON string:
 
 #### Error Handling
 
+In the 4.1 series, starting with 4.1.6, Doris checks for incomplete tokens and numbers, as well as extra content after a JSON value. For example, `nul`, `[nul]`, `01`, and `1.` are invalid JSON. The valid token `null` produces a JSON null, which is distinct from SQL `NULL`.
+
 When parsing a string to JSON:
 - In strict mode (default), invalid JSON syntax will cause an error
 - In non-strict mode, invalid JSON syntax will return NULL

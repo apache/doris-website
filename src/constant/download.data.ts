@@ -51,7 +51,7 @@ export const TOOL_RELEASE_NOTES: Record<ToolsEnum, string> = {
  * See community/release-and-verify/release-versioning: the project maintains
  * the two most recent minor branches, labelled Latest and Stable.
  */
-export const ACTIVE_CORE_BRANCHES: string[] = ['4.1', '4.0'];
+export const ACTIVE_CORE_BRANCHES: string[] = ['4.2', '4.1'];
 
 /**
  * Maintained lines per ecosystem tool. An entry is either a major line ('26')
@@ -69,27 +69,112 @@ export function isActiveToolVersion(tool: ToolsEnum, version: string): boolean {
     return (ACTIVE_TOOL_LINES[tool] || []).some(line => version === line || version.split('.')[0] === line);
 }
 
-export const ORIGIN = 'https://apache-doris-releases.oss-accelerate.aliyuncs.com/';
+export const ORIGIN = 'https://apache-doris-downloads.oss-accelerate.aliyuncs.com/';
 export enum DownloadTypeEnum {
     Binary = 'Binary',
     Source = 'Source',
 }
+type CoreBuild = {
+    label: CPUEnum;
+    value: CPUEnum;
+    gz: string;
+    asc: string;
+    sha512: string;
+    source: string;
+    version: string;
+};
+
+// Older archived releases have a source directory but no per-architecture packages.
+type CoreRelease = { label: string; value: string } & (
+    | { majorVersion: string; items: CoreBuild[]; source?: never }
+    | { source: string; items?: never }
+);
+
 export type AllVersionOption = {
     label: string;
     value: string;
-    gz?: string;
-    asc?: string;
-    sha512?: string;
-    source?: string;
-    children: any[];
-    majorVersion?: string;
+    children: CoreRelease[];
 };
 
 export const ALL_VERSIONS: AllVersionOption[] = [
     {
+        label: '4.2',
+        value: '4.2',
+        children: [
+            {
+                label: '4.2.0',
+                value: '4.2.0',
+                majorVersion: '4.2',
+                items: [
+                    {
+                        label: CPUEnum.X64,
+                        value: CPUEnum.X64,
+                        gz: `${ORIGIN}apache-doris-4.2.0-bin-x64.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.2.0-bin-x64.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.2.0-bin-x64.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.2/4.2.0/',
+                        version: '4.2.0',
+                    },
+                    {
+                        label: CPUEnum.X64NoAvx2,
+                        value: CPUEnum.X64NoAvx2,
+                        gz: `${ORIGIN}apache-doris-4.2.0-bin-x64-noavx2.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.2.0-bin-x64-noavx2.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.2.0-bin-x64-noavx2.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.2/4.2.0/',
+                        version: '4.2.0',
+                    },
+                    {
+                        label: CPUEnum.ARM64,
+                        value: CPUEnum.ARM64,
+                        gz: `${ORIGIN}apache-doris-4.2.0-bin-arm64.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.2.0-bin-arm64.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.2.0-bin-arm64.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.2/4.2.0/',
+                        version: '4.2.0',
+                    },
+                ],
+            },
+        ],
+    },
+    {
         label: '4.1',
         value: '4.1',
         children: [
+            {
+                label: '4.1.6',
+                value: '4.1.6',
+                majorVersion: '4.1',
+                items: [
+                    {
+                        label: CPUEnum.X64,
+                        value: CPUEnum.X64,
+                        gz: `${ORIGIN}apache-doris-4.1.6-bin-x64.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.1.6-bin-x64.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.1.6-bin-x64.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.1/4.1.6/',
+                        version: '4.1.6',
+                    },
+                    {
+                        label: CPUEnum.X64NoAvx2,
+                        value: CPUEnum.X64NoAvx2,
+                        gz: `${ORIGIN}apache-doris-4.1.6-bin-x64-noavx2.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.1.6-bin-x64-noavx2.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.1.6-bin-x64-noavx2.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.1/4.1.6/',
+                        version: '4.1.6',
+                    },
+                    {
+                        label: CPUEnum.ARM64,
+                        value: CPUEnum.ARM64,
+                        gz: `${ORIGIN}apache-doris-4.1.6-bin-arm64.tar.gz`,
+                        asc: `${ORIGIN}apache-doris-4.1.6-bin-arm64.tar.gz.asc`,
+                        sha512: `${ORIGIN}apache-doris-4.1.6-bin-arm64.tar.gz.sha512`,
+                        source: 'https://dist.apache.org/repos/dist/release/doris/4.1/4.1.6/',
+                        version: '4.1.6',
+                    },
+                ],
+            },
             {
                 label: '4.1.5',
                 value: '4.1.5',
@@ -2373,6 +2458,9 @@ const FLINK_SAME_SOURCE_2620 =
 const FLINK_SAME_SOURCE_2630 =
     'https://downloads.apache.org/doris/flink-connector/26.3.0/apache-doris-flink-connector-26.3.0-src.tgz';
 
+const FLINK_SAME_SOURCE_2641 =
+    'https://downloads.apache.org/doris/flink-connector/26.4.1/apache-doris-flink-connector-26.4.1-src.tgz';
+
 const SPARK_SAME_SOURCE_132 =
     'https://downloads.apache.org/doris/spark-connector/1.3.2/apache-doris-spark-connector-1.3.2-src.tar.gz';
 const SPARK_SAME_SOURCE_120 =
@@ -2487,6 +2575,82 @@ export const TOOL_VERSIONS = [
         label: ToolsEnum.Flink,
         value: ToolsEnum.Flink,
         children: [
+            {
+                label: '26.4.1',
+                value: '26.4.1',
+                children: [
+                    {
+                        value: '2.3',
+                        label: 'For Flink 2.3',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-2.3/26.4.1/flink-doris-connector-2.3-26.4.1.jar',
+                    },
+                    {
+                        value: '2.2',
+                        label: 'For Flink 2.2',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-2.2/26.4.1/flink-doris-connector-2.2-26.4.1.jar',
+                    },
+                    {
+                        value: '2.1',
+                        label: 'For Flink 2.1',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-2.1/26.4.1/flink-doris-connector-2.1-26.4.1.jar',
+                    },
+                    {
+                        value: '2.0',
+                        label: 'For Flink 2.0',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-2.0/26.4.1/flink-doris-connector-2.0-26.4.1.jar',
+                    },
+                    {
+                        value: '1.20',
+                        label: 'For Flink 1.20',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-1.20/26.4.1/flink-doris-connector-1.20-26.4.1.jar',
+                    },
+                    {
+                        value: '1.19',
+                        label: 'For Flink 1.19',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-1.19/26.4.1/flink-doris-connector-1.19-26.4.1.jar',
+                    },
+                    {
+                        value: '1.18',
+                        label: 'For Flink 1.18',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-1.18/26.4.1/flink-doris-connector-1.18-26.4.1.jar',
+                    },
+                    {
+                        value: '1.17',
+                        label: 'For Flink 1.17',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-1.17/26.4.1/flink-doris-connector-1.17-26.4.1.jar',
+                    },
+                    {
+                        value: '1.16',
+                        label: 'For Flink 1.16',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-1.16/26.4.1/flink-doris-connector-1.16-26.4.1.jar',
+                    },
+                    {
+                        value: '1.15',
+                        label: 'For Flink 1.15',
+                        gz: FLINK_SAME_SOURCE_2641,
+                        Source: FLINK_SAME_SOURCE_2641,
+                        Binary: 'https://repository.apache.org/content/repositories/releases/org/apache/doris/flink-doris-connector-1.15/26.4.1/flink-doris-connector-1.15-26.4.1.jar',
+                    },
+                ],
+            },
             {
                 label: '26.3.0',
                 value: '26.3.0',
@@ -3458,6 +3622,22 @@ export const ACTIVE_HEADS: { version: string; label: string; branch: string }[] 
             index === 0 ? 'Latest' : index === ACTIVE_VERSIONS.length - 1 ? 'Stable' : 'Maintained',
     }),
 );
+
+/** Use the packaged source version, which can include an RC suffix. */
+export function coreDownloadUrl(
+    release: CoreRelease,
+    cpu: string,
+    tarball: DownloadTypeEnum,
+    file: 'gz' | 'asc' | 'sha512',
+): string {
+    if (!release.items) return release.source;
+    const build = release.items.find(item => item.value === cpu) ?? release.items[0];
+    if (!build) return '';
+    if (tarball === DownloadTypeEnum.Binary) return build[file];
+
+    const source = `${build.source}apache-doris-${build.version}-src.tar.gz`;
+    return file === 'gz' ? source : `${source}.${file}`;
+}
 
 /** Every CPU build of one core release, wherever that release lives. */
 export function findCoreRelease(version: string) {

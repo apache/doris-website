@@ -44,7 +44,7 @@
 | PARTITION_COMMENT             | text          |                                      |
 | NODEGROUP                     | varchar(256)  |                                      |
 | TABLESPACE_NAME               | varchar(268)  |                                      |
-| LOCAL_DATA_SIZE               | text	        | 파티션의 로컬 데이터 크기. 컴퓨팅과 스토리지 분리 모드에서는 일반적으로 `0`이며, 아래 설명 참조 |
+| LOCAL_DATA_SIZE               | text	        | 파티션의 로컬 데이터 크기. 컴퓨팅과 스토리지 분리 모드에서는 일반적으로 `0`이며, 자세한 내용은 아래 설명 참조 |
 | REMOTE_DATA_SIZE              | text          | 파티션의 원격 데이터 크기(클라우드)   |
 | STATE                         | text	        | 파티션 상태                          |
 | REPLICA_ALLOCATION  	        | text	        | 태블릿 복제본의 배치 정보. 컴퓨팅과 스토리지 분리 모드에서는 `NULL` |

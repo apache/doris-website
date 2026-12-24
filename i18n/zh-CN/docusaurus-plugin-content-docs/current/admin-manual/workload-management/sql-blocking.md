@@ -36,7 +36,7 @@ SQL Block Rule（SQL 阻止规则）在查询**规划阶段**拦截符合特定�
 |------|------|------|
 | `sql` | 匹配查询语句的正则表达式 | Java 正则表达式字符串 |
 | `sqlHash` | 匹配查询语句的哈希值 | SQL 哈希值字符串 |
-| `cardinality` | 允许扫描的最大行数 | 正整数 |
+| `cardinality` | 单个扫描节点允许的最大预估扫描行数 | 正整数 |
 | `partition_num` | 允许扫描的最大分区数 | 正整数 |
 | `tablet_num` | 允许扫描的最大分桶数 | 正整数 |
 | `global` | 是否为全局规则 | `"true"`（全局生效）/ `"false"`（仅对绑定用户生效） |
@@ -62,7 +62,9 @@ PROPERTIES
 );
 ```
 
-单表扫描超过 1000 行时，查询将被拒绝执行。
+如果任一扫描节点的预估扫描行数超过 1000，Doris 会在执行前拒绝该查询。
+
+自 4.1.6 / 4.2.0 起，若外部文件扫描节点本身执行了 `LIMIT`，Doris 会取原预估行数和该节点行数上限中的较小值。例如，原预估为 10,000 行，扫描节点有 `LIMIT 100` 时，按 100 行检查，不会触发上述规则。如果 `LIMIT` 仅限制最终返回行数，未下推到扫描节点，仍按 10,000 行检查，查询会被拦截。可通过 `EXPLAIN` 查看行数限制所在的节点。
 
 #### 场景二：限制扫描分区数
 
@@ -169,7 +171,7 @@ PROPERTIES(
 
 ### 注意事项
 
-- **估算方式**：扫描行数、分区数、分桶数均在规划阶段基于最坏情况估算（仅考虑分区裁剪和分桶裁剪，不计其他过滤条件），实际扫描量小于设置值的查询也可能被阻止。
+- **估算方式**：Doris 在规划阶段检查预估扫描行数、分区数和分桶数。即使实际扫描量低于阈值，查询也可能因预估值过高而被阻止。
 - **性能影响**：正则匹配是计算密集型操作，过多或过于复杂的正则规则会给 FE 的 CPU 带来显著压力，建议谨慎添加。
 - **临时关闭规则**：将规则属性中的 `"enable"` 修改为 `"false"` 即可临时禁用，无需删除规则。
 
@@ -226,6 +228,7 @@ Conditions 表示策略的触发条件，多个条件之间以逗号 `,` 分隔�
 | `be_scan_bytes` | 一个 SQL 在单个 BE 进程内扫描的字节数，多并发执行时为累加值（单位：字节） |
 | `query_time` | 一个 SQL 在单个 BE 进程上的运行时间（单位：毫秒） |
 | `query_be_memory_bytes` | 一个 SQL 在单个 BE 进程内使用的内存量，多并发执行时为累加值（单位：字节） |
+| `be_scan_bytes_from_remote_storage` | 4.1.3 起支持。当前查询在单个 BE 上从远端存储扫描的累计字节数，阈值为非负整数。适用于限制大范围远端扫描 |
 
 #### 执行动作（Actions）
 
@@ -311,7 +314,7 @@ CONDITIONS(username='test_user', query_time > 3000)
 ACTIONS(cancel_query);
 ```
 
-同理，也可以将 `username` 与 `be_scan_rows`、`be_scan_bytes` 或 `query_be_memory_bytes` 组合，用于限制特定用户的扫描量或 BE 内存使用量。
+同理，也可以将 `username` 与 `be_scan_rows`、`be_scan_bytes`、`be_scan_bytes_from_remote_storage` 或 `query_be_memory_bytes` 组合，用于限制特定用户的扫描量或 BE 内存使用量。详见 [Workload Policy 示例](../../sql-manual/sql-statements/cluster-management/compute-management/CREATE-WORKLOAD-POLICY.md#示例)。
 
 ### 注意事项
 - **异步执行延迟**：Policy 由异步线程每 500 ms 执行一次检查，策略生效存在一定滞后。运行时间极短的查询可能会在检查触发前已完成，从而绕过策略。

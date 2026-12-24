@@ -49,7 +49,7 @@ SET show_all_fe_connection=true;
 SELECT * FROM information_schema.processlist;
 ```
 
-`processlist` 默认会显示所有 FE 节点的会话连接，不需要额外进行设置。
+与 `SHOW PROCESSLIST` 相同，`processlist` 默认仅显示当前会话所连接到的 FE 节点上的会话连接。自 3.0.1 版本起，将 `show_all_fe_connection` 设置为 `true` 后，`processlist` 也会显示所有 FE 节点的会话连接。
 
 ### TRACE ID
 

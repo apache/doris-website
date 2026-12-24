@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "114e51a4a15ae74358e7887d18bef7f472c715a884b413b73d2a2aaa642e73e3",
-    "sourceTechnicalHash": "82dae752a6ace72d210035fe7471669c8327210aa2a5b53650a626f217611c11",
-    "targetHash": "80a63ca7e9577c3e0cc7e24f32ce17874b4bd2eca662daa4e555723c0bb2e8ab",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "97a2f8212cf683822797edc36eaa53c3b4169be90cd64fd3b603fa651d60b768",
+    "sourceTechnicalHash": "8fcb12b2b33909864e956b1e3b3b056cc1e34722b307a91a78d355c824df112b",
+    "targetHash": "87d286a861f74b01456883ed0be885dd9b6a0f9e238cf38d1c2b4c57bf318b56",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:58:08.754Z",
+    "translatedAt": "2026-12-18T20:57:37.752Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "114e51a4a15ae74358e7887d18bef7f472c715a884b413b73d2a2aaa642e73e3",
-      "targetHash": "80a63ca7e9577c3e0cc7e24f32ce17874b4bd2eca662daa4e555723c0bb2e8ab",
+      "sourceHash": "97a2f8212cf683822797edc36eaa53c3b4169be90cd64fd3b603fa651d60b768",
+      "targetHash": "87d286a861f74b01456883ed0be885dd9b6a0f9e238cf38d1c2b4c57bf318b56",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
+        "blob": "ae2d6b8442be3d4c27443d1aae7fd3729b0548c0"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/schema-change-mysql.md",
+        "blob": "d6ddf7c5487c70a6eedd3c18b059b3d501ea403e"
+      }
     }
   }
 }

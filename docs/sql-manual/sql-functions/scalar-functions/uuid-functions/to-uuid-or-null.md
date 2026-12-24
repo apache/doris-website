@@ -8,7 +8,7 @@
 
 ## Description
 
-Converts a string to UUID; returns `NULL` for invalid text or `NULL` input.
+Supported since version 4.2.0. Converts a string to UUID; returns `NULL` for invalid text or `NULL` input.
 
 ## Alias
 

@@ -2,7 +2,7 @@
 title: Claim Your Apache Doris Community Badge
 sidebar_label: Community Badges
 language: en
-description: How Apache Doris contributors claim the digital Contributor Badge on Holopin, how committers and PMC members receive theirs from the PMC, how to show a badge on GitHub and LinkedIn, and how to apply for the physical badge. Overview of all five Apache Doris community badges.
+description: Learn how to claim Apache Doris digital badges on Holopin, display them on GitHub and LinkedIn, and win physical badges at community events.
 keywords:
     - Apache Doris
     - community badge
@@ -290,12 +290,6 @@ a.badge-card:hover {
   box-shadow: 0 0 0 5px var(--ifm-background-color);
 }
 
-.badge-steps--optional .badge-step-number {
-  border: 3px solid var(--ifm-color-primary);
-  background: var(--ifm-background-surface-color);
-  color: var(--ifm-color-primary);
-}
-
 .badge-step-body {
   padding: 18px 22px 20px;
   border: 1px solid var(--ifm-color-emphasis-200);
@@ -359,52 +353,6 @@ a.badge-card:hover {
 .badge-step--entry .badge-step-body {
   border-color: var(--brand-border-soft, #D9EEE8);
   background: var(--brand-surface-soft, #F4FBF8);
-}
-
-/* checklist */
-.markdown .badge-checklist {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0 !important;
-  padding: 12px 16px;
-  border: 1px solid var(--brand-border-soft, #D9EEE8);
-  border-radius: 8px;
-  background: var(--brand-surface-soft, #F4FBF8);
-  list-style: none;
-}
-
-.markdown .badge-checklist li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 0.95rem;
-}
-
-.markdown .badge-checklist li::before {
-  content: "✓";
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 3px;
-  border-radius: 50%;
-  background: var(--ifm-color-primary);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-
-.markdown .badge-checklist li.badge-checklist-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--brand-primary-deep, #0B7A58);
-}
-
-.markdown .badge-checklist li.badge-checklist-label::before {
-  display: none;
 }
 
 .markdown .badge-linkedin {
@@ -497,6 +445,11 @@ a.badge-card:hover {
   font-size: 0.875rem;
 }
 
+/* Keep the physical badge heading below the sticky navigation. */
+#physical-badge {
+  scroll-margin-top: calc(var(--docs-navigation-offset, var(--ifm-navbar-height)) + 1rem);
+}
+
 /* questions */
 .badge-questions {
   display: grid;
@@ -571,6 +524,11 @@ a.badge-card:hover {
 }
 
 @media (max-width: 996px) {
+  /* The mobile sidebar button and breadcrumbs also stay pinned. */
+  #physical-badge {
+    scroll-margin-top: calc(var(--docs-navigation-offset, var(--ifm-navbar-height)) + 7rem);
+  }
+
   .badge-family {
     display: flex;
     overflow-x: auto;
@@ -627,7 +585,7 @@ a.badge-card:hover {
   <div>
     <div className="badge-hero-eyebrow">Apache Doris community badges · No closing date</div>
     <div className="badge-hero-lead">Merged a pull request into Apache Doris? Claim your Contributor Badge.</div>
-    <div className="badge-hero-desc">A digital badge for people who have contributed to Apache Doris. It lives on Holopin and costs nothing to claim. Post about it on LinkedIn afterwards and we'll mail you the physical version as well.</div>
+    <div className="badge-hero-desc">A digital badge for people who have contributed to Apache Doris. It lives on Holopin and costs nothing to claim.</div>
     <div className="badge-eligibility">
       <span className="badge-eligibility-tick" aria-hidden="true">✓</span>
       <div>
@@ -644,9 +602,7 @@ a.badge-card:hover {
     <span className="badge-journey-stage"><i>Steps 1-3</i> Digital badge</span>
     <span className="badge-journey-arrow" aria-hidden="true">→</span>
     <span className="badge-journey-stage"><i>Step 4</i> Show it off</span>
-    <span className="badge-journey-arrow" aria-hidden="true">→</span>
-    <span className="badge-journey-stage"><i>Steps 5-6</i> Physical badge</span>
-    <span className="badge-journey-hint">Steps 5 and 6 are optional and come after you've claimed the digital badge.</span>
+    <span className="badge-journey-hint"><a href="#physical-badge">How can I get a physical badge?</a></span>
   </div>
 </div>
 
@@ -738,7 +694,7 @@ We need two things: your GitHub ID, so we can find the merged PR, and an email a
 
 ### Committer or PMC Member? Start here {#committer-pmc-badges}
 
-You don't apply for these two badges. The Doris PMC goes through the official [committer](https://people.apache.org/committers-by-project.html#doris) and [PMC member](https://projects.apache.org/committee.html?doris) lists and sends everyone on them a Holopin invitation directly. Committers receive the Committer badge; PMC members receive both the PMC Member and the Committer badge. When the email arrives, continue from step 3. From there on, showing the badge off and applying for the physical one work the same as for the Contributor badge.
+You don't apply for these two badges. The Doris PMC goes through the official [committer](https://people.apache.org/committers-by-project.html#doris) and [PMC member](https://projects.apache.org/committee.html?doris) lists and sends everyone on them a Holopin invitation directly. Committers receive the Committer badge; PMC members receive both the PMC Member and the Committer badge. When the email arrives, continue from step 3.
 
 Want the Contributor badge as well? You qualify like anyone with a merged pull request, so claim it through steps 1 and 2.
 
@@ -827,7 +783,18 @@ You can also post about it. A single line with the badge image attached is enoug
 
 > Happy to have received my Contributor Badge from the <a className="badge-linkedin" href="https://www.linkedin.com/company/doris-apache">@Apache Doris</a> community. <span className="badge-linkedin">#ApacheDoris</span> <span className="badge-linkedin">#ApacheDorisCommunityBadge</span>
 
-Swap in Committer or PMC Member if that's the badge you received. If you want the physical badge as well, this is the post [step 5](#step-5) asks for.
+Swap in Committer or PMC Member if that's the badge you received.
+
+<div className="badge-shots">
+  <figure className="badge-shot">
+    <img src="/images/community-badges/holopin-share.jpg" alt="Holopin badge page with a Share on LinkedIn button" />
+    <figcaption>Share straight from Holopin…</figcaption>
+  </figure>
+  <figure className="badge-shot">
+    <img src="/images/community-badges/linkedin-post.jpg" alt="LinkedIn post composer with the badge attached" />
+    <figcaption>…or write your own post</figcaption>
+  </figure>
+</div>
 
 </TabItem>
 <TabItem value="anywhere" label="Anywhere else">
@@ -849,78 +816,22 @@ Your Holopin credential page is a stable link that anyone can check. Add it wher
 
 </div>
 
-## Want the physical badge too? Two more steps {#physical-badge}
+## How can I get a physical badge? {#physical-badge}
 
-You can apply as soon as you've claimed your digital badge, since the LinkedIn post in step 5 needs to show it. Everyone who holds a digital badge is eligible, whether it's the Contributor, Committer, or PMC Member badge. We ship one physical badge per person, even if you hold more than one digital badge.
-
-<div className="badge-steps badge-steps--optional">
-
-<div className="badge-step">
-<span className="badge-step-number" aria-hidden="true">5</span>
-<div className="badge-step-body">
-
-### Share your badge on LinkedIn {#step-5}
-
-Write a LinkedIn post about your new badge. Say whatever you like: what you built or fixed, or how you ended up in the community in the first place. The only requirements are the three below. If you'd rather keep it short, the sample post under the LinkedIn tab in [step 4](#step-4) plus the badge image is enough.
-
-<ul className="badge-checklist">
-  <li className="badge-checklist-label">Your post must include</li>
-  <li><span>A mention of the official <a className="badge-linkedin" href="https://www.linkedin.com/company/doris-apache">@Apache Doris</a> LinkedIn page</span></li>
-  <li><span>The hashtag <span className="badge-linkedin">#ApacheDorisCommunityBadge</span></span></li>
-  <li><span>Your badge image or Holopin badge link</span></li>
-</ul>
-
-<div className="badge-shots">
-  <figure className="badge-shot">
-    <img src="/images/community-badges/holopin-share.jpg" alt="Holopin badge page with a Share on LinkedIn button" />
-    <figcaption>Share straight from Holopin…</figcaption>
-  </figure>
-  <figure className="badge-shot">
-    <img src="/images/community-badges/linkedin-post.jpg" alt="LinkedIn post composer with the badge attached" />
-    <figcaption>…or write your own post</figcaption>
-  </figure>
-</div>
-
-</div>
-</div>
-
-<div className="badge-step">
-<span className="badge-step-number" aria-hidden="true">6</span>
-<div className="badge-step-body">
-
-### Submit your shipping details {#step-6}
-
-After publishing your post, fill in the physical badge form with the post link and your shipping address.
-
-<div className="badge-step-action">
-  <a className="badge-button button button--primary" href="https://forms.gle/cqG5SchErhoMDDB87" target="_blank" rel="noopener noreferrer">Apply for the physical badge →</a>
-</div>
-
-<div className="badge-step-why">We'll check the post, then email you when we start preparing your shipment.</div>
-
-</div>
-</div>
-
-</div>
-
-:::info Shipping is worldwide, but not guaranteed
-
-Delivery times vary a lot by country, and in some places customs rules or carrier restrictions can stop a package altogether. We'll do our best to get the badge to you, but we can't promise it will reach every address.
-
-:::
+From time to time, we award physical badges at Apache Doris community events or mail them to participants. Join a community event for a chance to win one!
 
 ## Questions? {#questions}
 
 <div className="badge-questions">
   <div>
     <span className="badge-questions-title">Join the Apache Doris Slack and ask us there.</span>
-    <p className="badge-questions-text">The community team answers badge questions in Slack, including anything about the form or shipping.</p>
+    <p className="badge-questions-text">The community team answers badge questions in Slack, including how to claim a digital badge or take part in community events.</p>
   </div>
   <a className="badge-button button button--primary" href="https://doris.apache.org/slack?utm_source=website&utm_medium=docs&utm_content=community_badge">Join the Slack community →</a>
 </div>
 
 <div className="badge-closing">
   <p className="badge-closing-text">Some contributions are large and visible. Others are small fixes that quietly make someone's day a little easier. All of them are part of open source, and these badges are our way of saying thank you.</p>
-  <p className="badge-closing-text">The program has no end date. Contribute whenever you like, and claim your badge once your pull request is merged.</p>
+  <p className="badge-closing-text">There is no deadline to claim your digital badge. Contribute whenever you like, and claim your Contributor badge once your pull request is merged.</p>
   <p className="badge-closing-signature">The Apache Doris Community</p>
 </div>

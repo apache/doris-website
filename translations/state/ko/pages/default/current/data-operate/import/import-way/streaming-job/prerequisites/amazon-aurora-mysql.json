@@ -8,22 +8,22 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "a26ae88ea722583e332f686cbee7f436f3808fbb79bfff389a5cf092a88c10ba",
-    "sourceTechnicalHash": "cb4e42b5320102fac21dc52e7827ecda60dc50683c525968a4aa287a97c1df78",
-    "targetHash": "076a77937622cfe8b1a4c229e2d26e0b474d87cc0a4a9ec470eecabbc4df70eb",
+    "sourceCommit": "b798428d56289263c3d278ed33de0b30eb40c0bc",
+    "sourceHash": "759e5ae48c52eea367ba319669a53c930ac2c338deae3af72ca0b0cc4477066e",
+    "sourceTechnicalHash": "31147660f7fd46b88eeba6adae9b4b0c5a9578d70461c7fcf41342b58f70ad9b",
+    "targetHash": "cb132a9500925c4e743df88a0a4fb978b7dd37027f1d84c577f4bc35462a5a75",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T02:58:25.059Z",
+    "translatedAt": "2026-12-18T14:22:01.208Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
+      "reason": "chinese-reference-changed",
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "a26ae88ea722583e332f686cbee7f436f3808fbb79bfff389a5cf092a88c10ba",
-      "targetHash": "076a77937622cfe8b1a4c229e2d26e0b474d87cc0a4a9ec470eecabbc4df70eb",
+      "sourceHash": "759e5ae48c52eea367ba319669a53c930ac2c338deae3af72ca0b0cc4477066e",
+      "targetHash": "cb132a9500925c4e743df88a0a4fb978b7dd37027f1d84c577f4bc35462a5a75",
       "warnings": [],
       "history": [
         {
@@ -31,6 +31,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
+        "blob": "cf65dd9d8ff3e34a99bfaf7f6f3f19fd2e35c500"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/prerequisites/amazon-aurora-mysql.md",
+        "blob": "ee534736ac3f98295a876aa99498340eab09a450"
+      }
     }
   }
 }

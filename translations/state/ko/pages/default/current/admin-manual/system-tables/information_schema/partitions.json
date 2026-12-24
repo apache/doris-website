@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/system-tables/information_schema/partitions.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/admin-manual/system-tables/information_schema/partitions.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "5606cf9ee8db088beae428cf913c717d8ad21612a90c039b594298242e5bbe93",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "2a999ea414adc6bac482ee2425cc2a161bede12c5c913869d1ad62319a66c9e7",
     "sourceTechnicalHash": "bbdda070e346d7df42f68fb049468abf2cc720ebbbdfab5dc10e7e89f156c9bb",
-    "targetHash": "ff751c05b3a5fdff357c065ad9ab9341aa7d2b3374b87a9e9403d8ba6e073d66",
+    "targetHash": "f015bd2d29137e7b66745b8daed5b5afb8b17083ab535e4c9dbf218bb2fb3fe4",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-18T23:09:29.669Z",
+    "translatedAt": "2026-12-17T20:58:15.345Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "5606cf9ee8db088beae428cf913c717d8ad21612a90c039b594298242e5bbe93",
+      "previousTargetHash": "ff751c05b3a5fdff357c065ad9ab9341aa7d2b3374b87a9e9403d8ba6e073d66",
+      "mode": "incremental",
+      "reason": "source-change-within-30-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 74,
+        "ratio": 0.013513513513513514
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "5606cf9ee8db088beae428cf913c717d8ad21612a90c039b594298242e5bbe93",
-      "targetHash": "ff751c05b3a5fdff357c065ad9ab9341aa7d2b3374b87a9e9403d8ba6e073d66",
+      "sourceHash": "2a999ea414adc6bac482ee2425cc2a161bede12c5c913869d1ad62319a66c9e7",
+      "targetHash": "f015bd2d29137e7b66745b8daed5b5afb8b17083ab535e4c9dbf218bb2fb3fe4",
       "warnings": [],
       "history": [
         {
@@ -31,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/information_schema/partitions.md",
+        "blob": "799b39374dcb590cda6b6aabb74798480bef914e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/information_schema/partitions.md",
+        "blob": "93ae68de7f0737bd1a237fc7c38efa04c5c806a7"
+      }
     }
   }
 }

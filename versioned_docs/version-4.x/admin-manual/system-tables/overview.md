@@ -21,6 +21,10 @@ All tables in the `information_schema` database are read-only, and users cannot 
 
 By default, all users have read permissions for all tables in this database, but the query results will vary based on the user's actual permission. For example, if User A only has permissions for `db1.table1`, querying the `information_schema.tables` table will only return information related to `db1.table1`.
 
+Since 4.2.0, you can query [extensions](./information_schema/extensions.md) to see the engine extensions loaded on the current FE and their versions.
+
+Query [be_compaction_tasks](./information_schema/be_compaction_tasks.md) to see running and recently completed compaction tasks.
+
 ### mysql
 
 All tables under the `mysql` database are virtual tables and do not have physical entities. These system tables contain information such as permissions and are mainly used for MySQL ecosystem compatibility.

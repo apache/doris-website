@@ -63,26 +63,26 @@ TO DATABASE <target_db> (
 > The DO clause specifies the operation to be executed when the job is triggered, i.e., an INSERT INTO SELECT FROM TVF statement. Supports [S3 TVF](../../sql-functions/table-valued-functions/s3.md) and [CDC Stream TVF](../../sql-functions/table-valued-functions/cdc-stream.md).
 
 **3. `<sourceType>`** (Multi-table CDC Mode)
-> Supported data source types: currently supports `MYSQL` and `POSTGRES`.
+> Supported source types are `MYSQL`, `POSTGRES`, and `OCEANBASE`. OceanBase requires MySQL compatibility mode.
 
 **4. `<source_property>`** (Multi-table CDC Mode)
 
 | Parameter | Applicable sources | Default | Description |
 | --- | --- | --- | --- |
 | `jdbc_url` | MySQL, PostgreSQL | - | Required. JDBC connection string. |
-| `driver_url` | MySQL, PostgreSQL | - | Required. Path to the JDBC driver jar. |
+| `driver_url` | MySQL, PostgreSQL, OceanBase | - | Required. Path to the JDBC driver jar. Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | `driver_class` | MySQL, PostgreSQL | - | Required. JDBC driver class name. |
-| `user` | MySQL, PostgreSQL | - | Required. Database user name. |
-| `password` | MySQL, PostgreSQL | - | Required. Database password. |
+| `user` | MySQL, PostgreSQL | - | Required. Username of the sync account on the source database. For MySQL, omit the `@host` suffix. |
+| `password` | MySQL, PostgreSQL | - | Required. Password for the same sync account. |
 | `database` | MySQL, PostgreSQL | - | Required. Upstream database name. For PostgreSQL, it must match the database name in the JDBC URL. |
 | `schema` | PostgreSQL | - | Required. PostgreSQL Schema name. |
-| `include_tables` | MySQL, PostgreSQL | - | Names of tables to sync, separated by commas. If not set, all tables in the database or Schema are synced. |
+| `include_tables` | MySQL, PostgreSQL, OceanBase | - | Comma-separated source table names. Omit this property when creating the job to sync all eligible tables. Since 4.2.0, you can [change the list of tables](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) after an Auto Table Creation Sync job commits an incremental offset and you pause it. |
 | `exclude_tables` | MySQL, PostgreSQL | - | Names of tables not to sync, separated by commas. This parameter takes effect only when `include_tables` is not set. |
 | `table.<table_name>.target_table` | MySQL, PostgreSQL | Source table name | Sets the Doris target table name for a source table. |
 | `table.<table_name>.exclude_columns` | MySQL, PostgreSQL | - | Excludes non-key columns from a source table, separated by commas. |
 | `offset` | MySQL, PostgreSQL | `latest` | Startup offset. Supports `initial`, `snapshot`, `latest`, and exact JSON offsets. MySQL also supports `earliest`. |
 | `snapshot_split_size` | MySQL, PostgreSQL | `40960` (`8096` before 4.1.4) | Full-snapshot split size in rows. Must be a positive integer. |
-| `snapshot_parallelism` | MySQL, PostgreSQL | `1` | Maximum number of splits scheduled by a Task at one time during the full-sync phase. Must be a positive integer. |
+| `snapshot_parallelism` | MySQL, PostgreSQL, OceanBase | Automatic (`1` in 4.1.5) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
 | `ssl_mode` | MySQL, PostgreSQL | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |
 | `ssl_rootcert` | MySQL, PostgreSQL | - | CA certificate file in the format `FILE:<file_name>`. Required when `ssl_mode=verify-ca`. |
 | `server_id` | MySQL | Automatically generated | Server ID of the MySQL CDC reader. Supports a single value, such as `5400`, or a closed range, such as `5400-5408`. The range width must be greater than or equal to `snapshot_parallelism`. |
@@ -190,8 +190,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "source_db",
         "table" = "source_table",
         "offset" = "initial"
@@ -210,8 +210,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "table" = "source_table",
@@ -230,8 +230,8 @@ SELECT * FROM S3(
             "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
             "driver_url" = "mysql-connector-java-8.0.25.jar",
             "driver_class" = "com.mysql.cj.jdbc.Driver",
-            "user" = "root",
-            "password" = "123456",
+            "user" = "<sync-user>",
+            "password" = "<sync-password>",
             "database" = "test",
             "include_tables" = "user_info,order_info",
             "offset" = "initial"
@@ -250,8 +250,8 @@ SELECT * FROM S3(
         "jdbc_url" = "jdbc:postgresql://127.0.0.1:5432/postgres",
         "driver_url" = "postgresql-42.5.1.jar",
         "driver_class" = "org.postgresql.Driver",
-        "user" = "postgres",
-        "password" = "postgres",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "postgres",
         "schema" = "public",
         "include_tables" = "test_tbls", 

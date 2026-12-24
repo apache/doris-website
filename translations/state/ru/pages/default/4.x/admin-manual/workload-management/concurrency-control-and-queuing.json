@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "4.x",
+    "docId": "admin-manual/workload-management/concurrency-control-and-queuing",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "versioned_docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
+    "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+    "sourceTechnicalHash": "d0f2752d0daa8d3a65ca1d88575b51c31ed197ba05c16bc90d0b3d946bae3f35",
+    "targetHash": "828d0fef11746554bd4ea7737341debdd2ebd417dcc525e90d3565543e7fb40b",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-14T01:24:16.238Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "bd29d69b4a73763ee8929e192b39d9ead1afb78af9358ca8c4d2ae99c93123f9",
+      "targetHash": "828d0fef11746554bd4ea7737341debdd2ebd417dcc525e90d3565543e7fb40b",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "versioned_docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "a96341a735263a85e90de8d67f1d7281983e1433"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/version-4.x/admin-manual/workload-management/concurrency-control-and-queuing.md",
+        "blob": "fe3b940d40e6b42c9886adca39d9fc28dbf815c0"
+      }
+    }
+  }
+}

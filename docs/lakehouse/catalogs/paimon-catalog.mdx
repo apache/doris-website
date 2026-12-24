@@ -236,7 +236,7 @@ Starting from Doris 4.1.x, Paimon Catalog's external metadata cache is configure
 
 ### Cache Property Configuration {#meta-cache-unified-model}
 
-Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Paimon the `<engine>` is `paimon`. `meta.cache.paimon.table.ttl-second` controls the TTL of the latest-snapshot cache and of the table schema cache.
+Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<entry>.{enable,ttl-second,capacity,max-weight}`. For Paimon the `<engine>` is `paimon`. `meta.cache.paimon.table.ttl-second` controls the TTL of the latest-snapshot cache and of the table schema cache. Its values do not follow exactly the same rules as the generic `ttl-second` in the table below; see the rules after the table.
 
 | Property | Example | Meaning |
 |---|---|---|
@@ -246,6 +246,19 @@ Each cache entry uses a unified configuration key format: `meta.cache.<engine>.<
 | `max-weight` | `1GB` | Supported since Doris 4.1.4. Optional estimated retained-memory limit of the entry. Must be positive; `0` is rejected. Accepted only by the entries marked below. |
 
 **Effective Logic:** The entry takes effect when `enable=true`, `ttl-second != 0`, and `capacity > 0`. An FE-wide, Catalog, or entry memory limit additionally governs admission by estimated memory; see [External Metadata Cache Memory Management](../external-meta-cache-memory-management).
+
+`meta.cache.paimon.table.ttl-second` accepts the following values:
+
+| Value | Latest-snapshot cache | Table schema cache |
+|---|---|---|
+| Positive integer (default `86400`) | TTL in seconds based on access time | TTL in seconds based on access time |
+| `0` or `-1` | Disabled; every query reads the latest snapshot | Disabled; every access reads the latest schema |
+
+When `schema.cache.ttl-second` (unified key `meta.cache.default.schema.ttl-second`) is set explicitly, the table schema cache uses that value if `meta.cache.paimon.table.ttl-second` is unset or positive. If `meta.cache.paimon.table.ttl-second` is `0` or `-1`, the table schema cache stays disabled. Note that `-1` here disables the caches instead of meaning "never expire". Paimon tables accessed through a Hive Catalog follow the same rules; see [Metadata Cache for Paimon Tables](./hive-catalog.mdx#paimon-tables-cache) in the Hive Catalog documentation.
+
+:::caution Behavior change (5.0.0)
+In Doris 4.1.x and 4.2.x, setting `meta.cache.paimon.table.ttl-second` to `-1` means that the latest-snapshot cache never expires. Since 5.0.0, `-1` works the same as `0` and disables both the latest-snapshot cache and the table schema cache.
+:::
 
 ### Cache Modules {#meta-cache-unified-modules}
 
@@ -296,7 +309,7 @@ See the documentation for this system table: [catalog_meta_cache_statistics](../
 
 ### Supported Paimon Versions
 
-The currently dependent Paimon version is 1.4.2.
+Doris 4.2.0 and the development version use Paimon 2.1.0. Doris 4.1.4 through 4.1.6 use 1.4.2. Versions before 4.1.4 use 1.3.1.
 
 ### Supported Paimon Formats
 
@@ -313,6 +326,8 @@ The currently dependent Paimon version is 1.4.2.
 * [FileSystem](../metastores/filesystem.md)
 
 > Note: The service types and parameters supported by different Doris versions are slightly different. Please refer to the [Examples] section.
+
+> Since 5.0.0, Paimon tables registered in a Hive Metastore can also be read and written through a Hive Catalog, and queried together with Hive, Iceberg, and Hudi tables in the same Hive Metastore, without a separate Paimon Catalog. See [Access Paimon Tables](./hive-catalog.mdx#paimon-tables) in the Hive Catalog documentation.
 
 ### Supported Storage Systems
 
@@ -340,28 +355,13 @@ The currently dependent Paimon version is 1.4.2.
 
 * [ORC](../file-formats/orc.md)
 
+* [Avro](../file-formats/avro.md) (read through the Paimon SDK)
+
+Avro remains on the Paimon SDK path to preserve merge and deletion semantics; no new Catalog setting is needed. It does not use the native Avro file reader or provide the native-only `_file` / `_pos` metadata columns.
+
 ## Column Type Mapping
 
-| Paimon Type                        | Doris Type    | Comment                                                                 |
-| ---------------------------------- | ------------- | ----------------------------------------------------------------------- |
-| boolean                            | boolean       |                                                                         |
-| tinyint                            | tinyint       |                                                                         |
-| smallint                           | smallint      |                                                                         |
-| integer                            | int           |                                                                         |
-| bigint                             | bigint        |                                                                         |
-| float                              | float         |                                                                         |
-| double                             | double        |                                                                         |
-| decimal(P, S)                      | decimal(P, S) |                                                                         |
-| varchar                            | string        |                                                                         |
-| char                               | string        |                                                                         |
-| binary, varbinary | VARBINARY | Since 4.1.5, this type always maps to `VARBINARY`. The `enable.mapping.varbinary` property is retained for compatibility; setting it to `false` no longer restores the `STRING` mapping. Earlier versions allow the property to select the legacy mapping. |
-| date                               | date          |                                                                         |
-| timestamp\_without\_time\_zone     | datetime(N)   | Mapped according to precision. If precision is greater than 6, it maps to a maximum of 6 (may cause precision loss). |
-| timestamp\_with\_local\_time\_zone | TIMESTAMPTZ(N) | Since 4.1.5, this type always maps to `TIMESTAMPTZ(N)`. The `enable.mapping.timestamp_tz` property is retained for compatibility; setting it to `false` no longer restores the `DATETIME` mapping. Precision is capped at 6, so higher precision is lost. Earlier versions allow the property to select the legacy mapping. |
-| array                              | array         |                                                                         |
-| map                                | map           |                                                                         |
-| row                                | struct        |                                                                         |
-| other                              | UNSUPPORTED   |                                                                         |
+See [Paimon to Doris Data Type Mapping](paimon-catalog/doris-type-mapping.md) for the complete Doris 4.2 mapping table, precision rules, and unsupported types.
 
 Doris preserves the exact spelling of quoted top-level columns and nested `STRUCT` fields on both Paimon JNI scanner
 paths. Names containing delimiters such as commas (`region,code`), hash signs (`nested#value`), colons (`colon:name`),
@@ -377,13 +377,86 @@ Versions in the 4.0 line before 4.0.8 located columns by exact match when readin
 
 Since 4.1.5, explicit `REFRESH TABLE`, `REFRESH DATABASE`, and `REFRESH CATALOG` commands also invalidate the corresponding Paimon metadata caches. After external schema changes or dropping and recreating a table, use a refresh command to reload metadata. Queries that have already started retain their selected snapshot.
 
-:::info Note
-Since 4.1.5, `timestamp_without_time_zone` maps to `DATETIME(N)`, while `timestamp_with_local_time_zone` always maps to `TIMESTAMPTZ(N)`. The latter represents an instant displayed in the session `time_zone`; `enable.mapping.timestamp_tz=false` cannot restore the old mapping.
+### Read BLOB columns {#read-blob}
 
-You can check whether the source type contains timezone information in the Extra column of the `DESCRIBE table_name` statement. If it displays `WITH_TIMEZONE`, it indicates that the source type is a timezone-aware type. (This feature is supported since 3.0.8)
+Starting in Doris 5.0.0, Doris maps Paimon `BLOB` columns to [FILE](../../sql-manual/basic-element/sql-data-types/data-type-overview.md#file-type). The `FILE` type is available since 4.2.1, but Doris 4.x cannot read Paimon BLOB columns.
 
-Supported since version 4.0.3, `timestamp_with_local_time_zone` can be mapped to Doris `timestamptz` type.
+:::caution Version limitation
+
+The current development build does not yet support reading Paimon BLOBs. The following settings and examples apply only to builds with this feature in Doris 5.0.0 and later.
+
 :::
+
+Both the native reader and the JNI reader require `enable_file_scanner_v2=true` (the default) to read BLOB columns.
+
+Use inline mode when you need the file contents. If you only need to locate files or calculate sizes, use descriptor mode to avoid reading large binary payloads.
+
+| Optional setting | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `blob-as-descriptor` | Boolean | Inherits the table setting, which defaults to `false` | Set to `true` in `@options` to return the file location, offset, and size. Set to `false` to return inline data. The override applies only to this read. |
+| [paimon_blob_max_size](../../sql-manual/basic-element/session-variables.md#paimon_blob_max_size) | BIGINT | `10485760` (10 MiB) | Session variable that limits the size of each inline value in bytes. Valid values range from `1` to `2147483647`. The limit does not apply to descriptors. |
+
+Spark and Doris must have access to the same Paimon catalog. In Spark SQL, select a Paimon database where you can create tables and write data. Set `blob-field` to store `image` as a Paimon BLOB.
+
+```sql
+CREATE TABLE blob_demo (id INT, image BINARY)
+USING paimon TBLPROPERTIES (
+    'file.format' = 'parquet',
+    'row-tracking.enabled' = 'true',
+    'data-evolution.enabled' = 'true',
+    'blob-field' = 'image',
+    'write-only' = 'true'
+);
+
+INSERT INTO blob_demo
+SELECT 1, CAST(NULL AS BINARY)
+UNION ALL SELECT 2, UNHEX('')
+UNION ALL SELECT 3, UNHEX('004100FF');
+```
+
+Run the remaining statements in Doris. Select the catalog and database that point to the same Paimon table. You need `SELECT_PRIV` on the table.
+
+**Read the content** with [FL_GET_BINARY](../../sql-manual/sql-functions/scalar-functions/binary-functions/fl-get-binary.md) to get the raw bytes. An empty value has length 0. NULL means the row has no BLOB.
+
+```sql
+SELECT id, LENGTH(FL_GET_BINARY(image)) AS bytes
+FROM blob_demo@options('blob-as-descriptor'='false')
+ORDER BY id;
+```
+
+```text
+id  bytes
+1   NULL
+2   0
+3   4
+```
+
+**Read descriptors** with `ELEMENT_AT` to extract metadata. The `size` field gives the length of each BLOB in bytes. Because a descriptor has no inline data, `FL_GET_BINARY` returns NULL.
+
+```sql
+SELECT id, ELEMENT_AT(image, 'size') AS bytes, FL_GET_BINARY(image) AS content
+FROM blob_demo@options('blob-as-descriptor'='true')
+ORDER BY id;
+```
+
+```text
+id  bytes  content
+1   NULL   NULL
+2   0      NULL
+3   4      NULL
+```
+
+If the error contains `exceeds paimon_blob_max_size`, check sizes in descriptor mode first. If you need the data, check available memory before raising the limit for the session, for example with `SET paimon_blob_max_size = 12582912;`. Filtering with `WHERE LENGTH(FL_GET_BINARY(image)) <= ...` still reads the payload before evaluating the filter, so the query can still exceed the limit.
+
+For native reads, check `PaimonBlobMaterializeTime` in the query profile to see how much time the reader spent assembling BLOB values.
+
+### Nanosecond timestamps and Variant
+
+Since 4.2.0, Paimon `timestamp(7)`, `timestamp(8)`, and `timestamp(9)` without a time zone map to [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md). When you create a Paimon table through Doris, `TIMESTAMP_NS` maps to `timestamp(9)`. Timestamps with a local time zone retain at most six fractional digits.
+
+In 4.2.0, reading or writing a Paimon Variant column requires `enable_variant_v2=true` on the FE. This setting is off by default. You can query other columns in the same table without enabling it. When writing a `VARIANT` value, make sure the source uses the V2 execution format. The development version always uses V2 and requires no such setting.
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris sets `orc.timestamp-ltz.legacy.type` to `false` by default for new Paimon tables. This prevents shifts in ORC timestamps with local time zone when the reader and writer JVMs use different time zones. Explicit table properties take precedence over catalog defaults. Existing tables retain their encoding. Changing the property can affect how historical values are interpreted. When registering a table that uses existing storage, the development version does not automatically set this property to `false`.
 
 ## Examples
 
@@ -969,7 +1042,7 @@ This is an experimental feature, supported since version 4.1.0.
 
 ## Write Operations
 
-Doris can create and modify Paimon tables and write data to them. Each successful write is committed as a Paimon
+Doris 4.2.0 supports appending and overwriting data, changing table schemas, and modifying individual rows in eligible primary key tables. Each successful write is committed as a Paimon
 snapshot. If a statement fails, Doris does not publish a partial snapshot.
 
 ### Before You Begin
@@ -1046,6 +1119,31 @@ You can evolve the table schema through Doris and then continue writing with the
 ALTER TABLE orders ADD COLUMN note STRING NULL;
 ALTER TABLE orders RENAME COLUMN note order_note;
 ```
+
+### ORC LTZ encoding for new tables {#orc-ltz-encoding}
+
+In the dev version, Doris persists `orc.timestamp-ltz.legacy.type=false` when creating new Paimon storage unless an explicit table option or Catalog default selects another value. This controls how Paimon reads and writes `TIMESTAMP_LTZ` values in ORC; it does not change their Doris `TIMESTAMPTZ` type mapping.
+
+| Setting | Scope/type | Default and precedence |
+| --- | --- | --- |
+| `orc.timestamp-ltz.legacy.type` | Boolean table property | Explicit table value wins. Without a table/Catalog choice, Doris persists `false` for a newly created table. |
+| `paimon.table-default.orc.timestamp-ltz.legacy.type` | Optional Boolean Catalog property | Unset by default; used when the statement omits the table property, before the Doris fallback. |
+
+Paimon's SDK default remains `true` for compatibility with old files. With `true`, the legacy LTZ conversion depends on the writer and reader JVM time zones: a UTC writer and an Asia/Shanghai reader can disagree by eight hours even when their SQL session time zones match. With `false`, the portable conversion preserves the same instant across those JVM time zones. Session time zones still control how that instant is displayed.
+
+After selecting the Paimon Catalog and database as in the quick start, create an ORC table:
+
+```sql
+CREATE TABLE ltz_events (
+    id INT,
+    event_time TIMESTAMPTZ(6)
+) ENGINE=paimon
+PROPERTIES ('file.format' = 'orc');
+```
+
+The persisted Paimon table properties contain `orc.timestamp-ltz.legacy.type=false`. To choose legacy encoding for a new table explicitly, include `'orc.timestamp-ltz.legacy.type' = 'true'` in its `PROPERTIES`. Doris persists its fallback even when a new table initially has no LTZ column or uses another file format, so later schema/format changes do not silently select the SDK legacy default.
+
+Existing tables retain their encoding policy, including an absent option. REST registration of existing Paimon storage also preserves that policy: the check uses statement `path`/`type` over Catalog defaults `paimon.table-default.path`/`paimon.table-default.type` (path unset and type `table` by default); `format-table` skips the Paimon schema probe. Tables created by other engines are not changed. This fallback does not repair old files: migrate legacy data by reading it with the matching old policy and rewriting into new storage configured with `false`, rather than changing only the old table's property.
 
 ### Insert and Overwrite Data
 
@@ -1131,14 +1229,29 @@ multiple source rows match the same target row.
 
 * Configure primary keys, partitions, buckets, merge engines, file formats, compaction, and other physical behavior as
   Paimon table properties. Doris validates these options through the Paimon SDK.
-* Doris does not currently provide a general `ALTER TABLE ... SET TBLPROPERTIES` operation for Paimon tables. To
-  change table properties after creation, use another Paimon engine, and then run `REFRESH TABLE` or `REFRESH CATALOG`
-  in Doris.
+* Use `ALTER TABLE ... SET (...)` to change native Paimon table properties as described in the next section.
 * Keep enough local disk space on each BE for write spill and enough warehouse permissions for temporary files and
   commit operations. The BE setting `paimon_jni_writer_memory_pool_limit_bytes` limits the memory pool used by each
   Paimon JNI writer; its default is 512 MB.
 * After a successful write or schema change, new Doris statements load the committed Paimon snapshot. Existing
   statements continue to use the snapshot selected when they started.
+
+### Change Paimon table properties
+
+Doris 4.2.0 supports `ALTER TABLE ... SET (...)` for updating native Paimon table properties. You need the `ALTER` privilege on the target table and permission to modify Paimon metadata. The following example changes how many snapshots the `orders` table created above retains. Choose a retention policy that covers the history you need to query.
+
+```sql
+ALTER TABLE orders SET (
+    'snapshot.num-retained.min' = '3',
+    'snapshot.num-retained.max' = '6'
+);
+
+SELECT `key`, `value` FROM `orders$options`
+WHERE `key` IN ('snapshot.num-retained.min', 'snapshot.num-retained.max')
+ORDER BY `key`;
+```
+
+The query returns `6` for `snapshot.num-retained.max` and `3` for `snapshot.num-retained.min`. Only the specified properties change. You cannot change the table path (`path`) with this statement or combine the Doris `auto_analyze_policy` property with native Paimon properties in one statement.
 
 ## Query Operations
 

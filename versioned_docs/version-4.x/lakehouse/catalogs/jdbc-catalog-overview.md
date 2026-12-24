@@ -104,6 +104,10 @@ SELECT * FROM mysql_tbl LIMIT 10;
 SELECT * FROM mysql_ctl.mysql_db.mysql_tbl LIMIT 10;
 ```
 
+### Tables with unsupported column types
+
+Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, if all columns map to `UNSUPPORTED`, even `COUNT(*)` can fail with `No supported columns available to scan`. Use `DESC` to check the column mappings. If only some columns are unsupported, select the supported columns explicitly. To query the other columns, create a view in the source database that casts them to supported types, then query the view through the JDBC catalog.
+
 ### Query Optimization
 
 #### Predicate Pushdown

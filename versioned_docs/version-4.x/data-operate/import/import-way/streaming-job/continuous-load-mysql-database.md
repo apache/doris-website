@@ -17,6 +17,12 @@
 }
 ---
 
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
+
 <!-- Knowledge type: Procedure + Configuration parameters -->
 <!-- Applicable scenario: Mirror sync of a whole MySQL database to Doris -->
 
@@ -56,6 +62,8 @@ Before creating an Auto Table Creation Sync job, confirm the following:
 
 ### Step 1: Create a Load Job
 
+Replace `<sync-user>` and `<sync-password>` with the credentials of the sync account you created on the MySQL source. Omit the `@host` suffix from the username.
+
 Use [CREATE STREAMING JOB](../../../../sql-manual/sql-statements/job/CREATE-STREAMING-JOB.md) to create a continuous load job:
 
 ```sql
@@ -65,8 +73,8 @@ FROM MYSQL (
         "jdbc_url" = "jdbc:mysql://127.0.0.1:3306",
         "driver_url" = "mysql-connector-java-8.0.25.jar",
         "driver_class" = "com.mysql.cj.jdbc.Driver",
-        "user" = "root",
-        "password" = "123456",
+        "user" = "<sync-user>",
+        "password" = "<sync-password>",
         "database" = "test",
         "include_tables" = "user_info,order_info",
         "offset" = "initial"
@@ -78,7 +86,7 @@ TO DATABASE target_test_db (
 
 Key points of the example above:
 
-- `database` specifies the upstream MySQL database. `include_tables` limits which tables to sync; multiple tables are separated by commas, and leaving it empty means syncing the entire database.
+- `database` specifies the upstream MySQL database. Use `include_tables` to list the tables to sync, separated by commas. Omit this property when creating the job to sync the entire database.
 - `offset = "initial"` means full initialization first and then switching to incremental. To sync incremental data only, change it to `latest`.
 - `TO DATABASE target_test_db` specifies the downstream Doris database. Use `table.create.properties.*` to control the table properties for auto-created tables (such as the number of replicas).
 
@@ -89,12 +97,12 @@ Query the running status of the Streaming Job through the `jobs("type"="insert")
 ```sql
 select * from jobs("type"="insert") where ExecuteType = "STREAMING"
              Id: 1765332859199
-             Name: mysql_db_sync
+             Name: multi_table_sync
           Definer: root
       ExecuteType: STREAMING
 RecurringStrategy: \N
            Status: RUNNING
-       ExecuteSql: FROM MYSQL('include_tables'='user_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='root' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
+       ExecuteSql: FROM MYSQL('include_tables'='user_info,order_info','database'='test','driver_class'='com.mysql.cj.jdbc.Driver','driver_url'='mysql-connector-java-8.0.25.jar','offset'='initial','jdbc_url'='jdbc:mysql://127.0.0.1:3306','user'='<sync-user>' ) TO DATABASE target_test_db ('table.create.properties.replication_num'='1')
        CreateTime: 2025-12-10 10:19:35
  SucceedTaskCount: 1
   FailedTaskCount: 0
@@ -116,18 +124,31 @@ Fields to focus on:
 
 ### Step 3: Modify the Load Job
 
-If you need to update data source connection information (for example, rotating account credentials), use `ALTER JOB`:
+To update data source connection settings, for example when rotating credentials, pause the job and confirm that its status is `PAUSED` before running `ALTER JOB`.
 
 ```sql
 ALTER JOB <job_name>
 FROM MYSQL (
-    "user" = "root",
-    "password" = "123456"
+    "user" = "<sync-user>",
+    "password" = "<sync-password>"
 )
 TO DATABASE target_test_db
 ```
 
 For more general operations (pausing, resuming, deleting, viewing tasks, and so on), refer to [Continuous Load Overview](./continuous-load-overview.md).
+
+### Change the tables to sync
+
+Since 4.2.0, you can change `include_tables` after the job commits an incremental offset and you pause it. To add `payment_info` to the job above, keep `user_info` and `order_info` in the new list. Follow the [steps for changing CDC tables](./continuous-load-overview.md#change-include-tables) to verify the offset, pause the job, and wait for running tasks to finish. Then submit the complete list of tables to sync.
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+After the job resumes, it syncs only the listed tables. Retained tables continue from the committed incremental offset. Doris takes a snapshot of each newly added table first.
 
 ## Data Source Parameters
 
@@ -138,15 +159,15 @@ The MySQL source side (`FROM MYSQL`) supports the following parameters:
 | Parameter            | Default | Description                                                                                                          |
 | -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
 | jdbc_url             | -       | MySQL JDBC connection string                                                                                         |
-| driver_url           | -       | Path to the JDBC driver jar. Supports file name, local absolute path, and HTTP address. See [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) for details |
+| driver_url           | -       | Path to the JDBC driver jar. Supports file name, local absolute path, and HTTP address. See [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) for details. Since 4.1.6 / 4.2.0, HTTP and HTTPS URLs require the global `ADMIN` privilege. If you lack this privilege, use a preinstalled driver. |
 | driver_class         | -       | JDBC driver class name                                                                                               |
-| user                 | -       | Database user name                                                                                                   |
-| password             | -       | Database password                                                                                                    |
+| user                 | -       | Username of the sync account on the source database. Omit the `@host` suffix.                                        |
+| password             | -       | Password for the same sync account.                                                                                  |
 | database             | -       | Database name                                                                                                        |
-| include_tables       | -       | Names of tables to sync, separated by commas. If left empty, all tables are synced by default                        |
+| include_tables       | -       | Names of tables to sync, separated by commas. If omitted at job creation, all eligible tables are synced by default                        |
 | offset               | latest  | `latest`: incremental sync only; `initial`: full + incremental sync                                                  |
-| snapshot_split_size  | 40960 (8096 before 4.1.4)    | Size of a split (in rows). During full sync, a table is divided into multiple splits for sync                        |
-| snapshot_parallelism | 1       | Parallelism during the full-sync phase, that is, the maximum number of splits a single Task can schedule at a time   |
+| snapshot_split_size  | 40960    | Size of a split (in rows). During full sync, a table is divided into multiple splits for sync                        |
+| `snapshot_parallelism` | Automatic (`1` in 4.1.5) | Maximum number of splits an Auto Table Creation Sync task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, the default is half the CPU core count of the executing BE, rounded down to a minimum of one. The FE parameter [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) caps both explicit and automatic values at 16 by default. If you set `server_id` and omit `snapshot_parallelism`, the automatic value is also limited by the number of available IDs. |
 
 ## Reference Manual
 

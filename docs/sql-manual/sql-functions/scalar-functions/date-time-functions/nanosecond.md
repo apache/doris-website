@@ -8,7 +8,7 @@
 
 ## Description
 
-Extracts the nanosecond part of a `DATE`, `DATETIME`, or `TIMESTAMP_NS` value. For `DATE`, the result is always 0. For `DATETIME(p)`, the fractional-second value is padded with trailing zeros to nine digits; for `TIMESTAMP_NS`, all nine fractional-second digits are returned.
+Supported since version 4.2.0. Extracts the nanosecond part of a `DATE`, `DATETIME`, or `TIMESTAMP_NS` value. For `DATE`, the result is always 0. For `DATETIME(p)`, the fractional-second value is padded with trailing zeros to nine digits; for `TIMESTAMP_NS`, all nine fractional-second digits are returned.
 
 ## Syntax
 

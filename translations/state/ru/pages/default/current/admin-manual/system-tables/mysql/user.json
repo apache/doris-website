@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/system-tables/mysql/user",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/system-tables/mysql/user.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/system-tables/mysql/user.md",
+    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
+    "sourceHash": "0578b9b96f2798d1ed7f2b30967fb02507be7591706a30c20f98e7b3e0b61066",
+    "sourceTechnicalHash": "efc98e66497de74237a0f46eb74218b30904d5385e7a155a00dc1f461cdf423b",
+    "targetHash": "b39eda7de72fe186ba7b68175088c3daef112178448e92ee2b43e7f1ecfa9cf6",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-21T16:24:08.563Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "0578b9b96f2798d1ed7f2b30967fb02507be7591706a30c20f98e7b3e0b61066",
+      "targetHash": "b39eda7de72fe186ba7b68175088c3daef112178448e92ee2b43e7f1ecfa9cf6",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/system-tables/mysql/user.md",
+        "blob": "0e7fdc1899ace6c57f0a58b6f8787295053db0f3"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/system-tables/mysql/user.md",
+        "blob": "9a0cf112b8f23e9da23ded8f83b7cf886cea0f86"
+      }
+    }
+  }
+}

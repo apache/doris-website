@@ -25,7 +25,7 @@ File Cache active incremental warm-up preloads the related Segment and index fil
 | Cost optimization | The source compute group has many tables, but hot queries focus on a small subset | Reduces remote storage reads and network transfer |
 
 :::tip Version Information
-This document describes File Cache active incremental warm-up and its table-level `ON TABLES` filtering capability. For exact version support, refer to the release notes and SQL syntax documentation of the corresponding version.
+This document describes File Cache active incremental warm-up and its table-level `ON TABLES` filtering capability. The `ON TABLES` clause is available starting with 4.0.7 in the 4.0 series and 4.1.3 in the 4.1 series. Version 4.2.0 also supports it.
 :::
 
 ## Feature Overview

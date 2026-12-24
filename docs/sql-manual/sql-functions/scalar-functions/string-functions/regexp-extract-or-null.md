@@ -2,26 +2,21 @@
 {
     "title": "REGEXP_EXTRACT_OR_NULL",
     "language": "en",
-    "description": "Extract the first substring that matches the target regular expression pattern from the text string,"
+    "description": "REGEXP_EXTRACT_OR_NULL extracts a group from the first match and returns NULL if no match is found."
 }
 ---
 
 ## Description
 
-Extract the first substring that matches the target regular expression pattern from the text string, and extract a specific group from it based on the expression group index.
+`REGEXP_EXTRACT_OR_NULL` extracts a group from the first match and returns NULL if no match is found.
 
-It should be noted that when handling character set matching, Utf-8 standard character classes should be used. This ensures that functions can correctly identify and process various characters from different languages.
 :::info
-Support since Apache Doris 3.0.2
+Supported since Apache Doris 3.0.2.
 :::
 
-If the 'pattern' is not allowed regexp regular,throw error
+Invalid constant patterns raise an error. In the development version and in the 4.1 series starting with 4.1.6, a query also fails if a pattern read from a column cannot be compiled. In 4.1.5 and 4.2.0, such a column value returns `NULL` for that row.
 
-Default supported character match classes : https://github.com/google/re2/wiki/Syntax
-
-Doris supports enabling more advanced regular expression features, such as look-around zero-width assertions, through the session variable `enable_extended_regex` (default is `false`).
-
-Supported character matching types when the session variable `enable_extended_regex` is set to `true`: https://www.boost.org/doc/libs/latest/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html
+By default, patterns use [RE2 syntax](https://github.com/google/re2/wiki/Syntax). To use features such as lookaround assertions, set the session variable `enable_extended_regex` to `true` (default `false`). For these features, see [Boost.Regex syntax](https://www.boost.org/doc/libs/latest/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html).
 
 ## Syntax
 
@@ -32,20 +27,14 @@ REGEXP_EXTRACT_OR_NULL(<str>, <pattern>, <pos>)
 ## Parameters
 
 | Parameter | Description |
-| -- | -- |
-| `<str>` | A string parameter. It represents the text string in which the regular expression matching will be performed. This string can contain any combination of characters, and the function will search within it for substrings that match the <pattern>. |
-| `<pattern>` |A string parameter. It is the target regular expression pattern. This pattern can include various regular expression metacharacters and character classes, which precisely define the rules for the substring to be matched |
-| `<pos>` | An integer parameter. It indicates the index of the expression group to be extracted. The indexing starts from 1. If <pos> is set to 0, the entire first matching substring will be returned. If <pos> is a negative number or exceeds the number of expression groups in the pattern, the function will return NULL. |
+| --- | --- |
+| `<str>` | Input string of type VARCHAR or STRING. |
+| `<pattern>` | Regular expression string to match against `str`. |
+| `<pos>` | Required integer group index. Use 0 for the entire first match, 1 for the first capture group, and so on. |
 
 ## Return Value
 
-Return a string type, with the result being the part that matches `<pattern>`.
-
- If the input `<pos>` is 0, return the entire first matching substring.
- If the input `<pos>` is invalid (negative or exceeds the number of expression groups), return NULL.
- If the regular expression fails to match, return NULL.
- If the `<pos>` < 0,return NULL;
- If the `pos` > the length of `<str>`,return NULL;
+Returns a `VARCHAR` or `STRING`. If there is no match, `pos` is negative, or `pos` exceeds the number of capture groups, the function returns `NULL`. If any argument is `NULL`, the result is `NULL`.
 
 **Default Behavior**:
 

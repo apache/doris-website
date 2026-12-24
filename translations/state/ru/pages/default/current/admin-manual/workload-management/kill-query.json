@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "admin-manual/workload-management/kill-query",
+    "locale": "ru",
+    "sourceLocale": "en",
+    "sourcePath": "docs/admin-manual/workload-management/kill-query.md",
+    "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/admin-manual/workload-management/kill-query.md",
+    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
+    "sourceHash": "b68f72159a242c9ce7503e660f099e296af7be99697d686e5f146eaf5eba2b78",
+    "sourceTechnicalHash": "e4ff4f0cf30cb8bbf075861269fae9fb251c23a5cf29a73cd9f3e72f99b89fda",
+    "targetHash": "82c4e70bca839eb252dea39744ca383613afdbb29508b29b63a73828c14bb024",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2026-12-17T16:24:09.548Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "b68f72159a242c9ce7503e660f099e296af7be99697d686e5f146eaf5eba2b78",
+      "targetHash": "82c4e70bca839eb252dea39744ca383613afdbb29508b29b63a73828c14bb024",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/admin-manual/workload-management/kill-query.md",
+        "blob": "f9da3547d8cff9f9721e38fbea1464feb7a279ad"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/kill-query.md",
+        "blob": "ace2f2a5922877da4277f05cecaeb1bc9fd74966"
+      }
+    }
+  }
+}

@@ -145,6 +145,10 @@ The Merge-on-Write implementation has to fill in the full row at write time to g
 
 Previously, the partial column update feature in Doris required all rows in a single load to update the same set of columns. **Starting from version 3.1.0**, Doris supports a more flexible update method: **each row in a single load can update a different set of columns**.
 
+:::info Routine Load version support
+The `unique_key_update_mode` property (including flexible partial column updates via `UPDATE_FLEXIBLE_COLUMNS`) in Routine Load is supported starting from Doris 4.0.4 in the 4.0 series and from 4.1.0 onward. Routine Load in 3.x and 4.0.0–4.0.3 does not support `unique_key_update_mode` (use `partial_columns=true` for fixed-column partial updates). The 3.1.0 introduction of flexible updates on the Stream Load path does not imply Routine Load support in those older versions.
+:::
+
 :::caution Note
 
 1. Flexible column update supports Stream Load, Routine Load, and any tool that uses Stream Load as the underlying load method (such as the Doris Flink Connector).
@@ -228,7 +232,6 @@ When using `UPDATE_FLEXIBLE_COLUMNS` mode in Routine Load, the following restric
 - The `jsonpaths` property cannot be specified.
 - The `fuzzy_parse` option cannot be enabled.
 - The `COLUMNS` clause cannot be used.
-- The `WHERE` clause cannot be used.
 
 :::
 
@@ -331,7 +334,7 @@ MySQL root@127.1:d1> select * from t1;
     - `sql`
     - `memtable_on_sink_node` move-forward
     - `group_commit`
-    - `where`
+    - `where` (not supported in Stream Load; Routine Load supports the `WHERE` clause)
 
 ### Behavior Control for Newly Inserted Rows
 

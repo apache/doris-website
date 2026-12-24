@@ -8,29 +8,67 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-cg.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-cg.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "9711b1d30068618cce932643f85ceb3329794f33d73fa4c5d6c5007f14adf584",
-    "sourceTechnicalHash": "188ff26abb3f50b15ab553ab0c54635682f803eaa3f6eed71e6566c099a71d67",
-    "targetHash": "9b5562770e6d8db8ed6e4c4d917c7c05a85dc83b8d8ffe81827e51fe7aafc1cf",
+    "sourceCommit": "a3be05907cb03a32905c451a9bd9bd61ae5b7e24",
+    "sourceHash": "8c7175d47bdcd3e98989bda5c942116704e694cc77fa40a017eaf5f0fec6debc",
+    "sourceTechnicalHash": "6d87bf8fff06c8e5f39591ba48be3104064a8cef475bf471d01bf154e4534bb5",
+    "targetHash": "b215d74d8db53efa37635e4e7a6eec70447a26d6d0965bba8fd8a9066970cd72",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:04:23.287Z",
+    "translatedAt": "2026-11-18T20:26:35.438Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
       "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 1,
-      "acceptedWithWarnings": false,
-      "sourceHash": "9711b1d30068618cce932643f85ceb3329794f33d73fa4c5d6c5007f14adf584",
-      "targetHash": "9b5562770e6d8db8ed6e4c4d917c7c05a85dc83b8d8ffe81827e51fe7aafc1cf",
-      "warnings": [],
+      "reason": "chinese-reference-changed",
+      "attempts": 3,
+      "acceptedWithWarnings": true,
+      "sourceHash": "8c7175d47bdcd3e98989bda5c942116704e694cc77fa40a017eaf5f0fec6debc",
+      "targetHash": "b215d74d8db53efa37635e4e7a6eec70447a26d6d0965bba8fd8a9066970cd72",
+      "warnings": [
+        {
+          "check": "protected-content",
+          "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"200\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3.0.4\",\"300\",\"300\",\"30000\",\"31012\",\"32767\",\"4\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.3\",\"5\",\"500\",\"6\",\"6.1\",\"6.2\",\"7\",\"7.1\",\"7.2\",\"7.3\",\"7.4\",\"7.5\",\"7.6\",\"8\",\"8\",\"8040\",\"8040\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"200\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3.0.4\",\"300\",\"300\",\"30000\",\"31012\",\"32767\",\"4\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.3\",\"5\",\"500\",\"6\",\"6.1\",\"6.2\",\"7\",\"7.1\",\"7.2\",\"7.3\",\"7.4\",\"7.5\",\"7.6\",\"8\",\"8\",\"8040\",\"8040\"]\nprotected node 122: expected [\"link\",\"../../../sql-manual/sql-statements/cluster-management/instance-management/DROP-BACKEND.md\",null]; received [\"inlineCode\",null,null,\"DROPP BACKEND\"]\nprotected node 123: expected [\"inlineCode\",null,null,\"DROPP BACKEND\"]; received [\"link\",\"../../../sql-manual/sql-statements/cluster-management/instance-management/DROP-BACKEND.md\",null]"
+        }
+      ],
       "history": [
         {
           "attempt": 1,
-          "issues": []
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"200\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3.0.4\",\"300\",\"300\",\"30000\",\"31012\",\"32767\",\"4\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.3\",\"5\",\"500\",\"6\",\"6.1\",\"6.2\",\"7\",\"7.1\",\"7.2\",\"7.3\",\"7.4\",\"7.5\",\"7.6\",\"8\",\"8\",\"8040\",\"8040\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"200\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3.0.4\",\"300\",\"300\",\"30000\",\"31012\",\"32767\",\"4\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.3\",\"5\",\"500\",\"6\",\"6.1\",\"6.2\",\"7\",\"7.1\",\"7.2\",\"7.3\",\"7.4\",\"7.5\",\"7.6\",\"8\",\"8\",\"8040\",\"8040\"]\nprotected node 35: expected [\"inlineCode\",null,null,\"uniqueId\"]; received [\"inlineCode\",null,null,\"doris\"]\nprotected node 36: expected [\"inlineCode\",null,null,\"cg1\"]; received [\"inlineCode\",null,null,\"uniqueId\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 44: expected [\"inlineCode\",null,null,\"LoadBalancer\"]; received [\"inlineCode\",null,null,\"computeGroup.service\"]\nprotected node 45: expected [\"inlineCode\",null,null,\"computeGroup.service\"]; received [\"inlineCode\",null,null,\"LoadBalancer\"]\nprotected node 122: expected [\"link\",\"../../../sql-manual/sql-statements/cluster-management/instance-management/DROP-BACKEND.md\",null]; received [\"inlineCode\",null,null,\"DROPP BACKEND\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 3,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nnumeric values: expected [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"200\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3.0.4\",\"300\",\"300\",\"30000\",\"31012\",\"32767\",\"4\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.3\",\"5\",\"500\",\"6\",\"6.1\",\"6.2\",\"7\",\"7.1\",\"7.2\",\"7.3\",\"7.4\",\"7.5\",\"7.6\",\"8\",\"8\",\"8040\",\"8040\"]; received [\"1\",\"1\",\"1\",\"1\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"2\",\"200\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"26.0.1\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3\",\"3.0.4\",\"300\",\"300\",\"30000\",\"31012\",\"32767\",\"4\",\"4.1\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.1.5\",\"4.2\",\"4.3\",\"5\",\"500\",\"6\",\"6.1\",\"6.2\",\"7\",\"7.1\",\"7.2\",\"7.3\",\"7.4\",\"7.5\",\"7.6\",\"8\",\"8\",\"8040\",\"8040\"]\nprotected node 122: expected [\"link\",\"../../../sql-manual/sql-statements/cluster-management/instance-management/DROP-BACKEND.md\",null]; received [\"inlineCode\",null,null,\"DROPP BACKEND\"]\nprotected node 123: expected [\"inlineCode\",null,null,\"DROPP BACKEND\"]; received [\"link\",\"../../../sql-manual/sql-statements/cluster-management/instance-management/DROP-BACKEND.md\",null]"
+            }
+          ]
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/separating-storage-compute/config-cg.md",
+        "blob": "3166d5fe4a0cf9e43356081f9306f2aa7bec5cc3"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/separating-storage-compute/config-cg.md",
+        "blob": "f2356660958688535893f322ebe7dd113a11fcd2"
+      }
     }
   }
 }

@@ -2,23 +2,17 @@
 {
     "title": "REGEXP_EXTRACT_ALL",
     "language": "en",
-    "description": "The REGEXP_EXTRACT_ALL function is used to perform a regular expression match on a given string str and extract all the parts that match the first sub-pattern of the specified pattern."
+    "description": "REGEXP_EXTRACT_ALL returns the first capture group of every match as a string."
 }
 ---
 
 ## Description
 
-The `REGEXP_EXTRACT_ALL` function is used to perform a regular expression match on a given string `str` and extract all the parts that match the first sub - pattern of the specified `pattern`. The function returns a string representing the matched part of the pattern, and the pattern must exactly match a portion of the input string `str`. If there is no match, or if the pattern does not contain any sub - patterns, an empty string is returned.
+`REGEXP_EXTRACT_ALL` returns the first capture group of every match as a string.
 
-It should be noted that when handling character set matching, Utf-8 standard character classes should be used.  This ensures that functions can correctly identify and process various characters from different languages.
+Invalid constant patterns raise an error. In the 4.1 series starting with 4.1.6, a query also fails if a pattern read from a column cannot be compiled. In 4.1.5 and 4.2.0, such a column value returns `NULL` for that row.
 
-If the 'pattern' is not allowed regexp regular, throw error;
-
-Default supported character match classes : https://github.com/google/re2/wiki/Syntax
-
-Doris supports enabling more advanced regular expression features, such as look-around zero-width assertions, through the session variable `enable_extended_regex` (default is `false`).
-
-Supported character matching types when the session variable `enable_extended_regex` is set to `true`: https://www.boost.org/doc/libs/latest/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html
+By default, patterns use [RE2 syntax](https://github.com/google/re2/wiki/Syntax). To use features such as lookaround assertions, set the session variable `enable_extended_regex` to `true` (default `false`). For these features, see [Boost.Regex syntax](https://www.boost.org/doc/libs/latest/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html).
 
 ## Syntax
 
@@ -30,15 +24,12 @@ REGEXP_EXTRACT_ALL(<str>, <pattern>)
 
 | Parameter | Description |
 | --- | --- |
-| `<str>` | This parameter is of type String. It represents the input string on which the regular expression matching will be performed. This can be a literal string value or a reference to a column in a table that contains string data.|
-| `<pattern>` | This parameter is also of type String. It specifies the regular expression pattern that will be used to match against the input string <str>. The pattern can include various regular expression constructs such as character classes, quantifiers, and sub - patterns.|
+| `<str>` | Input string of type VARCHAR or STRING. |
+| `<pattern>` | Regular expression string to match against `str`. |
 
-## Return value
+## Return Value
 
-Returns `NULL` if either argument is `NULL`.
-
-The function returns a string that represents the part of the input string that matches the first sub - pattern of the specified regular expression. The return type is String. If no matches are found, or if the pattern has no sub - patterns, an empty string is returned.
-
+Returns a `VARCHAR` or `STRING` containing the first capture group of each match. Returns an empty string if there is no match or the pattern has no capture group. Returns `NULL` if either argument is `NULL`.
 
 **Default Behavior**:
 
@@ -68,6 +59,16 @@ Pattern modifiers only take effect when using the default regex engine. If `enab
 | `(?-U)` | Greedy quantifiers (default): `*`, `+`, etc. match as much as possible       |
 
 ## Example
+
+Starting with 4.1.6 and 4.2.0 in their respective series, repeated searches evaluate `^` against the start of the original string. Only the first `a` matches in this example.
+
+```sql
+SELECT REGEXP_EXTRACT_ALL('aaa', '(^a)');
+```
+
+```text
+['a']
+```
 
 Basic matching of lowercase letters around 'C'.In this example, the pattern ([[:lower:]]+)C([[:lower:]]+) matches the part of the string where one or more lowercase letters are followed by 'C' and then one or more lowercase letters. The first sub - pattern ([[:lower:]]+) before 'C' matches 'b', so the result is ['b'].
 

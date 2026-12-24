@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/external-meta-cache-memory-management.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/external-meta-cache-memory-management.md",
-    "sourceCommit": "81077becd6a77efa3e237ed9159bf413f36c9902",
-    "sourceHash": "6346492aa66c52ff363203753c77978409bba884c5d3f9c3ec73426e5c06e48d",
-    "sourceTechnicalHash": "c49e6451f486c0f659cd59d5d60221f4b7acf33608dd5a45f30da71162352586",
-    "targetHash": "e36d89ab3ac869dc23fb2019cec9fe15256a3d69db9c4fef3f4432ad178d144d",
+    "sourceCommit": "82bae6fa4fbcb7d747a0beb91fbf5be09360473e",
+    "sourceHash": "e73980dd7a06864815878e55be3a1e53d6ee6dc9389aaa5cae92f14adf1b1988",
+    "sourceTechnicalHash": "bdebafaf8523ab2aaf868f8f38a8274969358c46ae5265c93955c3684d64bf6a",
+    "targetHash": "0d09855b6093f6bd48ff1137b03b9d10191f5e1e3c4cfebad3689f092e76a49e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T05:46:10.868Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-20T18:49:12.348Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "chinese-reference-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "e73980dd7a06864815878e55be3a1e53d6ee6dc9389aaa5cae92f14adf1b1988",
+      "targetHash": "0d09855b6093f6bd48ff1137b03b9d10191f5e1e3c4cfebad3689f092e76a49e",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/external-meta-cache-memory-management.md",
+        "blob": "eb913c7853d3b7ba52deb0a322b929182558573f"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/external-meta-cache-memory-management.md",
+        "blob": "7c45be1e8d140f7713508d69a81c69966cc9c3a4"
+      }
+    }
   }
 }

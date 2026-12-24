@@ -251,6 +251,8 @@ Based on this table, you can use the `city_dict` dictionary together with the `d
 
 ## Usage and Management
 
+Since 4.2.0, `SHOW DICTIONARIES` lists only dictionaries visible to the current user. `EXPLAIN DICTIONARY` also checks whether the target dictionary is visible. `REFRESH DICTIONARY` requires both `LOAD` on the target dictionary and `SELECT` on the source columns. These checks apply to dictionary objects in the internal catalog. Read access to the source table alone is insufficient to refresh a dictionary.
+
 ### Loading (Refreshing) Data
 
 <!-- Knowledge type: Operation steps -->

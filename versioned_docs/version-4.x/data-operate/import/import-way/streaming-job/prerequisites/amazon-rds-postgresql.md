@@ -11,10 +11,17 @@
         "rds_replication",
         "Publication",
         "dbz_publication",
+        "publication_name",
         "CDC sync"
     ]
 }
 ---
+
+:::caution Experimental feature
+
+Doris continuous load is experimental and supported starting with Doris 4.1.5.
+
+:::
 
 <!-- Knowledge type: Procedure / Configuration parameters -->
 <!-- Applicable scenario: Pre-deployment check / Environment preparation -->
@@ -42,7 +49,7 @@ The overall configuration flow is as follows:
 2. Create and configure a custom parameter group (if not enabled)
 3. Apply the parameter group to the instance and restart it
 4. Create the Doris sync user and grant privileges
-5. Create the Publication for Doris to subscribe to
+5. Configure the Publication based on the Doris version
 
 ---
 
@@ -117,10 +124,12 @@ Modifying the `rds.logical_replication` parameter requires restarting the RDS in
 
 **Purpose**: Create a database account dedicated to Doris streaming ingestion, and grant the required read and replication privileges.
 
+Replace `<sync-user>` and `<sync-password>` with a username and password of your choice for the sync account. When you create the Doris streaming job, use the same values for the source parameters `user` and `password`.
+
 ### 1. Create the User
 
 ```sql
-CREATE USER doris_sync PASSWORD '<password>';
+CREATE USER "<sync-user>" PASSWORD '<sync-password>';
 ```
 
 ### 2. Grant Schema Access Privileges
@@ -128,15 +137,15 @@ CREATE USER doris_sync PASSWORD '<password>';
 The following uses the `public` schema as an example. Replace it with the target schema as needed:
 
 ```sql
-GRANT USAGE ON SCHEMA "public" TO doris_sync;
-GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO doris_sync;
-ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO doris_sync;
+GRANT USAGE ON SCHEMA "public" TO "<sync-user>";
+GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO "<sync-user>";
+ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT SELECT ON TABLES TO "<sync-user>";
 ```
 
 ### 3. Grant Replication Privileges
 
 ```sql
-GRANT rds_replication TO doris_sync;
+GRANT rds_replication TO "<sync-user>";
 ```
 
 :::tip
@@ -154,23 +163,20 @@ Privilege overview:
 
 ---
 
-## Step 5: Create the Publication
+## Step 5: Configure the Publication
 
 <!-- Knowledge type: Procedure / Configuration parameters -->
 
-**Purpose**: Create the Publication that Doris subscribes to.
+By default, you do not need to create a Publication manually. When `publication_name` is not set, Doris uses the sync account to create a Publication named `doris_pub_<job_id>` and cleans it up when the job is deleted. The sync account therefore needs permission to create Publications.
 
-Run the following SQL:
+If `publication_name` is explicitly set when creating the Streaming Job, create a Publication with the same name in advance. A custom Publication must include all source tables synchronized by the job and must be maintained and cleaned up by the user. For example:
 
 ```sql
-CREATE PUBLICATION dbz_publication FOR ALL TABLES;
+CREATE PUBLICATION doris_pub_custom
+FOR TABLE public.orders, public.customers;
 ```
 
-:::caution
-Currently, Doris only supports a Publication named `dbz_publication`, and it must be created with `FOR ALL TABLES`. Custom Publication names or specifying only a subset of tables are not supported yet.
-:::
-
-> **Note**: If the sync user has superuser privileges (such as the `rds_superuser` role), Doris will automatically create this Publication when the task starts, and you do not need to perform this step manually.
+Set `"publication_name" = "doris_pub_custom"` when creating the job. The name can contain only lowercase letters, digits, and underscores, cannot start with a digit, and is limited to 63 characters.
 
 ---
 
@@ -184,7 +190,7 @@ No. `on` means logical replication is already in effect, and you can skip direct
 
 **Q2: Can I use a Publication with a different name?**
 
-No. Doris currently only supports a Publication named `dbz_publication`, and it must be created with `FOR ALL TABLES`.
+You can specify a custom name through `publication_name`, but you must create the Publication before creating the job and ensure that it includes all synchronized tables.
 
 **Q3: Is it required to use the `rds_replication` role?**
 
@@ -192,7 +198,7 @@ Yes. For security reasons, RDS PostgreSQL does not allow using the standard Post
 
 **Q4: Is it mandatory to manually create the Publication?**
 
-Not necessarily. If the sync user has superuser privileges such as `rds_superuser`, Doris will automatically create `dbz_publication`, and you can skip [Step 5](#step-5-create-the-publication).
+When `publication_name` is omitted, Doris automatically creates and manages the default Publication. Only a custom Publication must be created in advance. For details, see [Step 5](#step-5-configure-the-publication).
 
 ---
 
@@ -205,5 +211,6 @@ Not necessarily. If the sync user has superuser privileges such as `rds_superuse
 | `SHOW rds.logical_replication;` still returns `off` | The parameter group is not bound to the instance, or the instance has not been restarted | Check whether the instance uses the new parameter group, and restart it |
 | Permission error when creating the user | The current account does not have sufficient privileges | Use an administrator account with the privilege to create users |
 | `GRANT rds_replication` returns an error | The current account does not have permission to grant this role | Use an `rds_superuser` account or another account with the grant privilege |
-| Doris task reports that the Publication does not exist | `dbz_publication` has not been created, or privileges are insufficient | Manually run [Step 5](#step-5-create-the-publication), or grant superuser privileges to the sync user |
+| The default Publication cannot be created | The sync account lacks permission to create Publications | Grant the required privileges to the sync account, or have an administrator create a custom Publication in advance and configure `publication_name` |
+| A custom Publication does not exist | `publication_name` is configured, but a Publication with the same name has not been created | Create the Publication as described in [Step 5](#step-5-configure-the-publication), or remove `publication_name` to use the default Publication managed by Doris |
 | Parameter changes do not take effect | **Apply immediately** was not selected, or the instance was not restarted | Re-execute [Step 3](#step-3-apply-the-parameter-group-and-restart) |
