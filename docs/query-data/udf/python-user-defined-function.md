@@ -28,6 +28,12 @@ Python UDF/UDAF/UDTF is the custom function extension mechanism provided by Apac
 
 This document starts from typical user scenarios and describes the usage, parameters, data type mapping, performance recommendations, limitations, and the deployment of multi-version Python environments for each of the three function types.
 
+:::caution Process pool version scope
+
+The per-function pools, `pool_size`, and `auto_suspend` described here require the corresponding development implementation to be merged. They are not currently available in master, 4.x, or 3.x. The existing Python UDF implementation shares pools by Python runtime version and controls their size with the BE setting `max_python_process_num`. The new pool parameters and examples below apply only to builds containing the new implementation.
+
+:::
+
 ## When to Choose Python UDF/UDAF/UDTF
 
 <!-- Knowledge type: Selection decision -->
@@ -54,6 +60,20 @@ Before creating any Python UDF/UDAF/UDTF, complete the following preparations:
 :::tip Tip
 All CREATE statements must explicitly specify `runtime_version` with a complete version number (such as `"3.10.12"`). You cannot specify only the major and minor version (such as `"3.10"`); otherwise the function call will fail.
 :::
+
+## Module package naming {#module-package-naming}
+
+For module-mode Python UDFs, UDAFs and UDTFs, the top-level Python module and directory names in the ZIP must be distinct from the Python standard library and third-party packages installed in the selected `runtime_version` environment.
+
+The top-level name is the import name directly under the ZIP root: `numpy.py` and a `numpy/` directory both use the name `numpy`. The restriction covers every top-level module and directory, including those the entry function never imports.
+
+- Standard-library names such as `types`, `json`, `logging`, `os`, `sys` and `zoneinfo` are reserved when available in the runtime.
+- Installed third-party import names such as `numpy`, `pandas` and `pyarrow` are reserved. Additional installed packages reserve their own import names.
+- Nested modules such as `my_udf/numpy.py` are allowed under a uniquely named top-level package. Import that module as `my_udf.numpy` or use a relative import inside `my_udf`.
+
+Doris checks the names before a worker loads user code, including runtime packages that have not yet been imported. A conflict fails the function call with an error such as `Python UDF package has conflicting top-level module names: numpy, zoneinfo`. Rename the conflicting modules or move them into a uniquely named package, update `symbol` and imports, and upload the ZIP again. Runtime libraries retain their original cached modules.
+
+Existing ZIPs with conflicting top-level names must be repackaged before upgrading to a build that enforces this check. Keep the installed dependencies consistent across BE nodes so the same names are reserved on every node.
 
 ## Python UDF (Scalar Function)
 
@@ -230,7 +250,7 @@ Resolution rules:
 - When `package_name` is specified, the entire path must form a valid Python import path, and the ZIP package structure must match the path.
 
 :::caution Warning
-The namespace should be unique. Avoid names that collide with the Python standard library or common third-party libraries to prevent dependency conflicts and runtime exceptions caused by module shadowing.
+Top-level module and directory names must follow the [module package naming rules](#module-package-naming). Doris rejects conflicts before loading user code.
 :::
 
 **Example A: No package structure (two-part)**
@@ -425,6 +445,8 @@ DROP FUNCTION IF EXISTS py_is_prime(INT);
 | `symbol` | Yes | - | Python function entry name.<br/>• **Inline mode**: write the function name directly, such as `"evaluate"`<br/>• **Module mode**: format is `[package_name.]module_name.func_name`. See the module mode description for details |
 | `file` | No | - | Path to the Python `.zip` package. Required only in module mode. Supports three protocols:<br/>• `file://`: local file system path<br/>• `http://`: HTTP remote download<br/>• `https://`: HTTPS remote download |
 | `runtime_version` | Yes | - | Python runtime version, such as `"3.10.12"`. The complete version number is required |
+| `pool_size` | No | `3` | Development version, after the implementation is merged. Positive int32; maximum processes for this function on each BE, capped at that BE's CPU core count. Fixed at creation; each function has an independent pool |
+| `auto_suspend` | No | `14400` | Development version, after the implementation is merged. Idle timeout in seconds after the last active client closes. `0` allows reclamation on the next scan; `-1` disables it. Other negative values are rejected |
 | `always_nullable` | No | `true` | Whether the function always returns a nullable result |
 | `volatility` | No | `volatile` | Function volatility. Valid values are `immutable`, `stable`, and `volatile`.<br/>`immutable`: the same input always produces the same output. Most deterministic UDFs should use this value for better plan optimization.<br/>`stable`: the result is stable within one SQL statement but may change between statements, similar to `now()`. SQL cache and materialized view rewrite are disabled.<br/>`volatile`: the result may change on each call, similar to `random()`. SQL cache, materialized view rewrite, and many optimizer rewrite rules are disabled. |
 
@@ -1470,7 +1492,7 @@ Resolution rules:
     - If the result has **three or more** substrings, the first is `package_name`, the middle is `module_name`, and the last is `ClassName`.
 
 :::caution Warning
-The namespace should be unique. Avoid names that collide with the Python standard library or common third-party libraries to prevent dependency conflicts and runtime exceptions caused by module shadowing.
+Top-level module and directory names must follow the [module package naming rules](#module-package-naming). Doris rejects conflicts before loading user code.
 :::
 
 **Step 5: Create the UDAF**
@@ -1591,6 +1613,8 @@ DROP FUNCTION IF EXISTS py_variance(DOUBLE);
 | `symbol` | Yes | - | Python class name.<br/>• **Inline mode**: write the class name directly, such as `"SumUDAF"`<br/>• **Module mode**: format is `[package_name.]module_name.ClassName` |
 | `file` | No | - | Path to the Python `.zip` package. Required only in module mode. Supports three protocols:<br/>• `file://`: local file system path<br/>• `http://`: HTTP remote download<br/>• `https://`: HTTPS remote download |
 | `runtime_version` | Yes | - | Python runtime version, such as `"3.10.12"` |
+| `pool_size` | No | `3` | Development version, after the implementation is merged. Positive int32; maximum processes for this function on each BE, capped at that BE's CPU core count. Fixed at creation; each function has an independent pool |
+| `auto_suspend` | No | `14400` | Development version, after the implementation is merged. Idle timeout in seconds after the last active client closes. `0` allows reclamation on the next scan; `-1` disables it. Other negative values are rejected |
 | `always_nullable` | No | `true` | Whether the function always returns a nullable result |
 | `volatility` | No | `immutable` | Function volatility. Valid values are `immutable`, `stable`, and `volatile`.<br/>`immutable`: the same input always produces the same output. Most deterministic UDFs should use this value for better plan optimization.<br/>`stable`: the result is stable within one SQL statement but may change between statements, similar to `now()`. SQL cache and materialized view rewrite are disabled.<br/>`volatile`: the result may change on each call, similar to `random()`. SQL cache, materialized view rewrite, and many optimizer rewrite rules are disabled. |
 
@@ -2435,7 +2459,7 @@ Resolution rules:
     - If the result has **three or more** substrings, the first is `package_name`, the middle is `module_name`, and the last is `function_name`.
 
 :::caution Warning
-The namespace should be unique. Avoid names that collide with the Python standard library or common third-party libraries to prevent dependency conflicts and runtime exceptions caused by module shadowing.
+Top-level module and directory names must follow the [module package naming rules](#module-package-naming). Doris rejects conflicts before loading user code.
 :::
 
 **Step 5: Create the UDTF**
@@ -2607,6 +2631,8 @@ CREATE TABLES FUNCTION py_split(STRING, STRING) ...;
 | `symbol` | Yes | - | Python function name.<br/>• **Inline mode**: write the function name directly, such as `"split_string_udtf"`<br/>• **Module mode**: format is `[package_name.]module_name.function_name` |
 | `file` | No | - | Path to the Python `.zip` package. Required only in module mode. Supports three protocols:<br/>• `file://`: local file system path<br/>• `http://`: HTTP remote download<br/>• `https://`: HTTPS remote download |
 | `runtime_version` | Yes | - | Python runtime version, such as `"3.10.12"` |
+| `pool_size` | No | `3` | Development version, after the implementation is merged. Positive int32; maximum processes for this function on each BE, capped at that BE's CPU core count. Fixed at creation; each function has an independent pool |
+| `auto_suspend` | No | `14400` | Development version, after the implementation is merged. Idle timeout in seconds after the last active client closes. `0` allows reclamation on the next scan; `-1` disables it. Other negative values are rejected |
 | `always_nullable` | No | `true` | Whether the function always returns a nullable result |
 | `volatility` | No | `immutable` | Function volatility. Valid values are `immutable`, `stable`, and `volatile`.<br/>`immutable`: the same input always produces the same output. Most deterministic UDFs should use this value for better plan optimization.<br/>`stable`: the result is stable within one SQL statement but may change between statements, similar to `now()`. SQL cache and materialized view rewrite are disabled.<br/>`volatile`: the result may change on each call, similar to `random()`. SQL cache, materialized view rewrite, and many optimizer rewrite rules are disabled. |
 
@@ -3072,7 +3098,7 @@ Set the following parameters in the `be.conf` configuration file on every BE nod
 | `python_conda_root_path` | string | Directory path | `""` | The root directory of the Conda installation<br/>Effective only when `python_env_mode = conda` |
 | `python_venv_root_path` | string | Directory path | `${DORIS_HOME}/lib/udf/python` | The root directory of venv multi-version management<br/>Effective only when `python_env_mode = venv` |
 | `python_venv_interpreter_paths` | string | Path list (separated by `:`) | `""` | The list of available base/system Python interpreter executable paths (must not point to an interpreter inside a `venv`)<br/>Effective only when `python_env_mode = venv` |
-| `max_python_process_num` | int32 | Integer | `0` | The maximum number of processes in the Python Server process pool<br/>`0` means using the CPU core count as the default. You can set another positive integer to override the default |
+| `max_python_process_num` | int32 | Integer | `0` | Maximum processes in the existing runtime-shared pool implementation. `0` uses the CPU core count; a positive integer overrides it. Builds containing the new per-function pool implementation use `pool_size` instead |
 
 ### Method 1: Manage Python Environments with Conda
 
@@ -3382,16 +3408,9 @@ chown -R doris:doris /doris/python_envs  # Assume the BE process user is doris
 
 Adjust the Python process pool parameter according to actual needs:
 
-```properties
-## Use the CPU core count (recommended, max_python_process_num = 0)
-max_python_process_num = 0
+For the existing implementation, set `max_python_process_num` in `be.conf`: `0` uses the CPU core count, and a positive integer specifies the process count.
 
-## High concurrency: specify the process count manually
-max_python_process_num = 128
-
-## Resource-constrained: limit the process count
-max_python_process_num = 32
-```
+For builds containing the new implementation only, include `"pool_size" = "2"` in the function properties to limit it to two Python processes per BE. See the complete example under “Per-function process pool size” below.
 
 ### Environment Verification
 
@@ -3568,5 +3587,32 @@ grep python /path/to/be.conf
     - Specify the database name when calling (such as `db.func()`) to avoid ambiguity.
 
 4. **Concurrency limits**:
-    - Python UDFs run via a process pool. Concurrency is bounded by `max_python_process_num`.
-    - Increase this parameter for high-concurrency scenarios.
+    - Each Python function has an independent process pool on every BE. Its effective size is `min(pool_size, BE CPU core count)`.
+    - A process can serve multiple clients. Increasing `pool_size` allows more processes, with additional CPU and memory consumption.
+
+### Per-function process pool size
+
+```sql
+CREATE FUNCTION py_pool_increment(INT) RETURNS INT
+PROPERTIES (
+    "type" = "PYTHON_UDF",
+    "symbol" = "evaluate",
+    "runtime_version" = "3.12.11",
+    "pool_size" = "2",
+    "auto_suspend" = "60"
+)
+AS $$
+def evaluate(x):
+    return None if x is None else x + 1
+$$;
+
+SELECT py_pool_increment(1); -- 2
+```
+
+Set `pool_size` in `PROPERTIES` when creating a Python UDF, UDAF, or UDTF. This optional positive int32 defaults to `3`. Each BE uses `min(pool_size, BE CPU core count)` processes at most for that function ID. For example, the default permits at most one process on a one-core BE and two on a two-core BE. Different functions, including overloads, have independent pools even when they use the same Python runtime or zip package.
+
+The pool is created on first use. Each process can serve multiple clients; `pool_size` does not limit the number of clients. The value is fixed when the function is created; recreate the function to change it. Functions without the property use `3`, subject to each BE's CPU core count. Zero, negative values, non-integers, and values outside the int32 range are rejected during creation.
+
+In the example, `auto_suspend = 60` terminates the pool after it has had no active clients for 60 seconds, on the next scan. Omitting `auto_suspend` uses `14400` seconds (4 hours). Explicitly setting `-1` disables idle reclamation; `0` permits reclamation on the next scan. Values below `-1`, non-integers, and values outside the signed 64-bit range are rejected. The timeout starts again when the last active client closes, including clients holding UDAF aggregate states. The next invocation creates a new pool and reloads the function; Python process globals are reset.
+
+DROP FUNCTION stops the corresponding pool from accepting new clients. The health check reclaims it after the last active client closes, regardless of `auto_suspend`.
