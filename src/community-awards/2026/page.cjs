@@ -221,7 +221,7 @@ function renderAwards() {
             personButton(
                 i,
                 'winner',
-                `<span class="portrait">${photo(p)}<span class="glint">${icon('star', 18)}</span></span><strong>${escape(p.name)}</strong><span class="organization">${escape(p.org)}</span>`,
+                `<span class="portrait">${photo(p)}<span class="glint">${icon('star', 18)}</span></span><strong>${escape(p.name)}</strong>${p.org ? `<span class="organization">${escape(p.org)}</span>` : ''}`,
             ),
         )
         .join('');

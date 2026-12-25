@@ -183,11 +183,15 @@ footer a:not(.logo):hover,
     cursor: progress;
 }
 .winners {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 52px 22px;
+    --columns: 5;
+    --gutter: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 52px var(--gutter);
 }
 .winner {
+    flex: 0 0 calc((100% + var(--gutter)) / var(--columns) - var(--gutter));
     display: flex;
     align-items: center;
     flex-direction: column;
@@ -243,11 +247,13 @@ footer a:not(.logo):hover,
     transition: transform 0.6s var(--ease);
 }
 .winner strong {
+    white-space: normal;
     font-size: clamp(16px, 1.38vw, 21px);
     line-height: 1.22;
     text-wrap: balance;
 }
 .organization {
+    text-wrap: balance;
     font-size: 14px;
     color: var(--dim);
     margin-top: 4px;
@@ -651,7 +657,8 @@ dialog::backdrop {
 }
 @media (max-width: 1040px) {
     .winners {
-        gap: 36px 18px;
+        --gutter: 18px;
+        row-gap: 36px;
     }
     .voices-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -678,10 +685,7 @@ dialog::backdrop {
         padding-right: 5px;
     }
     .winners {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .winner:last-child {
-        grid-column: 2;
+        --columns: 3;
     }
     .voices-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -715,13 +719,9 @@ dialog::backdrop {
         margin-top: 14px;
     }
     .winners {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 30px 16px;
-    }
-    .winner:last-child {
-        grid-column: 1 / -1;
-        justify-self: center;
-        width: calc(50% - 8px);
+        --columns: 2;
+        --gutter: 16px;
+        row-gap: 30px;
     }
     .portrait {
         margin-bottom: 17px;

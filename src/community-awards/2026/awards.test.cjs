@@ -84,7 +84,7 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
         if (entries.has(tile)) assert.equal(entries.get(tile), name);
         entries.set(tile, name);
     }
-    assert.equal(entries.size, 377);
+    assert.equal(entries.size, 378);
 });
 
 test('the initial HTML contains the complete roster, individual partners and only public member IDs', async () => {
@@ -99,6 +99,8 @@ test('the initial HTML contains the complete roster, individual partners and onl
     assert.deepEqual(sections, ['#awards', '#members', '#voices', '#contributors', '#partners']);
     for (const anchor of sections) assert.equal($(anchor).length, 1);
     assert.equal($('#awards .winner').length, 25);
+    assert.equal($('#awards .winner .organization').length, 23);
+    assert.equal($('#awards .winner .photo').length, 25);
     assert.equal($('#members .member').length, 15);
     assert.equal($('#voices .voice').length, 104);
     assert.equal($('#contributors .contributor').length, 263);

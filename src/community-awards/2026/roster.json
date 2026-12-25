@@ -14,7 +14,7 @@
     },
     {
       "name": "Arpit Jain",
-      "org": "MIT · Individual contributor",
+      "org": "Open Source Security Researcher, MIT Graduate Student",
       "story": "Strengthened security and code quality in Doris and showed Summit attendees how to secure data access.",
       "portrait": 2
     },
@@ -40,7 +40,7 @@
       "portrait": 5
     },
     {
-      "name": "Dmitriy Alexandrov",
+      "name": "Dmitry Alexandrov",
       "org": "Exness",
       "story": "Tracked down hard-to-reproduce bugs in the engine and made Doris more stable under heavy concurrency.",
       "portrait": 6
@@ -59,6 +59,12 @@
       "portrait": 8
     },
     {
+      "name": "Jingsong Li",
+      "org": "Apache Paimon PMC Chair, Alibaba",
+      "story": "Drove the integration of Apache Paimon with Apache Doris and helped Kuaishou deploy them together in production.",
+      "portrait": 114
+    },
+    {
       "name": "Kang Li",
       "original": "李康",
       "org": "China Telecom Cloud",
@@ -73,7 +79,7 @@
     },
     {
       "name": "Nikita Susoev",
-      "org": "Datanomix",
+      "org": "Datanomix.pro",
       "story": "Organized two Doris meetups in Kazakhstan and helped start a local user group for developers across Central Asia.",
       "portrait": 11
     },
@@ -85,7 +91,7 @@
     },
     {
       "name": "Nishant Saharan",
-      "org": "Gravita Oasis Review Solutions",
+      "org": "",
       "story": "Improved multilingual search so developers can work with text in more languages.",
       "portrait": 13
     },
@@ -103,16 +109,9 @@
       "portrait": 15
     },
     {
-      "name": "Shengjun Zheng",
-      "original": "郑生俊",
-      "org": "ByteDance",
-      "story": "Contributed to the Doris engine and shared analytics techniques through articles and community events.",
-      "portrait": 16
-    },
-    {
       "name": "Shivam Gupta",
       "org": "Recruit CRM",
-      "story": "Made search faster so users can find the records they need in large datasets.",
+      "story": "Shivam made full-text search in Doris faster, improved the accuracy of its BM25 relevance scores, and accelerated geospatial queries, helping users find the right results in large datasets more quickly.",
       "portrait": 17
     },
     {
