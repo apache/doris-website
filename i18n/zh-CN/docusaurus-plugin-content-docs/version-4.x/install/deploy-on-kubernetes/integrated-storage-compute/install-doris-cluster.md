@@ -73,7 +73,7 @@ spec:
 | `metadata.namespace` | `doris` | 与 Operator 位于同一命名空间。本页后续命令都带 `-n doris` |
 | `feSpec.image`、`beSpec.image` | `apache/doris:fe-4.1.5`、`apache/doris:be-4.1.5` | FE 和 BE 必须使用同一版本。镜像同时提供 amd64 和 arm64 版本 |
 | `replicas` | FE、BE 各 1 个 | 功能测试规格。只有 1 个 BE 时，建表必须设置 `"replication_num" = "1"` |
-| `requests` / `limits` | FE：2 CPU / 4Gi，上限 4 CPU / 10Gi<br />BE：2 CPU / 4Gi，上限 4 CPU / 8Gi | `requests` 用于调度，`limits` 限制容器可用的资源。FE 镜像默认的 JVM 最大堆为 8GB（`-Xmx8192m`），因此 FE 的内存上限设为 10Gi，为非堆内存留出余量 |
+| `requests` / `limits` | FE：2 CPU / 4Gi，上限 4 CPU / 10Gi<br />BE：2 CPU / 4Gi，上限 4 CPU / 8Gi | `requests` 用于调度，`limits` 限制容器可用的资源。在 Doris Operator 26.0.1 及更早版本中，FE 镜像默认的 JVM 最大堆为 8GB（`-Xmx8192m`），因此 FE 的内存上限设为 10Gi，为非堆内存留出余量；从 Operator 26.1.0 开始，新建集群默认按 FE 内存上限的 80% 计算堆大小（10Gi 上限时约为 8 GiB），详见 [FE JVM 堆与 Pod 内存](../separating-storage-compute/config-fe.md#fe-jvm-memory) |
 | `persistentVolumes` | FE 元数据 10Gi，BE 数据 20Gi | Operator 为 FE 元数据目录和 BE 数据目录创建 PVC。未设置 `storageClassName` 时使用默认 StorageClass |
 
 :::caution 数据生命周期

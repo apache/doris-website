@@ -48,11 +48,31 @@ Apply this configuration to the [`DorisDisaggregatedCluster` resource you want t
 
 ### JVM heap and Pod memory {#fe-jvm-memory}
 
-Kubernetes `requests.memory` controls scheduling, while `limits.memory` limits the container's total memory. Doris Operator does not calculate the FE JVM heap from either value. The heap, Metaspace, thread stacks, direct memory, and other native allocations must fit within the container limit.
+Starting with Doris Operator **26.1.0**, new `DorisCluster` and `DorisDisaggregatedCluster` resources with `spec.feSpec.limits.memory` set default to **80% of the FE container memory limit** for both the initial and maximum JVM heap. Earlier Operator versions use the startup values from the image or your custom configuration. With only `requests.memory` set, FE continues to use those startup values.
 
-Before lowering the memory limit, copy `fe.conf` from the image you deploy and adjust both `-Xms` and `-Xmx` in its JVM options. For JDK 17 images, edit `JAVA_OPTS_FOR_JDK_17` and preserve its other options. For example, the ConfigMap below uses a 4 GiB heap within the 8 GiB container limit above; size production heaps for the metadata and workload. Mount the file through `feSpec.configMaps` as described in Custom startup configuration, then restart the FE to apply it.
+For Doris 3.0 and later (JDK 17), the Operator sets `-XX:InitialRAMPercentage=80 -XX:MaxRAMPercentage=80` in `JAVA_OPTS_FOR_JDK_17`, so the JVM calculates the heap from the container limit it detects (about 6.4 GiB for both initial and maximum heap with an `8Gi` limit). When deploying older Doris 2.x JDK 8 images with the same Operator, it sets fixed `-Xms` and `-Xmx` values in `JAVA_OPTS` to 80% of the limit rounded down to whole MiB (for example, `-Xms6553m -Xmx6553m` for `8Gi`).
 
-If Kubernetes reports `OOMKilled`, compare the effective JVM options with the Pod memory limit. Leave room for non-heap memory when increasing the limit; when reducing the heap, do not lower only `-Xmx` while leaving a larger `-Xms`.
+This policy adjusts the heap flags in the image defaults and preserves the other JVM options. If your ConfigMap's `fe.conf` defines `JAVA_OPTS_FOR_JDK_17` (or `JAVA_OPTS` for Doris 2.x JDK 8 images), that entire entry takes precedence. To use the automatic defaults, omit the corresponding entry. The [ConfigMap example below](#step-1-write-the-fe-startup-configmap) explicitly sets both heap sizes to 4 GiB for JDK 17.
+
+The 80% applies to the heap. The remaining container memory also needs to cover Metaspace, thread stacks, direct memory, and other native allocations. If Kubernetes reports `OOMKilled`, compare the effective JVM heap sizes with the container limit. When overriding the heap sizes, set `-Xms` and `-Xmx` together and keep `-Xms` at or below `-Xmx`.
+
+#### Enable automatic sizing after upgrading the Operator {#enable-fe-heap-after-operator-upgrade}
+
+When you upgrade from an earlier version to 26.1.0 or later, the Operator sets `legacy` for existing clusters that have no explicit policy. They keep their previous FE heap configuration, and the Operator upgrade alone leaves the FE Pod template as it was. Newly created clusters default to `auto`.
+
+To opt in for an existing cluster, first set `spec.feSpec.limits.memory` and check for custom JVM options in `fe.conf`. During a maintenance window, run the command for your deployment mode. Set `namespace` and `cluster_name` to the namespace and name of the cluster resource.
+
+```shell
+# Compute-storage integrated
+kubectl annotate dcr "${cluster_name}" -n "${namespace}" doris.apache.org/fe-heap-policy=auto --overwrite
+
+# Compute-storage decoupled
+kubectl annotate ddc "${cluster_name}" -n "${namespace}" doris.apache.org/fe-heap-policy=auto --overwrite
+```
+
+The annotation updates the FE Pod template when the cluster meets the requirements for automatic sizing. The new settings take effect as the FE Pods roll. Custom JVM entries still take precedence. After the rollout, if the image includes `jcmd`, run `jcmd <fe-java-pid> VM.flags` inside each FE container and check `InitialHeapSize` and `MaxHeapSize`.
+
+To use the previous behavior, set the cluster resource's `doris.apache.org/fe-heap-policy` annotation to `legacy`. Switching an active cluster back to `legacy` also requires an FE rollout.
 
 ## Configure the number of Follower nodes
 

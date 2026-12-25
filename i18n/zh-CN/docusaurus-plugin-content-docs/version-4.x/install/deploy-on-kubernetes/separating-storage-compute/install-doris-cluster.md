@@ -365,7 +365,7 @@ spec:
 | `feSpec.persistentVolumes` | 10Gi，`logNotStore: true` | 为 FE 元数据目录创建 PVC，日志不写入 PVC。不配置持久化时，FE 重建后元数据会丢失 |
 | `computeGroups[].uniqueId` | `cg1` | 计算组名称，部署后不能修改，需匹配 `[a-zA-Z][0-9a-zA-Z_]+` |
 | `computeGroups[].replicas` | 1 | 计算组内 BE 的数量。BE 的本地磁盘只作数据缓存，本样例未持久化缓存，BE 重建后缓存需要重新加载 |
-| `requests` / `limits` | FE：2 CPU / 4Gi，上限 4 CPU / 10Gi<br />MS：1 CPU / 1Gi，上限 2 CPU / 2Gi<br />BE：2 CPU / 4Gi，上限 4 CPU / 8Gi | 功能测试规格。FE 镜像默认的 JVM 最大堆为 8GB，因此 FE 的内存上限设为 10Gi |
+| `requests` / `limits` | FE：2 CPU / 4Gi，上限 4 CPU / 10Gi<br />MS：1 CPU / 1Gi，上限 2 CPU / 2Gi<br />BE：2 CPU / 4Gi，上限 4 CPU / 8Gi | 功能测试规格。在 Doris Operator 26.0.1 及更早版本中，FE 镜像默认的 JVM 最大堆为 8GB，因此 FE 的内存上限设为 10Gi；从 Operator 26.1.0 开始，新建集群默认按 FE 内存上限的 80% 计算堆大小（10Gi 上限时约为 8 GiB），详见 [FE JVM 堆与 Pod 内存](config-fe.md#fe-jvm-memory) |
 
 ### 2. 部署并等待就绪
 

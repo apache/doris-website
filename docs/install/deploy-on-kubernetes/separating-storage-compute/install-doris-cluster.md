@@ -365,7 +365,7 @@ Key fields:
 | `feSpec.persistentVolumes` | 10Gi, `logNotStore: true` | Creates a PVC for the FE metadata directory; logs are not written to a PVC. Without persistent storage, FE metadata is lost when FE is rebuilt |
 | `computeGroups[].uniqueId` | `cg1` | The compute group name. It cannot be changed after deployment and must match `[a-zA-Z][0-9a-zA-Z_]+` |
 | `computeGroups[].replicas` | 1 | The number of BEs in the compute group. The local disk of a BE is used only as data cache. The cache is not persisted in this example, so it needs to be loaded again after a BE is rebuilt |
-| `requests` / `limits` | FE: 2 CPU / 4Gi, up to 4 CPU / 10Gi<br />MS: 1 CPU / 1Gi, up to 2 CPU / 2Gi<br />BE: 2 CPU / 4Gi, up to 4 CPU / 8Gi | A functional test size. The default maximum JVM heap of the FE image is 8 GB, so the FE memory limit is set to 10Gi |
+| `requests` / `limits` | FE: 2 CPU / 4Gi, up to 4 CPU / 10Gi<br />MS: 1 CPU / 1Gi, up to 2 CPU / 2Gi<br />BE: 2 CPU / 4Gi, up to 4 CPU / 8Gi | A functional test size. On Doris Operator 26.0.1 and earlier, the default maximum JVM heap of the FE image is 8 GB, so the FE memory limit is set to 10Gi. Starting in Operator 26.1.0, new clusters default to 80% of the FE memory limit (about 8 GiB for a 10Gi limit); see [FE JVM heap and Pod memory](config-fe.md#fe-jvm-memory) |
 
 ### 2. Deploy and wait for the cluster to become ready
 
