@@ -22,17 +22,17 @@
 ## 第 2 步：部署 Doris Operator
 ### 1. 下发资源定义
 ```shell
-kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/master/config/crd/bases/crds.yaml
+kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/crds.yaml
 ```
 如果已经部署过非存算分离集群请用如下命令下发资源定义：
 ```yaml
-kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/master/config/crd/bases/disaggregated.cluster.doris.com_dorisdisaggregatedclusters.yaml
+kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/disaggregated.cluster.doris.com_dorisdisaggregatedclusters.yaml
 ```
 
 ### 2. 部署 Operator 及 RBAC 规则
 执行如下命令部署 Doris Operator 及其依赖的 RBAC 规则：
 ```shell
-kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/master/config/operator/disaggregated-operator.yaml
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/operator/disaggregated-operator.yaml
 ```
 部署后可通过以下命令检查 Operator Pod 状态：
 ```shell
@@ -45,7 +45,7 @@ doris-operator-6b97df65c4-xwvw8   1/1     Running   0          19s
 ### 1. 下载部署样例
 从 Doris Operator 仓库下载默认部署样例：
 ```shell
-curl -O https://raw.githubusercontent.com/apache/doris-operator/master/doc/examples/disaggregated/cluster/ddc-sample.yaml
+curl -O https://raw.githubusercontent.com/apache/doris-operator/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml
 ```
 
 ### 2. 配置 FoundationDB 访问信息

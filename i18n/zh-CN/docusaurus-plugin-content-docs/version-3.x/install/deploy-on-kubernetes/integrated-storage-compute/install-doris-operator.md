@@ -13,7 +13,7 @@
 通过以下命令添加 Doris Operator 的自定义资源（CRD）：
 
 ```shell
-kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/master/config/crd/bases/crds.yaml
+kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/crds.yaml
 ```
 
 ## 第 2 步：部署 Doris Operator
@@ -21,7 +21,7 @@ kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/master
 通过以下命令安装 Doris Operator：
 
 ```shell
-kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/master/config/operator/operator.yaml
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/operator/operator.yaml
 ```
 
 期望输出结果：
