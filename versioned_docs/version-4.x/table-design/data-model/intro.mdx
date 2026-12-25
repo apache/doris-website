@@ -2,133 +2,143 @@
 {
     "title": "Table Model Overview",
     "language": "en",
-    "description": "Doris table model selection guide: the Duplicate model retains raw data, the Unique model deduplicates and updates by primary key, and the Aggregate model pre-aggregates to accelerate analytical queries."
+    "description": "Compare how Doris Duplicate Key, Unique Key, and Aggregate Key tables handle the same writes. Learn to choose key columns and handle late or repeated writes."
 }
 ---
 
 import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
+import TableModelComparison, {Supported, Unsupported} from '@site/src/components/TableModelComparison';
 
-{/* Knowledge type: Architecture selection decision */}
-{/* Applicable scenarios: Table creation selection / Data modeling */}
+**When two rows have the same key, what should a query return?** Choose Duplicate Key to keep every row, Unique Key to track the current state, or Aggregate Key to combine metrics by a fixed set of dimensions.
 
-When you create a table in Doris, you must specify a **Table Model**, which determines how data is stored, deduplicated, aggregated, and updated. Doris provides three table models: the **Duplicate model** (Duplicate Key), the **Unique model** (Unique Key), and the **Aggregate model** (Aggregate Key). They cover three typical scenarios: retaining raw data, updating by primary key, and pre-aggregated analysis. The table model cannot be changed after the table is created, so the choice is critical.
+You cannot change the model of an internal Doris table in place. If you specify neither a table model nor any column aggregation functions, Doris defaults to Duplicate Key.
+
+## Same Data, Three Query Results {#the-three-table-models-in-detail}
+
+Suppose you receive two reports for the same ad on the same day. The 09:00 report shows 10 clicks and the 15:00 report shows 12. All three tables use `(ad_id, report_date)` as the key. Each report is committed separately. Each row below shows the report time on the left and the click count on the right. The Aggregate Key table takes the latest time (`MAX`) and adds the clicks (`SUM`).
+
+<TableModelComparison />
+
+The right model depends on what the **12 clicks** in the 15:00 report represent.
+
+- If 12 is the **running total as of 15:00**, it already includes the 10 morning clicks. Use Unique Key to keep the latest total of 12. Using `SUM` would count the morning clicks twice.
+- If 12 is the **number of new clicks since 09:00**, use Aggregate Key with `SUM` on `clicks` to get the daily total of 22. Unique Key would discard the morning count.
+- To **inspect each report**, use Duplicate Key to keep both rows. You can also create a [materialized view](../../query-acceleration/materialized-view/sync-materialized-view.md) on the table to speed up recurring reports.
+
+<details>
+<summary>Verify the results for all three models with SQL</summary>
+
+Run the following SQL in an empty test database. You need permission to create tables, write data, and run queries. The example uses one replica so it can run on a single BE. In production, set the replica count to meet your reliability requirements.
+
+```sql
+CREATE TABLE ad_reports (
+    ad_id INT NOT NULL,
+    report_date DATE NOT NULL,
+    report_time DATETIME NOT NULL,
+    clicks BIGINT NOT NULL
+)
+DUPLICATE KEY(ad_id, report_date)
+DISTRIBUTED BY HASH(ad_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+CREATE TABLE ad_latest (
+    ad_id INT NOT NULL,
+    report_date DATE NOT NULL,
+    report_time DATETIME NOT NULL,
+    clicks BIGINT NOT NULL
+)
+UNIQUE KEY(ad_id, report_date)
+DISTRIBUTED BY HASH(ad_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+CREATE TABLE ad_totals (
+    ad_id INT NOT NULL,
+    report_date DATE NOT NULL,
+    report_time DATETIME MAX NOT NULL,
+    clicks BIGINT SUM NOT NULL
+)
+AGGREGATE KEY(ad_id, report_date)
+DISTRIBUTED BY HASH(ad_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO ad_reports VALUES (42, '2026-01-02', '2026-01-02 09:00:00', 10);
+INSERT INTO ad_latest  VALUES (42, '2026-01-02', '2026-01-02 09:00:00', 10);
+INSERT INTO ad_totals  VALUES (42, '2026-01-02', '2026-01-02 09:00:00', 10);
+
+INSERT INTO ad_reports VALUES (42, '2026-01-02', '2026-01-02 15:00:00', 12);
+INSERT INTO ad_latest  VALUES (42, '2026-01-02', '2026-01-02 15:00:00', 12);
+INSERT INTO ad_totals  VALUES (42, '2026-01-02', '2026-01-02 15:00:00', 12);
+
+SELECT 'ad_reports' AS source_table, report_time, clicks FROM ad_reports
+UNION ALL
+SELECT 'ad_latest', report_time, clicks FROM ad_latest
+UNION ALL
+SELECT 'ad_totals', report_time, clicks FROM ad_totals
+ORDER BY source_table, report_time;
+```
+
+Run the statements once in order. After all writes are visible, expect the following result.
+
+```text
+source_table  report_time          clicks
+ad_latest     2026-01-02 15:00:00      12
+ad_reports    2026-01-02 09:00:00      10
+ad_reports    2026-01-02 15:00:00      12
+ad_totals     2026-01-02 15:00:00      22
+```
+
+In `ad_totals`, `MAX` keeps the latest report time and `SUM` adds up the clicks. The query `SELECT COUNT(*) FROM ad_totals;` counts distinct combinations of ad and date. It returns `1` even though two reports arrived.
+
+</details>
 
 ## Choose a Table Model by Scenario
 
-The following table helps you quickly decide which table model to use before creating a table:
+Even a single order management system can call for several table models. Decide what each row in the query result should represent, then choose a model and key.
 
-| Business Scenario                                                                              | Recommended Model                   | Key Characteristics                                                          |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
-| Logs, events, behavior analysis, and other cases that need to retain all raw records           | **Duplicate model** (Duplicate Key) | Key columns may repeat; suitable for ad-hoc queries on any dimension         |
-| Real-time dimension tables, orders, user profiles, and other cases that update by primary key  | **Unique model** (Unique Key)       | Key columns are unique; only the latest data for the same Key is kept        |
-| Report rollups, traffic statistics, and other fixed analyses that require pre-aggregation      | **Aggregate model** (Aggregate Key) | Pre-aggregates by Key columns to reduce scan volume and computation          |
+| Goal | One row represents | Model and example key |
+| --- | --- | --- |
+| Trace an order from placement through payment and refund | One status change | [Duplicate Key](./duplicate) `DUPLICATE KEY(order_id, event_time)` |
+| Check whether an order has been refunded | The current state of one order | [Unique Key](./unique) `UNIQUE KEY(order_id)` |
+| Calculate daily sales by store | One store's sales for one day | [Aggregate Key](./aggregate) `AGGREGATE KEY(store_id, sale_date)` with `SUM` on individual transaction amounts |
 
-## The Three Table Models in Detail
+If you need both the history and the current state, you can maintain separate tables for order events and order status. You cannot reconstruct individual changes from the current state or aggregate totals alone.
 
-### Duplicate Key Model
+## Choose Key Columns {#sort-key}
 
-- **Core mechanism**: The specified Key columns are allowed to repeat. The storage layer keeps all written data without deduplication or aggregation.
-- **Applicable scenarios**: Cases that must retain all raw data records, such as logs, detail events, and behavior streams.
-- **Advantages**: Free from aggregation constraints, it can fully take advantage of columnar storage. Queries read only the relevant columns and do not need to read all Key columns, which makes it suitable for ad-hoc queries on any dimension.
-- **Limitations**: Cannot benefit from the query acceleration provided by pre-aggregation.
-- **Details**: [Duplicate model](./duplicate)
+A key can contain one or more columns. If you declare a key explicitly, its columns must come first in the table definition, in the same order as in the key declaration. The remaining columns are called Value columns. The sort key determines the order of data in storage.
 
-### Unique Key Model
+- **Duplicate Key** determines the storage order. The table retains both rows even if every column matches. Put columns that you frequently filter by equality or range first to take advantage of the [prefix index](../index/prefix-index.md).
+- **Unique Key** identifies the row to update. Use `UNIQUE KEY(order_id)` to keep one current state per order. Adding `update_time` to the key creates separate rows for updates to the same order at different times.
+- **Aggregate Key** defines the groups. Adding `product_id` to `AGGREGATE KEY(store_id, sale_date)` gives you a separate daily total for each product in each store. Doris combines each Value column using the function you specify at table creation, such as `SUM`, `MAX`, or `REPLACE`.
 
-- **Core mechanism**: The Key value of each row is unique. The storage layer keeps only the latest data written for each Key.
-- **Applicable scenarios**: Cases that require a unique primary key constraint and where data is continuously updated, such as real-time dimension tables, order status, and user profiles.
-- **Advantages**: Guarantees primary key uniqueness, supports `UPDATE` and `DELETE` statements, and supports both whole-row updates and partial-column updates during ingestion.
-- **Limitations**: Cannot benefit from the query acceleration provided by pre-aggregation features such as ROLLUP.
-- **Details**: [Unique model](./unique)
+Unique Key and Aggregate Key tables also sort by key by default. If you frequently filter on other columns, you can specify a separate sort order when [creating a Unique Key table](../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE.md) with merge-on-write in Doris 4.1.0 or later. For example, `UNIQUE KEY(order_id) ORDER BY (update_time)` still deduplicates by order ID.
 
-### Aggregate Key Model
+For numeric keys, prefer an integer type that covers the expected range. For string keys, use `VARCHAR(n)` and size `n` in UTF-8 bytes. You can use [`STRING`](../../sql-manual/basic-element/sql-data-types/string-type/STRING.md) only for Value columns.
 
-- **Core mechanism**: Pre-aggregates Value columns by Key columns. The storage layer keeps only the aggregated results.
-- **Applicable scenarios**: Report-style queries with fixed dimensions, such as metric rollups, traffic statistics, and ad click aggregation.
-- **Advantages**: Pre-aggregation greatly reduces the amount of data scanned and the computation required at query time.
-- **Limitations**:
-    - Not friendly to `count(*)` queries.
-    - The aggregation method of Value columns is fixed at table creation time. When running other types of aggregation queries, you must consider semantic correctness.
-- **Details**: [Aggregate model](./aggregate)
+## Compare Table Model Capabilities {#capability-comparison-of-table-models}
 
-:::tip Partial column update
-Both the Unique model and the Aggregate model support partial column updates. See [Partial column update of the Unique model](../../data-operate/update/update-of-unique-model) and [Partial column update of the Aggregate model](../../data-operate/update/update-of-aggregate-model) for usage recommendations.
-:::
+| Operation | Duplicate Key | Unique Key | Aggregate Key |
+| --- | --- | --- | --- |
+| Write a full row with an existing key | Append a row | Replace the full row by default | Aggregate each Value column |
+| Update selected columns during a load | <Unsupported /> | Enable partial column updates on a merge-on-write table | Use `REPLACE_IF_NOT_NULL` to preserve existing values |
+| `UPDATE` | <Unsupported /> | <Supported /> | <Unsupported /> |
+| [`DELETE`](../../data-operate/delete/delete-manual.md) | Filter by condition | Filter by condition or join with `USING` | Filter only on Key columns present in every rollup |
+| Synchronous materialized views | <Supported /> | Can reorder columns but cannot aggregate | <Supported /> |
+| Asynchronous materialized views | <Supported /> | <Supported /> | <Supported /> |
 
-## Sort Key
+To change only some fields during a load, see [Partial Column Updates](../../data-operate/update/partial-column-update.md). A Unique Key table with a synchronous materialized view does not support partial column updates.
 
-{/* Knowledge type: Concept definition */}
+## Common Pitfalls
 
-In Doris, data is stored by column, and the columns of a table fall into two categories:
-
-- **Key columns**: Used for grouping and sorting, explicitly specified at table creation time.
-- **Value columns**: Stored along with the Key columns and used for aggregation calculations.
-
-Key columns can consist of one or more fields. No matter which table model you use, you must specify Key columns at table creation time, and data is sorted and stored by Key columns in the storage layer. The meaning of Key columns differs slightly across models:
-
-| Table Model                     | Role of Key Columns                                                    |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| Duplicate model (Duplicate Key) | Used only for sorting; uniqueness is not enforced                      |
-| Unique model (Unique Key)       | Sorting plus uniqueness constraint; used to deduplicate by primary key |
-| Aggregate model (Aggregate Key) | Sorting plus uniqueness constraint; used to pre-aggregate by Key       |
-
-### Benefits of a Well-Designed Sort Key
-
-A well-designed sort key improves performance in the following three ways:
-
-1. **Accelerates query performance**: The sort key helps reduce the amount of data scanned. Range queries or filter queries can locate data directly based on the sort key, and queries that require sorting can also be accelerated by the sort key.
-2. **Optimizes data compression**: Similar data is clustered together by the sort key, which significantly improves the compression ratio and reduces storage usage.
-3. **Reduces deduplication cost**: In the Unique model, the sort key allows Doris to deduplicate primary keys more efficiently and guarantee data uniqueness.
-
-### Sort Key Design Recommendations
-
-When designing Key columns, follow these principles:
-
-- **Key columns must come before all Value columns**.
-- **Prefer integer types**: Integers are far more efficient than strings for computation and lookup.
-- **Use integer lengths only as large as needed**: Within the range required by the business, choose the shortest integer type possible.
-- **Use `VARCHAR` and `STRING` lengths only as large as needed**: Avoid reserving overly long field lengths.
-
-## Capability Comparison of Table Models
-
-The following table summarizes the differences across the three table models in deduplication, views, updates, and ingestion:
-
-| Capability                             | Duplicate Model                              | Unique Model  | Aggregate Model     |
-| -------------------------------------- | -------------------------------------------- | ------------- | ------------------- |
-| Key column uniqueness constraint       | Not supported; Key columns may repeat        | Supported     | Supported           |
-| Synchronous materialized view          | Supported                                    | Supported     | Supported           |
-| Asynchronous materialized view         | Supported                                    | Supported     | Supported           |
-| `UPDATE` statement                     | Not supported                                | Supported     | Not supported       |
-| `DELETE` statement                     | Partially supported                          | Supported     | Not supported       |
-| Whole-row update during ingestion      | Not supported                                | Supported     | Not supported       |
-| Partial column update during ingestion | Not supported                                | Supported     | Partially supported |
+- **Assuming the last write is the most recent event.** By default, a Unique Key table keeps the row with the highest write version. A late report can overwrite a newer one. To give later report times priority, set `"function_column.sequence_col" = "report_time"` when you create the table. The larger [Sequence column](../../data-operate/update/unique-update-concurrent-control.md) value wins.
+- **Expecting aggregation to remove duplicates.** If you load the 12 additional clicks twice, `SUM` adds it again, bringing the total to 34. If the source can send the same event twice, deduplicate by event ID before aggregating.
+- **Expecting omitted columns to keep their values.** By default, a full-row write to a Unique Key table fills omitted columns with defaults or `NULL`. To change only specific fields, enable [partial column updates for Unique Key tables](../../data-operate/update/update-of-unique-model). For [partial column updates in Aggregate Key tables](../../data-operate/update/update-of-aggregate-model), you can use `REPLACE_IF_NOT_NULL`, but this function cannot clear an existing value to `NULL`.
 
 ## Next Steps
 
-After understanding the differences between the models, continue with the detailed documentation for each:
-
 <div className="cards-grid">
-<GettingStartedCard
-    title="Duplicate Model"
-    description="Duplicate Key model in detail: table creation syntax and write behavior. Suitable for scenarios that need to retain raw records, such as logs and events."
-    link="./duplicate"
-/>
-
-<GettingStartedCard
-    title="Unique Model"
-    description="Unique Key model in detail: primary key deduplication, UPDATE/DELETE, and partial column updates. Suitable for real-time update scenarios."
-    link="./unique"
-/>
-
-<GettingStartedCard
-    title="Aggregate Model"
-    description="Aggregate Key model in detail: the pre-aggregation mechanism and the choice of aggregation functions. Suitable for report and metric rollup analysis."
-    link="./aggregate"
-/>
-
-<GettingStartedCard
-    title="Best Practices"
-    description="Table model selection recommendations, limitations of the Aggregate model, and best practices for Key columns and data types at table creation time."
-    link="./tips"
-/>
+<GettingStartedCard title="Duplicate Key Model" description="Create a log table and check which rows remain after repeated writes." link="./duplicate" />
+<GettingStartedCard title="Unique Key Model" description="Update rows by primary key and choose between full-row and partial column updates." link="./unique" />
+<GettingStartedCard title="Aggregate Key Model" description="Choose aggregation functions for each metric and verify the results by group." link="./aggregate" />
+<GettingStartedCard title="Best Practices" description="Use two batches of purchases to check totals, row counts, and updates by primary key." link="./tips" />
 </div>
