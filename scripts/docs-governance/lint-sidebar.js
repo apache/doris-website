@@ -23,6 +23,9 @@ function parseJsonSidebar(value, refs = new Set()) {
     if (typeof value.id === 'string' && value.type !== 'category') {
       refs.add(value.id);
     }
+    if (value.type === 'category' && value.link?.type === 'doc') {
+      parseJsonSidebar(value.link, refs);
+    }
     if (Array.isArray(value.items)) {
       parseJsonSidebar(value.items, refs);
     }
