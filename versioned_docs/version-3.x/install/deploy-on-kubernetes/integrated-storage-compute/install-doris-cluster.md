@@ -13,8 +13,9 @@ To deploy a Doris cluster on Kubernetes, ensure that [the Doris Operator is depl
 The deployment process for a Doris cluster consists of three steps: download the deployment template, custom the template and deploy cluster, and verify the cluster status.
 ## Step 1: Download the Doris deployment template
 ```shell
-curl -O https://raw.githubusercontent.com/apache/doris-operator/master/doc/examples/doriscluster-sample.yaml
+curl -O https://raw.githubusercontent.com/apache/doris-operator/26.0.1/doc/examples/doriscluster-sample.yaml
 ```
+The template uses Doris 2.1.8 images. Before you deploy, set `image` in `feSpec` and `beSpec` to your Doris version.
 ## Step 2: Custom the template and deploy cluster
 Perform customized configuration as needed according to the doc of [Config Doris to Deploy](./install-config-cluster.md). After the configuration is completed, deploy it with the following command:
 ```shell

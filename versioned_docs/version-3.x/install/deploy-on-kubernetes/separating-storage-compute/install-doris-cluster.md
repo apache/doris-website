@@ -27,15 +27,15 @@ Before installing FDB, check the client library included in your MetaService bui
 ## Step 2: Deploying the Doris Operator
 1. Create the resource definitions:
     ```shell
-    kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/master/config/crd/bases/crds.yaml
+    kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/crds.yaml
     ```
     If a non-decoupled cluster has already been deployed, use the following command to create the CRD definitions:
     ```yaml
-    kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/master/config/crd/bases/disaggregated.cluster.doris.com_dorisdisaggregatedclusters.yaml
+    kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/disaggregated.cluster.doris.com_dorisdisaggregatedclusters.yaml
     ```
 2. Deploy the Doris Operator and its associated RBAC rules:
     ```shell
-    kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/master/config/operator/disaggregated-operator.yaml
+    kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/operator/disaggregated-operator.yaml
     ```
     After deployment, verify the status of the Operator Pod using:
     ```shell
@@ -47,7 +47,7 @@ Before installing FDB, check the client library included in your MetaService bui
 ## Step 3: Deploy the compute-storage decoupled cluster
 1. Download the Deployment Sample:
     ```shell
-    curl -O https://raw.githubusercontent.com/apache/doris-operator/master/doc/examples/disaggregated/cluster/ddc-sample.yaml
+    curl -O https://raw.githubusercontent.com/apache/doris-operator/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml
     ```
 
 2. Configure FoundationDB access information.
