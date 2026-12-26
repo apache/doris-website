@@ -1,6 +1,8 @@
 :root {
     // Brand theme tokens. Keep Doris as the default so pages rendered without
     // JavaScript retain the current appearance.
+    // The primary Doris logo keeps its official green in every site theme.
+    --brand-doris-mark: #0DBE85;
     --brand-primary: #11A679;
     --brand-primary-rgb: 17 166 121;
     --brand-primary-deep: #0B7A58;

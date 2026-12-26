@@ -22,6 +22,7 @@ import { Arrow } from './Arrow';
 import { Crew } from './Crew';
 import releases from './releases.json';
 import { locations, mountMap } from './geography';
+import { awardSections } from '../../components/community-2026/annual.cjs';
 
 const months = 'January February March April May June July August September October November December'.split(' ');
 const calendar = months.map((name, i) => ({
@@ -55,13 +56,13 @@ export function Timeline() {
     return (
         <section className="timeline" id="releases" ref={ref}>
             <div className="yearbook">
-                <div className="section-heading">
+                <div className="section-heading annual-heading">
                     <div>
                         <h2>The Year in Releases</h2>
                         <p>30 releases in 2026, split evenly between Doris Core and its connectors and tools.</p>
                     </div>
-                    <div className="release-link">
-                        <Crew id={1} />
+                    <div className="release-link crew-rail">
+                        <Crew slot="lookout" />
                         <a href="https://doris.apache.org/releases/all-release" target="_blank" rel="noopener">
                             Release notes <Arrow to="out" />
                         </a>
@@ -125,13 +126,6 @@ export function Timeline() {
     );
 }
 
-const honors = {
-    awards: 'Award winners',
-    members: 'New PMC members & committers',
-    voices: 'Advocates',
-    contributors: 'Contributors',
-    partners: 'Partners',
-};
 const ways = {
     'https://doris.apache.org/slack': 'Join us on Slack',
     'https://doris.apache.org/community/how-to-contribute/contribute-to-doris': 'Start contributing',
@@ -155,7 +149,8 @@ export function World() {
     useEffect(() => map.current.show(mode, current), [mode, current]);
     return (
         <section id="community" className="world">
-            <div className="section-heading">
+            <Crew slot="hanging" />
+            <div className="section-heading annual-heading">
                 <div>
                     <h2>A Truly Global Community</h2>
                     <p>Contributors listed 41 places in 19 countries on GitHub. We met in person in 19 cities.</p>
@@ -194,7 +189,7 @@ export function World() {
                     2026 Community Awards <Arrow to="out" />
                 </a>
                 <nav aria-label="2026 Community Awards">
-                    {Object.entries(honors).map(([id, name]) => (
+                    {Object.entries(awardSections).map(([id, name]) => (
                         <a key={id} href={awards + '#' + id} target="_blank" rel="noopener">
                             {name} <Arrow to="out" />
                         </a>

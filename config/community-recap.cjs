@@ -17,13 +17,15 @@
  * under the License.
  */
 const fs = require('node:fs');
+const { routes } = require('../src/components/community-2026/annual.cjs');
 
-// Preview the unpublished article only when explicitly supplied to the dev server.
 module.exports = function communityRecap({ siteConfig, i18n }) {
-    const name = 'doris-community-recap-preview';
+    const name = 'doris-community-recap-2026';
     if (i18n.currentLocale !== i18n.defaultLocale) return { name };
-    const base = siteConfig.baseUrl + 'community/recap/2026/';
-    const source = process.env.RECAP_ARTICLE;
+    const base = siteConfig.baseUrl + routes.recap;
+    // The public recap is independent of the local design and article previews.
+    const development = process.env.NODE_ENV === 'development';
+    const source = development && process.env.RECAP_ARTICLE;
     return {
         name,
         getPathsToWatch: () => (source ? [source] : []),
@@ -32,8 +34,7 @@ module.exports = function communityRecap({ siteConfig, i18n }) {
                 'preview.json',
                 JSON.stringify({ article: source ? base + 'article/' : null }),
             );
-            // Keep the selected prototype's review URL working.
-            for (const path of [base, base + 'a/']) {
+            for (const path of development ? [base, base + 'a/'] : [base]) {
                 actions.addRoute({
                     path,
                     component: '@site/src/community-recap/2026/Recap.tsx',

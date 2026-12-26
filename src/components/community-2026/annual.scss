@@ -1,0 +1,321 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+@use '../shared/typography' as type;
+@use './crew';
+
+// Shared geometry for the two annual editions. The skyline and foreground
+// stay in their own stacking contexts so each scene can move independently.
+.annual-2026 {
+    --annual-frame: min(90%, 1280px);
+    --annual-gap: clamp(16px, 2vw, 32px);
+    --annual-grid: repeat(12, minmax(0, 1fr));
+    --annual-section: clamp(64px, 6.5vw, 96px);
+    --annual-title-gap: clamp(14px, 1.3vw, 20px);
+    --annual-heading-gap: clamp(32px, 3.5vw, 52px);
+    --annual-heading: clamp(2.4rem, 4.2vw, 3.875rem);
+    --annual-subheading: clamp(1.5rem, 2.1vw, 2rem);
+    --annual-topic: clamp(1.8125rem, min(3.35vw, 6svh), 3.25rem);
+    --annual-body: clamp(1rem, 1.36vw, 1.1875rem);
+    --annual-label: clamp(0.875rem, 1.1vw, 1rem);
+    --annual-caption: 0.875rem;
+    --annual-height: clamp(710px, 100svh - var(--navbar-next-height, 65px), 1150px);
+    @include type.sans-text(var(--annual-body), 450, 1.55, -0.012em);
+
+    h2 {
+        @include type.sans-text(var(--annual-heading), 740, 1.06, -0.035em);
+        text-wrap: balance;
+    }
+    h3 {
+        @include type.sans-text(var(--annual-subheading), 700, 1.15, -0.025em);
+        text-wrap: balance;
+    }
+    p {
+        @include type.sans-text(var(--annual-body), 450, 1.55, -0.012em);
+        text-wrap: pretty;
+    }
+    h2 + p {
+        margin-top: var(--annual-title-gap);
+    }
+
+    .annual-heading {
+        display: grid;
+        grid-template-columns: var(--annual-grid);
+        gap: var(--annual-gap);
+        margin-bottom: var(--annual-heading-gap);
+        align-items: center;
+
+        > :first-child {
+            grid-column: span 8;
+        }
+        > :last-child {
+            grid-column: 9 / -1;
+            justify-self: end;
+        }
+        p {
+            max-width: 65ch;
+        }
+    }
+    .annual-hero {
+        position: relative;
+        overflow: clip;
+        height: var(--annual-height);
+        color: var(--brand-cream-light);
+        --annual-shade: radial-gradient(
+            ellipse 58% 50% at 22% 62%,
+            color-mix(in srgb, var(--brand-primary-darkest) 58%, transparent) 40%,
+            transparent
+        );
+    }
+    .annual-layout {
+        position: relative;
+        display: grid;
+        grid-template-columns: var(--annual-grid);
+        gap: var(--annual-gap);
+        align-items: center;
+        width: var(--annual-frame);
+        height: calc(0.85 * var(--annual-height));
+        margin-inline: auto;
+    }
+    .annual-intro {
+        grid-column: span 7;
+        position: relative;
+        min-width: 0;
+
+        h1 {
+            @include type.sans-text(clamp(2.375rem, min(5.05vw, 8.25svh), 4.5rem), 755, 1.02, -0.035em);
+            margin: 0 0 0 -0.035em;
+            text-wrap: balance;
+        }
+        .annual-highlight {
+            position: relative;
+            display: inline-block;
+            isolation: isolate;
+            margin-block: 0.2em 0.12em;
+            color: var(--brand-ink);
+
+            &::before {
+                content: '';
+                position: absolute;
+                z-index: -1;
+                inset: -0.1em -0.3em -0.17em;
+                background: linear-gradient(
+                    108deg,
+                    var(--brand-accent) 10%,
+                    var(--brand-accent-bright) 60%,
+                    var(--brand-accent)
+                );
+                clip-path: polygon(0 8%, 100% 0, 98.7% 93%, 54% 100%, 1.6% 97%);
+            }
+        }
+        .slogan {
+            @include type.sans-text(clamp(1.25rem, 1.98vw, 1.875rem), 640, 1.2, -0.025em);
+            color: inherit;
+            margin: clamp(18px, 2.6svh, 30px) 0 0;
+        }
+        .annual-summary {
+            max-width: 44ch;
+            margin: 8px 0 clamp(20px, 3svh, 32px);
+            color: inherit;
+            text-wrap: balance;
+        }
+    }
+    .annual-subject {
+        transform-origin: 50% 48%;
+    }
+    .annual-art {
+        grid-column: 8 / -1;
+        justify-self: center;
+        aspect-ratio: 1;
+    }
+    .annual-year {
+        display: flex;
+        align-items: center;
+        gap: 0.18em;
+        margin: 0 0 0.16em -0.045em;
+        color: var(--brand-accent);
+        @include type.sans-text(clamp(3.5rem, min(6.65vw, 11svh), 6rem), 810, 1, -0.035em);
+
+    }
+    .annual-intro .annual-cta {
+        @include type.mono-text(14px, 700, 1.3, 0.02em, uppercase);
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 224px;
+        min-height: 52px;
+        gap: 18px;
+        padding: 12px 22px;
+        border-radius: 5px;
+        color: var(--brand-ink);
+        background: var(--brand-accent);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--brand-ink);
+            background: var(--brand-accent-bright);
+            text-decoration: none;
+        }
+        &:focus-visible {
+            outline-color: var(--brand-paper);
+        }
+        svg {
+            transition: transform 0.25s var(--ease);
+        }
+    }
+    .annual-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 12px;
+        gap: 0 clamp(12px, 1.55vw, 24px);
+        @include type.sans-text(var(--annual-label), 610, 1.3, 0);
+
+        a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            gap: 4px;
+            text-decoration: underline;
+            text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+            text-underline-offset: 6px;
+            text-decoration-thickness: 1px;
+            text-shadow: 0 1px 4px rgb(var(--brand-shadow-rgb) / 55%);
+            &:is(:hover, :focus-visible) {
+                color: var(--brand-accent);
+                text-decoration-color: currentColor;
+            }
+        }
+        svg {
+            width: 1em;
+            height: 1em;
+        }
+    }
+}
+
+// On phones the art and copy scroll with the page. Only the skyline drifts.
+// Browsers without scroll timelines keep ordinary native scrolling.
+@supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 100%) {
+    @media (max-width: 760px) and (prefers-reduced-motion: no-preference),
+        (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+        .annual-2026 .annual-hero {
+            view-timeline-name: --annual-hero;
+            view-timeline-inset: var(--navbar-next-height, 65px) 0;
+
+            canvas[data-art]:not([data-art='silk']) {
+                animation: annual-sky linear both;
+                animation-timeline: --annual-hero;
+                animation-range: exit-crossing 0% exit-crossing 100%;
+            }
+            [data-art='bursts'] { --drift: 42%; }
+            [data-art='far'] { --drift: 90%; }
+            [data-art='middle'] { --drift: 60%; }
+            [data-art='near'] { --drift: 30%; }
+        }
+    }
+}
+@keyframes annual-sky {
+    to { transform: translateY(var(--drift)); }
+}
+
+@media (max-width: 960px) {
+    .annual-2026 {
+        --annual-section: 56px;
+        .annual-links {
+            font-size: 13px;
+            column-gap: 12px;
+        }
+    }
+}
+@media (max-width: 760px) {
+    .annual-2026 {
+        --annual-grid: repeat(4, minmax(0, 1fr));
+        --annual-heading: clamp(1.75rem, 8.65vw, 2.625rem);
+        --annual-topic: clamp(1.625rem, 7.6vw, 2.375rem);
+        --annual-heading-gap: 32px;
+        --annual-height: max(calc(100svh - var(--navbar-next-height, 65px)), clamp(780px, 480px + 90vw, 1050px));
+
+        .annual-hero {
+            --annual-shade: radial-gradient(
+                ellipse 110% 38% at 50% 40%,
+                color-mix(in srgb, var(--brand-primary-darkest) 60%, transparent) 38%,
+                transparent
+            );
+        }
+        .annual-layout {
+            height: auto;
+            grid-template-rows: auto min(80vw, 410px);
+            row-gap: 14px;
+            padding-top: clamp(36px, 5svh, 56px);
+        }
+        .annual-art,
+        .annual-intro {
+            grid-column: 1 / -1;
+        }
+        .annual-intro {
+            text-align: center;
+            h1 {
+                font-size: min(9.35vw, 3.55rem);
+                margin-inline: 0;
+            }
+            .slogan {
+                font-size: clamp(1.125rem, 4.8vw, 1.5rem);
+                margin-top: 16px;
+            }
+            .annual-summary {
+                margin: 6px auto 18px;
+                max-width: 38ch;
+                line-height: 1.45;
+            }
+            .annual-cta {
+                min-width: 204px;
+                min-height: 46px;
+                padding: 11px 18px;
+                font-size: 13px;
+            }
+        }
+        .annual-year {
+            justify-content: center;
+            font-size: min(14.4vw, 4.75rem);
+            margin-inline: 0;
+        }
+        .annual-heading {
+            > :first-child,
+            > :last-child {
+                grid-column: 1 / -1;
+                justify-self: start;
+            }
+        }
+        // Five shortcuts form a centered row of three followed by two.
+        .annual-links {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0;
+            max-width: 380px;
+            margin: 8px auto 0;
+            a {
+                grid-column: span 2;
+                justify-content: center;
+                &:nth-child(4) {
+                    grid-column: 2 / span 2;
+                }
+            }
+        }
+    }
+}

@@ -91,6 +91,52 @@ test('all five lists are alphabetical by displayed name and open the matching re
     }
 });
 
+test('the two annual covers rotate in screen space and return to their own resting tilts', () => {
+    const { createRotation } = require('../../components/community-2026/rotation.cjs');
+    for (const initial of [require('./trophy-light.cjs').initial, { yaw: -0.53, pitch: 0.32 }]) {
+        const view = createRotation(initial);
+        const start = view.matrix().slice();
+        view.advance(0.2, 0.15);
+        assert.ok(view.matrix()[6] > start[6], 'the front moves right');
+        assert.ok(view.matrix()[7] < start[7], 'the front moves down');
+        view.advance(0, 0, 0, 1);
+        assert.deepEqual(view.matrix().slice(3, 6), start.slice(3, 6));
+        view.reset();
+        assert.deepEqual(view.matrix(), start);
+        for (let i = 0; i < 360; i++) view.advance(0, 0, Math.PI / 180, 0.14);
+        assert.ok(view.matrix().every((v, i) => Math.abs(v - start[i]) < 1e-6));
+    }
+});
+
+test('the trophy turns in three dimensions and fits the canvas at steep angles', () => {
+    const { createRotation } = require('../../components/community-2026/rotation.cjs');
+    const { createTrophy } = require('./trophy-model.cjs');
+    const { initial, lights } = require('./trophy-light.cjs');
+    const { rasterizer } = require('./trophy-raster.cjs');
+    const model = createTrophy();
+    assert.ok(model.vertices.every(Number.isFinite));
+    assert.ok(model.vertices.length / 8 <= 65536);
+    const width = 160;
+    const draw = rasterizer(model, lights(), width);
+    function render(yaw, pitch, bank = initial.bank) {
+        const pixels = draw(createRotation({ yaw, pitch, bank }).matrix());
+        const mask = pixels.filter((_, i) => i % 4 === 3);
+        assert.ok(mask.some(Boolean));
+        for (let i = 0; i < width; i++) {
+            assert.equal(mask[i] + mask[mask.length - i - 1] + mask[i * width] + mask[(i + 1) * width - 1], 0);
+        }
+        return mask;
+    }
+    const front = render(initial.yaw, initial.pitch);
+    const side = render(Math.PI / 2, initial.pitch);
+    assert.ok(front.filter(Boolean).length > side.filter(Boolean).length);
+    render(Math.PI / 2, 0.93);
+    render(-Math.PI / 2, -0.93);
+    render(0, 0, Math.PI / 9);
+    render(0, 0, Math.PI / 4);
+    render(Math.PI / 2, Math.PI);
+});
+
 test('portrait positions resolve to complete, non-overlapping image tiles', async () => {
     const sheets = new Map();
     const entries = new Map();
@@ -111,10 +157,28 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
     assert.equal(entries.size, 381);
 });
 
+test('portraits, crew and partners resolve with or without the trailing slash', () => {
+    const base = '/preview/' + route;
+    const $ = load(require('./page.cjs')(base));
+    const { photo, photoURL } = require('./markup.cjs');
+    const person = people.find(p => p.name === 'Alvaro Tuso');
+    const expected = base + 'assets/portrait-0.webp';
+    assert.equal(photoURL(person, base), expected);
+    assert.equal(load(photo(person, base))('img').attr('src'), expected);
+    for (const img of $('img.photo, .crew img, .partner-mark img').toArray()) {
+        const src = $(img).attr('src');
+        for (const path of [base, base.slice(0, -1)]) {
+            const url = new URL(src, 'https://example.org' + path + '#awards');
+            assert.ok(url.pathname.startsWith(base + 'assets/'), url.pathname);
+        }
+    }
+});
+
 test('the initial HTML contains the complete roster, individual partners and only public member IDs', async () => {
     const assets = new Map();
     await emitArtwork((file, data) => assets.set(file, data));
-    const $ = load(require('./page.cjs')());
+    const base = '/' + route;
+    const $ = load(require('./page.cjs')(base));
     assert.equal($('.mast').length, 0);
     assert.equal($('#hero [data-find]').length, 1);
     const sections = $('#hero #chapters a')
@@ -146,19 +210,22 @@ test('the initial HTML contains the complete roster, individual partners and onl
     assert.doesNotMatch($.html(), /localhost|127\.0\.0\.1|undefined|data:image\/.*;base64/);
     for (const element of $('img,script[src],link[rel=stylesheet]').toArray()) {
         const src = $(element).attr('src') || $(element).attr('href');
-        assert.ok(src.startsWith('/') ? fs.existsSync(path.join(root, 'static', src)) : assets.has(src), src);
+        assert.ok(src.startsWith('/'), src);
+        assert.ok(src.startsWith(base) ? assets.has(src.slice(base.length)) : fs.existsSync(path.join(root, 'static', src)), src);
     }
-    const smallTrophy = $('#hero picture source').attr('srcset');
-    assert.equal(smallTrophy, 'assets/trophy-small.webp');
-    assert.ok(assets.get(smallTrophy).length < assets.get('assets/trophy.webp').length);
-    assert.equal($('#hero picture img').attr('fetchpriority'), 'high');
+    assert.equal($('#hero button.trophy-depth canvas').length, 1);
+    assert.equal($('#hero .trophy-stage img').length, 0);
+    assert.equal($('#hero .trophy-depth').attr('aria-describedby'), 'trophy-help');
+    assert.equal((await loadImage(assets.get('assets/trophy.webp'))).width, 840);
+    const slots = $('.crew[data-crew]').map((_, el) => $(el).attr('data-crew')).get();
+    assert.deepEqual(slots, ['year', 'skyline', 'first', 'second', 'third', 'lookout', 'hanging', 'closing']);
     const avatars = new Set();
     for (const element of $('main [data-person]').toArray()) {
         const tile = portrait(people[Number($(element).attr('data-person'))]);
         const face = $(element).find('img.photo');
         assert.equal(face.attr('loading'), 'lazy');
         assert.equal(face.attr('decoding'), 'async');
-        assert.equal(face.attr('src'), tile.url);
+        assert.equal(face.attr('src'), base + tile.url);
         assert.ok(!assets.has(tile.src), 'Only individual portraits should ship to browsers');
         avatars.add(tile.url);
     }

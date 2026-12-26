@@ -3835,6 +3835,12 @@
   "homepage.navbar.035": {
     "message": "ナビゲーションを開く"
   },
+  "homepage.navbar.036": {
+    "message": "コミュニティ表彰"
+  },
+  "homepage.navbar.037": {
+    "message": "一年の振り返り"
+  },
   "homepage.nudge.benefit1": {
     "message": "Doris のユーザーや開発者と交流できます。"
   },
@@ -3845,16 +3851,16 @@
     "message": "コミュニティ活動、機能の議論、PR レビューに参加できます。"
   },
   "homepage.slackcommunitynudge.004": {
-    "message": "Apache Doris コミュニティ、Summit、ドキュメント"
+    "message": "Apache Doris コミュニティ、年間の振り返り、ドキュメント"
   },
   "homepage.slackcommunitynudge.005": {
-    "message": "Apache Doris コミュニティと Summit"
+    "message": "Apache Doris コミュニティと年間の振り返り"
   },
   "homepage.slackcommunitynudge.006": {
-    "message": "コミュニティ、Summit、ドキュメントの案内を閉じる"
+    "message": "コミュニティ、年間の振り返り、ドキュメントの案内を閉じる"
   },
   "homepage.slackcommunitynudge.007": {
-    "message": "コミュニティと Summit の案内を閉じる"
+    "message": "コミュニティと年間の振り返りの案内を閉じる"
   },
   "homepage.slackcommunitynudge.008": {
     "message": "コミュニティのサポート"
@@ -3869,10 +3875,10 @@
     "message": "Slack に参加"
   },
   "homepage.slackcommunitynudge.013": {
-    "message": "開催は終了しました"
+    "message": "リリースとイベント"
   },
   "homepage.slackcommunitynudge.014": {
-    "message": "アーカイブを見る"
+    "message": "振り返りを見る"
   },
   "homepage.slackcommunitynudge.015": {
     "message": "ドキュメントに問題がありますか？"
@@ -3884,7 +3890,7 @@
     "message": "ドキュメントの問題を報告"
   },
   "homepage.nudge.toggleDocs": {
-    "message": "コミュニティ、Summit、ドキュメントの案内を{action}"
+    "message": "コミュニティ、年間の振り返り、ドキュメントの案内を{action}"
   },
   "homepage.slackcommunitynudge.018": {
     "message": "閉じる"
@@ -3893,7 +3899,7 @@
     "message": "開く"
   },
   "homepage.nudge.toggle": {
-    "message": "コミュニティと Summit の案内を{action}"
+    "message": "コミュニティと年間の振り返りの案内を{action}"
   },
   "site.footer.1": {
     "message": "財団"

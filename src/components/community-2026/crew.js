@@ -17,9 +17,9 @@
  * under the License.
  */
 import { $, $$, compact, gentle } from './dom';
-import { actor, friends } from './markup.cjs';
+import { crewContent } from './crew-markup.cjs';
 import { pipOrigins } from './pip-origins';
-const durations = [1050, 1500, 1850];
+import { durations, friends } from './annual.cjs';
 const ease = 'cubic-bezier(.23,.8,.22,1)';
 // Both points live inside the same transformed pose as the canvas. This keeps
 // the projection correct even when a visitor peeks in sideways or upside down.
@@ -59,18 +59,18 @@ function fireOnPose(model, now, progress, projection) {
     if (now - volley.last < 140) return;
     const launch = launchFrame(model, projection);
     if (!launch) return;
-    if (!volley.shoot) volley.shoot = fireworks(volley.count);
+    if (!volley.shoot) volley.shoot = fireworks(volley.count, model.node.closest('.annual-2026'));
     volley.shoot(launch, volley.next, now);
     volley.next++;
     volley.last = now;
     if (volley.next === volley.count) model.volley = null;
 }
 
-function fireworks(count) {
+function fireworks(count, root) {
     const canvas = document.createElement('canvas');
     canvas.className = 'celebration';
     canvas.setAttribute('aria-hidden', 'true');
-    $('.crew').closest('.awards-2026').append(canvas);
+    root.append(canvas);
     const w = innerWidth,
         h = innerHeight,
         r = Math.min(1.6, devicePixelRatio);
@@ -195,7 +195,7 @@ async function fallbackAction(model, signal) {
     const { node, id, ctx, action } = model;
     if (!strips.has(id)) {
         const sheet = new Image();
-        sheet.src = `assets/motion-${id}.webp`;
+        sheet.src = new URL(`motion-${id}.webp`, model.original.src).href;
         strips.set(id, sheet);
     }
     const strip = strips.get(id);
@@ -227,33 +227,20 @@ async function fallbackAction(model, signal) {
     requestAnimationFrame(draw);
 }
 export function initCrew(root, signal) {
-    const pick = xs => xs[Math.floor(Math.random() * xs.length)];
-    const locations = $$('.rider,.perch,.guest,.lookout');
-    let last = -1;
-    for (const slot of locations) {
-        const id = slot.matches('.lookout')
-            ? 2
-            : pick([0, 1, 2].filter(n => n !== last && (!slot.closest('.parade') || n !== 2)));
-        last = id;
-        slot.innerHTML = actor(id, true);
-        if (slot.matches('.guest')) {
-            slot.style.setProperty('--dock', pick([0, 3, 6]) + '%');
-        } else {
-            slot.style.setProperty('--dock', pick([24, 29, 67, 76]) + '%');
-        }
-    }
+    const base = new URL('./', $('.crew img', root).src).href;
     const alcove = document.createElement('aside');
     alcove.className = 'edge-friend';
     alcove.setAttribute('aria-label', 'D-Crew visitor');
-    alcove.innerHTML = friends.map((_, i) => actor(i, true)).join('');
+    alcove.innerHTML = crewContent('closing', base);
     alcove.hidden = true;
     root.append(alcove);
     const tip = document.createElement('div');
     tip.className = 'crew-tip';
     tip.setAttribute('role', 'status');
     root.append(tip);
-    let current;
+    let current, tipTimer;
     const hideTip = () => {
+        clearTimeout(tipTimer);
         if (!current) return;
         tip.classList.remove('on');
         current = null;
@@ -288,8 +275,14 @@ export function initCrew(root, signal) {
         then = 0,
         disabled = false;
     const canRender = () =>
-        !signal.aborted && !compact.matches && !gentle.matches && !disabled &&
-        !resumeTimer && onscreen.size && !document.hidden && !dialogs.some(dialog => dialog.open);
+        !signal.aborted &&
+        !compact.matches &&
+        !gentle.matches &&
+        !disabled &&
+        !resumeTimer &&
+        onscreen.size &&
+        !document.hidden &&
+        !dialogs.some(dialog => dialog.open);
     function begin() {
         if (raf || !canRender()) return;
         if (!models) loadModels();
@@ -353,7 +346,7 @@ export function initCrew(root, signal) {
             const greeting = model.over || node.matches(':focus-visible');
             const x = (viewer.x - rect.x - rect.width * 0.5) / 190;
             const y = (rect.top + rect.height * 0.5 - viewer.y) / 170;
-            const turn = node.closest('#partners')
+            const turn = node.closest('[data-crew="hanging"]')
                 ? Math.PI
                 : node.closest('.edge-friend')
                   ? (alcove.classList.contains('east') ? -1 : 1) * Math.PI * 0.39
@@ -407,9 +400,8 @@ export function initCrew(root, signal) {
     compact.addEventListener('change', restart, { signal });
     document.addEventListener('visibilitychange', begin, { signal });
     document.addEventListener('close', begin, { capture: true, signal });
-    const lens = $('.lookout .traveler'),
-        query = $('#git-query');
-    query.addEventListener(
+    const lens = $('[data-crew="lookout"] .traveler', root);
+    $('#git-query', root)?.addEventListener(
         'input',
         () => {
             const single = $('.contributor.match', root);
@@ -437,38 +429,29 @@ export function initCrew(root, signal) {
                 }
                 onscreen.add(m);
                 const place = target.parentElement;
-                if (gentle.matches || place.matches('.crew,#hero .rider,.lookout,.edge-friend')) continue;
-                if (place.matches('.perch,.rider') && !place.closest('#partners')) {
-                    const docks = [24, 31, 66, 75].filter(n => Math.abs(n - m.dock) > 5);
-                    const dock = pick(docks);
-                    place.style.setProperty('--dock', dock + '%');
-                    m.dock = dock;
-                    m.step = performance.now();
-                    $('.pose', target).animate(
-                        [{ translate: (dock > 50 ? '65%' : '-65%') + ' 0' }, { translate: '0 0' }],
-                        { duration: 960, easing: ease },
-                    );
-                } else if (place.closest('#partners')) {
+                const slot = place.dataset.crew;
+                if (gentle.matches || !slot || ['year', 'closing', 'skyline', 'lookout'].includes(slot)) continue;
+                if (slot === 'hanging') {
                     target.animate([{ translate: '0 -80%' }, { translate: '0 0' }], { duration: 750, easing: ease });
                 } else {
-                    target.animate(
-                        [
-                            { scale: '.3', rotate: '-15deg' },
-                            { scale: '1', rotate: '0deg' },
-                        ],
-                        { duration: 700, easing: ease },
-                    );
+                    m.step = performance.now();
+                    const side = slot === 'second' ? '65%' : '-65%';
+                    $('.pose', target).animate([{ translate: side + ' 0' }, { translate: '0 0' }], {
+                        duration: 960,
+                        easing: ease,
+                    });
                 }
             }
             begin();
         },
         { threshold: 0.001 },
     );
-    initEdgeVisits(alcove, signal);
+    initEdgeVisits(alcove, root, signal);
     signal.addEventListener(
         'abort',
         () => {
             watch.disconnect();
+            clearTimeout(tipTimer);
             clearTimeout(resumeTimer);
             if (raf) cancelAnimationFrame(raf);
             studio?.dispose();
@@ -479,7 +462,7 @@ export function initCrew(root, signal) {
         { once: true },
     );
 
-    for (const node of $$('.traveler')) {
+    for (const node of $$('.traveler', root)) {
         const id = +node.dataset.friend,
             prop = !!+node.dataset.prop,
             canvas = $('canvas', node);
@@ -488,7 +471,7 @@ export function initCrew(root, signal) {
             node,
             original: $('img', node),
             get ctx() {
-                return context ??= canvas.getContext('2d');
+                return (context ??= canvas.getContext('2d'));
             },
             id,
             prop,
@@ -499,7 +482,6 @@ export function initCrew(root, signal) {
             action: -2000,
             step: -2000,
             offset: Math.random() * 9,
-            dock: 0,
         };
         items.set(node, m);
         watch.observe(node);
@@ -533,38 +515,46 @@ export function initCrew(root, signal) {
             },
             { signal },
         );
-        node.onclick = () => {
-            const now = performance.now();
-            if (now - m.action < (gentle.matches ? 650 : durations[id])) return;
-            hideTip();
-            m.action = now;
-            if (compact.matches || gentle.matches || disabled || !studio) {
-                m.playingStrip = true;
-                fallbackAction(m, signal).catch(() => {
-                    m.playingStrip = false;
-                    m.original.hidden = false;
-                });
-            }
-            if (gentle.matches) return;
-            if (id === 0) m.volley = { count: innerWidth < 540 ? 2 : 3, next: 0, last: -Infinity };
-            if (id === 2)
-                $('.pose', node).animate(
-                    [
-                        { transform: 'scale(1)' },
-                        { transform: 'scale(1.23)', offset: 0.29 },
-                        { transform: 'scale(1.2)', offset: 0.74 },
-                        { transform: 'scale(1)' },
-                    ],
-                    { duration: 1760, easing: 'ease-in-out' },
-                );
-            begin();
-        };
+        node.addEventListener(
+            'click',
+            event => {
+                const now = performance.now();
+                if (now - m.action < (gentle.matches ? 650 : durations[id])) return;
+                hideTip();
+                if (event.pointerType === 'touch' || node.matches(':focus-visible')) {
+                    label(node);
+                    tipTimer = setTimeout(hideTip, 1200);
+                }
+                m.action = now;
+                if (compact.matches || gentle.matches || disabled || !studio) {
+                    m.playingStrip = true;
+                    fallbackAction(m, signal).catch(() => {
+                        m.playingStrip = false;
+                        m.original.hidden = false;
+                    });
+                }
+                if (gentle.matches) return;
+                if (id === 0) m.volley = { count: innerWidth < 540 ? 2 : 3, next: 0, last: -Infinity };
+                if (id === 2)
+                    $('.pose', node).animate(
+                        [
+                            { transform: 'scale(1)' },
+                            { transform: 'scale(1.23)', offset: 0.29 },
+                            { transform: 'scale(1.2)', offset: 0.74 },
+                            { transform: 'scale(1)' },
+                        ],
+                        { duration: 1760, easing: 'ease-in-out' },
+                    );
+                begin();
+            },
+            { signal },
+        );
     }
 }
 
 // A visitor waits until scrolling has stopped. Test the actual space beside
 // the directory before entering, and retreat when the reader moves on.
-function initEdgeVisits(alcove, signal) {
+function initEdgeVisits(alcove, root, signal) {
     signal.addEventListener(
         'abort',
         () => {
@@ -598,13 +588,13 @@ function initEdgeVisits(alcove, signal) {
             gentle.matches ||
             innerWidth < 980 ||
             document.hidden ||
-            $('dialog[open]') ||
+            $('dialog[open]', root) ||
             !alcove.hidden ||
             Math.abs(lastY - scrollY) < innerHeight * 0.8
         )
             return;
         const y = innerHeight * (Math.random() < 0.5 ? 0.25 : 0.7);
-        const area = $$('#awards .wrap,#members .wrap,#voices .wrap,#contributors>.wrap,#partners .wrap').find(el => {
+        const area = $$('.chapter .wrap,.overview,.track .body,.yearbook,.world .people', root).find(el => {
             const b = el.getBoundingClientRect();
             return b.top < y - 77 && b.bottom > y + 77 && b.left >= 62;
         });
@@ -612,7 +602,7 @@ function initEdgeVisits(alcove, signal) {
         const east = Math.random() > 0.5;
         const side = area.getBoundingClientRect().left;
         const size = Math.min(150, (side - 4) * 1.24);
-        const spots = $$('.rider,.perch,.guest,.lookout').map(el => el.getBoundingClientRect());
+        const spots = $$('.crew', root).map(el => el.getBoundingClientRect());
         if (spots.some(r => r.bottom > y - 145 && r.top < y + 145)) return;
         const id = (previous + 1 + Math.floor(Math.random() * 2)) % 3;
         previous = id;

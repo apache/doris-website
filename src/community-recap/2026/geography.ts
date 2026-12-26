@@ -69,9 +69,8 @@ const tileWidth = 10,
 
 // Orthographic view of a hexagonal column. Since all columns have the
 // same camera and lighting, cache the projected faces by height and shade.
-function prismAtlas(canvas: HTMLCanvasElement) {
+function prismAtlas(canvas: HTMLCanvasElement, scale: number) {
     const atlas = document.createElement('canvas');
-    const scale = 2;
     atlas.width = tileWidth * levels * scale;
     atlas.height = tileHeight * shades * scale;
     const ctx = atlas.getContext('2d');
@@ -129,7 +128,7 @@ function prismAtlas(canvas: HTMLCanvasElement) {
 }
 
 export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onChoose: (name: string) => void) {
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext('2d');
     const painted = new Uint8Array(land.length);
     const colors = new Uint8Array(land.length);
     let full = true;
@@ -143,7 +142,9 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
             0.19 * Math.cos(0.035 * y + 0.015 * x) +
             0.11 * Math.sin(x * y),
     );
-    let texture = prismAtlas(canvas);
+    let texture: HTMLCanvasElement;
+    let needsResize = true;
+    let pendingPointer: PointerEvent | null = null;
     let pins = new Set<number>();
     let group: Place[] = locations[0];
     let selected = 0;
@@ -153,11 +154,16 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
         last = 0;
     let startTime = 0;
     function queue() {
-        if (visible && !raf) raf = requestAnimationFrame(frame);
+        if (visible && !document.hidden && !raf) raf = requestAnimationFrame(frame);
     }
     function frame(now: number) {
         raf = 0;
-        if (!visible) return;
+        if (!visible || document.hidden) return;
+        if (needsResize) resize();
+        if (pendingPointer) {
+            pointAt(pendingPointer);
+            pendingPointer = null;
+        }
         if (!startTime) startTime = now;
         const dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
         last = now;
@@ -250,22 +256,38 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
             }
             ctx.restore();
         }
-        const center = land[selected];
-        label.style.left = (center.x / width) * 100 + '%';
-        label.style.top = ((center.y - altitude[selected] - 6) / height) * 100 + '%';
+        const rise = (altitude[selected] + 6) * displayScale;
+        label.style.transform = `translate(-50%, calc(-100% - ${rise}px))`;
         if (animating) queue();
     }
+    let displayScale = 1;
     function resize() {
-        const ratio = (Math.min(2, window.devicePixelRatio) * canvas.clientWidth) / width;
-        canvas.width = Math.max(1, Math.round(width * ratio));
-        canvas.height = Math.max(1, Math.round(height * ratio));
+        needsResize = false;
+        displayScale = canvas.clientWidth / width;
+        const ratio = Math.min(2, window.devicePixelRatio) * displayScale;
+        const w = Math.max(1, Math.round(width * ratio));
+        const h = Math.max(1, Math.round(height * ratio));
+        // Only build a high-resolution atlas when the map actually displays
+        // more than one physical pixel per source unit.
+        const scale = ratio > 1 ? 2 : 1;
+        if (texture?.width !== tileWidth * levels * scale) {
+            texture = prismAtlas(canvas, scale);
+            full = true;
+        }
+        if (canvas.width === w && canvas.height === h) return;
+        canvas.width = w;
+        canvas.height = h;
+        ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
         full = true;
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        queue();
     }
     let touchRelease = 0;
     function move(event: PointerEvent) {
+        if (!event.isPrimary) return;
         window.clearTimeout(touchRelease);
+        pendingPointer = event;
+        queue();
+    }
+    function pointAt(event: PointerEvent) {
         const bounds = canvas.getBoundingClientRect();
         const x = ((event.clientX - bounds.left) * width) / bounds.width;
         const y = ((event.clientY - bounds.top) * height) / bounds.height;
@@ -282,13 +304,13 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
             }
         }
         if (next && markers.get(next) !== selected) onChoose(next.name);
-        queue();
     }
     const controller = new AbortController();
     const { signal } = controller;
     function leave(event: PointerEvent) {
         window.clearTimeout(touchRelease);
         const reset = () => {
+            pendingPointer = null;
             pointer = null;
             queue();
         };
@@ -302,17 +324,27 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
     canvas.addEventListener('pointerleave', leave, { signal });
     canvas.addEventListener('pointercancel', leave, { signal });
     reduced.addEventListener('change', queue, { signal });
-    const resizeObserver = new ResizeObserver(resize);
-    const theme = new MutationObserver(() => {
-        texture = prismAtlas(canvas);
-        full = true;
+    document.addEventListener('visibilitychange', queue, { signal });
+    function invalidate() {
+        needsResize = true;
         queue();
+    }
+    const resizeObserver = new ResizeObserver(invalidate);
+    const theme = new MutationObserver(() => {
+        texture = null;
+        invalidate();
     });
     theme.observe(document.documentElement, { attributeFilter: ['data-brand-theme'] });
-    const view = new IntersectionObserver(entries => {
-        visible = entries[0].isIntersecting;
-        queue();
-    });
+    const view = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (!visible) {
+            pendingPointer = null;
+            pointer = null;
+            return;
+        }
+        last = 0;
+        invalidate();
+    }, { rootMargin: '120px 0px' });
     view.observe(canvas);
     resizeObserver.observe(canvas);
     return {
@@ -320,6 +352,9 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
             group = locations[mode];
             pins = new Set(group.map(p => markers.get(p)));
             selected = markers.get(place);
+            const center = land[selected];
+            label.style.left = (center.x / width) * 100 + '%';
+            label.style.top = (center.y / height) * 100 + '%';
             queue();
         },
         dispose() {

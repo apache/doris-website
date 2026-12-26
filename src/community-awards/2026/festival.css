@@ -18,33 +18,12 @@
  */
 /* Planes share a horizon. Only the moving elements create stacking contexts. */
 #hero {
-    --scene: clamp(740px, calc(100svh - var(--nav-offset)), 1150px);
-    height: calc(var(--scene) * 1.26);
+    --scene: var(--annual-height);
+    isolation: isolate;
     background: var(--deep);
-}
-#hero .trophy-layout {
-    min-height: 0;
-    height: calc(0.821 * var(--scene));
-    padding-block: 4.6vh 1vh;
-    position: relative;
-    align-items: center;
-}
-#hero .trophy-title {
-    font-size: clamp(60px, min(7.98vw, 12.2vh), 114px);
-}
-#hero .trophy-intro {
-    position: relative;
-    z-index: 4;
-}
-#hero .trophy-stage {
-    z-index: 2;
-    width: min(100%, clamp(455px, 62svh, 608px));
 }
 #hero .trophy-stage::before {
     opacity: 0.7;
-}
-#hero .trophy-depth {
-    transform-origin: 50% 48%;
 }
 #hero .trophy-shadow {
     opacity: 0.5;
@@ -70,6 +49,7 @@
     top: 0;
     bottom: -2%;
     background:
+        var(--annual-shade),
         radial-gradient(ellipse 58% 58% at 70% 34%, rgb(var(--brand-primary-glow-rgb) / 26%), transparent 80%),
         radial-gradient(ellipse 54% 55% at 24% 44%, rgb(var(--brand-primary-deep-rgb) / 95%), transparent),
         linear-gradient(
@@ -159,143 +139,13 @@ main:has(~ dialog[open]) .sparkles i {
     position: absolute;
     inset: auto 0 0;
     z-index: 7;
-    height: calc(0.24 * var(--scene));
+    height: calc(0.08 * var(--scene));
     pointer-events: none;
     background: linear-gradient(transparent, var(--brand-primary-darkest));
 }
-.rider {
-    position: absolute;
-    z-index: 8;
-    bottom: 1px;
-    left: var(--dock, 78%);
-    margin-left: calc(var(--size) * -0.5);
-    --size: clamp(135px, 13vw, 212px);
-    width: var(--size);
-}
-.rider .traveler {
-    transform-origin: 50% 93%;
-}
-#hero .rider {
-    color: var(--brand-paper);
-}
-#hero .trophy-crowd {
-    left: 2.55em;
-    width: 2.84em;
-    bottom: 68.4%;
-}
-.crew,
-.closing .crew {
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    aspect-ratio: auto;
-    gap: 0;
-    overflow: visible;
-}
-.crew .traveler {
-    width: 39%;
-    flex-shrink: 0;
-}
-.crew .traveler + .traveler {
-    margin-left: -5%;
-}
-.traveler {
-    position: relative;
-    display: block;
-    aspect-ratio: 1;
-    width: 100%;
-    border-radius: 38%;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    color: inherit;
-    pointer-events: auto;
-    isolation: isolate;
-}
-.traveler canvas,
-.traveler img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
-.traveler .pose {
-    transform-origin: 50% 91%;
-    position: absolute;
-    inset: 0;
-    display: block;
-    transition: scale 0.3s var(--ease);
-}
-.traveler:hover .pose,
-.traveler:focus-visible .pose {
-    scale: 1.08;
-}
-.traveler:before {
-    content: '';
-    position: absolute;
-    inset: auto 16% 1% 16%;
-    height: 10%;
-    background: radial-gradient(ellipse, rgba(1, 19, 17, 0.33), transparent 67%);
-}
-.crew .traveler:before {
-    opacity: 0.52;
-}
-.traveler:hover,
-.traveler:focus-visible {
-    z-index: 5;
-}
-.crew-tip {
-    position: fixed;
-    z-index: 140;
-    pointer-events: none;
-    max-width: min(292px, 90vw);
-    font: 590 14px/1.42 var(--sans);
-    text-align: center;
-    border-radius: 11px;
-    background: var(--brand-ink);
-    color: var(--brand-paper);
-    padding: 10px 16px;
-    box-shadow: 0 6px 24px rgb(var(--brand-ink-rgb) / 16%);
-    opacity: 0;
-    translate: 0 6px;
-    transition:
-        opacity 0.18s,
-        translate 0.2s;
-}
-.crew-tip.on {
-    opacity: 1;
-    translate: 0 0;
-}
-.crew-tip::after {
-    content: '';
-    position: absolute;
-    left: var(--pointer, 50%);
-    width: 11px;
-    height: 11px;
-    bottom: -4px;
-    transform: translateX(-50%) rotate(45deg);
-    background: inherit;
-}
-.crew-tip.under::after {
-    bottom: auto;
-    top: -4px;
-}
-.crew-tip strong {
-    color: var(--brand-accent-bright);
-    margin-right: 6px;
-}
-.celebration {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 88;
-    pointer-events: none;
-}
 #awards,
-#members {
+#members,
+#voices {
     padding-bottom: 0;
 }
 .chapter {
@@ -305,50 +155,8 @@ main:has(~ dialog[open]) .sparkles i {
     overflow: visible;
     padding-top: 0;
 }
-#voices {
-    padding-bottom: clamp(64px, 7vw, 100px);
-}
-#voices .wrap {
-    position: relative;
-}
-.passage {
-    height: clamp(130px, 12vw, 185px);
-    position: relative;
-    pointer-events: none;
-}
-.passage .perch,
-#partners .perch,
-.guest {
-    position: absolute;
-    bottom: -9px;
-    left: var(--dock);
-    width: clamp(110px, 10vw, 172px);
-    translate: -50% 0;
-    z-index: 3;
-    pointer-events: auto;
-}
-#partners .perch {
-    top: 0;
-    bottom: auto;
-    transform-origin: 50% 0;
-    translate: -50% 0;
-}
-.guest {
-    height: auto;
-    left: auto;
-    right: var(--dock);
-    top: -30px;
-    bottom: auto;
-    translate: none;
-}
 #partners {
     padding-top: clamp(140px, 12vw, 185px);
-}
-#partners .perch .traveler {
-    rotate: 180deg;
-}
-#partners .perch .traveler:hover .pose {
-    rotate: 8deg;
 }
 .parade {
     --scene: clamp(434px, 41vw, 608px);
@@ -369,14 +177,11 @@ main:has(~ dialog[open]) .sparkles i {
     position: relative;
     width: 100%;
     z-index: 4;
-    margin: 0 0 9% !important;
+    margin: 0 0 9%;
 }
 .parade .intro p {
     max-width: 55ch;
     color: var(--brand-paper);
-}
-.parade .rider {
-    --size: clamp(135px, 13vw, 201px);
 }
 .parade .sunset {
     top: -25%;
@@ -401,110 +206,25 @@ main:has(~ dialog[open]) .sparkles i {
     padding-block: 22px;
     z-index: 9;
 }
-.lookout {
-    width: 90px;
-    position: absolute;
-    top: 0;
-    right: 165px;
-}
-.lookout .traveler {
-    transform-origin: bottom center;
-}
-.closing .crew {
-    width: clamp(285px, 30vw, 395px);
-    margin-bottom: 10px;
-}
-.chapter .confetti-rail {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-.foil-piece {
-    display: block;
-    position: absolute;
-    width: clamp(8px, 1.25vw, 24px);
-    aspect-ratio: 0.63;
-    opacity: 0.9;
-    transform-origin: center;
-}
-.foil-piece:before {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: 45% 0 42% 0;
-    background: linear-gradient(125deg, #cb8007, #ffd84d 30%, #fff0aa 45%, #f2a50e 86%);
-    transform: rotate(var(--angle));
-}
-.foil-piece:nth-child(3n):before {
-    background: linear-gradient(
-        125deg,
-        var(--brand-primary-deep),
-        var(--brand-primary-muted) 43%,
-        var(--brand-primary-dark)
-    );
-}
-.foil-piece:nth-child(4n) {
-    aspect-ratio: 1;
-    width: clamp(12px, 1.75vw, 29px);
-}
-.foil-piece:nth-child(4n):before {
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+@media (min-width: 1001px) {
+    :is(#awards, #members, #contributors) .annual-heading > :first-child {
+        grid-column: span 9;
+    }
+    :is(#awards, #members, #contributors) .annual-heading > :last-child {
+        grid-column: 10 / -1;
+    }
 }
 @media (min-width: 901px) {
-    #awards .wrap,
-    #members .wrap,
-    #voices .wrap {
-        width: min(1180px, 86%);
-    }
-    #voices .intro > div:first-child {
-        max-width: 73%;
-    }
     #voices .intro p {
         max-width: 55ch;
     }
 }
 @media (max-width: 1000px) {
-    #hero {
-        --scene: clamp(675px, calc(88svh - 40px), 800px);
-    }
-    #hero .trophy-title {
-        font-size: clamp(60px, 7.9vw, 85px);
-    }
-    .guest {
-        right: 1%;
-        width: 100px;
-    }
-    #voices .intro > div:first-child {
-        max-width: 82%;
-    }
-    .parade .pins {
-        padding-right: 0;
-    }
     .parade .intro p {
         max-width: 44ch;
     }
 }
 @media (max-width: 760px) {
-    #hero {
-        --scene: clamp(913px, max(100svh, 192vw), 1125px);
-        height: calc(var(--scene) * 1.21);
-    }
-    #hero .trophy-layout {
-        padding: 34px 0 0;
-        height: auto;
-        gap: 23px;
-    }
-    #hero .trophy-title {
-        font-size: clamp(47px, 15.55vw, 80px);
-    }
-    #hero .trophy-stage {
-        width: min(73vw, 380px);
-    }
-    #hero .trophy-intro p {
-        margin: 16px auto 20px;
-    }
     .city .silk {
         top: 112%;
     }
@@ -515,17 +235,14 @@ main:has(~ dialog[open]) .sparkles i {
         --scene: 505px;
     }
     .parade .intro {
-        margin: 0 0 94px !important;
-        gap: 12px;
-        flex-direction: column-reverse;
-        align-items: center;
+        margin: 0 0 94px;
         text-align: center;
+    }
+    .parade .intro > :first-child {
+        justify-self: center;
     }
     .parade .badge {
         width: 74px;
-    }
-    .parade .rider {
-        --size: 119px;
     }
     .parade .pins {
         display: none;
@@ -534,11 +251,7 @@ main:has(~ dialog[open]) .sparkles i {
         padding-block: 15px;
     }
     .wall-toolbar .inputbox {
-        width: min(72%, 300px);
-    }
-    .lookout {
-        width: 66px;
-        right: 0;
+        width: min(300px, calc(100% - var(--crew-size) - 14px));
     }
     #matches {
         position: absolute;
@@ -547,77 +260,8 @@ main:has(~ dialog[open]) .sparkles i {
         height: 1px;
         width: 1px;
     }
-    #voices {
-        padding-top: 99px;
-    }
-    #voices .intro > div:first-child {
-        max-width: 100%;
-    }
-    #voices .guest {
-        top: -103px;
-        right: var(--dock);
-        width: 94px;
-    }
-    .chapter .confetti-rail {
-        display: none;
-    }
-    .passage {
-        height: 117px;
-    }
     #partners {
         padding-top: 124px;
-    }
-    .closing .crew {
-        max-width: 84%;
-    }
-}
-@media (max-width: 375px) {
-    .wall-toolbar .inputbox {
-        width: 78%;
-    }
-    #hero .trophy-layout {
-        padding-top: 30px;
-    }
-    #hero .trophy-title {
-        font-size: 15.5vw;
-    }
-    #hero {
-        --scene: 856px;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    #hero {
-        height: calc(var(--scene) * 1.07);
-    }
-    .traveler .pose {
-        scale: 1 !important;
-    }
-}
-
-.edge-friend {
-    position: fixed;
-    left: 0;
-    top: 45%;
-    z-index: 8;
-    width: 112px;
-    pointer-events: none;
-}
-.edge-friend .traveler {
-    rotate: 70deg;
-}
-.edge-friend.east {
-    left: auto;
-    right: 0;
-}
-.edge-friend.east .traveler {
-    rotate: -70deg;
-}
-.edge-friend .traveler::before {
-    display: none;
-}
-@media (max-width: 979px), (prefers-reduced-motion: reduce) {
-    .edge-friend {
-        display: none;
     }
 }
 @media (max-width: 760px) {
@@ -634,89 +278,7 @@ main:has(~ dialog[open]) .sparkles i {
         top: 102%;
     }
 }
-.wall-bed {
-    position: relative;
-    isolation: isolate;
-}
-@media (min-width: 900px) {
-    #contributors .wall-bed::before,
-    #contributors .wall-bed::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        pointer-events: none;
-        width: min(3.8vw, 80px);
-        z-index: -1;
-        background-image: url('./assets/glints.svg');
-        background-repeat: repeat-y;
-        background-position: center top;
-        background-size: 100% 705px;
-    }
-    #contributors .wall-bed::before {
-        right: 100%;
-        margin-right: 1vw;
-    }
-    #contributors .wall-bed::after {
-        left: 100%;
-        margin-left: 1vw;
-        transform: scale(-1, -1);
-    }
-}
-/* Let the compositor follow native scrolling. No inherited per-frame
-   custom property on the hundreds of descendants of the contributor wall. */
-@supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 100%) {
-    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-        #contributors .wall-bed {
-            view-timeline-name: --awards-wall;
-            clip-path: inset(-18px -110px);
-        }
-        #contributors .wall-bed::before,
-        #contributors .wall-bed::after {
-            top: -428px;
-            bottom: -428px;
-            animation: wall-drift linear both;
-            animation-timeline: --awards-wall;
-        }
-        @keyframes wall-drift {
-            from { translate: 0 -428px; }
-            to { translate: 0 428px; }
-        }
-    }
-    @media (max-width: 760px) and (prefers-reduced-motion: no-preference), (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-        #hero {
-            view-timeline-name: --awards-hero;
-            view-timeline-inset: var(--nav-offset) 0;
-        }
-        #hero .trophy-depth,
-        #hero .trophy-intro,
-        #hero .night {
-            animation: hero-scroll linear both;
-            animation-timeline: --awards-hero;
-            animation-range: exit-crossing 0% exit-crossing 100%;
-        }
-        #hero .trophy-depth {
-            animation-name: trophy-scroll;
-        }
-        #hero .trophy-intro {
-            animation-name: intro-scroll;
-        }
-        @keyframes hero-scroll {
-            to { transform: translateY(55%); }
-        }
-        @keyframes trophy-scroll {
-            to { transform: translateY(calc(var(--scene) * 0.49)) rotate(-16deg) scale(1.15); }
-        }
-        @keyframes intro-scroll {
-            0% { transform: translateY(0); }
-            36% { opacity: 1; }
-            58% { opacity: 0; visibility: hidden; }
-            100% { opacity: 0; visibility: hidden; transform: translateY(calc(var(--scene) * 0.35)); }
-        }
-    }
-}
 @media (max-width: 760px), (pointer: coarse) {
-    #hero .trophy-depth img,
     #hero .trophy-shadow {
         filter: none;
     }
@@ -731,12 +293,6 @@ main:has(~ dialog[open]) .sparkles i {
     border-radius: 50%;
     background: repeating-conic-gradient(from 4deg, #e3a317 0deg 3deg, transparent 3deg 24deg);
     mask: radial-gradient(farthest-side, transparent 87%, #000 88%);
-}
-@media (max-width: 350px) {
-    .parade .rider,
-    #hero .rider {
-        --size: 110px;
-    }
 }
 
 /* Individual acknowledgements */
@@ -778,7 +334,7 @@ main:has(~ dialog[open]) .sparkles i {
 }
 .member small {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--annual-caption);
     line-height: 1.46;
     text-wrap: pretty;
 }
@@ -817,11 +373,10 @@ main:has(~ dialog[open]) .sparkles i {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
-    gap: clamp(22px, 2.2vw, 36px) 0;
+    gap: clamp(22px, 2.2vw, 36px) var(--annual-gap);
 }
 .logos img[alt='OLake'] {
     --logo-height: 39px;
@@ -832,7 +387,6 @@ main:has(~ dialog[open]) .sparkles i {
     --logo-width: 156px;
 }
 .logos li {
-    flex: 0 0 calc(100% / 5);
     display: flex;
     justify-content: center;
     min-width: 0;
@@ -846,7 +400,7 @@ main:has(~ dialog[open]) .sparkles i {
 .logos img {
     --logo-height: 29px;
     --logo-width: 148px;
-    width: 74%;
+    width: 82%;
     max-width: var(--logo-width);
     height: var(--logo-height);
     object-fit: contain;
@@ -947,16 +501,14 @@ main:has(~ dialog[open]) .sparkles i {
     }
 }
 @media (max-width: 1024px) {
-    .logos li {
-        flex-basis: 25%;
+    .logos {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 @media (max-width: 760px) {
-    .logos li {
-        flex-basis: 33.333%;
-    }
     .logos {
-        gap: 22px 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 22px;
     }
     .logos .partner-mark {
         height: 52px;
@@ -966,8 +518,8 @@ main:has(~ dialog[open]) .sparkles i {
     }
 }
 @media (max-width: 540px) {
-    .logos li {
-        flex-basis: 50%;
+    .logos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     #honor .tribute {
         padding: 16px 11px;
@@ -993,17 +545,6 @@ main:has(~ dialog[open]) .sparkles i {
     font: 600 14px var(--sans);
     color: var(--brand-paper);
     text-align: center;
-}
-.traveler[data-friend='1'] canvas {
-    height: 200%;
-    inset: -100% 0 0;
-}
-.crew-tip {
-    padding: 7px 14px;
-    border-radius: 7px;
-}
-.crew-tip strong {
-    margin: 0;
 }
 .logos img[alt='117AI Community'],
 .logos img[alt='PowerData'] {
@@ -1188,54 +729,7 @@ main:has(~ dialog[open]) .sparkles i {
     }
 }
 
-#voices .intro {
-    position: relative;
-    justify-content: flex-start;
-}
-#voices .intro > .badge {
-    width: clamp(92px, 8.5vw, 120px);
-}
-#voices .intro > div:first-child {
-    max-width: 61%;
-}
-#voices .guest {
-    top: 0;
-}
 #contributors .pins .badge:only-child {
     margin: 0;
     transform: rotate(6deg);
-}
-#partners,
-#voices {
-    overflow: visible;
-}
-@media (max-width: 1000px) {
-    #voices .intro {
-        gap: 12px;
-    }
-    #voices .intro > div:first-child {
-        max-width: 62%;
-    }
-    #voices .intro > .badge {
-        width: 80px;
-    }
-}
-@media (max-width: 760px) {
-    #voices .intro > div:first-child {
-        max-width: 100%;
-    }
-    #voices .intro {
-        flex-direction: column-reverse;
-        align-items: flex-start;
-    }
-    #voices .guest {
-        right: var(--dock);
-        top: -16px;
-    }
-    #voices {
-        padding-top: 60px;
-    }
-    #hero .trophy-layout {
-        padding-top: clamp(39px, 11vw, 62px);
-    }
 }

@@ -3635,6 +3635,12 @@
   "homepage.navbar.035": {
     "message": "탐색 메뉴 열기"
   },
+  "homepage.navbar.036": {
+    "message": "커뮤니티 시상"
+  },
+  "homepage.navbar.037": {
+    "message": "한 해 돌아보기"
+  },
   "homepage.nudge.benefit1": {
     "message": "Doris 사용자 및 개발자와 소통하세요."
   },
@@ -3645,16 +3651,16 @@
     "message": "커뮤니티 활동, 기능 토론, PR 리뷰에 참여하세요."
   },
   "homepage.slackcommunitynudge.004": {
-    "message": "Apache Doris 커뮤니티, Summit, 문서 리소스"
+    "message": "Apache Doris 커뮤니티, 연간 회고 및 문서"
   },
   "homepage.slackcommunitynudge.005": {
-    "message": "Apache Doris 커뮤니티 및 Summit 리소스"
+    "message": "Apache Doris 커뮤니티 및 연간 회고"
   },
   "homepage.slackcommunitynudge.006": {
-    "message": "커뮤니티, Summit, 문서 안내 닫기"
+    "message": "커뮤니티, 연간 회고 및 문서 안내 닫기"
   },
   "homepage.slackcommunitynudge.007": {
-    "message": "커뮤니티 및 Summit 안내 닫기"
+    "message": "커뮤니티 및 연간 회고 안내 닫기"
   },
   "homepage.slackcommunitynudge.008": {
     "message": "커뮤니티 도움말"
@@ -3669,10 +3675,10 @@
     "message": "Slack 참여"
   },
   "homepage.slackcommunitynudge.013": {
-    "message": "행사가 종료되었습니다"
+    "message": "릴리스 및 행사"
   },
   "homepage.slackcommunitynudge.014": {
-    "message": "다시 보기"
+    "message": "회고 보기"
   },
   "homepage.slackcommunitynudge.015": {
     "message": "문서에 문제가 있나요?"
@@ -3684,7 +3690,7 @@
     "message": "문서 문제 신고"
   },
   "homepage.nudge.toggleDocs": {
-    "message": "커뮤니티, Summit, 문서 리소스 {action}"
+    "message": "커뮤니티, 연간 회고 및 문서 안내 {action}"
   },
   "homepage.slackcommunitynudge.018": {
     "message": "숨기기"
@@ -3693,7 +3699,7 @@
     "message": "열기"
   },
   "homepage.nudge.toggle": {
-    "message": "커뮤니티 및 Summit 리소스 {action}"
+    "message": "커뮤니티 및 연간 회고 안내 {action}"
   },
   "site.footer.1": {
     "message": "재단"

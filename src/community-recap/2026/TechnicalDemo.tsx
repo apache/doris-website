@@ -22,7 +22,7 @@ import type { Topic } from './story';
 import { technicalPlans } from './plans';
 import './technical.scss';
 
-export function TechnicalDemo({ topic, after }: { topic: Topic; after: boolean }) {
+export const TechnicalDemo = React.memo(function TechnicalDemo({ topic, after }: { topic: Topic; after: boolean }) {
     const { id, choices, compare, settled } = topic;
     const [selection, setSelection] = useState<Record<string, number>>({});
     const ref = useRef<HTMLElement>(null);
@@ -58,4 +58,4 @@ export function TechnicalDemo({ topic, after }: { topic: Topic; after: boolean }
             <Plan mode={selected} choose={choose} />
         </figure>
     );
-}
+});

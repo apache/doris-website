@@ -16,65 +16,14 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import { crewContent } from '../../components/community-2026/crew-markup.cjs';
 
-const names = ['Pip', 'Dori', 'Flux'];
+type Slot = 'year' | 'skyline' | 'first' | 'second' | 'third' | 'lookout' | 'hanging' | 'closing';
 
-export function Crew({ id }: { id: number }) {
-    const [playing, setPlaying] = useState(0);
-    const src = useBaseUrl('/community/awards/2026/assets/');
-    const frame = useRef<HTMLSpanElement>(null);
-    useEffect(() => {
-        if (!playing) return;
-        const image = new Image();
-        image.src = src + 'motion-' + id + '.webp';
-        let raf = 0;
-        let stopped = false;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        image.onload = () => {
-            if (stopped) return;
-            const el = frame.current;
-            const start = performance.now();
-            const run = (now: number) => {
-                const p = (now - start) / (reduced ? 900 : [1050, 1500, 1850][id]);
-                if (p >= 1) {
-                    el.style.backgroundImage = '';
-                    setPlaying(0);
-                    return;
-                }
-                const n = reduced ? 14 : Math.floor(30 * p);
-                el.style.backgroundImage = 'url("' + image.src + '")';
-                el.style.backgroundPosition = (n % 6) * 20 + '% ' + Math.floor(n / 6) * 25 + '%';
-                raf = requestAnimationFrame(run);
-            };
-            raf = requestAnimationFrame(run);
-        };
-        return () => {
-            stopped = true;
-            cancelAnimationFrame(raf);
-        };
-    }, [id, src, playing]);
-    return (
-        <button
-            type="button"
-            className={'friend friend-' + id}
-            aria-label={'Say hello to ' + names[id]}
-            onClick={() => setPlaying(n => n + 1)}
-        >
-            <img src={src + 'crew-' + id + '.webp'} alt="" />
-            <span ref={frame} aria-hidden="true" />
-            <strong>{names[id]}</strong>
-        </button>
-    );
-}
-
-export function Trio() {
-    return (
-        <div className="trio">
-            {names.map((name, i) => (
-                <Crew key={name} id={i} />
-            ))}
-        </div>
-    );
-}
+// Keep the interactive canvases mounted when the selected topic or month changes.
+export const Crew = memo(function Crew({ slot }: { slot: Slot }) {
+    const base = useBaseUrl('/community/awards/2026/assets/');
+    return <div className="crew" data-crew={slot} dangerouslySetInnerHTML={{ __html: crewContent(slot, base) }} />;
+});
