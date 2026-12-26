@@ -30,7 +30,7 @@ const {
     cityArt,
 } = require('./markup.cjs');
 const { crewMarkup } = require('../../components/community-2026/crew-markup.cjs');
-const { awards: cover, awardSections } = require('../../components/community-2026/annual.cjs');
+const { awards: cover, awardSections, routes } = require('../../components/community-2026/annual.cjs');
 const partners = [
     {
         name: '117AI Community',
@@ -455,9 +455,16 @@ function renderPartners(base) {
       </div></div>`;
 }
 function renderClosing(base) {
+    const siteBase = base.slice(0, -route.length);
     return `<div class="wrap">${crewMarkup('closing', base + 'assets/')}<h2>The Apache Doris community thanks you all!</h2>
        <p>We look forward to what you’ll build and share in 2027.</p>
-       <div class="next-year">${ext(crewURL, 'Meet D-Crew')}${ext(badgeURL, 'Explore community badges')}${ext('https://doris.apache.org/community/how-to-contribute/how-to-share-blogs/', 'Share your story')}</div></div>
+       <div class="next-year">
+         ${ext(siteBase + routes.recap, 'Explore the 2026 recap')}
+         ${ext(siteBase + routes.article, 'Read the full year in review')}
+         ${ext(crewURL, 'Meet D-Crew')}
+         ${ext(badgeURL, 'Explore community badges')}
+         ${ext('https://doris.apache.org/community/how-to-contribute/how-to-share-blogs/', 'Share your story')}
+       </div></div>
        <button class="jump" aria-label="Back to top">${icon('up', 20)}</button>`;
 }
 module.exports = function renderPage(base = '/' + route) {

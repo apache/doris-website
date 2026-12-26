@@ -174,6 +174,13 @@ test('portraits, crew and partners resolve with or without the trailing slash', 
     }
 });
 
+test('the awards link to the interactive recap and its full blog post under the site base', () => {
+    const $ = load(require('./page.cjs')('/preview/' + route));
+    const links = $('.closing a').map((_, el) => $(el).attr('href')).get();
+    assert.ok(links.includes('/preview/community/recap/2026/'));
+    assert.ok(links.includes('/preview/blog/apache-doris-2026-year-in-review/'));
+});
+
 test('the initial HTML contains the complete roster, individual partners and only public member IDs', async () => {
     const assets = new Map();
     await emitArtwork((file, data) => assets.set(file, data));

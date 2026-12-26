@@ -19,7 +19,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { AnnualPage } from '@site/src/components/community-2026/AnnualPage';
-import { recap as cover } from '../../components/community-2026/annual.cjs';
+import { recap as cover, routes } from '../../components/community-2026/annual.cjs';
 import { title as pageTitle, tracks, Topic } from './story';
 import features from './features.json';
 import { Arrow } from './Arrow';
@@ -285,7 +285,8 @@ function Track({ index }: { index: number }) {
     );
 }
 
-export default function Recap({ preview }: { preview: { article: string | null } }) {
+export default function Recap() {
+    const article = useBaseUrl('/' + routes.article);
     const main = useRef<HTMLElement>(null);
     useEffect(() => {
         const observer = new IntersectionObserver(entries => {
@@ -315,13 +316,9 @@ export default function Recap({ preview }: { preview: { article: string | null }
                 <section className="closing">
                     <Crew slot="closing" />
                     <h2>See you in 2027!</h2>
-                    {preview.article ? (
-                        <a className="read" href={preview.article} target="_blank" rel="noopener">
-                            Read the full year in review <Arrow to="out" />
-                        </a>
-                    ) : (
-                        <p>The full year in review is coming to the Doris blog.</p>
-                    )}
+                    <a className="read" href={article} target="_blank" rel="noopener">
+                        Read the full year in review <Arrow to="out" />
+                    </a>
                     <a href="#top">Back to top</a>
                 </section>
             </main>
