@@ -17,18 +17,20 @@
  * under the License.
  */
 const path = require('node:path');
+const { awards } = require('./community-pages.json');
 
 module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
     const name = 'doris-community-awards-2026';
     if (i18n.currentLocale !== i18n.defaultLocale) return { name };
-    const { route, emitArtwork, buildPreviews } = require('../src/community-awards/2026/build.cjs');
+    const { emitArtwork, buildPreviews } = require('../src/community-awards/2026/build.cjs');
+    const route = awards.path;
     const base = new URL(siteConfig.baseUrl + route, siteConfig.url).href;
     return {
         name,
         contentLoaded({ actions }) {
             actions.addRoute({
                 path: siteConfig.baseUrl + route,
-                component: '@site/src/community-awards/2026/CommunityAwards.tsx',
+                component: '@site/' + awards.component,
                 exact: true,
             });
         },
