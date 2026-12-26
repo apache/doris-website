@@ -190,8 +190,9 @@ async function verify({site, directory, output, origin: publicOrigin, landingOnl
                 await page.locator('.navbar-next__logo').click(); await waitPath(page, prefix);
                 await page.locator('[data-content-id="page:P01"]').waitFor();
                 await page.locator('button[aria-controls="navbar-dropdown-community"]').click();
-                await page.locator(`#navbar-dropdown-community a[href="${prefix}community/join-community/"]`).click();
-                await waitPath(page, prefix + 'community/join-community/');
+                const contributorGuide = prefix + 'community/how-to-contribute/contribute-to-doris/';
+                await page.locator(`#navbar-dropdown-community a[href="${contributorGuide}"]`).click();
+                await waitPath(page, contributorGuide);
                 assert.equal(await page.locator('html').getAttribute('lang'), htmlLang);
                 const unknown = await page.goto(origin + prefix + 'm1-unknown-route/'); assert.equal(unknown.status(), 404);
                 assert.equal(await page.locator('html').getAttribute('lang'), htmlLang);

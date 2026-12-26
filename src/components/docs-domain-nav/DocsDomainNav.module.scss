@@ -165,8 +165,8 @@
     .mobileDomainPicker {
         position: relative;
         display: block;
-        flex: 0 1 150px;
-        min-width: 112px;
+        flex: 0 1 auto;
+        min-width: 150px;
 
         summary {
             box-sizing: border-box;
@@ -279,7 +279,6 @@
 
     .mobileDomainPicker {
         order: 1;
-        flex: 0 1 auto;
         min-width: 0;
         max-width: 100%;
     }
