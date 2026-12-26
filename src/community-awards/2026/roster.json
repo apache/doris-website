@@ -73,7 +73,7 @@
     },
     {
       "name": "Matan Perlmutter",
-      "org": "",
+      "org": "Melian",
       "story": "Improved cloud storage and caching so Doris can serve data more efficiently under heavy load.",
       "portrait": 10
     },
@@ -129,7 +129,7 @@
     },
     {
       "name": "Thang Duc Bui",
-      "org": "GreenSM (Xanh SM)",
+      "org": "GreenSM (Xanh SM), VinSmart Future",
       "story": "Wrote and spoke about how a mobility platform uses Doris to improve real-time recommendations.",
       "portrait": 20
     },
@@ -579,7 +579,7 @@
     },
     {
       "name": "Thang Duc Bui",
-      "org": "GreenSM (Xanh SM)",
+      "org": "GreenSM (Xanh SM), VinSmart Future",
       "portrait": 20
     },
     {

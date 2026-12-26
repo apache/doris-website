@@ -194,7 +194,7 @@ test('the initial HTML contains the complete roster, individual partners and onl
     assert.deepEqual(sections, ['#awards', '#members', '#voices', '#contributors', '#partners']);
     for (const anchor of sections) assert.equal($(anchor).length, 1);
     assert.equal($('#awards .winner').length, 25);
-    assert.equal($('#awards .winner .organization').length, 23);
+    assert.equal($('#awards .winner .organization').length, 24);
     assert.equal($('#awards .winner .photo').length, 25);
     assert.equal($('#members .member').length, members.length);
     assert.match($('#members .intro').text(), /new PMC member and 20 new committers/);
