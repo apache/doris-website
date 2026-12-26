@@ -2,8 +2,6 @@
 title: 'Kwai Vector Search on Paimon with Apache Doris'
 summary: 'Kwai queries Paimon vector indexes through Doris SQL. This article explains the Rust reader, index pushdown, and production benchmarks.'
 description: 'Kwai production practice with Apache Doris and Paimon vector indexes, including IVF-RQ, Top-K pushdown, test conditions, recall, and query latency.'
-picked: "true"
-order: "4"
 keywords:
   - 'Apache Doris'
   - 'Apache Paimon'
