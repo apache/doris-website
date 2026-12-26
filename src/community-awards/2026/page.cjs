@@ -35,13 +35,13 @@ const partners = [
     {
         name: '117AI Community',
         site: 'https://117aiclub.com/',
-        img: 'assets/partners/117ai.png',
+        img: 'assets/partners/117ai.webp',
         showName: true,
     },
     {
         name: 'Agent Developer Group (ADG)',
         site: 'https://developer.volcengine.com/articles/7618107587566305286',
-        img: 'assets/partners/adg.png',
+        img: 'assets/partners/adg.webp',
     },
     {
         name: 'Alibaba Cloud',
@@ -86,12 +86,12 @@ const partners = [
     {
         name: 'Apache Linkis',
         site: 'https://linkis.apache.org/',
-        img: 'assets/partners/apache-linkis.png',
+        img: 'assets/partners/apache-linkis.webp',
     },
     {
         name: 'Apache Paimon',
         site: 'https://paimon.apache.org',
-        img: 'assets/partners/apache-paimon.png',
+        img: 'assets/partners/apache-paimon.webp',
     },
     {
         name: 'Apache Pulsar',
@@ -101,7 +101,7 @@ const partners = [
     {
         name: 'Apache StreamPark',
         site: 'https://streampark.apache.org/',
-        img: 'assets/partners/apache-streampark.png',
+        img: 'assets/partners/apache-streampark.webp',
     },
     {
         name: 'AutoMQ',
@@ -111,7 +111,7 @@ const partners = [
     {
         name: 'Baikaishui AI Community',
         site: 'https://www.selectdb.com/resources/events/apache-doris-meetup-20261219',
-        img: 'assets/partners/baikaishui.png',
+        img: 'assets/partners/baikaishui.webp',
     },
     {
         name: 'Bytebase',
@@ -137,32 +137,32 @@ const partners = [
     {
         name: 'CSDN',
         site: 'https://www.csdn.net/',
-        img: 'assets/partners/csdn.png',
+        img: 'assets/partners/csdn.webp',
     },
     {
         name: 'Datablau',
         site: 'https://www.datablau.cn/',
-        img: 'assets/partners/datablau.png',
+        img: 'assets/partners/datablau.webp',
     },
     {
         name: 'DataFun',
         site: 'https://www.datafuntalk.com/',
-        img: 'assets/partners/datafun.png',
+        img: 'assets/partners/datafun.webp',
     },
     {
         name: 'Datanomix',
         site: 'https://datalakehouse.kz/ru/',
-        img: 'assets/partners/datanomix.png',
+        img: 'assets/partners/datanomix.webp',
     },
     {
         name: 'DataSift',
         site: 'https://datasift.com.tr',
-        img: 'assets/partners/datasift.png',
+        img: 'assets/partners/datasift.webp',
     },
     {
         name: 'Datastrato',
         site: 'https://datastrato.ai',
-        img: 'assets/partners/datastrato.png',
+        img: 'assets/partners/datastrato.webp',
     },
     {
         name: 'DBeaver',
@@ -177,12 +177,12 @@ const partners = [
     {
         name: 'Dinky',
         site: 'https://dinky.org.cn/',
-        img: 'assets/partners/dinky.png',
+        img: 'assets/partners/dinky.webp',
     },
     {
         name: 'Disheng Big Data',
         site: 'https://www.dsbigdata.com/',
-        img: 'assets/partners/disheng.png',
+        img: 'assets/partners/disheng.webp',
     },
     {
         name: 'EMQ',
@@ -253,7 +253,7 @@ const partners = [
     {
         name: 'NineData',
         site: 'https://www.ninedata.cloud',
-        img: 'assets/partners/ninedata.png',
+        img: 'assets/partners/ninedata.webp',
     },
     {
         name: 'OLake',
@@ -268,7 +268,7 @@ const partners = [
     {
         name: 'PowerData',
         site: 'https://segmentfault.com/blog/powerdata',
-        img: 'assets/partners/powerdata.png',
+        img: 'assets/partners/powerdata.webp',
         showName: true,
     },
     {
@@ -334,7 +334,7 @@ const partners = [
     {
         name: 'WhaleOps',
         site: 'https://www.whaleops.io',
-        img: 'assets/partners/whaleops.png',
+        img: 'assets/partners/whaleops.webp',
     },
 ].sort((a, b) => compareNames(a.name, b.name));
 const badge = (id, label) =>
