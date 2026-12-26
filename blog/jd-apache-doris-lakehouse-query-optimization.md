@@ -3,7 +3,7 @@ title: 'How JD.com Uses Apache Doris for Millions of Daily Lakehouse Queries and
 summary: 'JD.com is consolidating Presto and StarRocks workloads on Apache Doris. Explore its optimizations for split scheduling, partition pruning, file listing, and execution across BI, data quality, and AI agent queries.'
 description: 'How JD.com builds a unified Apache Doris lakehouse query engine for millions of daily queries and petabyte-scale scans, with push-based scheduling, partition pruning, and vectorized execution.'
 picked: "true"
-order: "2"
+order: "3"
 keywords:
   - 'Apache Doris'
   - 'JD.com'

@@ -1,0 +1,52 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+@use 'sass:meta';
+
+.awards-2026 {
+    --sans: var(--font-family-base);
+    --mono: var(--font-mono);
+    --page: var(--brand-primary-dark);
+    --ink: var(--brand-cream-light);
+    --action: var(--brand-accent);
+    --on-action: var(--brand-ink);
+    --muted: color-mix(in srgb, var(--ink) 76%, var(--page));
+    --ease: cubic-bezier(0.2, 0.75, 0.15, 1);
+    --sky: var(--brand-primary-dark);
+    --deep: var(--brand-primary-darker);
+    --horizon: var(--brand-primary-glow);
+    --nav-offset: var(--navbar-next-height, 65px);
+
+    color: var(--ink);
+    background-color: var(--page);
+
+    @include meta.load-css('site.css');
+    @include meta.load-css('trophy.css');
+    @include meta.load-css('honors.css');
+    @include meta.load-css('festival.css');
+    @include meta.load-css('share.css');
+}
+
+html:has(.awards-2026 dialog[open]) {
+    overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:has(.awards-2026) {
+        scroll-behavior: smooth;
+    }
+}

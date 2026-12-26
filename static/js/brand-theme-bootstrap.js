@@ -1,5 +1,5 @@
 (function () {
-    var theme = 'doris';
+    var theme = 'sky';
     try {
         var storedTheme = localStorage.getItem('doris-brand-theme');
         var themes = ['doris', 'golden', 'blue', 'read', 'yellow-blue', 'purple', 'yellow-black', 'sky'];

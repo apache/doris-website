@@ -2,6 +2,7 @@ import { translate } from '@docusaurus/Translate';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import React, { JSX, useState, useEffect, useRef } from 'react';
 import Link from '@site/src/components/home-next/LocalizedLink';
+import { annualLinks } from '@site/src/components/community-2026/links';
 import { STAR_COUNT } from '@site/src/constant/github.data';
 import { StarGreenIcon } from '@site/src/components/Icons/star-green-icon';
 import { GithubIcon } from '@site/src/components/Icons/github';
@@ -11,7 +12,6 @@ import './NavbarNext.scss';
 import { LanguageMenu } from './LanguageMenu';
 
 const GITHUB_REPO = 'apache/doris';
-const DORIS_SUMMIT_URL = 'https://apache-doris-summit.org/';
 
 interface DropdownItem {
     label: string;
@@ -33,7 +33,7 @@ function buildNavItems(
     archivedDocsHref: string,
     releasesHref: string,
     roadmapHref: string,
-    joinCommunityHref: string,
+    contributorGuideHref: string,
     communityReportHref: string,
 ): NavItem[] {
     return [
@@ -107,11 +107,34 @@ function buildNavItems(
                     href: communityReportHref,
                 },
                 { label: translate({ id: 'homepage.navbar.022', message: 'Roadmap' }), href: roadmapHref },
-                { label: translate({ id: 'homepage.navbar.023', message: 'Build with Us' }), href: joinCommunityHref },
+                { label: translate({ id: 'homepage.navbar.023', message: 'Build with Us' }), href: contributorGuideHref },
                 {
                     label: translate({ id: 'homepage.navbar.024', message: 'Join GitHub Discussions' }),
                     href: 'https://github.com/apache/doris/discussions',
                     external: true,
+                },
+            ],
+        },
+        {
+            id: 'doris-2026',
+            label: annualLinks.label,
+            items: [
+                {
+                    label: translate({ id: 'homepage.navbar.036', message: 'Community Awards' }),
+                    href: annualLinks.awards,
+                },
+                {
+                    label: translate({ id: 'homepage.navbar.037', message: 'Year in Review' }),
+                    href: annualLinks.recap,
+                },
+                {
+                    label: 'Doris Summit 2026',
+                    href: annualLinks.summit,
+                    external: true,
+                    ariaLabel: translate({
+                        id: 'homepage.navbar.027',
+                        message: 'Visit Doris Summit 2026 (opens in a new tab)',
+                    }),
                 },
             ],
         },
@@ -177,7 +200,7 @@ export function NavbarNext(): JSX.Element {
     const archivedDocsHref = '/archived-docs';
     const releasesHref = `/releases/all-release`;
     const roadmapHref = `/community/roadmap`;
-    const joinCommunityHref = `/community/join-community`;
+    const contributorGuideHref = '/community/how-to-contribute/contribute-to-doris';
     // The community report is an ordinary page, so a locale that renders the
     // default locale's ordinary pages links to it without a prefix.
     const communityReportHref = `/community-report`;
@@ -188,7 +211,7 @@ export function NavbarNext(): JSX.Element {
         archivedDocsHref,
         releasesHref,
         roadmapHref,
-        joinCommunityHref,
+        contributorGuideHref,
         communityReportHref,
     );
     const homeHref = '/';
@@ -274,28 +297,19 @@ export function NavbarNext(): JSX.Element {
                                     <Link
                                         key={sub.label}
                                         to={sub.href}
+                                        preserveLocale={item.id === 'doris-2026'}
                                         className="navbar-next__dropdown-link"
                                         aria-label={sub.ariaLabel}
+                                        onClick={() => setActiveDropdown(null)}
                                         {...(sub.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                                     >
                                         <span>{sub.label}</span>
+                                        {sub.external && <span aria-hidden="true">↗</span>}
                                     </Link>
                                 ))}
                             </div>
                         </div>
                     ))}
-                    <a
-                        className="navbar-next__summit"
-                        href={DORIS_SUMMIT_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={translate({
-                            id: 'homepage.navbar.027',
-                            message: 'Visit Doris Summit 2026 (opens in a new tab)',
-                        })}
-                    >
-                        Doris Summit 26
-                    </a>
                 </div>
 
                 <div className="navbar-next__actions">

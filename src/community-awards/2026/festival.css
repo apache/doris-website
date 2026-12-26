@@ -1,0 +1,735 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+/* Planes share a horizon. Only the moving elements create stacking contexts. */
+#hero {
+    --scene: var(--annual-height);
+    isolation: isolate;
+    background: var(--deep);
+}
+#hero .trophy-stage::before {
+    opacity: 0.7;
+}
+#hero .trophy-shadow {
+    opacity: 0.5;
+    bottom: -4%;
+}
+.city {
+    pointer-events: none;
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--scene);
+}
+.city > div,
+.city canvas {
+    position: absolute;
+    width: 100%;
+    left: 0;
+    display: block;
+}
+.city canvas {
+    bottom: 0;
+}
+.city .sunset {
+    top: 0;
+    bottom: -2%;
+    background:
+        var(--annual-shade),
+        radial-gradient(ellipse 58% 58% at 70% 34%, rgb(var(--brand-primary-glow-rgb) / 26%), transparent 80%),
+        radial-gradient(ellipse 54% 55% at 24% 44%, rgb(var(--brand-primary-deep-rgb) / 95%), transparent),
+        linear-gradient(
+            to bottom,
+            var(--sky) 0%,
+            var(--brand-primary-deep) 36%,
+            var(--brand-primary) 69%,
+            var(--horizon) 87%,
+            var(--brand-accent-bright) 100%
+        );
+}
+.city .night {
+    inset: 0;
+    opacity: 0.92;
+}
+.city .sparkles {
+    z-index: 2;
+    inset: 0;
+}
+.sparkles i {
+    position: absolute;
+    background: var(--brand-paper);
+    aspect-ratio: 1;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: shine 3.6s ease-in-out infinite alternate;
+}
+.city:not(.in-view) .sparkles i,
+main:has(~ dialog[open]) .sparkles i {
+    animation-play-state: paused;
+}
+@keyframes shine {
+    0%,
+    65% {
+        scale: 0.35;
+        opacity: 0.44;
+    }
+    87% {
+        scale: 1.7;
+        opacity: 1;
+    }
+    100% {
+        scale: 0.6;
+        opacity: 0.6;
+    }
+}
+.city .far {
+    top: 99%;
+    z-index: 1;
+    opacity: 0.34;
+}
+.city .middle {
+    top: 104%;
+    z-index: 3;
+    opacity: 0.79;
+}
+.city .near {
+    top: 109%;
+    z-index: 5;
+}
+.city .silk {
+    top: 116%;
+    z-index: 6;
+}
+.city :is(.far, .middle, .near, .silk)::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: calc(var(--scene) * 0.36 + 2px);
+    background: var(--brand-primary-darkest);
+}
+.city .near::after {
+    background: var(--brand-footer);
+}
+.city .silk::after {
+    background: linear-gradient(
+        90deg,
+        var(--deep),
+        var(--brand-primary-darkest) 25%,
+        var(--brand-primary-darkest) 56%,
+        var(--deep) 77%,
+        var(--brand-primary-darkest)
+    );
+}
+.stage-shade {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 7;
+    height: calc(0.08 * var(--scene));
+    pointer-events: none;
+    background: linear-gradient(transparent, var(--brand-primary-darkest));
+}
+#awards,
+#members,
+#voices {
+    padding-bottom: 0;
+}
+.chapter {
+    overflow: clip;
+}
+#contributors {
+    overflow: visible;
+    padding-top: 0;
+}
+#partners {
+    padding-top: clamp(140px, 12vw, 185px);
+}
+.parade {
+    --scene: clamp(434px, 41vw, 608px);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    height: var(--scene);
+    background: var(--deep);
+    color: var(--brand-paper);
+}
+.parade .wrap {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+.parade .intro {
+    position: relative;
+    width: 100%;
+    z-index: 4;
+    margin: 0 0 9%;
+}
+.parade .intro p {
+    max-width: 55ch;
+    color: var(--brand-paper);
+}
+.parade .sunset {
+    top: -25%;
+    bottom: -25%;
+    background:
+        radial-gradient(ellipse 64% 60% at 50% 39%, var(--brand-primary-deep) 22%, transparent),
+        linear-gradient(var(--deep), var(--sky) 55%, var(--horizon) 86%);
+}
+.parade .city .far {
+    top: 102%;
+}
+.parade .city .middle {
+    top: 111%;
+}
+.parade .city .near {
+    top: 120%;
+}
+.parade .city .silk {
+    top: 112%;
+}
+.wall-toolbar {
+    padding-block: 22px;
+    z-index: 9;
+}
+@media (min-width: 1001px) {
+    :is(#awards, #members, #contributors) .annual-heading > :first-child {
+        grid-column: span 9;
+    }
+    :is(#awards, #members, #contributors) .annual-heading > :last-child {
+        grid-column: 10 / -1;
+    }
+}
+@media (min-width: 901px) {
+    #voices .intro p {
+        max-width: 55ch;
+    }
+}
+@media (max-width: 1000px) {
+    .parade .intro p {
+        max-width: 44ch;
+    }
+}
+@media (max-width: 760px) {
+    .city .silk {
+        top: 112%;
+    }
+    #hero .city .night {
+        opacity: 0.65;
+    }
+    .parade {
+        --scene: 505px;
+    }
+    .parade .intro {
+        margin: 0 0 94px;
+        text-align: center;
+    }
+    .parade .intro > :first-child {
+        justify-self: center;
+    }
+    .parade .badge {
+        width: 74px;
+    }
+    .parade .pins {
+        display: none;
+    }
+    .wall-toolbar {
+        padding-block: 15px;
+    }
+    .wall-toolbar .inputbox {
+        width: min(300px, calc(100% - var(--crew-size) - 14px));
+    }
+    #matches {
+        position: absolute;
+        overflow: hidden;
+        clip-path: inset(50%);
+        height: 1px;
+        width: 1px;
+    }
+    #partners {
+        padding-top: 124px;
+    }
+}
+@media (max-width: 760px) {
+    #hero .city .silk {
+        top: 108%;
+    }
+    #hero .city .middle {
+        top: 99%;
+    }
+    #hero .city .far {
+        top: 96%;
+    }
+    #hero .city .near {
+        top: 102%;
+    }
+}
+@media (max-width: 760px), (pointer: coarse) {
+    #hero .trophy-shadow {
+        filter: none;
+    }
+    dialog::backdrop {
+        backdrop-filter: none;
+    }
+}
+.contributor.match .avatar:after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 4deg, #e3a317 0deg 3deg, transparent 3deg 24deg);
+    mask: radial-gradient(farthest-side, transparent 87%, #000 88%);
+}
+
+/* Individual acknowledgements */
+.member {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 15px;
+    align-items: start;
+}
+.member .mini {
+    outline: 1px solid var(--rule);
+    outline-offset: 3px;
+    transition: transform 0.32s var(--ease);
+}
+.member:hover .mini {
+    transform: translateY(-3px);
+    outline-color: var(--accent);
+}
+.member-copy,
+.member-login,
+.apache-id {
+    display: block;
+    min-width: 0;
+}
+.member-login strong {
+    font: 700 17px/1.3 var(--mono);
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+}
+.member .apache-id {
+    font: 470 14px/1.5 var(--sans);
+    margin: 3px 0 6px;
+    color: var(--dim);
+}
+.apache-id b {
+    font: 540 14px/1.35 var(--mono);
+    color: var(--accent);
+    margin-left: 4px;
+}
+.member small {
+    margin: 0;
+    font-size: var(--annual-caption);
+    line-height: 1.46;
+    text-wrap: pretty;
+}
+.member-login em {
+    display: inline-block;
+    font-size: 12px;
+}
+#voices .voices-grid {
+    row-gap: 33px;
+}
+#voices .voice .mini {
+    transition: transform 0.35s var(--ease);
+}
+#voices .voice:hover .mini {
+    transform: translateY(-4px);
+}
+#partners .partner-lead {
+    display: block;
+    max-width: 980px;
+    text-align: center;
+}
+.partner-lead p {
+    margin-inline: auto;
+}
+#partners {
+    padding-bottom: 0;
+}
+.partner-band {
+    margin-top: clamp(36px, 5vw, 64px);
+    padding: clamp(46px, 5vw, 78px) 0;
+    background: var(--brand-primary-darkest);
+    color: var(--brand-paper);
+    position: relative;
+}
+.logos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: clamp(22px, 2.2vw, 36px) var(--annual-gap);
+}
+.logos img[alt='OLake'] {
+    --logo-height: 39px;
+    --logo-width: 129px;
+}
+.logos img[alt='Lucid Motors'] {
+    --logo-height: 21px;
+    --logo-width: 156px;
+}
+.logos li {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+.logos .partner-mark {
+    display: grid;
+    width: 100%;
+    height: 69px;
+    place-items: center;
+}
+.logos img {
+    --logo-height: 29px;
+    --logo-width: 148px;
+    width: 82%;
+    max-width: var(--logo-width);
+    height: var(--logo-height);
+    object-fit: contain;
+    transition: transform 0.35s var(--ease);
+}
+.logos .partner-mark:is(:hover, :focus-visible) img {
+    transform: scale(1.08) translateY(-3px);
+}
+/* The gold inset is also drawn on the print version of each dedication. */
+#honor {
+    --ground: var(--brand-paper);
+}
+#honor .caption {
+    padding: 18px 0 20px;
+}
+#honor .tribute {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 17px 1fr 17px;
+    gap: 10px;
+    align-items: center;
+    margin-top: 16px;
+    padding: 18px 15px;
+    overflow: hidden;
+    border-radius: 7px;
+    background:
+        radial-gradient(ellipse at 49% 85%, #fffdf2 10%, transparent 75%),
+        linear-gradient(111deg, #f3dfa6 -16%, #fff5d8 28%, #fff8e4 62%, #edd391 125%);
+}
+.tribute::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px solid #b3852b5e;
+    border-radius: 4px;
+    pointer-events: none;
+}
+.tribute::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-radial-gradient(
+        ellipse 240px 96px at 0% 140%,
+        transparent 0 6px,
+        #aa761b2e 7px,
+        transparent 8px
+    );
+    mask: linear-gradient(90deg, #000, transparent 22%, transparent 78%, #000);
+}
+.tribute span {
+    color: #ac7b18;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#honor .tribute p {
+    margin: 0 auto;
+    font: 510 16px/1.52 var(--sans);
+    color: var(--brand-primary-darker);
+    text-wrap: balance;
+}
+#honor .card-tools {
+    padding-top: 0;
+    border-top: none;
+}
+#honor .caption > span {
+    margin-top: 6px;
+    font: 560 15px/1.3 var(--sans);
+}
+#honor .modal-top {
+    padding: 11px 0;
+}
+#finder .results-heading:empty {
+    margin: 12px 0 0;
+}
+@media (max-height: 815px) and (min-width: 621px) {
+    #honor {
+        width: min(585px, 94vw);
+        padding-bottom: 16px;
+    }
+    #honor .caption {
+        padding: 12px 0;
+    }
+    #honor .caption h2 {
+        font-size: 25px;
+    }
+    #honor .tribute {
+        margin-top: 11px;
+        padding-block: 13px;
+    }
+    #honor .tribute p {
+        font-size: 15px;
+    }
+    #honor .modal-top {
+        padding-block: 8px;
+    }
+}
+@media (max-width: 1024px) {
+    .logos {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media (max-width: 760px) {
+    .logos {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 22px;
+    }
+    .logos .partner-mark {
+        height: 52px;
+    }
+    .member-login strong {
+        font-size: 16px;
+    }
+}
+@media (max-width: 540px) {
+    .logos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #honor .tribute {
+        padding: 16px 11px;
+        gap: 5px;
+        grid-template-columns: 11px 1fr 11px;
+    }
+    #honor .tribute p {
+        font-size: 15px;
+        line-height: 1.47;
+    }
+    #honor .caption {
+        padding: 16px 0;
+    }
+    #honor .card-tools {
+        gap: 13px;
+    }
+}
+
+.member .mini {
+    border-radius: 50%;
+}
+.logos .partner-mark span {
+    font: 600 14px var(--sans);
+    color: var(--brand-paper);
+    text-align: center;
+}
+.logos img[alt='117AI Community'],
+.logos img[alt='PowerData'] {
+    --logo-height: 41px;
+}
+.logos img[alt='GDG'] {
+    --logo-height: 31px;
+}
+.logos img[alt='Agent Developer Group (ADG)'],
+.logos img[alt='Baikaishui AI Community'] {
+    --logo-height: 43px;
+    --logo-width: 133px;
+}
+.logos img[alt='Apache APISIX'] {
+    --logo-height: 55px;
+}
+.logos img[alt='Apache IoTDB'],
+.logos img[alt='DigitForce'] {
+    --logo-height: 41px;
+    --logo-width: 135px;
+}
+.logos img[alt='Apache Linkis'],
+.logos img[alt='CSDN'] {
+    --logo-height: 31px;
+    --logo-width: 110px;
+}
+.logos img[alt='Apache StreamPark'],
+.logos img[alt='Confluent'] {
+    --logo-height: 32px;
+    --logo-width: 164px;
+}
+.logos img[alt='Dinky'],
+.logos img[alt='TiDB'] {
+    --logo-height: 43px;
+    --logo-width: 110px;
+}
+.logos img[alt='Disheng Big Data'] {
+    --logo-height: 36px;
+    --logo-width: 132px;
+}
+.logos img[alt='NebulaGraph'],
+.logos img[alt='OpenBuild'] {
+    --logo-height: 34px;
+}
+.logos img[alt='Alibaba Cloud'] {
+    --logo-height: 21px;
+    --logo-width: 162px;
+}
+.logos img[alt='Amazon Web Services (AWS)'] {
+    --logo-height: 47px;
+    --logo-width: 80px;
+}
+.logos img[alt='Google Cloud'] {
+    --logo-height: 24px;
+    --logo-width: 157px;
+}
+.logos img[alt='Microsoft Azure'] {
+    --logo-height: 33px;
+    --logo-width: 115px;
+}
+.logos img[alt='LanceDB'] {
+    --logo-height: 30px;
+    --logo-width: 128px;
+}
+.logos img[alt='Columnar'] {
+    --logo-height: 28px;
+    --logo-width: 137px;
+}
+.logos img[alt='PuppyGraph'] {
+    --logo-height: 31px;
+    --logo-width: 152px;
+}
+.logos img[alt='Datastrato'] {
+    --logo-height: 28px;
+    --logo-width: 139px;
+}
+.logos img[alt='Apache Paimon'] {
+    --logo-height: 36px;
+    --logo-width: 174px;
+}
+.logos img[alt='Apache Fluss'] {
+    --logo-height: 40px;
+    --logo-width: 94px;
+}
+.logos img[alt='Redpanda'] {
+    --logo-height: 25px;
+    --logo-width: 148px;
+}
+.logos img[alt='AutoMQ'] {
+    --logo-height: 25px;
+    --logo-width: 146px;
+}
+.logos img[alt='StreamNative'] {
+    --logo-height: 28px;
+    --logo-width: 137px;
+}
+.logos img[alt='EMQ'] {
+    --logo-height: 27px;
+    --logo-width: 88px;
+}
+.logos img[alt='RisingWave'] {
+    --logo-height: 27px;
+    --logo-width: 159px;
+}
+.logos img[alt='Apache Flink'] {
+    --logo-height: 45px;
+    --logo-width: 86px;
+}
+.logos img[alt='LaserData'] {
+    --logo-height: 25px;
+    --logo-width: 152px;
+}
+.logos img[alt='Supermetal'] {
+    --logo-height: 25px;
+    --logo-width: 152px;
+}
+.logos img[alt='Tabsdata'] {
+    --logo-height: 33px;
+    --logo-width: 155px;
+}
+.logos img[alt='CocoIndex'] {
+    --logo-height: 52px;
+    --logo-width: 47px;
+}
+.logos img[alt='SelectDB'] {
+    --logo-height: 27px;
+    --logo-width: 138px;
+}
+.logos img[alt='Tencent Cloud'] {
+    --logo-height: 27px;
+    --logo-width: 159px;
+}
+.logos img[alt='VeloDB'] {
+    --logo-height: 25px;
+    --logo-width: 124px;
+}
+.logos img[alt='WhaleOps'] {
+    --logo-height: 27px;
+    --logo-width: 140px;
+    filter: brightness(0) invert(1);
+}
+.logos img[alt='Bytebase'] {
+    --logo-height: 29px;
+    --logo-width: 133px;
+}
+.logos img[alt='NineData'] {
+    --logo-height: 28px;
+    --logo-width: 139px;
+    filter: brightness(0) invert(1);
+}
+.logos img[alt='DBeaver'] {
+    --logo-height: 35px;
+    --logo-width: 109px;
+}
+.logos img[alt='Datanomix'] {
+    --logo-height: 24px;
+    --logo-width: 160px;
+    filter: brightness(0) invert(1);
+}
+.logos img[alt='DataSift'] {
+    --logo-height: 47px;
+    --logo-width: 80px;
+}
+.logos img[alt='Severity'] {
+    --logo-height: 25px;
+    --logo-width: 149px;
+}
+.logos img[alt='GeoPITS'] {
+    --logo-height: 29px;
+    --logo-width: 133px;
+}
+@media (max-width: 760px) {
+    .logos img {
+        height: min(41px, var(--logo-height));
+        width: 78%;
+    }
+    .logos .partner-mark:has(span) img {
+        height: 32px;
+    }
+    .logos .partner-mark span {
+        font-size: 12px;
+    }
+}
+
+#contributors .pins .badge:only-child {
+    margin: 0;
+    transform: rotate(6deg);
+}

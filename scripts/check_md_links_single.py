@@ -12,6 +12,7 @@ Behavior:
 - Internal/relative links:
     * Resolves relative to the file's directory.
     * Maps versioned site routes such as `/docs/dev/...` to their source tree.
+    * Checks public community plugin routes against their React components.
     * Follows explicit doc redirects only when their target source file exists.
     * If the path has no extension, tries the path itself, then `.md`, then `.mdx`,
       and also `<path>/index.md` / `<path>/index.mdx` (Docusaurus directory links).
@@ -127,6 +128,17 @@ def _doc_redirects(site_root: str):
     return redirects
 
 
+@lru_cache(maxsize=None)
+def _community_pages(site_root: str):
+    """Map public community routes to source files, excluding development previews."""
+    config = os.path.join(site_root, "config", "community-pages.json")
+    if not os.path.isfile(config):
+        return {}
+    with open(config, encoding="utf-8") as f:
+        return {page["path"].rstrip("/"): os.path.join(site_root, page["component"])
+                for page in json.load(f).values()}
+
+
 def resolve_internal(base_dir: str, target: str):
     """Return the resolved file path if target exists, else None."""
     path_part = unquote(target.split("#", 1)[0].split("?", 1)[0])
@@ -143,6 +155,10 @@ def resolve_internal(base_dir: str, target: str):
         # another redirect alone is not sufficient.
         path_part = _doc_redirects(site_root).get(path_part.rstrip("/"), path_part)
         rel = path_part.lstrip("/")
+        if rel.startswith("community/"):
+            component = _community_pages(site_root).get(rel.rstrip("/"))
+            if component:
+                return component if os.path.isfile(component) else None
         routed = re.match(r"(?:([a-z]{2}(?:-[A-Za-z0-9]+)*)/)?(docs/(dev|[^/]+)|community|releases|course)/(.*)", rel)
         if routed:
             locale, route, version, rest = routed.groups()

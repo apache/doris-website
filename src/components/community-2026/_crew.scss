@@ -1,0 +1,270 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.annual-2026 {
+    .crew {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        letter-spacing: normal;
+        line-height: 1;
+    }
+    .crew[data-crew='year'],
+    .crew[data-crew='closing'] {
+        > .traveler {
+            flex: 0 0 1em;
+            width: 1em;
+            font-size: inherit;
+        }
+    }
+    [data-crew='year'] {
+        font-size: 0.92em;
+        margin-top: -0.1em;
+    }
+    [data-crew='closing'] {
+        font-size: clamp(80px, 8vw, 100px);
+        margin: 0 auto 12px;
+    }
+    [data-crew='skyline'] {
+        position: absolute;
+        bottom: 1px;
+        z-index: 8;
+        left: 76%;
+        translate: -50% 0;
+        width: clamp(135px, 13vw, 212px);
+    }
+    [data-crew='first'],
+    [data-crew='second'],
+    [data-crew='third'] {
+        position: relative;
+        height: clamp(130px, 12vw, 185px);
+        pointer-events: none;
+        > .traveler {
+            position: absolute;
+            bottom: -8px;
+            left: 26%;
+            translate: -50% 0;
+            width: clamp(110px, 10vw, 172px);
+            z-index: 3;
+        }
+    }
+    [data-crew='second'] > .traveler {
+        left: 74%;
+    }
+    [data-crew='hanging'] {
+        position: absolute;
+        top: 0;
+        left: 70%;
+        width: clamp(110px, 10vw, 172px);
+        translate: -50% 0;
+        z-index: 3;
+        .traveler {
+            rotate: 180deg;
+        }
+        .traveler:hover .pose {
+            rotate: 8deg;
+        }
+    }
+    .crew-rail {
+        --crew-size: 90px;
+        --crew-offset: 165px;
+        min-height: var(--crew-size);
+    }
+    [data-crew='lookout'] {
+        position: absolute;
+        right: var(--crew-offset);
+        top: 50%;
+        translate: 0 -50%;
+        width: var(--crew-size);
+    }
+    [data-crew='lookout'] .traveler {
+        transform-origin: bottom center;
+    }
+
+    .traveler {
+        position: relative;
+        display: block;
+        aspect-ratio: 1;
+        width: 100%;
+        border-radius: 38%;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        color: inherit;
+        pointer-events: auto;
+        isolation: isolate;
+    }
+    .traveler canvas,
+    .traveler img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    .traveler .pose {
+        transform-origin: 50% 91%;
+        position: absolute;
+        inset: 0;
+        display: block;
+        transition: scale 0.3s cubic-bezier(0.2, 0.75, 0.15, 1);
+    }
+    .traveler:hover .pose,
+    .traveler:focus-visible .pose {
+        scale: 1.08;
+    }
+    .traveler:before {
+        content: '';
+        position: absolute;
+        inset: auto 16% 1% 16%;
+        height: 10%;
+        background: radial-gradient(ellipse, rgba(1, 19, 17, 0.33), transparent 67%);
+    }
+    .crew .traveler:before {
+        opacity: 0.52;
+    }
+    .traveler:hover,
+    .traveler:focus-visible {
+        z-index: 5;
+    }
+    .crew-tip {
+        position: fixed;
+        z-index: 140;
+        pointer-events: none;
+        max-width: min(292px, 90vw);
+        font: 590 14px/1.42 var(--font-family-base);
+        text-align: center;
+        border-radius: 7px;
+        letter-spacing: normal;
+        white-space: nowrap;
+        background: var(--brand-ink);
+        color: var(--brand-paper);
+        padding: 7px 14px;
+        box-shadow: 0 6px 24px rgb(var(--brand-ink-rgb) / 16%);
+        opacity: 0;
+        translate: 0 6px;
+        transition:
+            opacity 0.18s,
+            translate 0.2s;
+    }
+    .crew-tip.on {
+        opacity: 1;
+        translate: 0 0;
+    }
+    .crew-tip::after {
+        content: '';
+        position: absolute;
+        left: var(--pointer, 50%);
+        width: 11px;
+        height: 11px;
+        bottom: -4px;
+        transform: translateX(-50%) rotate(45deg);
+        background: inherit;
+    }
+    .crew-tip.under::after {
+        bottom: auto;
+        top: -4px;
+    }
+    .celebration {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 88;
+        pointer-events: none;
+    }
+    .traveler[data-friend='1'] canvas {
+        height: 200%;
+        inset: -100% 0 0;
+    }
+    .traveler [hidden],
+    .edge-friend[hidden],
+    .edge-friend .traveler[hidden] {
+        display: none;
+    }
+    .edge-friend {
+        position: fixed;
+        left: 0;
+        top: 45%;
+        z-index: 8;
+        width: 112px;
+        pointer-events: none;
+    }
+    .edge-friend .traveler {
+        rotate: 70deg;
+    }
+    .edge-friend.east {
+        left: auto;
+        right: 0;
+    }
+    .edge-friend.east .traveler {
+        rotate: -70deg;
+    }
+    .edge-friend .traveler::before {
+        display: none;
+    }
+    @media (max-width: 979px), (prefers-reduced-motion: reduce) {
+        .edge-friend {
+            display: none;
+        }
+    }
+
+    @media (max-width: 760px) {
+        [data-crew='skyline'] {
+            left: 84%;
+            width: clamp(98px, 24vw, 135px);
+        }
+        [data-crew='first'],
+        [data-crew='second'],
+        [data-crew='third'] {
+            height: 117px;
+        }
+        .crew-rail {
+            --crew-size: 66px;
+            --crew-offset: 0px;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .traveler .pose {
+            scale: 1 !important;
+        }
+    }
+    @supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 34%) {
+        @media (min-width: 761px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+            .annual-hero {
+                view-timeline-name: --annual-hero;
+                view-timeline-inset: var(--navbar-next-height, 65px) 0;
+                [data-crew='skyline'] {
+                    animation: crew-arrival ease-out both;
+                    animation-timeline: --annual-hero;
+                    animation-range: exit-crossing 4% exit-crossing 38%;
+                }
+            }
+        }
+    }
+}
+@keyframes crew-arrival {
+    from {
+        transform: translate(42vw, 40%) rotate(28deg);
+    }
+    to {
+        transform: translate(0, 0) rotate(0);
+    }
+}

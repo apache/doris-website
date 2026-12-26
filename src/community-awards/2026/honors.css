@@ -1,0 +1,800 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+.chapter,
+.closing,
+dialog {
+    --ground: var(--brand-cream-light);
+    --text: var(--brand-ink);
+    --accent: var(--brand-primary-deep);
+    --dim: color-mix(in srgb, var(--text) 74%, var(--ground));
+    --rule: color-mix(in srgb, var(--text) 18%, transparent);
+    --pale: color-mix(in srgb, var(--text) 6%, var(--ground));
+    --radius: 6px;
+    color: var(--text);
+    background: var(--ground);
+}
+.chapter {
+    padding-block: var(--annual-section);
+    position: relative;
+}
+.chapter + .chapter {
+    border-top: 1px solid var(--rule);
+}
+:is(#members, #contributors) {
+    --ground: var(--brand-paper);
+}
+.closing {
+    --ground: var(--brand-primary-darker);
+    --text: var(--brand-cream-light);
+    --accent: var(--brand-accent);
+    text-align: center;
+    padding-block: var(--annual-section);
+}
+dialog h2 {
+    font: 730 clamp(38px, 4.1vw, 62px)/1.03 var(--sans);
+    letter-spacing: -0.038em;
+    text-wrap: balance;
+}
+.chapter p,
+.closing p {
+    color: var(--dim);
+    max-width: 65ch;
+}
+.chapter strong,
+dialog strong {
+    font-weight: 650;
+    letter-spacing: -0.018em;
+}
+.chapter small,
+dialog small {
+    font-size: var(--annual-caption);
+    line-height: 1.45;
+    display: block;
+    color: var(--dim);
+    margin-top: 3px;
+}
+.pins {
+    display: flex;
+    align-items: center;
+    padding-right: 12px;
+}
+@media (min-width: 761px) {
+    /* Keep the outer edge inside the grid while the badges rotate. */
+    .intro > :is(.pins, .badge) {
+        margin-right: clamp(14px, 1.15vw, 18px);
+    }
+}
+.badge {
+    display: block;
+    flex: none;
+    width: clamp(105px, 10vw, 148px);
+}
+.badge img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1/1.04;
+    object-fit: contain;
+    transition: transform 0.45s var(--ease);
+}
+.pins .badge:first-child {
+    transform: rotate(-9deg);
+}
+.pins .badge:last-child {
+    transform: rotate(8deg);
+    margin-left: -16px;
+}
+.badge:hover img {
+    transform: translateY(-5px) rotate(8deg) scale(1.06);
+}
+.chapter a:not(.partner-mark, .badge),
+.text-link,
+.closing a,
+.card-tools a,
+.next {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 620;
+}
+.chapter a:not(.partner-mark, .badge):hover,
+.text-link:hover,
+.closing a:hover,
+.card-tools a:hover,
+.next:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.outline,
+.fill,
+.step,
+.x-btn,
+.cheer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-weight: 620;
+    font-size: 15px;
+    padding: 13px 22px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    transition:
+        background 0.2s,
+        color 0.2s,
+        transform 0.25s;
+}
+.outline {
+    margin: 38px auto 0;
+    display: flex;
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.outline:hover,
+.step:hover,
+.x-btn:hover,
+.cheer:hover,
+.fill {
+    background: var(--accent);
+    color: var(--ground);
+}
+.fill {
+    border-color: transparent;
+}
+.fill:not(:disabled):hover {
+    transform: translateY(-2px);
+}
+.fill:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
+.winners {
+    --columns: 5;
+    --gutter: var(--annual-gap);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 52px var(--gutter);
+}
+.winner {
+    flex: 0 0 calc((100% + var(--gutter)) / var(--columns) - var(--gutter));
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    min-width: 0;
+    text-align: center;
+    position: relative;
+}
+.portrait {
+    position: relative;
+    display: block;
+    width: min(70%, 156px);
+    margin: 0 auto 22px;
+    aspect-ratio: 1;
+}
+.portrait .photo,
+.mini .photo,
+.avatar .photo,
+.initials {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 50%;
+    background-color: var(--pale);
+}
+.portrait .photo {
+    transition: transform 0.45s var(--ease);
+}
+.portrait::before,
+.avatar::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid var(--rule);
+    transition:
+        transform 0.45s var(--ease),
+        border-color 0.4s;
+}
+.winner .glint {
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 35px;
+    background: var(--brand-accent);
+    color: var(--brand-primary-darker);
+    border: 3px solid var(--ground);
+    position: absolute;
+    bottom: 0;
+    right: 2%;
+    border-radius: 50%;
+    transition: transform 0.6s var(--ease);
+}
+.winner strong {
+    white-space: normal;
+    font-size: var(--annual-body);
+    line-height: 1.22;
+    text-wrap: balance;
+}
+.organization {
+    text-wrap: balance;
+    font-size: var(--annual-caption);
+    line-height: 1.45;
+    color: var(--dim);
+    margin-top: 4px;
+}
+.winner:is(:hover, :focus-visible) .photo {
+    transform: scale(1.045);
+}
+.winner:is(:hover, :focus-visible) .portrait::before {
+    border-color: var(--accent);
+    transform: scale(1.06);
+}
+.winner:is(:hover, :focus-visible) .glint {
+    transform: rotate(90deg) scale(1.12);
+}
+.step,
+.x-btn,
+.cheer {
+    padding: 0;
+    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    color: var(--accent);
+}
+.members-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 34px var(--annual-gap);
+    padding-top: 36px;
+    border-top: 1px solid var(--rule);
+}
+.member {
+    text-align: left;
+    align-self: start;
+}
+.member strong {
+    font-size: 18px;
+}
+.apache-id {
+    font: 500 13px var(--mono);
+    color: var(--dim);
+    margin-left: 5px;
+    overflow-wrap: anywhere;
+}
+.member em {
+    font: 600 12px var(--sans);
+    color: var(--accent);
+    margin-left: 8px;
+    white-space: nowrap;
+}
+.member:hover strong,
+.voice:hover strong {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.voice-key {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--dim);
+    font-size: 14px;
+    margin: -14px 0 26px;
+}
+.voice-key svg {
+    color: var(--accent);
+}
+.voices-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px var(--annual-gap);
+}
+.voice,
+.hit {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.voice strong {
+    display: block;
+    font-size: 16px;
+    line-height: 1.25;
+}
+.mini {
+    display: block;
+    position: relative;
+    flex: none;
+    width: 54px;
+    aspect-ratio: 1;
+}
+.mini .photo {
+    position: absolute;
+    inset: 0;
+}
+.initials {
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    font-weight: 620;
+}
+.mini > span[title] {
+    position: absolute;
+    bottom: -2px;
+    right: -3px;
+    background: var(--brand-accent);
+    color: var(--brand-ink);
+    border-radius: 50%;
+    width: 21px;
+    height: 21px;
+    display: grid;
+    place-items: center;
+}
+.wall-toolbar {
+    position: sticky;
+    z-index: 5;
+    top: calc(var(--nav-offset) - 1px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 0;
+    background: var(--ground);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 36px;
+}
+.wall-toolbar > span {
+    font-size: 14px;
+    color: var(--dim);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+#contributors .intro {
+    margin-bottom: 20px;
+}
+.inputbox {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    padding: 0 15px;
+    border: 1px solid color-mix(in srgb, var(--text) 40%, transparent);
+    border-radius: var(--radius);
+    max-width: 100%;
+    min-width: 0;
+    cursor: text;
+}
+.inputbox:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+.inputbox svg {
+    flex: none;
+    color: var(--dim);
+}
+.inputbox input {
+    outline: none;
+    flex: 1;
+    padding: 13px 0;
+    min-width: 0;
+    border: none;
+    font: 500 16px var(--sans);
+    background: none;
+    caret-color: var(--accent);
+}
+.inputbox input::placeholder {
+    color: var(--dim);
+    font-weight: 400;
+}
+.wall-toolbar .inputbox {
+    width: 370px;
+}
+.github-wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 28px 8px;
+}
+.contributor {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+    padding: 6px 2px;
+}
+.contributor strong {
+    font: 530 13px/1.35 var(--mono);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    text-wrap: balance;
+}
+.avatar {
+    display: block;
+    position: relative;
+    width: 68px;
+    aspect-ratio: 1;
+    transition: transform 0.4s var(--ease);
+}
+.avatar::before {
+    inset: -4px;
+}
+.contributor:is(:hover, :focus-visible) .avatar {
+    transform: translateY(-4px) scale(1.06);
+}
+.contributor:is(:hover, :focus-visible) .avatar::before {
+    border: 2px solid var(--accent);
+}
+.contributor:is(:hover, :focus-visible) strong {
+    color: var(--accent);
+}
+#empty {
+    margin: 2rem 0;
+    text-align: center;
+}
+.closing p {
+    margin-inline: auto;
+}
+.next-year {
+    --accent: color-mix(in srgb, var(--brand-accent) 90%, var(--text));
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin-top: 28px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.jump {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    z-index: 6;
+    bottom: 22px;
+    right: 18px;
+    background: var(--accent);
+    color: var(--ground);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    box-shadow: 0 4px 14px #0002;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+.jump.visible {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Search and individual recognition */
+dialog {
+    width: min(650px, 94vw);
+    border: none;
+    border-radius: 16px;
+    padding: 0 26px 26px;
+    max-height: 94svh;
+    overscroll-behavior: contain;
+}
+dialog::backdrop {
+    background: rgba(1, 19, 13, 0.75);
+    backdrop-filter: blur(6px);
+}
+.modal-top,
+.card-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.modal-top {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    padding: 16px 0;
+    background: var(--ground);
+    font-size: 16px;
+    font-weight: 650;
+}
+.modal-top .x-btn,
+.cheer {
+    width: 39px;
+    height: 39px;
+}
+#finder {
+    max-width: 550px;
+}
+#finder h2 {
+    font-size: 32px;
+}
+.results-heading {
+    color: var(--dim);
+    font-size: 14px;
+    margin: 19px 0 12px;
+}
+.results {
+    height: min(50svh, 480px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.hit {
+    width: 100%;
+    padding: 12px 8px;
+    border-top: 1px solid var(--rule);
+}
+.hit:hover,
+.hit:focus-visible {
+    background: var(--pale);
+    outline-offset: -3px;
+}
+.hit svg {
+    margin-left: auto;
+    flex: none;
+    color: var(--accent);
+}
+.hit .mini {
+    width: 43px;
+}
+.memento {
+    position: relative;
+    overflow: hidden;
+    border-radius: 7px;
+}
+.card-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--pale);
+    color: var(--dim);
+}
+#card {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.foil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.foil span {
+    position: absolute;
+    width: 6px;
+    height: 11px;
+    border-radius: 1px;
+    opacity: 0;
+}
+.caption {
+    text-align: center;
+    padding: 21px 10px;
+}
+#honor h2 {
+    font-size: clamp(23px, 3vw, 32px);
+    overflow-wrap: anywhere;
+}
+.caption > span {
+    font-size: 15px;
+    display: block;
+    margin-top: 5px;
+    color: var(--accent);
+    font-weight: 560;
+}
+.caption p {
+    margin: 10px auto 0;
+    max-width: 53ch;
+    font-size: 16px;
+    color: var(--dim);
+}
+.caption button {
+    margin-top: 14px;
+}
+.card-tools {
+    border-top: 1px solid var(--rule);
+    padding-top: 17px;
+}
+.card-tools .cheer {
+    margin-left: auto;
+}
+@media (max-width: 1040px) {
+    .winners {
+        row-gap: 36px;
+    }
+    .voices-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .members-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px var(--annual-gap);
+    }
+    .jump {
+        width: 38px;
+        height: 38px;
+        right: 9px;
+        bottom: 10px;
+    }
+}
+@media (max-width: 820px) {
+    .intro .badge {
+        width: 94px;
+    }
+    .winners {
+        --columns: 3;
+    }
+    .voices-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .github-wall {
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    }
+}
+@media (max-width: 760px) {
+    .intro.annual-heading > :last-child {
+        grid-row: 1;
+    }
+}
+@media (max-width: 620px) {
+    .intro .badge {
+        width: 76px;
+    }
+    .winners {
+        --columns: 2;
+        row-gap: 30px;
+    }
+    .portrait {
+        margin-bottom: 17px;
+        width: 72%;
+    }
+    .winner .glint {
+        width: 29px;
+        height: 29px;
+        border-width: 2px;
+    }
+    .members-grid {
+        padding-top: 24px;
+        grid-template-columns: 1fr;
+    }
+    .member em {
+        margin-left: 4px;
+    }
+    .voices-grid {
+        gap: 20px var(--annual-gap);
+    }
+    .voice {
+        flex-direction: column;
+        gap: 9px;
+        align-self: start;
+        text-align: center;
+    }
+    .voice-key {
+        margin-top: 0;
+    }
+    .wall-toolbar > span {
+        font-size: 13px;
+    }
+    .github-wall {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px 6px;
+    }
+    .contributor strong {
+        font-size: 12px;
+    }
+    .avatar {
+        width: 60px;
+    }
+    .closing {
+        padding: 44px 0 50px;
+    }
+    .next-year {
+        flex-direction: column;
+        gap: 18px;
+    }
+    .jump {
+        width: 33px;
+        height: 33px;
+    }
+    dialog {
+        padding: 0 15px 18px;
+        border-radius: 12px;
+    }
+    .modal-top {
+        padding: 12px 0;
+        font-size: 14px;
+    }
+    .caption {
+        padding-inline: 0;
+    }
+    .caption p {
+        font-size: 15px;
+    }
+    .card-tools {
+        gap: 12px;
+    }
+    .card-tools .fill {
+        padding: 11px 14px;
+        font-size: 14px;
+        gap: 6px;
+    }
+    .card-tools a {
+        font-size: 14px;
+    }
+    .card-tools .cheer {
+        width: 35px;
+        height: 35px;
+    }
+}
+@media (max-width: 375px) {
+    .inputbox {
+        gap: 6px;
+        padding: 0 9px;
+    }
+    .wall-toolbar > span {
+        display: none;
+    }
+    .card-tools {
+        gap: 6px;
+    }
+    .card-tools .fill {
+        padding: 10px;
+    }
+}
+
+.contributor.spotlight .avatar::before,
+.contributor:only-of-type .avatar::before,
+.contributor.match .avatar::before {
+    border: 2px solid var(--accent);
+}
+.contributor.spotlight strong,
+.contributor.match strong {
+    color: var(--accent);
+    font-weight: 750;
+}
+.contributor.spotlight .avatar,
+.contributor.match .avatar {
+    transform: scale(1.12) translateY(-4px);
+}
+.contributor:focus-visible {
+    outline-offset: 0;
+    border-radius: 10px;
+}
+.contributor.spotlight:focus {
+    outline: none;
+}
+#finder .inputbox input {
+    width: 0;
+}
+@media (max-width: 480px) {
+    .jump {
+        bottom: 6px;
+        right: 5px;
+        height: 30px;
+        width: 30px;
+    }
+    .card-tools a svg {
+        width: 13px;
+    }
+    .modal-top {
+        gap: 10px;
+    }
+}

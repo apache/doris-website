@@ -1,0 +1,153 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements. See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership. The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License. You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+#hero .trophy-intro {
+    z-index: 4;
+}
+#hero .trophy-cta:hover svg {
+    transform: scale(1.12);
+}
+#hero .trophy-stage {
+    width: min(100%, 62svh, 560px);
+    position: relative;
+    z-index: 2;
+    user-select: none;
+}
+#hero .trophy-stage::before {
+    content: '';
+    position: absolute;
+    inset: -18% -33%;
+    mask-image: linear-gradient(transparent 10%, black 35%);
+    background: radial-gradient(
+        ellipse closest-side,
+        rgb(var(--brand-primary-glow-rgb) / 58%),
+        rgb(var(--brand-primary-glow-rgb) / 32%) 45%,
+        transparent 100%
+    );
+}
+#hero .trophy-shadow {
+    position: absolute;
+    width: 68%;
+    height: 9%;
+    bottom: -5%;
+    left: 6%;
+    background: radial-gradient(ellipse closest-side, rgb(var(--brand-shadow-rgb) / 55%), transparent);
+    filter: blur(9px);
+}
+#hero .trophy-depth,
+#hero .trophy-foil {
+    position: absolute;
+    inset: 0;
+}
+#hero .trophy-depth {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+    border-radius: 50%;
+    -webkit-tap-highlight-color: transparent;
+}
+#hero .trophy-depth:active {
+    cursor: grabbing;
+}
+#hero .trophy-depth:focus-visible {
+    outline-color: var(--brand-paper);
+}
+#hero .trophy-depth canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+#trophy-help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+#hero .trophy-foil {
+    pointer-events: none;
+}
+#hero .trophy-foil i {
+    position: absolute;
+    width: 2.6%;
+    aspect-ratio: 1.75;
+    background: linear-gradient(110deg, #ee9811, #ffda54 34%, #fff699 66%, #f6bc1e);
+    border-radius: 0 4% 16% 4%;
+}
+#hero .trophy-foil i:nth-child(even) {
+    background: linear-gradient(140deg, #00a978, #74ffcf 68%, #36d89d);
+}
+#hero .trophy-foil i:nth-child(1) {
+    top: 16%;
+    left: -11%;
+    rotate: -31deg;
+}
+#hero .trophy-foil i:nth-child(2) {
+    top: 0;
+    left: -6%;
+    rotate: 57deg;
+    width: 3.5%;
+}
+#hero .trophy-foil i:nth-child(3) {
+    top: 58%;
+    left: -7%;
+    rotate: 31deg;
+    width: 3.7%;
+}
+#hero .trophy-foil i:nth-child(4) {
+    top: 88%;
+    left: -13%;
+    rotate: 110deg;
+    width: 2%;
+}
+#hero .trophy-foil i:nth-child(5) {
+    top: 12%;
+    left: 105%;
+    rotate: -47deg;
+    width: 3.3%;
+}
+#hero .trophy-foil i:nth-child(6) {
+    top: 68%;
+    left: 101%;
+    rotate: -21deg;
+}
+#hero .trophy-foil i:nth-child(7) {
+    top: 81%;
+    left: 94%;
+    rotate: 40deg;
+    width: 2%;
+}
+#hero .trophy-foil i:nth-child(8) {
+    top: 95%;
+    left: 86%;
+    rotate: 61deg;
+    width: 4%;
+}
+@media (max-width: 760px) {
+    #hero .trophy-stage {
+        width: min(68vw, 350px);
+        z-index: 4;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #hero .trophy-stage {
+        transform: none !important;
+    }
+}

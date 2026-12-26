@@ -1,0 +1,10 @@
+{
+    "awards": {
+        "path": "community/awards/2026/",
+        "component": "src/community-awards/2026/CommunityAwards.tsx"
+    },
+    "recap": {
+        "path": "community/recap/2026/",
+        "component": "src/community-recap/2026/Recap.tsx"
+    }
+}
