@@ -33,7 +33,7 @@ function buildNavItems(
     archivedDocsHref: string,
     releasesHref: string,
     roadmapHref: string,
-    joinCommunityHref: string,
+    contributorGuideHref: string,
     communityReportHref: string,
 ): NavItem[] {
     return [
@@ -107,7 +107,7 @@ function buildNavItems(
                     href: communityReportHref,
                 },
                 { label: translate({ id: 'homepage.navbar.022', message: 'Roadmap' }), href: roadmapHref },
-                { label: translate({ id: 'homepage.navbar.023', message: 'Build with Us' }), href: joinCommunityHref },
+                { label: translate({ id: 'homepage.navbar.023', message: 'Build with Us' }), href: contributorGuideHref },
                 {
                     label: translate({ id: 'homepage.navbar.024', message: 'Join GitHub Discussions' }),
                     href: 'https://github.com/apache/doris/discussions',
@@ -200,7 +200,7 @@ export function NavbarNext(): JSX.Element {
     const archivedDocsHref = '/archived-docs';
     const releasesHref = `/releases/all-release`;
     const roadmapHref = `/community/roadmap`;
-    const joinCommunityHref = `/community/join-community`;
+    const contributorGuideHref = '/community/how-to-contribute/contribute-to-doris';
     // The community report is an ordinary page, so a locale that renders the
     // default locale's ordinary pages links to it without a prefix.
     const communityReportHref = `/community-report`;
@@ -211,7 +211,7 @@ export function NavbarNext(): JSX.Element {
         archivedDocsHref,
         releasesHref,
         roadmapHref,
-        joinCommunityHref,
+        contributorGuideHref,
         communityReportHref,
     );
     const homeHref = '/';

@@ -77,7 +77,7 @@ function buildRedirectIndex() {
         add(`${prefix}/docs/4.x/getting-started/what-is-apache-doris`, `${prefix}/docs`);
         // Community has no root document; use its first sidebar page as the
         // entry instead of exposing the deployment server's directory listing.
-        add(`${prefix}/community/join-community`, `${prefix}/community`);
+        add(`${prefix}/community/how-to-contribute/contribute-to-doris`, `${prefix}/community`);
     }
 
     // Decommissioned standalone pages whose content moved into the
@@ -418,6 +418,7 @@ const config = {
                 path: 'community',
                 routeBasePath: '/community',
                 sidebarPath: require.resolve('./sidebarsCommunity.json'),
+                versions: { current: { label: 'Community' } },
                 // Community docs are unversioned; the document header always shows their
                 // last-updated date (see src/theme/DocItem/Layout).
                 showLastUpdateTime: true,
