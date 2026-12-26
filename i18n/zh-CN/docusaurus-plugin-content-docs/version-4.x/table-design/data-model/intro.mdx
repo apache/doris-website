@@ -2,133 +2,143 @@
 {
     "title": "表模型概述",
     "language": "zh-CN",
-    "description": "Doris 表模型选型指南：明细模型保留原始数据、主键模型按主键去重更新、聚合模型预聚合加速分析查询。"
+    "description": "通过同一组广告点击数据，对比 Apache Doris 明细模型（Duplicate Key）、主键模型（Unique Key）和聚合模型（Aggregate Key）的查询结果，了解如何设计排序键、处理乱序更新和重复写入。"
 }
 ---
 
 import GettingStartedCard from '@site/src/components/getting-started-card/getting-started-card';
+import TableModelComparison, {Supported, Unsupported} from '@site/src/components/TableModelComparison';
 
-{/* 知识类型: 架构选型决策 */}
-{/* 适用场景: 建表选型 / 数据建模 */}
+在 Doris 中，**表模型**（Table Model）决定了相同 Key 的数据再次写入后，查询能看到哪些记录。要保留每一行，选**明细模型**（Duplicate Key）。只需要当前状态，选**主键模型**（Unique Key）。要按固定维度汇总指标，选**聚合模型**（Aggregate Key）。
 
-在 Doris 中建表时必须指定**表模型**（Table Model），它决定了数据的存储、去重、聚合与更新方式。Doris 提供三种表模型：**明细模型**（Duplicate Key）、**主键模型**（Unique Key）和**聚合模型**（Aggregate Key），分别覆盖原始数据保留、按主键更新、预聚合分析三类典型场景。表模型在建表后不可修改，因此选型至关重要。
+Doris 内表的表模型在建表后不能直接修改。建表时，如果没有指定表模型，也没有为列指定聚合函数，默认使用明细模型。
+
+## 同一组数据，三种查询结果 {#三种表模型详解}
+
+假设同一条广告在上午 9 点上报了 10 次点击，下午 3 点又上报了 12 次。三张表都以广告 ID 和日期 `(ad_id, report_date)` 为 Key，两条记录分两次提交。图中每行左侧是上报时间，右侧是点击数。聚合表对这两列分别取最大值（`MAX`）和总和（`SUM`）。
+
+<TableModelComparison />
+
+假设两次上报按时间顺序各写入一次，应该选择哪种模型？这取决于下午上报的 **12** 代表什么。
+
+- 如果是**截至下午 3 点的累计值**，其中已经包含上午的 10 次。要查看当天最新进度，用主键模型保留 12。使用 `SUM` 会重复计算上午的点击。
+- 如果是**上午 9 点之后新增的点击数**，要统计全天总量，用聚合模型对 `clicks` 求和，得到 22。使用主键模型会丢掉上午的增量。
+- 如果要**核对每次上报的内容**，用明细模型保留两条记录。还需要加速固定报表时，可以在明细表上创建[同步物化视图](../../query-acceleration/materialized-view/sync-materialized-view.md)（Synchronous Materialized View）。
+
+<details>
+<summary>用 SQL 验证三种模型的查询结果</summary>
+
+在空的测试数据库中执行以下 SQL。需要建表、写入和查询权限。示例使用单副本，便于在单个 BE 上运行。生产环境请按可靠性要求设置副本数。
+
+```sql
+CREATE TABLE ad_reports (
+    ad_id INT NOT NULL,
+    report_date DATE NOT NULL,
+    report_time DATETIME NOT NULL,
+    clicks BIGINT NOT NULL
+)
+DUPLICATE KEY(ad_id, report_date)
+DISTRIBUTED BY HASH(ad_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+CREATE TABLE ad_latest (
+    ad_id INT NOT NULL,
+    report_date DATE NOT NULL,
+    report_time DATETIME NOT NULL,
+    clicks BIGINT NOT NULL
+)
+UNIQUE KEY(ad_id, report_date)
+DISTRIBUTED BY HASH(ad_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+CREATE TABLE ad_totals (
+    ad_id INT NOT NULL,
+    report_date DATE NOT NULL,
+    report_time DATETIME MAX NOT NULL,
+    clicks BIGINT SUM NOT NULL
+)
+AGGREGATE KEY(ad_id, report_date)
+DISTRIBUTED BY HASH(ad_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO ad_reports VALUES (42, '2026-01-02', '2026-01-02 09:00:00', 10);
+INSERT INTO ad_latest  VALUES (42, '2026-01-02', '2026-01-02 09:00:00', 10);
+INSERT INTO ad_totals  VALUES (42, '2026-01-02', '2026-01-02 09:00:00', 10);
+
+INSERT INTO ad_reports VALUES (42, '2026-01-02', '2026-01-02 15:00:00', 12);
+INSERT INTO ad_latest  VALUES (42, '2026-01-02', '2026-01-02 15:00:00', 12);
+INSERT INTO ad_totals  VALUES (42, '2026-01-02', '2026-01-02 15:00:00', 12);
+
+SELECT 'ad_reports' AS source_table, report_time, clicks FROM ad_reports
+UNION ALL
+SELECT 'ad_latest', report_time, clicks FROM ad_latest
+UNION ALL
+SELECT 'ad_totals', report_time, clicks FROM ad_totals
+ORDER BY source_table, report_time;
+```
+
+按顺序执行一次，等所有写入可见后，预期查询结果如下。
+
+```text
+source_table  report_time          clicks
+ad_latest     2026-01-02 15:00:00      12
+ad_reports    2026-01-02 09:00:00      10
+ad_reports    2026-01-02 15:00:00      12
+ad_totals     2026-01-02 15:00:00      22
+```
+
+在 `ad_totals` 中，`MAX` 保留最晚的上报时间，`SUM` 累加点击数。此时 `SELECT COUNT(*) FROM ad_totals;` 返回 `1`，表示只有一个广告与日期的组合。它不能用来统计原始上报次数。
+
+</details>
 
 ## 按场景选择表模型
 
-下表帮助您在建表前快速判断应使用哪种表模型：
+即使数据来自同一个订单系统，也可能需要不同的表模型。先确定查询结果中的一行代表什么，再选择模型和 Key。
 
-| 业务场景                                       | 推荐模型                       | 关键特征                                |
-| ------------------------------------------ | -------------------------- | ----------------------------------- |
-| 日志、事件、行为分析等需保留全部原始记录                       | **明细模型**（Duplicate Key）    | Key 列允许重复，适合任意维度的 Ad-hoc 查询          |
-| 实时维表、订单、用户画像等需按主键更新                        | **主键模型**（Unique Key）       | Key 列唯一，仅保留同 Key 的最新数据               |
-| 报表汇总、流量统计等需预聚合的固定分析                        | **聚合模型**（Aggregate Key）    | 按 Key 列预聚合，减少扫描量与计算量                 |
+| 业务需求 | 一行代表什么 | 推荐模型和 Key 示例 |
+| --- | --- | --- |
+| 追溯下单、付款、退款的完整过程 | 一次状态变更 | [明细模型](./duplicate) `DUPLICATE KEY(order_id, event_time)` |
+| 查询订单当前是否已退款 | 一笔订单的当前状态 | [主键模型](./unique) `UNIQUE KEY(order_id)` |
+| 按门店统计每日销售额 | 一家门店一天的销售汇总 | [聚合模型](./aggregate) `AGGREGATE KEY(store_id, sale_date)`，对交易增量求和 |
 
-## 三种表模型详解
+如果既要追溯历史，又要查询当前状态，可以分别维护事件明细表和订单状态表。只保留当前状态或汇总结果，之后就无法从这张表还原每次变更。
 
-### 明细模型（Duplicate Key Model）
+## 如何设计 Key 列与排序键（Sort Key） {#排序键sort-key}
 
-- **核心机制**：允许指定的 Key 列重复，存储层保留全部写入数据，不做去重或聚合。
-- **适用场景**：必须保留所有原始数据记录的情况，例如日志、明细事件、行为流水等。
-- **优势**：不受聚合约束，可充分利用列式存储——查询时只读取相关列，无需读取全部 Key 列，适合任意维度的 Ad-hoc 查询。
-- **限制**：无法利用预聚合带来的查询加速。
-- **详细说明**：[明细模型](./duplicate)
+一个 Key 可以由一列或多列组成。显式声明 Key 时，**键列**（Key Columns）必须按声明顺序排在表的最前面，其余列称为**值列**（Value Columns）。排序键决定数据在存储层的排列顺序。
 
-### 主键模型（Unique Key Model）
+- **明细模型**（Duplicate Key Model）的 Key 决定存储顺序。即使两行所有列都相同，两行也都会保留。优先把经常用于等值或范围过滤的列放在前面，便于利用[前缀索引](../index/prefix-index.md)（Prefix Index）。
+- **主键模型**（Unique Key Model）的 Key 标识要更新的那一行。要为每笔订单保留一个状态，使用 `UNIQUE KEY(order_id)`。如果把 `update_time` 也加入主键，同一订单在不同时间的更新会变成多行。
+- **聚合模型**（Aggregate Key Model）的 Key 决定分组粒度。将 `product_id` 加入 `AGGREGATE KEY(store_id, sale_date)` 后，每家门店每天的每种商品会分别汇总。各 Value 列按建表时指定的函数合并，例如 `SUM`、`MAX` 或 `REPLACE`。
 
-- **核心机制**：每行的 Key 值唯一，存储层针对每个 Key 仅保留最新写入的数据。
-- **适用场景**：需要唯一主键约束、且数据会被持续更新的情况，例如实时维表、订单状态、用户画像。
-- **优势**：保证主键唯一性，支持 `UPDATE` 与 `DELETE` 语句，支持导入时整行更新与部分列更新。
-- **限制**：无法利用 ROLLUP 等预聚合带来的查询加速。
-- **详细说明**：[主键模型](./unique)
+默认情况下，主键表和聚合表也按 Key 排序。自 Doris 4.1.0 起，采用写时合并（Merge-on-Write）的主键表可以在[建表](../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE.md)时用 `ORDER BY` 单独指定排序键。例如，`UNIQUE KEY(order_id) ORDER BY (update_time)` 仍按订单号去重。
 
-### 聚合模型（Aggregate Key Model）
-
-- **核心机制**：按 Key 列对 Value 列进行预聚合，存储层仅保留聚合后的结果。
-- **适用场景**：维度固定的报表类查询，例如指标汇总、流量统计、广告点击聚合。
-- **优势**：通过预聚合大幅降低查询时的扫描数据量与计算量。
-- **限制**：
-    - 对 `count(*)` 查询不友好。
-    - Value 列的聚合方式在建表时已固定，进行其他类型的聚合查询时，需要考虑语意正确性。
-- **详细说明**：[聚合模型](./aggregate)
-
-:::tip 部分列更新
-主键模型与聚合模型均支持部分列更新，请查阅 [主键模型部分列更新](../../data-operate/update/update-of-unique-model) 与 [聚合模型部分列更新](../../data-operate/update/update-of-aggregate-model) 获取相关使用建议。
-:::
-
-## 排序键（Sort Key）
-
-{/* 知识类型: 概念定义 */}
-
-在 Doris 中，数据按列存储，一张表的列分为两类：
-
-- **Key 列**：用于分组与排序，建表时显式指定。
-- **Value 列**：跟随 Key 列存储，用于参与聚合计算。
-
-Key 列可由一个或多个字段组成。无论使用哪种表模型，建表时都需要指定 Key 列，数据在存储层会按 Key 列排序存储。Key 列在不同模型中的含义略有差异：
-
-| 表模型               | Key 列作用                |
-| ----------------- | ---------------------- |
-| 明细模型（Duplicate Key） | 仅用于排序，不强制唯一            |
-| 主键模型（Unique Key）    | 排序 + 唯一约束，用于按主键去重      |
-| 聚合模型（Aggregate Key） | 排序 + 唯一约束，用于按 Key 预聚合 |
-
-### 合理使用排序键的收益
-
-合理设计排序键可以从以下三方面提升性能：
-
-1. **加速查询性能**：排序键有助于减少数据扫描量。范围查询或过滤查询可基于排序键直接定位数据位置；需要排序的查询也能借助排序键加速。
-2. **优化数据压缩**：相似数据按排序键聚集存储，显著提升压缩率，降低存储空间占用。
-3. **降低去重成本**：在主键模型中，排序键能让 Doris 更高效地完成主键去重，保证数据唯一性。
-
-### 排序键设计建议
-
-设计 Key 列时，建议遵循以下原则：
-
-- **Key 列必须位于所有 Value 列之前**。
-- **优先选择整型类型**：整型在计算与查找效率上远高于字符串。
-- **整型长度够用即可**：在满足业务范围的前提下，选择尽可能短的整型类型。
-- **`VARCHAR` 与 `STRING` 长度够用即可**：避免预留过长的字段长度。
+选择 Key 列类型时，优先使用能覆盖取值范围的整型。字符串键可以使用 `VARCHAR(n)`，按 UTF-8 字节数设置长度。[`STRING`](../../sql-manual/basic-element/sql-data-types/string-type/STRING.md) 只能用于 Value 列。
 
 ## 表模型能力对比
 
-下表汇总了三种表模型在去重、视图、更新与导入方面的能力差异：
+| 操作 | 明细模型 | 主键模型 | 聚合模型 |
+| --- | --- | --- | --- |
+| 再次写入相同 Key 的完整行 | 追加一行 | 默认整行覆盖 | 按列聚合 |
+| 导入时更新部分列 | <Unsupported /> | 写时合并表需开启部分列更新 | 可用 `REPLACE_IF_NOT_NULL` 保留原值 |
+| `UPDATE` | <Unsupported /> | <Supported /> | <Unsupported /> |
+| [`DELETE`](../../data-operate/delete/delete-manual.md) | 支持条件删除 | 支持条件删除和 `USING` 关联删除 | 只能按 Key 列指定条件，条件列须存在于所有 Rollup 中 |
+| 同步物化视图 | <Supported /> | 可调整列顺序，不能用于聚合 | <Supported /> |
+| 异步物化视图 | <Supported /> | <Supported /> | <Supported /> |
 
-| 能力              | 明细模型           | 主键模型 | 聚合模型 |
-| --------------- | -------------- | ---- | ---- |
-| Key 列唯一约束       | 不支持，Key 列可以重复  | 支持   | 支持   |
-| 同步物化视图          | 支持             | 支持   | 支持   |
-| 异步物化视图          | 支持             | 支持   | 支持   |
-| `UPDATE` 语句     | 不支持            | 支持   | 不支持  |
-| `DELETE` 语句     | 部分支持           | 支持   | 不支持  |
-| 导入时整行更新         | 不支持            | 支持   | 不支持  |
-| 导入时部分列更新        | 不支持            | 支持   | 部分支持 |
+导入时只需更新部分字段，可以参考[部分列更新](../../data-operate/update/partial-column-update.md)（Partial Column Update）。主键表上已有同步物化视图时，不支持部分列更新。
+
+## 常见选型错误
+
+- **把最后写入当成业务时间最新。** 主键表默认按写入版本决定哪一行生效。旧消息晚到时可能覆盖新状态。要按上报时间判断新旧，可在建表时用 `"function_column.sequence_col" = "report_time"` 指定[顺序列](../../data-operate/update/unique-update-concurrent-control.md)（Sequence Column），让上报时间更晚的记录生效。
+- **把聚合当成去重。** 如果下午的增量 12 又成功写入一次，`SUM` 会把它再加一次，结果变为 34。上游可能重复上报时，应先按事件 ID 去重，再做汇总。
+- **以为省略的列会保留原值。** 主键表默认执行整行写入（UPSERT），省略的列会用默认值或 `NULL` 补齐。只想修改部分字段时，先开启[主键模型部分列更新](../../data-operate/update/update-of-unique-model)。[聚合模型部分列更新](../../data-operate/update/update-of-aggregate-model)可使用 `REPLACE_IF_NOT_NULL`，但这种方式无法把已有值改为 `NULL`。
 
 ## 下一步
 
-了解模型差异后，可继续阅读各模型的详细文档：
-
 <div className="cards-grid">
-<GettingStartedCard
-    title="明细模型"
-    description="Duplicate Key 模型详解：建表语法与写入行为，适用于日志、事件等需保留原始记录的场景"
-    link="./duplicate"
-/>
-
-<GettingStartedCard
-    title="主键模型"
-    description="Unique Key 模型详解：主键去重、UPDATE/DELETE、部分列更新，适用于实时更新场景"
-    link="./unique"
-/>
-
-<GettingStartedCard
-    title="聚合模型"
-    description="Aggregate Key 模型详解：预聚合机制与聚合函数选择，适用于报表与指标汇总分析"
-    link="./aggregate"
-/>
-
-<GettingStartedCard
-    title="最佳实践"
-    description="表模型选型建议、聚合模型局限性，以及建表时 Key 列与数据类型的最佳实践"
-    link="./tips"
-/>
+<GettingStartedCard title="明细模型" description="创建日志明细表，验证重复写入后保留的记录" link="./duplicate" />
+<GettingStartedCard title="主键模型" description="按主键更新已有记录，选择整行或部分列更新" link="./unique" />
+<GettingStartedCard title="聚合模型" description="为不同指标选择聚合函数，验证分组汇总结果" link="./aggregate" />
+<GettingStartedCard title="最佳实践" description="用两批消费记录验证聚合结果、计数口径与主键覆盖规则" link="./tips" />
 </div>

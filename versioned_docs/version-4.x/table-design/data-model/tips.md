@@ -2,200 +2,165 @@
 {
     "title": "Table Model Best Practices",
     "language": "en",
-    "description": "Doris data model selection recommendations, column type conventions for table creation, count(*) limitations of the Aggregate model, Unique merge-on-write optimization, and detailed differences in Key column semantics."
+    "description": "Use two batches of purchases to see how the Doris table model and Key columns affect aggregation, COUNT(*) results, and query cost."
 }
 ---
 
 <!-- Knowledge type: Architecture selection decision + Configuration parameters + Performance tuning -->
 <!-- Applicable scenarios: Model selection before table creation / Understanding data models / count(*) performance optimization -->
 
-This document discusses things to keep in mind when using Doris data models, from the perspectives of model selection, table schema design, and model limitations. It helps you choose the right model and avoid common performance pitfalls.
+Why do an Aggregate table and a Unique table both return four rows for five purchases, yet show different amounts? The two batches below illustrate how to design keys, verify totals, and count rows.
 
 ## Data model selection recommendations
 
-The data model is determined when the table is created and **cannot be modified**. Choosing the right data model is therefore critical.
+Before creating a table, use the [Table Model Overview](./intro.mdx) to decide how to handle repeated keys.
 
 ### Comparison of the three models
 
-| Data model | Applicable scenarios            | Advantages                                                                  | Notes                                                                                                       |
-| ---------- | ------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Duplicate  | Ad-hoc queries on any dimension | Not bound by aggregation model constraints; takes full advantage of columnar storage (reads only required columns) | Cannot leverage pre-aggregation (but supported through asynchronous materialized views)                     |
-| Unique     | Requires primary key uniqueness and data updates | Guarantees primary key uniqueness; supports flexible updates                | Cannot leverage pre-aggregation (but supported through asynchronous materialized views)                     |
-| Aggregate  | Reporting queries with fixed patterns | Pre-aggregation significantly reduces the data scanned and computed at query time | `count(*)` queries are unfriendly; pay attention to semantic correctness when running aggregation queries that differ from the declared aggregation type |
+A Duplicate table can retain each purchase, a Unique table can replace a previous daily total with a new one, and an Aggregate table can add individual purchases to a daily total.
 
 ### Partial column update requirements
 
-If your business requires partial column updates, see the following documents for usage recommendations:
-
-- [Partial column update in the Unique model](../../data-operate/update/update-of-unique-model)
-- [Partial column update in the Aggregate model](../../data-operate/update/update-of-aggregate-model)
+- [Partial column updates in the Unique model](../../data-operate/update/update-of-unique-model) require merge-on-write and the appropriate load option. With the default whole-row upsert, omitted columns can receive default values or NULL.
+- [Partial column updates in the Aggregate model](../../data-operate/update/update-of-aggregate-model) can use `REPLACE_IF_NOT_NULL` to preserve omitted values. This function also ignores explicit NULLs, so you cannot use it to clear a value to NULL.
 
 ## Recommendations for column types when creating tables
 
 <!-- Knowledge type: Configuration parameters -->
 
-When creating a table, follow these conventions for column types and ordering:
-
-1. **Column order**: Key columns must come before all Value columns.
-2. **Prefer integer types**: Use integer types whenever possible, because integer computation and lookup are far more efficient than for strings.
-3. **Use the smallest sufficient integer length**: When choosing among integer types of different lengths, follow the principle of "just enough".
-4. **Use the smallest sufficient variable-length string**: For VARCHAR and STRING types, follow the same "just enough" principle for length.
+1. Place Key columns first in the schema, in the same order as in the key declaration.
+2. For numeric IDs, choose the smallest integer type that covers the expected range.
+3. For string IDs that must retain leading zeros, consider `VARCHAR(n)`. Set `n` to the maximum length in UTF-8 bytes. You can use `STRING` only for Value columns.
 
 ## Semantic differences of Key columns across models
 
 <!-- Knowledge type: Architecture selection decision -->
 
-The Duplicate, Aggregate, and Unique models all specify Key columns at table creation time, but their semantics differ:
+If your key contains the user ID and purchase date, what changes when you add a store ID?
 
-| Model              | Role of the Key columns                                       |
-| ------------------ | ------------------------------------------------------------- |
-| Duplicate          | Acts only as "sort columns"; does not provide unique identification |
-| Aggregate, Unique  | Acts as both "sort columns" and "unique identification columns"; these are Key columns in the true sense |
+| Model | Key of `(user_id, spend_date)` | With `store_id` appended to the key |
+| --- | --- | --- |
+| Duplicate | Sorts by user and date and retains each purchase | Also sorts by store, with the same row count |
+| Unique | Keeps one row per user per day | Keeps one row per user per day per store |
+| Aggregate | Groups purchases by user and date | Groups purchases by user, date, and store |
+
+If you only need to change the physical sort order of a Unique table, keep its primary key. Since 4.1.0, Unique tables with merge-on-write support a separate `ORDER BY` clause in [CREATE TABLE](../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE.md) to specify the sort columns.
 
 ## Limitations of the Aggregate model
 
 <!-- Knowledge type: Performance tuning -->
 <!-- Applicable scenarios: Performance troubleshooting / count(*) query optimization -->
 
-The Aggregate model exposes the final aggregated data to the outside. In other words, **any data that has not yet been aggregated** (for example, data belonging to two different load batches) must be made consistent through some mechanism before being exposed.
+An Aggregate table returns one result per complete key. The aggregation functions you specify at table creation determine what information remains available to queries.
 
 ### Example of consistency guarantees
 
-Assume the following table schema:
+Run the example in a test database. You need `CREATE_PRIV` on the database and `LOAD_PRIV` and `SELECT_PRIV` on the example table. The example uses a single replica for testing only.
 
-| ColumnName | Type     | AggregationType | Comment       |
-| ---------- | -------- | --------------- | ------------- |
-| user_id    | LARGEINT |                 | User ID       |
-| date       | DATE     |                 | Data load date |
-| cost       | BIGINT   | SUM             | Total user spend |
+Each input row represents one purchase. The `cost` column holds the purchase amount, and `input_rows` defaults to 1. Both columns are summed by user and date.
 
-The storage engine already contains data from two load batches:
+```sql
+CREATE TABLE daily_spend (
+    user_id LARGEINT NOT NULL,
+    spend_date DATE NOT NULL,
+    cost BIGINT SUM NOT NULL,
+    input_rows BIGINT SUM NOT NULL DEFAULT "1"
+)
+AGGREGATE KEY(user_id, spend_date)
+DISTRIBUTED BY HASH(user_id) BUCKETS 1
+PROPERTIES ("replication_num" = "1");
 
-**batch 1**
+INSERT INTO daily_spend (user_id, spend_date, cost) VALUES
+    (10001, '2017-11-20', 50),
+    (10002, '2017-11-21', 39);
 
-| user_id | date       | cost |
-| ------- | ---------- | ---- |
-| 10001   | 2017/11/20 | 50   |
-| 10002   | 2017/11/21 | 39   |
+INSERT INTO daily_spend (user_id, spend_date, cost) VALUES
+    (10001, '2017-11-20', 1),
+    (10001, '2017-11-21', 5),
+    (10003, '2017-11-22', 22);
 
-**batch 2**
+SELECT user_id, spend_date, cost, input_rows
+FROM daily_spend
+ORDER BY user_id, spend_date;
+```
 
-| user_id | date       | cost |
-| ------- | ---------- | ---- |
-| 10001   | 2017/11/20 | 1    |
-| 10001   | 2017/11/21 | 5    |
-| 10003   | 2017/11/22 | 22   |
+```text
+user_id  spend_date  cost  input_rows
+10001    2017-11-20    51           2
+10001    2017-11-21     5           1
+10002    2017-11-21    39           1
+10003    2017-11-22    22           1
+```
 
-As you can see, the data for user 10001 across the two load batches has not yet been aggregated. To ensure that users can only see the final aggregated data shown below:
-
-| user_id | date       | cost |
-| ------- | ---------- | ---- |
-| 10001   | 2017/11/20 | 51   |
-| 10001   | 2017/11/21 | 5    |
-| 10002   | 2017/11/21 | 39   |
-| 10003   | 2017/11/22 | 22   |
-
-Doris adds an aggregation operator in the query engine to guarantee data consistency to the outside.
+The two purchases by user 10001 on 2017-11-20 come from separate batches. Even if background compaction has yet to merge the batches, Doris completes the aggregation at query time and returns a total of 51 for two purchases.
 
 ### Semantic pitfall of inconsistent aggregation queries
 
-When running an aggregation query on a Value column with an aggregation type **different from the declared one**, pay attention to semantics. For example:
-
 ```sql
-SELECT MIN(cost) FROM table;
+SELECT MIN(cost) FROM daily_spend;
 ```
 
-The result is `5`, not `1`.
+```text
+5
+```
+
+This is the smallest daily total for any user. The individual purchase of 1 is already part of the daily total of 51. To track the smallest individual purchase as well, define another column with `MIN` and load the same purchase amount into both columns, or keep a separate table of individual purchases.
 
 ### count(*) query overhead
 
-The consistency mechanism of the Aggregate model significantly reduces query efficiency in certain queries. The most typical case is the `count(*)` query:
-
 ```sql
-SELECT COUNT(*) FROM table;
+SELECT COUNT(DISTINCT user_id) AS users_total,
+       COUNT(*) AS user_days,
+       SUM(input_rows) AS records_total
+FROM daily_spend;
 ```
 
-In other databases, this kind of query returns very quickly. Implementations such as "counting rows during loading and storing the count statistic" or "scanning only one column at query time to obtain the count" can produce the result with very small overhead. In the Doris Aggregate model, however, this query is very expensive.
+```text
+users_total  user_days  records_total
+          3          4              5
+```
 
-Using the data above as an example, the final aggregated result is:
-
-| user_id | date       | cost |
-| ------- | ---------- | ---- |
-| 10001   | 2017/11/20 | 51   |
-| 10001   | 2017/11/21 | 5    |
-| 10002   | 2017/11/21 | 39   |
-| 10003   | 2017/11/22 | 22   |
-
-The correct result of `SELECT COUNT(*) FROM table;` should be `4`. However:
-
-- Scanning only the `user_id` column with query-time aggregation yields `3` (10001, 10002, 10003), which is incorrect.
-- Scanning only the `user_id` column without query-time aggregation yields `5` (5 rows total across both batches), which is incorrect.
-
-To get the correct result, **both `user_id` and `date` columns must be read**, plus query-time aggregation, in order to return the correct result of `4`. That is, for a `count(*)` query, *Doris must scan all AGGREGATE KEY columns (`user_id` and `date` here) and aggregate them to get a semantically correct result*. When there are many aggregate columns, the `count(*)` query has to scan a large amount of data.
+The five purchases involve three users and four distinct user-date pairs. `COUNT(*)` counts these four groups. If rows with the same key still need to be merged across batches, Doris uses the full key to identify the groups. Reading and merging the key columns can cost more as the number or width of those columns increases.
 
 ### count(*) performance optimization
 
-When the workload contains frequent `count(*)` queries, add an extra column whose **value is always 1 and aggregation type is SUM** to simulate `count(*)`. Modify the table schema in the previous example as follows:
+Decide what you need to count before adding a counter column.
 
-| ColumnName | Type   | AggregateType | Comment              |
-| ---------- | ------ | ------------- | -------------------- |
-| user_id    | BIGINT |               | User ID              |
-| date       | DATE   |               | Data load date       |
-| cost       | BIGINT | SUM           | Total user spend     |
-| count      | BIGINT | SUM           | Used to compute count |
-
-When loading data, set the `count` column value to a constant 1. Then:
-
-```sql
-SELECT COUNT(*) FROM table;
--- equivalent to
-SELECT SUM(count) FROM table;
-```
-
-The latter is much more efficient than the former.
-
-**Usage restriction**: You must ensure that no rows with identical AGGREGATE KEY columns are loaded multiple times. Otherwise, `SELECT SUM(count) FROM table;` only represents the number of originally loaded rows, and is no longer equivalent to `SELECT COUNT(*) FROM table;`.
-
-**Alternative**: Change the aggregation type of the `count` column above to `REPLACE`, while still keeping the value as a constant 1. In this case, `SELECT SUM(count) FROM table;` and `SELECT COUNT(*) FROM table;` produce the same result, and there is no restriction on loading duplicate rows.
+- To count **purchases**, use `SUM(input_rows)` to total the input records. Loading the same purchase twice counts it twice.
+- To count **groups**, use `COUNT(*)`. If the query is expensive, consider adding a column defined as `group_marker BIGINT REPLACE NOT NULL DEFAULT "1"` and keep its value at 1 on every write. Each group then contributes 1 to `COALESCE(SUM(group_marker), 0)`, which also returns 0 for an empty table. Compare the execution times of both queries on your data.
 
 ## Merge-on-write implementation of the Unique model
 
 <!-- Knowledge type: Performance tuning -->
 
-The merge-on-write implementation of the Unique model does not have the limitations of the Aggregate model described above. Using the same data as before, merge-on-write adds a corresponding delete bitmap to the rowset of each load to mark which data has been overwritten.
+Suppose you use `UNIQUE KEY(user_id, spend_date)` with `cost` as a regular Value column. Load the same two batches in order using whole-row upserts without a Sequence column. [Merge-on-write](./merge-on-write.md) marks overwritten rows in a delete bitmap. In the tables below, `TRUE` marks a deleted row.
 
-**After the first batch is loaded**:
+**Batch 1 after the first load**
 
-batch 1
-
-| user_id | date       | cost | delete bit |
+| user_id | spend_date | cost | delete bit |
 | ------- | ---------- | ---- | ---------- |
-| 10001   | 2017/11/20 | 50   | FALSE      |
-| 10002   | 2017/11/21 | 39   | FALSE      |
+| 10001   | 2017-11-20 | 50   | FALSE      |
+| 10002   | 2017-11-21 | 39   | FALSE      |
 
-**After the second batch is loaded**, the duplicate rows in the first batch are marked as deleted:
+**Batch 1 after the second load**
 
-batch 1
-
-| user_id | date       | cost | delete bit |
+| user_id | spend_date | cost | delete bit |
 | ------- | ---------- | ---- | ---------- |
-| 10001   | 2017/11/20 | 50   | TRUE       |
-| 10002   | 2017/11/21 | 39   | FALSE      |
+| 10001   | 2017-11-20 | 50   | TRUE       |
+| 10002   | 2017-11-21 | 39   | FALSE      |
 
-batch 2
+**Batch 2**
 
-| user_id | date       | cost | delete bit |
+| user_id | spend_date | cost | delete bit |
 | ------- | ---------- | ---- | ---------- |
-| 10001   | 2017/11/20 | 1    | FALSE      |
-| 10001   | 2017/11/21 | 5    | FALSE      |
-| 10003   | 2017/11/22 | 22   | FALSE      |
+| 10001   | 2017-11-20 | 1    | FALSE      |
+| 10001   | 2017-11-21 | 5    | FALSE      |
+| 10003   | 2017-11-22 | 22   | FALSE      |
 
-At query time, all rows marked as deleted in the delete bitmap are filtered out and **no data aggregation is required**. The data above contains 4 valid rows, and the query result is also 4 rows. The query can therefore use the lowest-overhead approach mentioned earlier: "scan only one column to obtain the count".
-
-**Performance data**: In test environments, `count(*)` queries on the merge-on-write implementation of the Unique model perform **more than 10 times** better than on the Aggregate model.
+At query time, Doris skips the marked row without deduplicating by primary key again. `COUNT(*)` is still 4, but the amount for user 10001 on 2017-11-20 is now 1. If 1 is the corrected daily total, the result is correct. If 1 is another purchase, the table loses the earlier amount of 50.
 
 ## Duplicate model
 
 <!-- Knowledge type: Architecture selection decision -->
 
-The Duplicate model does not have the limitations of the Aggregate model described above. Because this model does not involve aggregation semantics, a `count(*)` query can scan **any single column** to obtain a semantically correct result.
+A Duplicate table retains all five purchases from the two batches. `COUNT(*)` returns 5, and `MIN(cost)` returns 1. For daily totals, group by `user_id` and `spend_date` and sum `cost` at query time.
