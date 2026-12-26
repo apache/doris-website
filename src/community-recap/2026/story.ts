@@ -32,6 +32,7 @@ export interface Topic {
     settled: number;
     result: {
         label: string;
+        logo?: string;
         // A single figure, or the figures before and after.
         figures: string[];
         detail: string;
@@ -63,6 +64,7 @@ export const tracks: Track[] = [
                 settled: 1,
                 result: {
                     label: 'Case study · StepFun',
+                    logo: 'stepfun.svg',
                     figures: ['Searchable in seconds'],
                     detail: 'New agent traces, written at GB/s to a petabyte-scale platform',
                     source: 'how-stepfun-built-agent-observability-platform-with-apache-doris',
@@ -79,6 +81,7 @@ export const tracks: Track[] = [
                 settled: 1,
                 result: {
                     label: 'Case study · HubSpot',
+                    logo: 'hubspot.png',
                     figures: ['1.8 s', '500 ms'],
                     detail: 'P50 latency for analytical queries on CRM data, now on 33 clusters',
                     source: 'hubspot-apache-doris-search-analytics',
@@ -94,6 +97,7 @@ export const tracks: Track[] = [
                 settled: 1,
                 result: {
                     label: 'Case study · ByteDance',
+                    logo: 'bytedance.png',
                     figures: ['58%', '94%'],
                     detail: 'Relevant results with hybrid search, in a test on queries that need exact matches',
                     source: 'bytedance-hybrid-search-usecase',
@@ -131,6 +135,7 @@ export const tracks: Track[] = [
                 settled: 0,
                 result: {
                     label: 'Case study · Silpo',
+                    logo: 'silpo.svg',
                     figures: ['10 min', '75 s'],
                     detail: 'To recalculate 15 million prices, with changes streaming in through Kafka and Flink',
                     source: 'silpo-real-time-retail-pricing-apache-doris',
@@ -146,6 +151,7 @@ export const tracks: Track[] = [
                 settled: 0,
                 result: {
                     label: 'Case study · Kwai',
+                    logo: 'kwai.png',
                     figures: ['1.8 seconds'],
                     detail: 'To find the top 100 of 128 million vectors in a Paimon table, at 97% recall',
                     source: 'kwai-paimon-vector-search-apache-doris',

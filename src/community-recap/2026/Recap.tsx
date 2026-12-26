@@ -110,7 +110,8 @@ function Overview() {
 }
 
 const Copy = React.memo(function Copy({ topic, index }: { topic: Topic; index: number }) {
-    const { label, figures, detail, source } = topic.result;
+    const { label, logo, figures, detail, source } = topic.result;
+    const logoBase = useBaseUrl('/images/community-recap/2026/');
     return (
         <>
             <h3>{topic.title}</h3>
@@ -131,7 +132,10 @@ const Copy = React.memo(function Copy({ topic, index }: { topic: Topic; index: n
                 target="_blank"
                 rel="noopener"
             >
-                <small>{label}</small>
+                <small>
+                    {label}
+                    {logo && <img src={logoBase + logo} alt="" loading="lazy" />}
+                </small>
                 <strong>
                     {figures.map((figure, i) => (
                         <React.Fragment key={figure}>

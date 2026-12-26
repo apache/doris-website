@@ -556,7 +556,7 @@
             justify-content: flex-start;
         }
     }
-    .timeline a {
+    .release-link a {
         display: inline-flex;
         align-items: center;
         gap: 0.25em;
@@ -575,13 +575,13 @@
         grid-template-columns: 1.45fr repeat(12, minmax(0, 1fr));
         font-size: clamp(12px, 1vw, 16px);
         --row: clamp(42px, 6svh, 68px);
-        button,
+        .month,
         .keys {
             display: grid;
             grid-template-rows: var(--row) calc(var(--row) * 1.42) repeat(5, var(--row));
             text-align: center;
         }
-        button {
+        .month {
             position: relative;
             width: 100%;
             color: var(--text);
@@ -591,7 +591,7 @@
             font-weight: 590;
             text-align: left;
         }
-        button > b,
+        button,
         .keys > b {
             display: flex;
             align-items: center;
@@ -602,6 +602,12 @@
         }
         .keys > b {
             justify-content: flex-start;
+        }
+        // Keep empty cells clickable without nesting release links inside a button.
+        button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
         }
         button::after {
             content: '';
@@ -630,9 +636,22 @@
             font-size: clamp(11px, 0.99vw, 15px);
             letter-spacing: -0.02em;
         }
-        .slot > span {
+        .slot a {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-height: 24px;
             padding: 1px 5px;
             border-radius: 4px;
+            text-decoration: underline;
+            text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+            text-underline-offset: 0.2em;
+            &:hover {
+                text-decoration-color: currentColor;
+            }
+            &:focus-visible {
+                outline-offset: 0;
+            }
         }
         .slot:empty::before {
             content: '';
@@ -644,8 +663,7 @@
             color: var(--action);
             font-weight: 700;
         }
-        [aria-pressed='true'],
-        button:hover {
+        .month:has([aria-pressed='true']) {
             background: color-mix(in srgb, var(--action) 8%, transparent);
         }
         .major {
@@ -668,6 +686,13 @@
             display: flex;
             flex-wrap: wrap;
             gap: 5px 25px;
+        }
+        a {
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+            &:hover {
+                color: var(--action);
+            }
         }
         time {
             font: 500 12px var(--font-mono);
@@ -819,7 +844,7 @@
             opacity: 0.72;
             transform: translateY(16px);
         }
-        .timeline.revealed .calendar button {
+        .timeline.revealed .calendar .month {
             animation: stage-rise 0.56s calc(0.065s * var(--index)) var(--ease) backwards;
         }
         .emblem .signal {
@@ -937,7 +962,7 @@
             --row: 40px;
             grid-template-columns: 1.7fr repeat(12, minmax(0, 1fr));
         }
-        .calendar .slot > span {
+        .calendar .slot a {
             padding: 1px 2px;
         }
         .timeline .section-heading {
@@ -1109,7 +1134,7 @@
             font-size: 11px;
         }
         .calendar .keys,
-        .calendar button {
+        .calendar .month {
             display: grid;
             width: 100%;
             // The word "Connector" sets the narrowest column.
@@ -1129,7 +1154,7 @@
             line-height: 1.08;
             text-align: center;
         }
-        .calendar button > b {
+        .calendar button {
             border: none;
             justify-content: start;
             border-right: 1px solid var(--action);
