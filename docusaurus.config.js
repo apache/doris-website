@@ -283,12 +283,13 @@ const config = {
     url: 'https://doris.apache.org',
     baseUrl: '/',
     onBrokenLinks: getBrokenLinkBehavior('DORIS_DOCUSAURUS_BROKEN_LINKS', DEFAULT_BROKEN_LINK_BEHAVIOR),
-    onBrokenMarkdownLinks: getBrokenLinkBehavior('DORIS_DOCUSAURUS_BROKEN_MARKDOWN_LINKS', DEFAULT_BROKEN_LINK_BEHAVIOR),
     favicon: 'images/favicon.ico',
     organizationName: 'Apache',
-    trailingSlash: false,
     markdown: {
         format: 'detect',
+        hooks: {
+            onBrokenMarkdownLinks: getBrokenLinkBehavior('DORIS_DOCUSAURUS_BROKEN_MARKDOWN_LINKS', DEFAULT_BROKEN_LINK_BEHAVIOR),
+        },
         // Inject each document's last-update date (from the git-history map in
         // scripts/last-update/data.json) as `last_update` front matter, so
         // showLastUpdateTime can render it without the deploy build touching
@@ -375,7 +376,7 @@ const config = {
             .filter(([, pages]) => pages.length)),
     },
     future: {
-        experimental_faster: true,
+        faster: require('./config/docusaurus-faster.cjs'),
     },
     plugins: [
         contentTranslationPlugin,

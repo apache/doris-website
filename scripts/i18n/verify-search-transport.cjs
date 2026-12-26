@@ -53,7 +53,7 @@ export default function Home(){return <Layout><main>Fixture</main></Layout>;}\n`
     fs.appendFileSync(path.join(fixture,'docusaurus.config.js'),`
 const base = module.exports;
 module.exports = () => {const config = base();
- config.future = {experimental_faster:true};
+ config.future = {faster:${JSON.stringify(require('../../config/docusaurus-faster.cjs'))}};
  config.plugins.push('docusaurus-plugin-sass',require(${JSON.stringify(path.join(root,'config/custom-docusaurus-plugin.js'))}));
  for(const [id,folder] of [['course','course'],['releases','releasenotes']])config.plugins.splice(2,0,
   [require(${JSON.stringify(path.join(root,'scripts/i18n/docs-plugin.cjs'))}),{id,path:folder,routeBasePath:id,sidebarPath:false}]);
