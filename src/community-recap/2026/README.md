@@ -2,14 +2,14 @@
 
 The [2026 recap](http://localhost:3026/community/recap/2026/) is published in English. All languages link to the same page from the navigation and the community prompt. The [original A preview URL](http://localhost:3026/community/recap/2026/a/) is available only in development.
 
-To enable the full article link, start the local site from the repository root with the English draft.
+The recap and awards pages link to the [full blog post](../../../blog/apache-doris-2026-year-in-review.md). Use a development server with the blog enabled to check these links. To preview a separate Markdown draft, start the site from the repository root with its path.
 
 ```sh
-RECAP_ARTICLE=../docs-preparation/doris-2026-recap/output/doris-2026-year-in-review-en-v1.md \
-  ./local_dev.sh start-landing --port 3026
+RECAP_ARTICLE=../docs-preparation/doris-2026-recap/output/doris-2026-year-in-review-en-v2.md \
+  ./local_dev.sh start --port 3026
 ```
 
-The [article preview](http://localhost:3026/community/recap/2026/article/) renders the supplied Markdown in development. Production builds ignore `RECAP_ARTICLE` and display a publication notice until the published blog URL is added.
+The [article preview](http://localhost:3026/community/recap/2026/article/) renders the supplied Markdown in development. It does not replace the blog link. Production builds ignore `RECAP_ARTICLE`.
 
 ## Content and interactions
 

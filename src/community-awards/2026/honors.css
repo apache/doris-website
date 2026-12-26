@@ -458,6 +458,7 @@ dialog small {
     margin-inline: auto;
 }
 .next-year {
+    --accent: color-mix(in srgb, var(--brand-accent) 90%, var(--text));
     display: flex;
     gap: 24px;
     align-items: center;
@@ -706,6 +707,7 @@ dialog::backdrop {
         padding: 44px 0 50px;
     }
     .next-year {
+        flex-direction: column;
         gap: 18px;
     }
     .jump {

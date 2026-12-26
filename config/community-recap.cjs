@@ -30,15 +30,10 @@ module.exports = function communityRecap({ siteConfig, i18n }) {
         name,
         getPathsToWatch: () => (source ? [source] : []),
         async contentLoaded({ actions }) {
-            const preview = await actions.createData(
-                'preview.json',
-                JSON.stringify({ article: source ? base + 'article/' : null }),
-            );
             for (const path of development ? [base, base + 'a/'] : [base]) {
                 actions.addRoute({
                     path,
                     component: '@site/src/community-recap/2026/Recap.tsx',
-                    modules: { preview },
                     exact: true,
                 });
             }

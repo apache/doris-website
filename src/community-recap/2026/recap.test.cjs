@@ -46,7 +46,7 @@ test('the public recap has one canonical route and never exposes a local draft',
     assert.deepEqual(production.getPathsToWatch(), []);
     await production.contentLoaded({ actions });
     assert.deepEqual(routes.map(route => route.path), [base]);
-    assert.equal(routes[0].modules.preview.article, null);
+    assert.equal(routes[0].modules, undefined);
 
     context.i18n.currentLocale = 'zh-CN';
     assert.equal(plugin(context).contentLoaded, undefined);
@@ -56,4 +56,11 @@ test('the public recap has one canonical route and never exposes a local draft',
     delete process.env.RECAP_ARTICLE;
     await plugin(context).contentLoaded({ actions });
     assert.deepEqual(routes.map(route => route.path), [base, base + 'a/']);
+
+    routes.length = 0;
+    process.env.RECAP_ARTICLE = __filename;
+    await plugin(context).contentLoaded({ actions });
+    assert.deepEqual(routes.map(route => route.path), [base, base + 'a/', base + 'article/']);
+    assert.equal(routes[0].modules, undefined);
+    assert.ok(routes[2].modules.article.text);
 });

@@ -20,6 +20,7 @@
 const routes = {
     awards: 'community/awards/2026/',
     recap: 'community/recap/2026/',
+    article: 'blog/apache-doris-2026-year-in-review/',
 };
 
 // Both the React recap and the prerendered awards directory use these labels.
