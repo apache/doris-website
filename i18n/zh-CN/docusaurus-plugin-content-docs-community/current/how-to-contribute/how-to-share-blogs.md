@@ -32,7 +32,9 @@ under the License.
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 博客投稿 / 社区内容贡献 -->
 
-向 [Apache Doris 博客](https://doris.apache.org/blog/) 投稿时，请将**完整的英文文章、封面和正文配图**放在同一个 Pull Request（PR）中，提交到 [apache/doris-website](https://github.com/apache/doris-website) 仓库。完整的发布要求和示例见 [`doc-tools/HOW-TO-ADD-BLOG.md`](https://github.com/apache/doris-website/blob/master/doc-tools/HOW-TO-ADD-BLOG.md)。
+推荐让 AI Agent 按照 [`doc-tools/HOW-TO-ADD-BLOG.md`](https://github.com/apache/doris-website/blob/master/doc-tools/HOW-TO-ADD-BLOG.md) 的说明，向 [Apache Doris 博客](https://doris.apache.org/blog/) 添加文章。请将完整的英文 Markdown 原稿、作者署名、发布日期和相关图片提供给 Agent。
+
+核对文件后，请将**文章、封面和正文配图**放在同一个 Pull Request（PR）中，提交到 [apache/doris-website](https://github.com/apache/doris-website) 仓库。
 
 ## 推荐的内容方向
 

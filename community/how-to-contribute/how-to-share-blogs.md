@@ -32,7 +32,9 @@ under the License.
 <!-- Knowledge type: Procedure -->
 <!-- Use case: Blog submission / community content contribution -->
 
-To publish on the [Apache Doris blog](https://doris.apache.org/blog/), submit the **full English article, a cover image, and any inline images** in one pull request (PR) to [apache/doris-website](https://github.com/apache/doris-website). See [`doc-tools/HOW-TO-ADD-BLOG.md`](https://github.com/apache/doris-website/blob/master/doc-tools/HOW-TO-ADD-BLOG.md) for the full publishing requirements and examples.
+We recommend asking an AI agent to follow [`doc-tools/HOW-TO-ADD-BLOG.md`](https://github.com/apache/doris-website/blob/master/doc-tools/HOW-TO-ADD-BLOG.md) to add your post to the [Apache Doris blog](https://doris.apache.org/blog/). Give the agent your full English article in Markdown, the author credit, the publication date, and any images.
+
+Review the files and submit **the article, a cover image, and any inline images** in one pull request (PR) to [apache/doris-website](https://github.com/apache/doris-website).
 
 ## Recommended Content Directions
 
