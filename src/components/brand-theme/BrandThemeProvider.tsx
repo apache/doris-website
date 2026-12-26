@@ -1,6 +1,7 @@
 import React, { createContext, JSX, useContext, useEffect, useMemo, useState } from 'react';
 
 export const BRAND_THEME_STORAGE_KEY = 'doris-brand-theme';
+export const DEFAULT_BRAND_THEME = { id: 'sky', label: 'Sky Mist', primary: '#89C2FF', accent: '#E6F7FF' } as const;
 
 export const BRAND_THEMES = [
     { id: 'doris', label: 'Doris Green', primary: '#11A679', accent: '#FFD23F' },
@@ -10,7 +11,7 @@ export const BRAND_THEMES = [
     { id: 'yellow-blue', label: 'Victory Blue', primary: '#0066FF', accent: '#FFD300' },
     { id: 'purple', label: 'Lilac Mist', primary: '#B19CD9', accent: '#D3D3D3' },
     { id: 'yellow-black', label: 'Obsidian Gold', primary: '#000000', accent: '#FFD700' },
-    { id: 'sky', label: 'Sky Mist', primary: '#89C2FF', accent: '#E6F7FF' },
+    DEFAULT_BRAND_THEME,
 ] as const;
 
 export type BrandTheme = (typeof BRAND_THEMES)[number]['id'];
@@ -61,14 +62,14 @@ function applyBrandTheme(theme: BrandTheme): void {
 }
 
 export function BrandThemeProvider({ children }: { children: React.ReactNode }): JSX.Element {
-    const [brandTheme, setBrandThemeState] = useState<BrandTheme>('doris');
+    const [brandTheme, setBrandThemeState] = useState<BrandTheme>(DEFAULT_BRAND_THEME.id);
 
     useEffect(() => {
         const initialTheme = document.documentElement.dataset.brandTheme;
         if (isBrandTheme(initialTheme)) {
             setBrandThemeState(initialTheme);
         } else {
-            applyBrandTheme('doris');
+            applyBrandTheme(DEFAULT_BRAND_THEME.id);
         }
     }, []);
 

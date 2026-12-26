@@ -1,5 +1,5 @@
 import React, { JSX, useEffect, useRef } from 'react';
-import { BRAND_THEMES, useBrandTheme } from './BrandThemeProvider';
+import { BRAND_THEMES, DEFAULT_BRAND_THEME, useBrandTheme } from './BrandThemeProvider';
 import { translate } from '@docusaurus/Translate';
 import './BrandThemeSwitcher.scss';
 
@@ -51,7 +51,7 @@ export function BrandThemeSwitcher({
         };
     }, [inline]);
 
-    const currentTheme = BRAND_THEMES.find(theme => theme.id === brandTheme) ?? BRAND_THEMES[0];
+    const currentTheme = BRAND_THEMES.find(theme => theme.id === brandTheme) ?? DEFAULT_BRAND_THEME;
 
     const options = (
         <div

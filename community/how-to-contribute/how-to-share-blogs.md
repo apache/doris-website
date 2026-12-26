@@ -1,7 +1,7 @@
 ---
 title: How to Share a Blog
 language: en
-description: "How to share a technical blog with the Apache Doris community: content directions, submission channels, and the publishing process."
+description: "Submit a technical article to the Apache Doris blog. Learn where to put the Markdown file and images, what to include in the front matter, and how to open a pull request."
 keywords:
     - Apache Doris
     - Technical blog submission
@@ -32,11 +32,11 @@ under the License.
 <!-- Knowledge type: Procedure -->
 <!-- Use case: Blog submission / community content contribution -->
 
-The Doris community welcomes technical articles about Doris. Once an article is merged, it appears on the Doris website. This page describes the recommended content directions, the submission channels, and the contribution process.
+To publish on the [Apache Doris blog](https://doris.apache.org/blog/), submit the **full English article, a cover image, and any inline images** in one pull request (PR) to [apache/doris-website](https://github.com/apache/doris-website). See [`doc-tools/HOW-TO-ADD-BLOG.md`](https://github.com/apache/doris-website/blob/master/doc-tools/HOW-TO-ADD-BLOG.md) for the full publishing requirements and examples.
 
 ## Recommended Content Directions
 
-Article content includes but is not limited to the following directions:
+Start with a problem you solved or a feature you explored. For a case study, explain your workload, what you changed, and how you measured the results.
 
 | Direction | Example Topics |
 | --- | --- |
@@ -50,13 +50,67 @@ Article content includes but is not limited to the following directions:
 
 <!-- Knowledge type: Procedure -->
 
-1. Prepare the blog Markdown file and place it under the `/blog` directory of the [apache/doris-website](https://github.com/apache/doris-website) repository.
-2. Format the body according to the [Documentation Format Specification](./docs-format-specification), using conventions such as code fences, image alt text, and spacing between Chinese and English characters.
-3. Check the README at the repository root and the related indexes to see whether you need to add a blog entry.
-4. Submit a Pull Request to `apache/doris-website` describing the blog topic and author information.
-5. Wait for a community Committer review, iterate based on the feedback, and merge into the main branch.
+### 1. Choose a URL and create the files
 
-For the latest repository details and process, see the [apache/doris-website README](https://github.com/apache/doris-website).
+Choose a short, unique slug with lowercase words separated by hyphens. Leave the date out of the slug. Use the same slug for `blog/<slug>.md` and `static/images/blogs/<slug>/`. For example, an article at `/blog/log-search-with-inverted-indexes/` would use these files.
+
+```text
+blog/log-search-with-inverted-indexes.md
+static/images/blogs/log-search-with-inverted-indexes/cover.jpg
+static/images/blogs/log-search-with-inverted-indexes/query-plan.png
+```
+
+Use `.mdx` only if the article needs JSX, React imports, or other MDX features. For a full article hosted on this site, omit `externalLink` and the `BlogLink` and `SeeMore` imports used by external posts.
+
+### 2. Add the front matter and article body
+
+Start the file with YAML front matter. Replace the example values with your own. **All fields shown are required except `keywords`**, which we recommend for relevant search terms.
+
+```yaml
+---
+title: 'Searching Logs with Inverted Indexes in Apache Doris'
+summary: 'Learn how to index a log message column and find requests that timed out.'
+description: 'Create an inverted index in Apache Doris, run a log search, and inspect the query plan.'
+keywords: ['Apache Doris', 'inverted index', 'log search']
+date: '2026-07-26'
+author: 'Organization · Author Name'
+tags: ['Best Practice']
+image: '/images/blogs/log-search-with-inverted-indexes/cover.jpg'
+---
+```
+
+- Blog cards display `summary`. Keep it to one or two sentences. Use `description` for search results and link previews.
+- Confirm the publication date (`YYYY-MM-DD`) and author credit. Use `Organization · Author Name` for contributions and `Apache Doris` for articles by the project as a whole.
+- Prefer one existing category such as `Best Practice`, `Tech Sharing`, `Release Notes`, or `Glossary`.
+
+Copy the [ASF license comment](https://github.com/apache/doris-website/blob/master/doc-tools/HOW-TO-ADD-BLOG.md#step-4-add-the-asf-license-header) immediately after the front matter. Then add the full text, starting with an introduction or a level-two heading (`##`). The page displays the title automatically, so skip the `#` heading. The blog cards use `summary`, so you can omit `<!-- truncate -->`.
+
+When adapting an existing article, use bold sparingly for the problem, solution, or results. Link up to 10 distinct terms in the body to relevant official documentation. Count existing keyword links, link each term only once, and use a different URL for each. This limit is separate from the `keywords` field.
+
+### 3. Prepare the images
+
+Use a horizontal cover, ideally **1800 × 766 pixels**. Check that text and logos remain legible when the cover is cropped to a blog card. Use official logo files and preserve their proportions.
+
+Give images descriptive, lowercase, hyphenated names. Reference them from the site root, omitting `static`. Describe each image in the alt text. Leave it empty only for decorative images.
+
+```md
+![Query plan for the log search](/images/blogs/log-search-with-inverted-indexes/query-plan.png)
+```
+
+[Compress the cover and all inline images](https://github.com/apache/doris-website/blob/master/doc-tools/prompts/img-compression-guide.md). Use JPEG for opaque photos and illustrations (quality 85, optimization enabled). Keep PNG for transparency, flat colors, or screenshots that lose detail in JPEG.
+
+Check the compressed images for readability. Match each reference to the final filename, including its extension and capitalization. Commit only the compressed files you use. The [PR file size check](https://github.com/apache/doris-website/blob/master/.github/workflows/check-pr-file-sizes.yml) limits each image to 1,024,000 bytes.
+
+### 4. Submit the pull request
+
+Open a PR against the `master` branch of `apache/doris-website`. Describe the topic, credit the authors, and check that the diff includes the article and all referenced images. Respond to review comments from the community. The post appears after the PR merges and the site is published.
+
+The blog discovers posts automatically. **Recent posts** lists up to four other posts by date, newest first, excluding drafts and unlisted posts. For a regular submission, leave indexes, sidebars, and site configuration unchanged. You do not need to add translations or run a local site build.
+
+### Optional featured placements
+
+- For the **blog header**, set `picked: "true"` and `order` on each selected post. Reserve `order: "1"` for the single lead story and number the others consecutively. Remove both fields from posts leaving the header.
+- For the **Newsletter carousel**, update [`src/constant/newsletter.data.ts`](https://github.com/apache/doris-website/blob/master/src/constant/newsletter.data.ts). Keep the existing number of entries, newest first. The image path here is relative to `static/images/`, for example `blogs/log-search-with-inverted-indexes/cover.jpg`.
 
 ## Related Documents
 

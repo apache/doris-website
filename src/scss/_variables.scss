@@ -1,6 +1,5 @@
 :root {
-    // Brand theme tokens. Keep Doris as the default so pages rendered without
-    // JavaScript retain the current appearance.
+    // Shared tokens and the Doris Green palette.
     // The primary Doris logo keeps its official green in every site theme.
     --brand-doris-mark: #0DBE85;
     --brand-primary: #11A679;
@@ -129,7 +128,7 @@ html[data-brand-theme='golden'] {
     --brand-ink-soft: #35203F;
 
     // Infima consumes this scale for links, buttons, focus states, and docs
-    // navigation. The default scale above intentionally remains unchanged.
+    // navigation. The Doris Green scale above intentionally remains unchanged.
     --ifm-color-primary-dark: #6D25AA;
     --ifm-color-primary-darker: #5F1E96;
     --ifm-color-primary-darkest: #4E187B;
@@ -361,6 +360,8 @@ html[data-brand-theme='yellow-black'] {
     --ifm-color-primary-lightest: #3A3A3A;
 }
 
+// Use Sky Mist before the theme bootstrap runs and when JavaScript is disabled.
+:root:not([data-brand-theme]),
 html[data-brand-theme='sky'] {
     --brand-primary: #3778B0;
     --brand-primary-rgb: 55 120 176;

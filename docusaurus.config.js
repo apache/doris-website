@@ -328,7 +328,7 @@ const config = {
             'data-modal-override-open-selector': "#navbar-ask-ai-btn",
             'data-project-logo': 'https://doris.apache.org/images/logo-doris.svg',
             'data-modal-image': 'https://doris.apache.org/images/logo-doris.svg',
-            'data-project-color': '#11A679',
+            'data-project-color': '#3778B0',
             'data-modal-disclaimer': 'This is a custom LLM with access to all [Doris documentation](https://doris.apache.org/docs/4.x/gettingStarted/what-is-apache-doris).',
             'data-consent-required': true,
             'data-consent-screen-disclaimer': "By clicking &quot;I agree, let's chat&quot;, you consent to the use of the AI assistant in accordance with kapa.ai's [Privacy Policy](https://www.kapa.ai/content/privacy-policy). This service uses reCAPTCHA, which requires your consent to Google's [Privacy Policy](https://policies.google.com/privacy) and [Terms of Service](https://policies.google.com/terms). By proceeding, you explicitly agree to both kapa.ai's and Google's privacy policies.",

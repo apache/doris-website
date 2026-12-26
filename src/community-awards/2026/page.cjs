@@ -455,7 +455,7 @@ function renderPartners(base) {
       </div></div>`;
 }
 function renderClosing(base) {
-    return `<div class="wrap">${crewMarkup('closing', base + 'assets/')}<h2>Thank you, Doris community!</h2>
+    return `<div class="wrap">${crewMarkup('closing', base + 'assets/')}<h2>The Apache Doris community thanks you all!</h2>
        <p>We look forward to what you’ll build and share in 2027.</p>
        <div class="next-year">${ext(crewURL, 'Meet D-Crew')}${ext(badgeURL, 'Explore community badges')}${ext('https://doris.apache.org/community/how-to-contribute/how-to-share-blogs/', 'Share your story')}</div></div>
        <button class="jump" aria-label="Back to top">${icon('up', 20)}</button>`;
