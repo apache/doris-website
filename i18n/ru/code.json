@@ -3635,6 +3635,12 @@
   "homepage.navbar.035": {
     "message": "Открыть меню навигации"
   },
+  "homepage.navbar.036": {
+    "message": "Награды сообщества"
+  },
+  "homepage.navbar.037": {
+    "message": "Итоги года"
+  },
   "homepage.nudge.benefit1": {
     "message": "Общайтесь с пользователями и разработчиками Doris."
   },
@@ -3645,16 +3651,16 @@
     "message": "Участвуйте в развитии сообщества, обсуждении функций и проверке PR."
   },
   "homepage.slackcommunitynudge.004": {
-    "message": "Ресурсы сообщества, Summit и документации Apache Doris"
+    "message": "Сообщество Apache Doris, итоги года и документация"
   },
   "homepage.slackcommunitynudge.005": {
-    "message": "Ресурсы сообщества и Summit Apache Doris"
+    "message": "Сообщество Apache Doris и итоги года"
   },
   "homepage.slackcommunitynudge.006": {
-    "message": "Скрыть подсказку о сообществе, Summit и документации"
+    "message": "Скрыть подсказку о сообществе, итогах года и документации"
   },
   "homepage.slackcommunitynudge.007": {
-    "message": "Скрыть подсказку о сообществе и Summit"
+    "message": "Скрыть подсказку о сообществе и итогах года"
   },
   "homepage.slackcommunitynudge.008": {
     "message": "Помощь сообщества"
@@ -3669,10 +3675,10 @@
     "message": "Telegram"
   },
   "homepage.slackcommunitynudge.013": {
-    "message": "Саммит завершён"
+    "message": "Релизы и события"
   },
   "homepage.slackcommunitynudge.014": {
-    "message": "Смотреть записи"
+    "message": "Итоги года"
   },
   "homepage.slackcommunitynudge.015": {
     "message": "Нашли проблему в документации?"
@@ -3684,7 +3690,7 @@
     "message": "Сообщить о проблеме в документации"
   },
   "homepage.nudge.toggleDocs": {
-    "message": "{action} ресурсы сообщества, Summit и документации"
+    "message": "{action} раздел о сообществе, итогах года и документации"
   },
   "homepage.slackcommunitynudge.018": {
     "message": "Скрыть"
@@ -3693,7 +3699,7 @@
     "message": "Открыть"
   },
   "homepage.nudge.toggle": {
-    "message": "{action} ресурсы сообщества и Summit"
+    "message": "{action} раздел о сообществе и итогах года"
   },
   "site.footer.1": {
     "message": "Фонд"

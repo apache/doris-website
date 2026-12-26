@@ -16,8 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-main,
-footer {
+main {
     --ifm-heading-color: currentColor;
     --ifm-link-color: currentColor;
     --ifm-link-hover-color: currentColor;
@@ -32,11 +31,7 @@ main,
 dialog {
     margin: auto;
 }
-h1,
-h2,
-h3,
 h4,
-p,
 button,
 input,
 small,
@@ -90,7 +85,7 @@ input {
     display: none !important;
 }
 .wrap {
-    width: min(1240px, 90%);
+    width: var(--annual-frame);
     margin-inline: auto;
 }
 .skip {
@@ -105,14 +100,6 @@ input {
 .skip:focus {
     top: 8px;
 }
-.logo {
-    display: inline-block;
-    width: 102px;
-    height: 36px;
-    flex: none;
-    background: currentColor;
-    mask: url('/images/brand-assets/doris-logo-horizontal-mark.svg') left center/contain no-repeat;
-}
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -123,71 +110,13 @@ input {
     }
 }
 
-.legal {
-    font-size: 13px;
-    line-height: 1.5;
-    max-width: 1000px;
-    text-align: center;
-    margin: 0 auto;
-    padding: 4px 5% 32px;
-}
 @media (prefers-reduced-motion: no-preference) {
-    .trophy-stage {
-        transition: transform 0.6s var(--ease);
-    }
-    .trophy-depth img {
+    .trophy-depth canvas {
         animation: arrive 1.15s var(--ease);
     }
     @keyframes arrive {
         from {
             transform: translateY(5%) rotate(-6deg) scale(0.94);
         }
-    }
-}
-
-#chapters {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    width: fit-content;
-    max-width: 100%;
-    margin-top: 18px;
-    column-gap: clamp(13px, 1.65vw, 28px);
-    row-gap: 0;
-}
-#chapters a {
-    color: var(--ink);
-    font: 610 clamp(13px, 1.1vw, 16px)/1.25 var(--sans);
-    padding-block: 12px;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 56%, transparent);
-    text-shadow: 0 1px 4px rgb(var(--brand-shadow-rgb) / 55%);
-    text-underline-offset: 6px;
-    text-decoration-thickness: 1px;
-    transition: color 0.2s;
-}
-#chapters a:is(:hover, :focus-visible) {
-    color: var(--action);
-    text-decoration-color: currentColor;
-}
-#hero .trophy-cta:hover {
-    color: var(--on-action);
-}
-@media (max-width: 970px) {
-    #chapters {
-        column-gap: 13px;
-        max-width: 386px;
-    }
-}
-@media (max-width: 760px) {
-    #chapters {
-        justify-content: center;
-        margin: 12px auto 0;
-        max-width: min(475px, 100%);
-        column-gap: 18px;
-    }
-    #chapters a {
-        font-size: 14px;
-        padding: 10px 0;
     }
 }

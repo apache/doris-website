@@ -16,7 +16,8 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { $, $$, gentle, normalize } from './dom';
+import siteConfig from '@generated/docusaurus.config';
+import { $, $$, gentle, normalize } from '../../components/community-2026/dom';
 import { shareMarkup, prepareSharing } from './share';
 import {
     people,
@@ -27,16 +28,17 @@ import {
     firstMember,
     firstVoice,
     firstGit,
-    portrait,
     cardAssets,
     badgePath,
     shareKey,
 } from './people.cjs';
-import { escape, icon, ext, photo, personButton, searchField } from './markup.cjs';
+import { escape, icon, ext, photo, photoURL, personButton, route, searchField } from './markup.cjs';
 import { drawCard } from './card.cjs';
-import { initCrew } from './crew';
+import { initCrew } from '../../components/community-2026/crew';
+import { mountTrophy } from './trophy';
 import { initScenery } from './city';
 import { initFestival } from './motion';
+const base = siteConfig.baseUrl + route;
 const xButton = `<button class="x-btn" aria-label="Close">${icon('close', 21)}</button>`;
 let searchIndex;
 function searchNames() {
@@ -66,7 +68,7 @@ function searchNames() {
                 personButton(
                     i,
                     'hit',
-                    `<span class="mini">${photo(p)}</span><span><strong>${escape(p.name)}</strong><small>${p.title}${p.org ? ' · ' + escape(p.org) : ''}</small></span>${icon('right')}`,
+                    `<span class="mini">${photo(p, base)}</span><span><strong>${escape(p.name)}</strong><small>${p.title}${p.org ? ' · ' + escape(p.org) : ''}</small></span>${icon('right')}`,
                 ),
             )
             .join('');
@@ -225,7 +227,7 @@ function sharedImage(src) {
 }
 async function makeCard(canvas, p) {
     const [face, crew, logo, emblem] = await Promise.all([
-        image(portrait(p)?.url),
+        image(photoURL(p, base)),
         sharedImage(cardAssets.crew),
         sharedImage(cardAssets.logo),
         sharedImage(badgePath(p.badge)),
@@ -349,6 +351,7 @@ export function mount(root) {
     bindControls(root, signal);
     initScenery(signal);
     initCrew(root, signal);
+    mountTrophy($('.trophy-depth', root), signal);
     initFestival(signal);
     window.addEventListener('hashchange', locateRecognition, { signal });
     document.fonts.ready.then(() =>

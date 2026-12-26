@@ -18,51 +18,37 @@
  */
 
 import React, { JSX, useEffect, useRef } from 'react';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import { PageMetadata } from '@docusaurus/theme-common';
-import { BrandThemeProvider } from '@site/src/components/brand-theme/BrandThemeProvider';
-import { NavbarNext } from '@site/src/components/home-next/NavbarNext';
-import { ContentRoutingProvider, useNavigationRoutes } from '@site/src/utils/contentRoute';
+import siteConfig from '@generated/docusaurus.config';
+import { route } from './markup.cjs';
+import { AnnualPage } from '@site/src/components/community-2026/AnnualPage';
 import './awards.scss';
 
 // The directory is rendered on the server too. Keeping the markup stable
 // preserves the scene, search and dialogs when React updates the navbar.
-const content = { __html: require('./page.cjs')() };
+const path = siteConfig.baseUrl + route;
+const content = { __html: require('./page.cjs')(path) };
 
 export default function CommunityAwards(): JSX.Element {
     const root = useRef<HTMLDivElement>(null);
-    const { siteConfig, i18n } = useDocusaurusContext();
-    const path = siteConfig.baseUrl + 'community/awards/2026/';
-    const routes = useNavigationRoutes();
-    // All language choices use the original English event page.
-    const event = {
-        contentId: 'community-awards-2026',
-        navigationRoutes: Object.fromEntries(i18n.locales.map(locale => [locale, path])),
-    };
+    const url = siteConfig.url + path;
     useEffect(() => {
         if (!root.current) return;
         return require('./index.js').mount(root.current);
     }, []);
 
-    // The event already has interactive mascots. Keep the site header and its
-    // theme controls without the floating Slack mascot over the directory.
     return (
-        <BrandThemeProvider>
-            <PageMetadata
-                title="2026 Community Awards"
-                description="Meet the developers, speakers, authors and partners who shaped the Apache Doris community in 2026."
-                image={siteConfig.url + path + 'assets/trophy.webp'}
-            />
-            <ContentRoutingProvider value={{ navigationRoutes: [...routes, event] }}>
-                <NavbarNext />
-            </ContentRoutingProvider>
+        <AnnualPage
+            edition="awards"
+            description="Meet the developers, speakers, authors and partners who shaped the Apache Doris community in 2026."
+            image={url + 'assets/trophy.webp'}
+        >
             <div
-                className="awards-2026"
+                className="annual-2026 awards-2026"
                 ref={root}
                 lang="en"
-                data-awards-url={siteConfig.url + path}
+                data-awards-url={url}
                 dangerouslySetInnerHTML={content}
             />
-        </BrandThemeProvider>
+        </AnnualPage>
     );
 }

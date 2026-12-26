@@ -18,13 +18,12 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import { PageMetadata } from '@docusaurus/theme-common';
-import { BrandThemeProvider } from '@site/src/components/brand-theme/BrandThemeProvider';
-import { NavbarNext } from '@site/src/components/home-next/NavbarNext';
+import { AnnualPage } from '@site/src/components/community-2026/AnnualPage';
+import { recap as cover } from '../../components/community-2026/annual.cjs';
 import { title as pageTitle, tracks, Topic } from './story';
 import features from './features.json';
 import { Arrow } from './Arrow';
-import { Trio } from './Crew';
+import { Crew } from './Crew';
 import { Timeline, World } from './Closing';
 import { Sculpture } from './Diagram';
 import { TechnicalDemo } from './TechnicalDemo';
@@ -34,27 +33,32 @@ function Hero() {
     const root = useRef<HTMLElement>(null);
     useEffect(() => require('./motion').mountCover(root.current), []);
     return (
-        <header id="top" className="cover" ref={root}>
+        <header id="top" className="annual-hero cover" ref={root}>
             <div className="skyline" aria-hidden>
+                <div className="sunset" />
                 {['bursts', 'far', 'middle', 'near', 'silk'].map(layer => (
                     <canvas data-art={layer} key={layer} />
                 ))}
             </div>
-            <div className="cover-inner">
-                <div className="cover-copy">
-                    <div className="year">
-                        2026 <Trio />
+            <div className="annual-layout cover-inner">
+                <div className="annual-intro">
+                    <div className="annual-year year">
+                        <span>2026</span>
+                        <Crew slot="year" />
                     </div>
-                    <h1>
+                    <h1 aria-label={pageTitle}>
                         Apache Doris
-                        <br /> <span>Year in Review</span>
+                        <br />
+                        <span className="annual-highlight">{cover.title}</span>
                     </h1>
-                    <p className="slogan">Scale Intelligence, Accelerate Insights</p>
-                    <p>A look back at what the Doris community built, released and shared.</p>
-                    <nav aria-label="Jump to a chapter">
-                        <a className="read" href="#changes">
-                            What changed <Arrow />
-                        </a>
+                    <p className="slogan">{cover.headline}</p>
+                    <p className="annual-summary">{cover.summary}</p>
+                    <a className="annual-cta" href="#changes">
+                        Explore the year <Arrow />
+                    </a>
+                    <nav className="annual-links" aria-label="On this page">
+                        <a href="#scale">Data types</a>
+                        <a href="#accelerate">Performance</a>
                         <a href="#releases">Releases</a>
                         <a href="#community">Community</a>
                         <a href={useBaseUrl('/community/awards/2026/')} target="_blank" rel="noopener">
@@ -62,10 +66,11 @@ function Hero() {
                         </a>
                     </nav>
                 </div>
-                <button className="globe" aria-label="Spin the globe">
+                <button type="button" className="annual-art annual-subject globe" aria-label="Spin the globe">
                     <canvas aria-hidden />
                 </button>
             </div>
+            <Crew slot="skyline" />
         </header>
     );
 }
@@ -99,11 +104,12 @@ function Overview() {
                     </div>
                 ))}
             </div>
+            <Crew slot="first" />
         </section>
     );
 }
 
-function Copy({ topic, index }: { topic: Topic; index: number }) {
+const Copy = React.memo(function Copy({ topic, index }: { topic: Topic; index: number }) {
     const { label, figures, detail, source } = topic.result;
     return (
         <>
@@ -139,7 +145,7 @@ function Copy({ topic, index }: { topic: Topic; index: number }) {
             </a>
         </>
     );
-}
+});
 
 // The chapter title and the visual share one sticky viewport. The actual
 // sections stay in reading order and remain targets for native anchor links.
@@ -147,7 +153,7 @@ function Track({ index }: { index: number }) {
     const { title, slogan, topics, id } = tracks[index];
     const root = useRef<HTMLElement>(null);
     const [current, setCurrent] = useState(0);
-    const [compact, setCompact] = useState(false);
+    const [compact, setCompact] = useState<boolean | null>(null);
     const [after, setAfter] = useState(false);
     useEffect(() => {
         const el = root.current;
@@ -155,39 +161,70 @@ function Track({ index }: { index: number }) {
         const head = el.querySelector('header');
         const query = matchMedia('(max-width: 900px), (max-height: 630px)');
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const line = el.querySelector<HTMLElement>('.reading-line');
+        let visible = false;
         let raf = 0;
-        const read = () => {
+        let previous = -1;
+        let settled = false;
+        let top = 0;
+        let offsets: { top: number; bottom: number; height: number }[] = [];
+
+        function read() {
             raf = 0;
-            const rect = el.getBoundingClientRect();
-            if (rect.bottom < 0 || rect.top > innerHeight) return;
-            const top = parseFloat(getComputedStyle(head).top) + head.offsetHeight;
-            const mid = (innerHeight + top) / 2;
-            const firstBelow = pages.findIndex(s => s.getBoundingClientRect().bottom >= mid);
-            const active = firstBelow < 0 ? pages.length - 1 : firstBelow;
-            const box = pages[active].getBoundingClientRect();
+            if (!visible) return;
+            const mid = (innerHeight + top) / 2 - el.getBoundingClientRect().top;
+            const firstBelow = offsets.findIndex(s => s.bottom >= mid);
+            const active = firstBelow < 0 ? offsets.length - 1 : firstBelow;
+            const box = offsets[active];
             const progress = (mid - box.top) / box.height;
-            setCurrent(active);
-            setAfter(reduced.matches || progress > 0.44);
-            el.style.setProperty('--progress', String(Math.max(0, Math.min(1, (active + progress) / pages.length))));
-        };
-        const sync = () => {
-            if (!raf) raf = requestAnimationFrame(read);
-        };
-        const resize = () => {
-            setCompact(query.matches);
+            const next = reduced.matches || progress > 0.44;
+            if (active !== previous || next !== settled) {
+                previous = active;
+                settled = next;
+                setCurrent(active);
+                setAfter(next);
+            }
+            // Inheriting a progress variable from the entire track forces style
+            // recalculation across every inline diagram and SQL example.
+            line.style.transform = 'scaleX(' + Math.max(0, Math.min(1, (active + progress) / pages.length)) + ')';
+        }
+        function sync() {
+            if (visible && !raf) raf = requestAnimationFrame(read);
+        }
+        function measure() {
+            if (!visible) return;
+            const origin = el.getBoundingClientRect().top;
+            top = parseFloat(getComputedStyle(head).top) + head.offsetHeight;
+            offsets = pages.map(page => {
+                const rect = page.getBoundingClientRect();
+                return { top: rect.top - origin, bottom: rect.bottom - origin, height: rect.height };
+            });
             sync();
-        };
-        const observer = new ResizeObserver(resize);
-        observer.observe(el);
-        observer.observe(head);
+        }
+        const size = new ResizeObserver(measure);
+        const view = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            if (visible) {
+                measure();
+                window.addEventListener('scroll', sync, { passive: true });
+            } else {
+                window.removeEventListener('scroll', sync);
+            }
+        });
+        const resize = () => setCompact(query.matches);
         resize();
-        window.addEventListener('scroll', sync, { passive: true });
-        window.addEventListener('resize', resize);
+        view.observe(el);
+        size.observe(head);
+        pages.forEach(page => size.observe(page));
+        window.addEventListener('resize', sync);
+        query.addEventListener('change', resize);
         reduced.addEventListener('change', sync);
         return () => {
-            observer.disconnect();
+            size.disconnect();
+            view.disconnect();
             window.removeEventListener('scroll', sync);
-            window.removeEventListener('resize', resize);
+            window.removeEventListener('resize', sync);
+            query.removeEventListener('change', resize);
             reduced.removeEventListener('change', sync);
             cancelAnimationFrame(raf);
         };
@@ -233,25 +270,37 @@ function Track({ index }: { index: number }) {
                         </article>
                     ))}
                 </div>
-                {!compact && (
+                {compact === false && (
                     <div className="stage">
                         <TechnicalDemo topic={topics[current]} after={after} />
                     </div>
                 )}
             </div>
+            <Crew slot={index === 0 ? 'second' : 'third'} />
         </section>
     );
 }
 
 export default function Recap({ preview }: { preview: { article: string | null } }) {
+    const main = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) entry.target.classList.toggle('in-view', entry.isIntersecting);
+        });
+        main.current.querySelectorAll('.fins, .fins-small').forEach(el => observer.observe(el));
+        const controller = new AbortController();
+        require('../../components/community-2026/crew').initCrew(main.current, controller.signal);
+        return () => {
+            controller.abort();
+            observer.disconnect();
+        };
+    }, []);
     return (
-        <BrandThemeProvider>
-            <PageMetadata
-                title={pageTitle}
-                description="A look back at Apache Doris in 2026: new ways to search and analyze more kinds of data, faster results wherever data lives, 30 releases and the community behind them."
-            />
-            <NavbarNext />
-            <main className="recap26" lang="en">
+        <AnnualPage
+            edition="recap"
+            description="A look back at the features, releases and community events that shaped Apache Doris in 2026."
+        >
+            <main className="annual-2026 recap26" lang="en" ref={main}>
                 <Hero />
                 <Overview />
                 {tracks.map((track, i) => (
@@ -259,8 +308,8 @@ export default function Recap({ preview }: { preview: { article: string | null }
                 ))}
                 <Timeline />
                 <World />
-                <footer>
-                    <Trio />
+                <section className="closing">
+                    <Crew slot="closing" />
                     <h2>See you in 2027!</h2>
                     {preview.article ? (
                         <a className="read" href={preview.article} target="_blank" rel="noopener">
@@ -270,8 +319,8 @@ export default function Recap({ preview }: { preview: { article: string | null }
                         <p>The full year in review is coming to the Doris blog.</p>
                     )}
                     <a href="#top">Back to top</a>
-                </footer>
+                </section>
             </main>
-        </BrandThemeProvider>
+        </AnnualPage>
     );
 }

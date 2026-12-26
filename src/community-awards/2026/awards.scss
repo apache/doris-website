@@ -21,7 +21,6 @@
 .awards-2026 {
     --sans: var(--font-family-base);
     --mono: var(--font-mono);
-    --display: var(--sans);
     --page: var(--brand-primary-dark);
     --ink: var(--brand-cream-light);
     --action: var(--brand-accent);
@@ -35,7 +34,6 @@
 
     color: var(--ink);
     background-color: var(--page);
-    font: 16px/1.5 var(--sans);
 
     @include meta.load-css('site.css');
     @include meta.load-css('trophy.css');

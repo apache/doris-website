@@ -231,13 +231,13 @@
     {
       "name": "Bingquan Zhao",
       "original": "赵炳泉",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 35
     },
     {
       "name": "Binhua Zhang",
       "original": "张彬华",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 36
     },
     {
@@ -477,13 +477,13 @@
     {
       "name": "Meng Wang",
       "original": "王猛",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 74
     },
     {
       "name": "Minghui Zhong",
       "original": "钟明辉",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 75
     },
     {
@@ -523,7 +523,7 @@
     {
       "name": "Ruyue Ma",
       "original": "马如悦",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 80
     },
     {
@@ -557,7 +557,7 @@
     {
       "name": "Shuai Dong",
       "original": "董帅",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 84
     },
     {
@@ -601,7 +601,7 @@
     {
       "name": "Wei Zhu",
       "original": "朱伟",
-      "org": "Formerly at VeloDB",
+      "org": "Formerly at SelectDB",
       "portrait": 90
     },
     {
@@ -690,7 +690,7 @@
     {
       "name": "Yuanyuan Li",
       "original": "李渊渊",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "story": "Thank you for answering questions and guiding users through the problems they encountered with Doris.",
       "portrait": 104
     },
@@ -703,7 +703,7 @@
     {
       "name": "Yujia Wang",
       "original": "王禹稼",
-      "org": "VeloDB",
+      "org": "SelectDB",
       "portrait": 106
     },
     {

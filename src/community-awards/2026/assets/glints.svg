@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 705" preserveAspectRatio="none">
-<defs>
- <linearGradient id="foil" x1="0" x2=".55" y1="0" y2="1"><stop stop-color="#c47506"/><stop offset=".47" stop-color="#ffe58e"/><stop offset=".65" stop-color="#fbce4a"/><stop offset="1" stop-color="#f2a50e"/></linearGradient>
- <path id="star" d="M0-14Q1-1 12 0Q1 1 0 14Q-1 1-12 0Q-1-1 0-14" fill="url(#foil)"/>
-</defs>
-<use href="#star" x="15" y="78"/><use href="#star" transform="translate(47 270) scale(.62)"/><use href="#star" x="39" y="545"/>
-<path d="M40 156q-5 8-17 8l3 16q13-1 16-8zM8 474q10 4 10 12l12-4q0-8-11-14z" fill="url(#foil)"/>
-<path d="M21 375q2-7 12-11l-4-9q-9 2-13 11zM25 645q0 7-6 11l8 3q6-4 7-12z" fill="#37b687"/>
-</svg>

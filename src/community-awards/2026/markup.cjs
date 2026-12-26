@@ -16,6 +16,8 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+// Relative image URLs would drop the year when the route has no trailing slash.
+const { routes } = require('../../components/community-2026/annual.cjs');
 const badgeURL = 'https://doris.apache.org/community/how-to-contribute/community-badges/';
 const crewURL = 'https://doris.apache.org/blog/meet-d-crew-apache-doris-mascot-family/';
 // Roster text is shared by prerendered markup and the interactive directory.
@@ -43,25 +45,19 @@ const ext = (href, title) =>
     `<a target="_blank" rel="noopener" href="${escape(href)}">${escape(title)} ${icon('out', 16)}</a>`;
 const { portrait, people } = require('./people.cjs');
 const { initials } = require('./card.cjs');
-function photo(p) {
+function photoURL(p, base) {
     const pos = portrait(p);
-    if (!pos) return `<span class="initials">${escape(initials(p.name))}</span>`;
-    return `<img class="photo" src="${pos.url}" alt="" loading="lazy" decoding="async">`;
+    return pos && base + pos.url;
+}
+function photo(p, base) {
+    const src = photoURL(p, base);
+    if (!src) return `<span class="initials">${escape(initials(p.name))}</span>`;
+    return `<img class="photo" src="${escape(src)}" alt="" loading="lazy" decoding="async">`;
 }
 const searchField = (id, label) =>
     `<label class="inputbox">${icon('glass', 20)}<input id="${id}" type="search" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}"></label>`;
 const personButton = (i, cl, html) =>
     `<button class="${cl}" data-person="${i}" aria-label="Celebrate ${escape(people[i].name)}, ${people[i].title}">${html}</button>`;
-const friends = ['Pip', 'Dori', 'Flux'];
-
-function actor(index, prop) {
-    return `<button type="button" class="traveler" data-friend="${index}" data-prop="${prop ? 1 : 0}" aria-label="${friends[index]}">
-        <span class="pose"><img src="assets/crew-${index + (prop ? 3 : 0)}.webp" alt=""><canvas width="280" height="${index === 1 ? 560 : 280}" aria-hidden="true"></canvas></span></button>`;
-}
-function crewMarkup(props = false) {
-    return `<span class="crew">${friends.map((_, i) => actor(i, props)).join('')}</span>`;
-}
-
 function cityArt(short = false) {
     return `<div class="city${short ? ' reprise' : ''}" aria-hidden="true">
         <div class="sunset"></div>
@@ -74,6 +70,8 @@ function cityArt(short = false) {
     </div>`;
 }
 module.exports = {
+    route: routes.awards,
+    photoURL,
     escape,
     icon,
     ext,
@@ -83,7 +81,4 @@ module.exports = {
     badgeURL,
     crewURL,
     cityArt,
-    actor,
-    crewMarkup,
-    friends,
 };

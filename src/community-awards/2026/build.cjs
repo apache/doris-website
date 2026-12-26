@@ -20,8 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { people, shareKey, cardAssets, badgePath, portrait } = require('./people.cjs');
 const { drawCard } = require('./card.cjs');
-const route = 'community/awards/2026/';
-const { escape } = require('./markup.cjs');
+const { escape, route } = require('./markup.cjs');
 function metadata(title, description, url, image) {
     return `<title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
@@ -49,26 +48,38 @@ async function browserImages(src, data) {
     const { createCanvas, loadImage } = require('@napi-rs/canvas');
     const image = await loadImage(data);
     const files = new Map();
-    if (src === 'assets/trophy.webp') {
-        const small = createCanvas(816, 816);
-        small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
-        files.set('assets/trophy-small.webp', await small.encode('webp', 88));
-    } else {
-        const size = image.width / 8;
-        const tile = createCanvas(size, size);
-        const ctx = tile.getContext('2d');
-        for (const person of people) {
-            const pos = portrait(person);
-            if (pos?.src !== src || files.has(pos.url)) continue;
-            ctx.drawImage(image, pos.x * size, pos.y * size, size, size, 0, 0, size, size);
-            files.set(pos.url, await tile.encode('webp', 90));
-        }
+    const size = image.width / 8;
+    const tile = createCanvas(size, size);
+    const ctx = tile.getContext('2d');
+    for (const person of people) {
+        const pos = portrait(person);
+        if (pos?.src !== src || files.has(pos.url)) continue;
+        ctx.drawImage(image, pos.x * size, pos.y * size, size, size, 0, 0, size, size);
+        files.set(pos.url, await tile.encode('webp', 90));
     }
     artworkCache.set(src, { data, files });
     return files;
 }
 
+let poster;
+async function trophyPreview() {
+    if (poster) return poster;
+    const { createCanvas, ImageData } = require('@napi-rs/canvas');
+    const { createRotation } = require('../../components/community-2026/rotation.cjs');
+    const { createTrophy } = require('./trophy-model.cjs');
+    const { rasterizer } = require('./trophy-raster.cjs');
+    const { lights, initial } = require('./trophy-light.cjs');
+    const canvas = createCanvas(840, 840);
+    const draw = rasterizer(createTrophy(), lights(), canvas.width);
+    const pixels = draw(createRotation(initial).matrix());
+    canvas.getContext('2d').putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+    poster = await canvas.encode('webp', 92);
+    return poster;
+}
+
 async function emitArtwork(emit) {
+    // The social card uses the same geometry and lighting as the live canvas.
+    emit('assets/trophy.webp', await trophyPreview());
     // Preserve the upstream MIT notice for the Three.js chunk.
     emit('three-LICENSE.txt', fs.readFileSync(path.resolve(path.dirname(require.resolve('three')), '../LICENSE')));
     for (const dir of ['assets', 'assets/partners']) {
@@ -78,7 +89,7 @@ async function emitArtwork(emit) {
             const data = fs.readFileSync(path.join(__dirname, src));
             const sheet = /^assets\/(github|portrait)-\d+\.jpg$/.test(src);
             if (!sheet) emit(src, data);
-            if (sheet || src === 'assets/trophy.webp') {
+            if (sheet) {
                 for (const [url, bytes] of await browserImages(src, data)) emit(url, bytes);
             }
         }

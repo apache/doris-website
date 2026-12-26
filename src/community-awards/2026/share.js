@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { $, $$ } from './dom';
+import { $, $$ } from '../../components/community-2026/dom';
 import { icon, badgeURL } from './markup.cjs';
 import { shareKey } from './people.cjs';
 import { exportCard } from './card.cjs';

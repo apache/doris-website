@@ -62,8 +62,7 @@
         right: 0;
         left: auto;
     }
-    &__trigger,
-    &__summit {
+    &__trigger {
         display: flex;
         align-items: center;
         gap: 5px;
@@ -78,7 +77,6 @@
         @include type.mono-text(13px, 600, 1.2, 0.01em);
     }
     &__trigger:hover,
-    &__summit:hover,
     &__trigger[aria-expanded='true'] {
         color: var(--nb-cream-light);
         background: color-mix(in srgb, var(--nb-cream-light) 10%, transparent);
@@ -94,6 +92,7 @@
     }
     &__dropdown {
         position: absolute;
+        z-index: 1;
         top: 100%;
         left: 0;
         min-width: 220px;
@@ -300,8 +299,7 @@
         &__item {
             position: static;
         }
-        &__trigger,
-        &__summit {
+        &__trigger {
             gap: 3px;
             min-height: 32px;
             padding: 8px 6px;
@@ -357,8 +355,7 @@
         &__cta {
             padding-inline: 7px;
         }
-        &__trigger,
-        &__summit {
+        &__trigger {
             padding-inline: 5px;
             font-size: 10px;
         }

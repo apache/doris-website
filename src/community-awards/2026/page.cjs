@@ -23,12 +23,14 @@ const {
     ext,
     photo,
     personButton,
+    route,
     searchField,
     badgeURL,
     crewURL,
     cityArt,
-    crewMarkup,
 } = require('./markup.cjs');
+const { crewMarkup } = require('../../components/community-2026/crew-markup.cjs');
+const { awards: cover, awardSections } = require('../../components/community-2026/annual.cjs');
 const partners = [
     {
         name: '117AI Community',
@@ -337,65 +339,57 @@ const partners = [
 ].sort((a, b) => compareNames(a.name, b.name));
 const badge = (id, label) =>
     `<a class="badge" href="${badgeURL}" target="_blank" rel="noopener"><img loading="lazy" src="${badgePath(id)}" alt="${label} badge"></a>`;
-const cap = (title, text, art = '') => `<div class="intro"><div><h2>${title}</h2><p>${text}</p></div>${art}</div>`;
-function renderHero() {
+const cap = (title, text, art = '') => `<div class="intro annual-heading"><div><h2>${title}</h2><p>${text}</p></div>${art}</div>`;
+function renderHero(base) {
     return `
     ${cityArt()}
-    <div class="wrap trophy-layout">
-      <div class="trophy-intro">
-        <div class="trophy-title">
-          <h1>
-            <span class="trophy-year">2026</span>
-            <span>Community</span>
-            <span>Awards</span>
-          </h1>
-          <div class="trophy-crowd">${crewMarkup()}</div>
+    <div class="annual-layout trophy-layout">
+      <div class="annual-intro trophy-intro">
+        <div class="annual-year">
+          <span class="trophy-year">2026</span>
+          ${crewMarkup('year', base + 'assets/')}
         </div>
-        <p>Thank you to everyone who wrote code, shared a story, or helped someone get started with Apache&nbsp;Doris.</p>
-        <button class="trophy-cta" data-find>${icon('glass', 20)} Find my name</button>
-        <nav id="chapters" aria-label="On this page">
-            <a href="#awards">Awards</a>
-            <a href="#members">New members</a>
-            <a href="#voices">Advocates</a>
-            <a href="#contributors">Contributors</a>
-            <a href="#partners">Partners</a>
+        <h1 aria-label="Apache Doris ${cover.title} 2026">Apache Doris<br><span class="annual-highlight">${cover.title}</span></h1>
+        <p class="slogan">${cover.headline}</p>
+        <p class="annual-summary">${cover.summary}</p>
+        <button type="button" class="annual-cta trophy-cta" data-find>Find my name ${icon('glass', 20)}</button>
+        <nav class="annual-links" id="chapters" aria-label="On this page">
+          ${Object.entries(awardSections).map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')}
         </nav>
       </div>
-      <div class="trophy-stage" aria-hidden="true">
+      <div class="annual-art trophy-stage">
         <div class="trophy-shadow"></div>
-        <div class="trophy-depth">
-          <picture>
-            <source media="(max-width: 760px)" srcset="assets/trophy-small.webp">
-            <img src="assets/trophy.webp" width="1254" height="1254" alt="" fetchpriority="high">
-          </picture>
-        </div>
+        <button type="button" class="trophy-depth annual-subject" aria-label="Rotate the 3D trophy" aria-describedby="trophy-help">
+          <canvas width="512" height="512" aria-hidden="true"></canvas>
+          <span id="trophy-help">Drag or use arrow keys to rotate. Click to spin. Home resets the view.</span>
+        </button>
         <div class="trophy-foil">
           <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
       </div>
     </div>
-    <div class="rider"></div>
+    ${crewMarkup('skyline', base + 'assets/')}
     <div class="stage-shade"></div>`;
 }
-function renderAwards() {
+function renderAwards(base) {
     const winners = awards
         .map((p, i) =>
             personButton(
                 i,
                 'winner',
-                `<span class="portrait">${photo(p)}<span class="glint">${icon('star', 18)}</span></span><strong>${escape(p.name)}</strong>${p.org ? `<span class="organization">${escape(p.org)}</span>` : ''}`,
+                `<span class="portrait">${photo(p, base)}<span class="glint">${icon('star', 18)}</span></span><strong>${escape(p.name)}</strong>${p.org ? `<span class="organization">${escape(p.org)}</span>` : ''}`,
             ),
         )
         .join('');
     return `<div class="wrap">
     ${cap('Community Impact Awards', `We honor ${awards.length} people who brought Doris to new communities, improved the engine and shared lessons from production.`, badge('community-champion-2026', 'Community Champion 2026'))}
     <div id="full-winners" class="winners">${winners}</div>
-    <div class="passage"><div class="perch"></div></div></div>`;
+    ${crewMarkup('first', base + 'assets/')}</div>`;
 }
-function renderMembers() {
+function renderMembers(base) {
     const committers = members.filter(m => m.role === 'Committer').length;
     const pmcCount = members.length - committers;
-    const pmcLabel = pmcCount === 1 ? 'PMC member' : 'PMC members';
+    const pmcLabel = pmcCount === 1 ? 'PMC Member' : 'PMC Members';
     const newPMC = pmcCount === 1 ? 'new PMC member' : `${pmcCount} new PMC members`;
     const welcome = `Welcome to our ${newPMC} and ${committers} new committers. Thank you for helping guide Apache Doris.`;
     const tiles = members
@@ -405,7 +399,7 @@ function renderMembers() {
             return personButton(
                 index,
                 'member',
-                `<span class="mini">${photo(p)}</span><span class="member-copy">
+                `<span class="mini">${photo(p, base)}</span><span class="member-copy">
         <span class="member-login"><strong>${escape(p.name)}</strong>${p.role === 'PMC Member' ? '<em>PMC Member</em>' : ''}</span>
         <span class="apache-id">Apache ID <b>${escape(p.id)}</b></span>
         <small>${escape(p.area)}</small></span>`,
@@ -413,72 +407,70 @@ function renderMembers() {
         })
         .join('');
     return `<div class="wrap">
-    ${cap(`New ${pmcLabel} & committers`, welcome, `<div class="pins">${badge('pmc-member', 'PMC Member')}${badge('committer', 'Committer')}</div>`)}
+    ${cap(`New ${pmcLabel} & Committers`, welcome, `<div class="pins">${badge('pmc-member', 'PMC Member')}${badge('committer', 'Committer')}</div>`)}
     <div class="members-grid">${tiles}</div>
-    <div class="passage"><div class="perch"></div></div></div>`;
+    ${crewMarkup('second', base + 'assets/')}</div>`;
 }
-function renderVoices() {
+function renderVoices(base) {
     const tile = (p, i) =>
         personButton(
             firstVoice + i,
             'voice',
-            `<span class="mini">${photo(p)}${awards.some(a => a.name === p.name) ? `<span title="Community Impact Award">${icon('star', 12)}</span>` : ''}</span><span><strong>${escape(p.name)}</strong><small>${escape(p.org)}</small></span>`,
+            `<span class="mini">${photo(p, base)}${awards.some(a => a.name === p.name) ? `<span title="Community Impact Award">${icon('star', 12)}</span>` : ''}</span><span><strong>${escape(p.name)}</strong><small>${escape(p.org)}</small></span>`,
         );
     return `<div class="wrap">
-    ${cap('Community advocates', `Thank you to the ${voices.length} people who shared Apache Doris through talks, articles and demos, and helped newcomers find their way.`, badge('active-contributor-2026', 'Active Contributor 2026'))}
-    <div class="guest"></div>
+    ${cap('Community Advocates', `Thank you to the ${voices.length} people who shared Apache Doris through talks, articles and demos, and helped newcomers find their way.`, badge('active-contributor-2026', 'Active Contributor 2026'))}
     <div class="voices-grid">${voices.map(tile).join('')}</div>
+    ${crewMarkup('third', base + 'assets/')}
     </div>`;
 }
-function renderContributors() {
+function renderContributors(base) {
     return `<div class="parade">${cityArt(true)}<div class="wrap">
-    ${cap('All contributors', `Thank you to all ${ids.length} contributors who made Apache Doris better this year.`, `<div class="pins">${badge('contributor', 'Contributor')}</div>`)}
-    <div class="rider"></div></div></div><div class="wrap">
-    <div class="wall-toolbar">${searchField('git-query', 'Find your GitHub ID')}<div class="lookout"></div><span id="matches" aria-live="polite">${ids.length} contributors</span></div>
-    <div class="wall-bed"><div class="github-wall">${ids.map((id, i) => personButton(firstGit + i, 'contributor', `<span class="avatar">${photo(people[firstGit + i])}</span><strong>${escape(id)}</strong>`)).join('')}</div></div>
+    ${cap('All Contributors', `Thank you to all ${ids.length} contributors who made Apache Doris better this year.`, `<div class="pins">${badge('contributor', 'Contributor')}</div>`)}
+    </div></div><div class="wrap">
+    <div class="wall-toolbar crew-rail">${searchField('git-query', 'Find your GitHub ID')}${crewMarkup('lookout', base + 'assets/')}<span id="matches" aria-live="polite">${ids.length} contributors</span></div>
+    <div class="github-wall">${ids.map((id, i) => personButton(firstGit + i, 'contributor', `<span class="avatar">${photo(people[firstGit + i], base)}</span><strong>${escape(id)}</strong>`)).join('')}</div>
     <div id="empty" hidden>No matching GitHub ID. <button class="text-link">Show all contributors</button></div>
 
     </div>`;
 }
-function renderPartners() {
+function renderPartners(base) {
     const marks = partners
         .map(
             p => `<li>
       <a class="partner-mark" href="${escape(p.site)}" target="_blank" rel="noopener" aria-label="${escape(p.name)}">
-        <img src="${escape(p.img)}" alt="${escape(p.name)}" loading="lazy">
+        <img src="${escape(base + p.img)}" alt="${escape(p.name)}" loading="lazy">
         ${p.showName ? `<span>${escape(p.name)}</span>` : ''}
       </a>
     </li>`,
         )
         .join('');
-    return `<div class="perch"></div>
+    return `${crewMarkup('hanging', base + 'assets/')}
       <div class="wrap partner-lead">
-        <h2>Community & ecosystem partners</h2>
+        <h2>Community &amp; Ecosystem Partners</h2>
         <p>Thank you for bringing developers together, sharing what you’ve built and helping more people discover Apache Doris.</p>
       </div>
       <div class="partner-band"><div class="wrap">
         <ul class="logos">${marks}</ul>
       </div></div>`;
 }
-function renderFooter() {
-    return `<div class="wrap"><div class="closing">${crewMarkup(true)}<h2>Thank you, Doris community!</h2>
+function renderClosing(base) {
+    return `<div class="wrap">${crewMarkup('closing', base + 'assets/')}<h2>Thank you, Doris community!</h2>
        <p>We look forward to what you’ll build and share in 2027.</p>
        <div class="next-year">${ext(crewURL, 'Meet D-Crew')}${ext(badgeURL, 'Explore community badges')}${ext('https://doris.apache.org/community/how-to-contribute/how-to-share-blogs/', 'Share your story')}</div></div>
-       <div class="credits"><a class="logo" aria-label="Apache Doris" href="https://doris.apache.org/"></a> <a href="#top">Back to top ${icon('up')}</a></div></div>
-       <p class="legal">Copyright © 2026 The Apache Software Foundation. Apache, Apache Doris, and the Apache Doris logo are trademarks of the Apache Software Foundation. Other names and logos belong to their respective owners. <a href="https://privacy.apache.org/policies/privacy-policy-public.html">Privacy</a></p>
        <button class="jump" aria-label="Back to top">${icon('up', 20)}</button>`;
 }
-module.exports = function renderPage() {
+module.exports = function renderPage(base = '/' + route) {
     return `<a class="skip" href="#awards">Skip to awards</a>
         <main id="top">
-            <section id="hero">${renderHero()}</section>
-            <section id="awards" class="chapter">${renderAwards()}</section>
-            <section id="members" class="chapter">${renderMembers()}</section>
-            <section id="voices" class="chapter">${renderVoices()}</section>
-            <section id="contributors" class="chapter">${renderContributors()}</section>
-            <section id="partners" class="chapter">${renderPartners()}</section>
+            <section id="hero" class="annual-hero">${renderHero(base)}</section>
+            <section id="awards" class="chapter">${renderAwards(base)}</section>
+            <section id="members" class="chapter">${renderMembers(base)}</section>
+            <section id="voices" class="chapter">${renderVoices(base)}</section>
+            <section id="contributors" class="chapter">${renderContributors(base)}</section>
+            <section id="partners" class="chapter">${renderPartners(base)}</section>
+            <section class="closing">${renderClosing(base)}</section>
         </main>
-        <footer>${renderFooter()}</footer>
         <dialog id="finder" aria-labelledby="finder-title"></dialog>
         <dialog id="honor" aria-labelledby="person-name"></dialog>
 `;

@@ -18,7 +18,7 @@
  */
 
 .chapter,
-footer,
+.closing,
 dialog {
     --ground: var(--brand-cream-light);
     --text: var(--brand-ink);
@@ -31,46 +31,31 @@ dialog {
     background: var(--ground);
 }
 .chapter {
-    padding-block: clamp(72px, 7vw, 108px);
+    padding-block: var(--annual-section);
     position: relative;
 }
 .chapter + .chapter {
     border-top: 1px solid var(--rule);
 }
-#awards {
-    padding-top: clamp(58px, 5vw, 82px);
-}
 :is(#members, #contributors) {
     --ground: var(--brand-paper);
 }
-footer {
+.closing {
     --ground: var(--brand-primary-darker);
     --text: var(--brand-cream-light);
     --accent: var(--brand-accent);
+    text-align: center;
+    padding-block: var(--annual-section);
 }
-.chapter h2,
-footer h2,
 dialog h2 {
-    font: 730 clamp(38px, 4.1vw, 62px)/1.03 var(--display);
+    font: 730 clamp(38px, 4.1vw, 62px)/1.03 var(--sans);
     letter-spacing: -0.038em;
     text-wrap: balance;
 }
-.chapter h3 {
-    font-size: clamp(24px, 2.3vw, 35px);
-    line-height: 1.16;
-    letter-spacing: -0.03em;
-}
 .chapter p,
-footer p {
-    font-size: clamp(16px, 1.3vw, 19px);
-    line-height: 1.58;
+.closing p {
     color: var(--dim);
     max-width: 65ch;
-    text-wrap: pretty;
-}
-.chapter :is(h2, h3) + p,
-footer h2 + p {
-    margin-top: 18px;
 }
 .chapter strong,
 dialog strong {
@@ -79,23 +64,22 @@ dialog strong {
 }
 .chapter small,
 dialog small {
-    font-size: 14px;
+    font-size: var(--annual-caption);
     line-height: 1.45;
     display: block;
     color: var(--dim);
     margin-top: 3px;
 }
-.intro {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 30px;
-    margin-bottom: 50px;
-}
 .pins {
     display: flex;
     align-items: center;
-    padding-right: 18px;
+    padding-right: 12px;
+}
+@media (min-width: 761px) {
+    /* Keep the outer edge inside the grid while the badges rotate. */
+    .intro > :is(.pins, .badge) {
+        margin-right: clamp(14px, 1.15vw, 18px);
+    }
 }
 .badge {
     display: block;
@@ -121,7 +105,7 @@ dialog small {
 }
 .chapter a:not(.partner-mark, .badge),
 .text-link,
-footer a:not(.logo),
+.closing a,
 .card-tools a,
 .next {
     display: inline-flex;
@@ -133,7 +117,7 @@ footer a:not(.logo),
 }
 .chapter a:not(.partner-mark, .badge):hover,
 .text-link:hover,
-footer a:not(.logo):hover,
+.closing a:hover,
 .card-tools a:hover,
 .next:hover {
     text-decoration: underline;
@@ -184,7 +168,7 @@ footer a:not(.logo):hover,
 }
 .winners {
     --columns: 5;
-    --gutter: 22px;
+    --gutter: var(--annual-gap);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -248,13 +232,14 @@ footer a:not(.logo):hover,
 }
 .winner strong {
     white-space: normal;
-    font-size: clamp(16px, 1.38vw, 21px);
+    font-size: var(--annual-body);
     line-height: 1.22;
     text-wrap: balance;
 }
 .organization {
     text-wrap: balance;
-    font-size: 14px;
+    font-size: var(--annual-caption);
+    line-height: 1.45;
     color: var(--dim);
     margin-top: 4px;
 }
@@ -281,7 +266,7 @@ footer a:not(.logo):hover,
 .members-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 34px;
+    gap: 34px var(--annual-gap);
     padding-top: 36px;
     border-top: 1px solid var(--rule);
 }
@@ -324,7 +309,7 @@ footer a:not(.logo):hover,
 .voices-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 28px 30px;
+    gap: 28px var(--annual-gap);
 }
 .voice,
 .hit {
@@ -469,35 +454,16 @@ footer a:not(.logo):hover,
     margin: 2rem 0;
     text-align: center;
 }
-.closing {
-    text-align: center;
-    padding: 68px 0 76px;
-}
-.closing .crew {
-    margin: 0 auto 12px;
-    width: 285px;
-}
 .closing p {
     margin-inline: auto;
 }
-.credits,
 .next-year {
     display: flex;
     gap: 24px;
     align-items: center;
-    justify-content: space-between;
-}
-.next-year {
     margin-top: 28px;
     justify-content: center;
     flex-wrap: wrap;
-}
-.credits {
-    border-top: 1px solid var(--rule);
-    padding: 26px 0 32px;
-}
-.credits .logo {
-    background: var(--text);
 }
 .jump {
     display: grid;
@@ -652,7 +618,6 @@ dialog::backdrop {
 }
 @media (max-width: 1040px) {
     .winners {
-        --gutter: 18px;
         row-gap: 36px;
     }
     .voices-grid {
@@ -660,7 +625,7 @@ dialog::backdrop {
     }
     .members-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 26px 18px;
+        gap: 26px var(--annual-gap);
     }
     .jump {
         width: 38px;
@@ -670,14 +635,8 @@ dialog::backdrop {
     }
 }
 @media (max-width: 820px) {
-    .intro {
-        gap: 20px;
-    }
     .intro .badge {
         width: 94px;
-    }
-    .pins {
-        padding-right: 5px;
     }
     .winners {
         --columns: 3;
@@ -689,33 +648,17 @@ dialog::backdrop {
         grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     }
 }
+@media (max-width: 760px) {
+    .intro.annual-heading > :last-child {
+        grid-row: 1;
+    }
+}
 @media (max-width: 620px) {
-    .chapter {
-        padding-block: 54px;
-    }
-    #awards {
-        padding-top: 49px;
-    }
-    .intro {
-        flex-direction: column-reverse;
-        align-items: start;
-        gap: 14px;
-        margin-bottom: 32px;
-    }
     .intro .badge {
         width: 76px;
     }
-    .chapter h2,
-    footer h2 {
-        font-size: 37px;
-    }
-    .chapter :is(h2, h3) + p,
-    footer h2 + p {
-        margin-top: 14px;
-    }
     .winners {
         --columns: 2;
-        --gutter: 16px;
         row-gap: 30px;
     }
     .portrait {
@@ -735,7 +678,7 @@ dialog::backdrop {
         margin-left: 4px;
     }
     .voices-grid {
-        gap: 20px 12px;
+        gap: 20px var(--annual-gap);
     }
     .voice {
         flex-direction: column;
@@ -743,14 +686,8 @@ dialog::backdrop {
         align-self: start;
         text-align: center;
     }
-    .voice strong {
-        font-size: 15px;
-    }
     .voice-key {
         margin-top: 0;
-    }
-    .wall-toolbar .inputbox {
-        width: 74%;
     }
     .wall-toolbar > span {
         font-size: 13px;
@@ -770,9 +707,6 @@ dialog::backdrop {
     }
     .next-year {
         gap: 18px;
-    }
-    .credits {
-        padding-right: 38px;
     }
     .jump {
         width: 33px;
@@ -815,9 +749,6 @@ dialog::backdrop {
     }
     .wall-toolbar > span {
         display: none;
-    }
-    .wall-toolbar .inputbox {
-        width: 100%;
     }
     .card-tools {
         gap: 6px;

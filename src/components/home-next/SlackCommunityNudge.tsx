@@ -3,13 +3,12 @@ import React, { JSX, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from '@docusaurus/router';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { normalizePathname } from '@site/src/utils/locale';
-import { isTranslatedLocale } from '@site/src/utils/localization';
+import { annualLinks } from '@site/src/components/community-2026/links';
 import { buildCommunityEntryUrl, getCommunityName } from '@site/src/components/slack-redirect/slack-attribution.logic';
 import { TelegramIcon } from '@site/src/components/Icons/telegram';
 import {
     allowsSlackNudgeAutoOpen,
     computeMascotPupilOffset,
-    getSlackNudgeBenefits,
     isDocumentationFeedbackPath,
     shouldOpenSlackNudge,
 } from './SlackCommunityNudge.logic';
@@ -21,7 +20,6 @@ const localizedBenefits = [
     translate({ id: 'homepage.nudge.benefit3', message: 'Join community building, feature discussions, and PR reviews.' }),
 ];
 
-const DORIS_SUMMIT_REPLAYS_URL = 'https://apache-doris-summit.org/watch';
 const DOCS_FEEDBACK_URL = 'https://github.com/apache/doris-website/issues/364';
 const STORAGE_KEY = 'doris-home-slack-nudge-dismissed';
 const ECOSYSTEM_TARGET_ID = 'home-next-ecosystem';
@@ -241,16 +239,16 @@ export function SlackCommunityNudge(): JSX.Element {
         <aside
             className={`slack-community-nudge${isOpen ? ' slack-community-nudge--open' : ''}`}
             aria-label={showDocsFeedback
-                ? translate({ id: "homepage.slackcommunitynudge.004", message: "Apache Doris community, Summit, and documentation resources" })
-                : translate({ id: "homepage.slackcommunitynudge.005", message: "Apache Doris community and Summit resources" })}
+                ? translate({ id: "homepage.slackcommunitynudge.004", message: "Apache Doris community, annual recap, and documentation resources" })
+                : translate({ id: "homepage.slackcommunitynudge.005", message: "Apache Doris community and annual recap resources" })}
         >
             <div className="slack-community-nudge__bubble" aria-hidden={!isOpen}>
                 <button
                     type="button"
                     className="slack-community-nudge__close"
                     aria-label={showDocsFeedback
-                        ? translate({ id: "homepage.slackcommunitynudge.006", message: "Dismiss community, Summit, and documentation prompt" })
-                        : translate({ id: "homepage.slackcommunitynudge.007", message: "Dismiss community and Summit prompt" })}
+                        ? translate({ id: "homepage.slackcommunitynudge.006", message: "Dismiss community, annual recap, and documentation prompt" })
+                        : translate({ id: "homepage.slackcommunitynudge.007", message: "Dismiss community and annual recap prompt" })}
                     onClick={dismissAutoPrompt}
                     tabIndex={isOpen ? undefined : -1}
                 >
@@ -280,25 +278,25 @@ export function SlackCommunityNudge(): JSX.Element {
                     {communityName === 'Telegram' ? <TelegramIcon width="16" height="16" /> : <SlackGlyph />}
                     {translate({ id: "homepage.slackcommunitynudge.011", message: "Join Slack" })}</a>
                 <section
-                    className="slack-community-nudge__summit"
-                    aria-labelledby="slack-community-nudge-summit-title"
+                    className="slack-community-nudge__recap"
+                    aria-labelledby="slack-community-nudge-recap-title"
                 >
                     <div>
-                        <p id="slack-community-nudge-summit-title" className="slack-community-nudge__summit-title">
-                            Doris Summit 26
+                        <p id="slack-community-nudge-recap-title" className="slack-community-nudge__recap-title">
+                            {annualLinks.label}
                         </p>
-                        <p className="slack-community-nudge__summit-meta">
-                            {translate({ id: "homepage.slackcommunitynudge.013", message: "The event has ended" })}</p>
+                        <p className="slack-community-nudge__recap-meta">
+                            {translate({ id: "homepage.slackcommunitynudge.013", message: "Releases and events" })}</p>
                     </div>
                     <a
-                        className="slack-community-nudge__cta slack-community-nudge__cta--summit"
-                        href={DORIS_SUMMIT_REPLAYS_URL}
+                        className="slack-community-nudge__cta slack-community-nudge__cta--recap"
+                        href={annualLinks.recap}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={dismissAutoPrompt}
                         tabIndex={isOpen ? undefined : -1}
                     >
-                        {translate({ id: "homepage.slackcommunitynudge.014", message: "Watch Replays" })}<span aria-hidden="true">↗</span>
+                        {translate({ id: "homepage.slackcommunitynudge.014", message: "View Recap" })}<span aria-hidden="true">↗</span>
                     </a>
                 </section>
                 {showDocsFeedback && (
@@ -333,8 +331,8 @@ export function SlackCommunityNudge(): JSX.Element {
                 ref={mascotRef}
                 aria-expanded={isOpen}
                 aria-label={showDocsFeedback
-                    ? translate({ id: 'homepage.nudge.toggleDocs', message: '{action} community, Summit, and documentation resources' }, { action: isOpen ? translate({ id: 'homepage.slackcommunitynudge.018', message: 'Hide' }) : translate({ id: 'homepage.slackcommunitynudge.019', message: 'Open' }) })
-                    : translate({ id: 'homepage.nudge.toggle', message: '{action} community and Summit resources' }, { action: isOpen ? translate({ id: 'homepage.slackcommunitynudge.018', message: 'Hide' }) : translate({ id: 'homepage.slackcommunitynudge.019', message: 'Open' }) })}
+                    ? translate({ id: 'homepage.nudge.toggleDocs', message: '{action} community, annual recap, and documentation resources' }, { action: isOpen ? translate({ id: 'homepage.slackcommunitynudge.018', message: 'Hide' }) : translate({ id: 'homepage.slackcommunitynudge.019', message: 'Open' }) })
+                    : translate({ id: 'homepage.nudge.toggle', message: '{action} community and annual recap resources' }, { action: isOpen ? translate({ id: 'homepage.slackcommunitynudge.018', message: 'Hide' }) : translate({ id: 'homepage.slackcommunitynudge.019', message: 'Open' }) })}
                 onClick={() => setIsOpen(open => !open)}
             >
                 <img
