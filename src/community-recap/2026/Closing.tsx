@@ -18,6 +18,7 @@
  */
 import React, { useRef, useEffect, useState } from 'react';
 import useBaseUrl from '@docusaurus/useBaseUrl';
+import { buildSlackEntryUrl } from '@site/src/components/slack-redirect/slack-attribution.logic';
 import { Arrow } from './Arrow';
 import { Crew } from './Crew';
 import releases from './releases.json';
@@ -148,7 +149,8 @@ export function Timeline() {
 const [contributorPlaces, eventCities] = locations;
 const countryCount = new Set(contributorPlaces.map(place => place.country)).size;
 const ways = {
-    'https://doris.apache.org/slack': 'Join us on Slack',
+    [buildSlackEntryUrl({ medium: 'website', campaign: 'community_recap_2026', content: 'recap_take_part' })]:
+        'Join us on Slack',
     'https://doris.apache.org/community/how-to-contribute/contribute-to-doris': 'Start contributing',
     'https://doris.apache.org/community/how-to-contribute/how-to-share-blogs': 'Share your Doris story',
 };
