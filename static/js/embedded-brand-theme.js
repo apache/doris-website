@@ -12,11 +12,12 @@
         ].indexOf(theme) !== -1;
     }
 
-    function readParentTokens() {
-        if (window.parent === window) return {};
+    function applyParentTheme() {
+        if (window.parent === window) return;
         try {
-            var parentStyle = window.parent.getComputedStyle(window.parent.document.documentElement);
-            return [
+            var root = window.parent.document.documentElement;
+            var parentStyle = window.parent.getComputedStyle(root);
+            var tokens = [
                 '--brand-primary',
                 '--brand-primary-dark',
                 '--brand-primary-darker',
@@ -37,8 +38,9 @@
                 tokens[token] = parentStyle.getPropertyValue(token).trim();
                 return tokens;
             }, {});
+            if (tokens['--brand-primary']) apply(root.dataset.brandTheme || 'sky', tokens);
         } catch (error) {
-            return {};
+            // Cross-origin frames keep their standalone styles.
         }
     }
 
@@ -51,13 +53,7 @@
         });
     }
 
-    var initialTheme = 'doris';
-    try {
-        initialTheme = localStorage.getItem('doris-brand-theme') || initialTheme;
-    } catch (error) {
-        // Storage can be unavailable in hardened/private browsing.
-    }
-    apply(initialTheme, readParentTokens());
+    applyParentTheme();
 
     window.addEventListener('message', function (event) {
         if (event.origin !== window.location.origin) return;

@@ -180,7 +180,7 @@
     "theme.SearchPage.noResultsText": "No documents were found",
     "theme.SearchPage.searchSource": "Search the source documents"
   },
-  "sourceHash": "0bc4503fb5debe9652479bf83e4d25fdc9f74a7723e68715296307c9c8897cf7",
+  "sourceHash": "72b69b2090d9029ff1d6a53d017990a4b0adefb1d226c872c97d01c3e9b098da",
   "entryFiles": [
     "src/components/home-next/NavbarNext.tsx",
     "src/components/home-next/SlackCommunityNudge.tsx",
