@@ -2,6 +2,8 @@
 title: 'Apache Doris 2026 Year in Review'
 summary: 'See what 263 contributors built across 30 releases, from trace search to lakehouse updates.'
 description: 'Explore Apache Doris 4.1 and 4.2, hybrid search, real-time ingestion, Iceberg and Paimon updates, and stories from the Doris community in 23 cities.'
+picked: "true"
+order: "1"
 keywords:
   - 'Apache Doris 2026'
   - 'real-time analytics'
