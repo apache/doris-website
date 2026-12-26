@@ -47,13 +47,13 @@ const land = bands
 export const locations = [places.filter(p => p.contributor), places.filter(p => p.dates.length)];
 const dist = (x: number, y: number) => x * x + y * y;
 
-function nearest(point: Place) {
+function nearest(point: Place, occupied: Set<number>) {
     const { x, y } = project(point.lat, point.lon);
     let index = 0,
         best = Infinity;
     land.forEach((base, i) => {
         const d = dist(base.x - x, base.y - y);
-        if (d < best) {
+        if (d < best && !occupied.has(i)) {
             index = i;
             best = d;
         }
@@ -61,7 +61,17 @@ function nearest(point: Place) {
     return index;
 }
 
-const markers = new Map(places.map(place => [place, nearest(place)]));
+// Nearby cities can share a land sample. Give each one a selectable column within its map layer.
+const layers = locations.map(group => {
+    const pins = new Set<number>();
+    const markers = new Map<Place, number>();
+    for (const place of group) {
+        const index = nearest(place, pins);
+        markers.set(place, index);
+        pins.add(index);
+    }
+    return { markers, pins };
+});
 const levels = 96,
     shades = 13;
 const tileWidth = 10,
@@ -145,8 +155,7 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
     let texture: HTMLCanvasElement;
     let needsResize = true;
     let pendingPointer: PointerEvent | null = null;
-    let pins = new Set<number>();
-    let group: Place[] = locations[0];
+    let layer = layers[0];
     let selected = 0;
     let pointer: { x: number; y: number } | null = null;
     let visible = false,
@@ -178,7 +187,7 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
         const elapsed = now - startTime;
         for (let i = 0; i < land.length; i++) {
             const { x, y } = land[i];
-            const marked = pins.has(i),
+            const marked = layer.pins.has(i),
                 active = i === selected;
             const floor = 9 + terrain[i] * 13;
             const distance = pointer ? dist(x - pointer.x, (y - floor - pointer.y) * 1.2) : Infinity;
@@ -294,16 +303,15 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
         pointer = { x, y };
         let best = event.pointerType === 'touch' ? 3400 : 570;
         let next: Place;
-        for (const place of group) {
-            const i = markers.get(place),
-                pos = land[i];
+        for (const [place, i] of layer.markers) {
+            const pos = land[i];
             const d = dist(pos.x - x, pos.y - 29 - y);
             if (d < best) {
                 next = place;
                 best = d;
             }
         }
-        if (next && markers.get(next) !== selected) onChoose(next.name);
+        if (next && layer.markers.get(next) !== selected) onChoose(next.name);
     }
     const controller = new AbortController();
     const { signal } = controller;
@@ -349,9 +357,8 @@ export function mountMap(canvas: HTMLCanvasElement, label: HTMLSpanElement, onCh
     resizeObserver.observe(canvas);
     return {
         show(mode: number, place: Place) {
-            group = locations[mode];
-            pins = new Set(group.map(p => markers.get(p)));
-            selected = markers.get(place);
+            layer = layers[mode];
+            selected = layer.markers.get(place);
             const center = land[selected];
             label.style.left = (center.x / width) * 100 + '%';
             label.style.top = (center.y / height) * 100 + '%';

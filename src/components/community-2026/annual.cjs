@@ -34,7 +34,7 @@ const awards = {
     summary: 'Meet the contributors, advocates, and partners who shaped our year.',
 };
 const awardSections = {
-    awards: 'Winners',
+    awards: 'Awardees',
     members: 'New members',
     voices: 'Advocates',
     contributors: 'Contributors',

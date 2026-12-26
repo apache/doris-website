@@ -29,6 +29,16 @@
         color: var(--action);
         text-decoration: none;
         transition: background-color 0.25s;
+        small {
+            display: flex;
+            align-items: center;
+            gap: 0.45em;
+            img {
+                width: auto;
+                height: 1.5em;
+                border-radius: 0.25em;
+            }
+        }
         small,
         .detail {
             color: var(--text);

@@ -25,12 +25,25 @@ import { locations, mountMap } from './geography';
 import { awardSections } from '../../components/community-2026/annual.cjs';
 
 const months = 'January February March April May June July August September October November December'.split(' ');
+const notesBase = 'https://doris.apache.org/releases';
+const ecosystemNotes = (slug: string) => (version: string) =>
+    `${notesBase}/ecosystem/doris-${slug}/#${version.replace(/\./g, '')}`;
+const releaseNotes: Record<string, (version: string) => string> = {
+    Doris: version => `${notesBase}/v${version.split('.').slice(0, 2).join('.')}/release-${version}/`,
+    'Flink Connector': ecosystemNotes('flink-connector'),
+    'Spark Connector': ecosystemNotes('spark-connector'),
+    'Kafka Connector': ecosystemNotes('kafka-connector'),
+    'Doris Operator': ecosystemNotes('operator'),
+    'MCP Server': version => `https://github.com/apache/doris-mcp-server/releases/tag/${version}`,
+};
+const projects = Object.keys(releaseNotes);
 const calendar = months.map((name, i) => ({
     name,
-    entries: releases.filter(r => Number(r.date.slice(0, 2)) === i + 1),
+    entries: releases
+        .filter(r => Number(r.date.slice(0, 2)) === i + 1)
+        .map(r => ({ ...r, href: releaseNotes[r.project](r.version) })),
 }));
 const labelDate = (date: string) => months[+date.slice(0, 2) - 1].slice(0, 3) + ' ' + Number(date.slice(3));
-const projects = ['Doris', 'Flink Connector', 'Spark Connector', 'Kafka Connector', 'Doris Operator', 'MCP Server'];
 
 function useReveal() {
     const section = useRef<HTMLElement>(null);
@@ -63,7 +76,7 @@ export function Timeline() {
                     </div>
                     <div className="release-link crew-rail">
                         <Crew slot="lookout" />
-                        <a href="https://doris.apache.org/releases/all-release" target="_blank" rel="noopener">
+                        <a href={notesBase + '/all-release/'} target="_blank" rel="noopener">
                             Release notes <Arrow to="out" />
                         </a>
                     </div>
@@ -76,46 +89,52 @@ export function Timeline() {
                         ))}
                     </div>
                     {calendar.map(({ name, entries }, i) => (
-                        <button
+                        <div
+                            className="month"
                             key={name}
-                            aria-pressed={active === i}
                             style={{ '--index': i } as React.CSSProperties}
-                            aria-label={
-                                name +
-                                ' · ' +
-                                (entries
-                                    .map(r => r.project + ' ' + r.version + ' on ' + labelDate(r.date))
-                                    .join(', ') || 'No releases')
-                            }
                             onFocus={() => setActive(i)}
                             onPointerEnter={() => setActive(i)}
-                            onClick={() => setActive(i)}
                         >
-                            <b>{name.slice(0, 3)}</b>
+                            <button
+                                type="button"
+                                aria-label={name}
+                                aria-pressed={active === i}
+                                onClick={() => setActive(i)}
+                            >
+                                {name.slice(0, 3)}
+                            </button>
                             {projects.map(project => {
                                 const rows = entries.filter(r => r.project === project);
                                 return (
                                     <span key={project} className="slot">
                                         {rows.map(r => (
-                                            <span
+                                            <a
                                                 className={/^4\.[12]\.0$/.test(r.version) ? 'major' : ''}
                                                 key={r.version}
+                                                href={r.href}
+                                                target="_blank"
+                                                rel="noopener"
+                                                aria-label={`${project} ${r.version} release notes, ${labelDate(r.date)}`}
                                             >
                                                 {r.version}
-                                            </span>
+                                            </a>
                                         ))}
                                     </span>
                                 );
                             })}
-                        </button>
+                        </div>
                     ))}
                 </div>
                 <div className="month-summary" aria-live="polite">
                     <b>{months[active]}</b>
                     <div>
-                        {calendar[active].entries.map(({ date, project, version }) => (
+                        {calendar[active].entries.map(({ date, project, version, href }) => (
                             <span key={project + version}>
-                                <time dateTime={'2026-' + date}>{labelDate(date)}</time> {project} {version}
+                                <time dateTime={'2026-' + date}>{labelDate(date)}</time>{' '}
+                                <a href={href} target="_blank" rel="noopener">
+                                    {project} {version}
+                                </a>
                             </span>
                         ))}
                         {!calendar[active].entries.length && 'No releases this month'}
@@ -126,6 +145,8 @@ export function Timeline() {
     );
 }
 
+const [contributorPlaces, eventCities] = locations;
+const countryCount = new Set(contributorPlaces.map(place => place.country)).size;
 const ways = {
     'https://doris.apache.org/slack': 'Join us on Slack',
     'https://doris.apache.org/community/how-to-contribute/contribute-to-doris': 'Start contributing',
@@ -153,7 +174,10 @@ export function World() {
             <div className="section-heading annual-heading">
                 <div>
                     <h2>A Truly Global Community</h2>
-                    <p>Contributors listed 41 places in 19 countries on GitHub. We met in person in 19 cities.</p>
+                    <p>
+                        Contributors listed {contributorPlaces.length} places in {countryCount} countries on GitHub.
+                        We met in person in {eventCities.length} cities.
+                    </p>
                 </div>
                 <div className="switch" role="group" aria-label="Locations">
                     {['Contributors', 'In-person events'].map((name, i) => (
