@@ -16,13 +16,13 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { $, $$ } from './dom';
-function paintCity(root) {
+import { $, $$, compact as compactDevice } from './dom';
+export function paintCity(root, maxRatio = 2) {
     const w = root.clientWidth,
         h = root.clientHeight;
     if (!w || !h) return;
     const small = root.classList.contains('reprise');
-    const ratio = Math.min(2, window.devicePixelRatio, 2800 / w);
+    const ratio = Math.min(maxRatio, window.devicePixelRatio, 2800 / w);
     const compact = w < 761;
     const k = Math.min(1.45, Math.max(0.65, w / 1500), h / (small ? 390 : 760));
     const height = small ? 0.77 : 1;
@@ -116,11 +116,13 @@ function paintCity(root) {
         dot(sky, x, y, (0.25 + rand() * 1.1) * k, rand() < 0.45 ? light : '#fff9ce', 0.2 + rand() * 0.6);
     }
     for (const [level, name] of ['far', 'middle', 'near'].entries()) {
-        const H = Math.round(Math.min(h * 0.61, 420));
-        const ctx = canvas(name, H);
         const scale = k * height;
-        ctx.translate(0, H - 1);
         const m = compact ? 0.8 : 1;
+        // Leave room for the tallest tower, its crown and antenna, not a
+        // full-height transparent buffer above every mobile skyline.
+        const H = Math.ceil(Math.min(h * 0.61, 420, 330 * scale * m + 4));
+        const ctx = canvas(name, H);
+        ctx.translate(0, H - 1);
         const tint = [deep, dark, read('--brand-footer')][level];
         const ink = ['#fff8a7', '#ffd264', '#ffe58e'][level];
         const pane = [light, acid, light][level];
@@ -273,27 +275,51 @@ function paintCity(root) {
     ribbon(0.79, 0.98, 0.37, 0.68, [deep, dark, dark, deep, dark], 1);
 }
 export function initScenery(signal) {
-    const repaint = () => $$('.city').forEach(paintCity);
-    const theme = new MutationObserver(repaint);
+    const cities = $$('.city');
+    const painted = new Map();
+    function refresh(city) {
+        const key = [city.clientWidth, city.clientHeight, devicePixelRatio, document.documentElement.dataset.brandTheme].join('/');
+        if (painted.get(city) === key) return;
+        paintCity(city, city.classList.contains('reprise') ? 1.25 : 1.5);
+        painted.set(city, key);
+    }
+    const observer = new ResizeObserver(entries => {
+        for (const { target } of entries) refresh(target);
+    });
+    // Paint the second skyline shortly before it enters the viewport. Keep its
+    // pixels when leaving so reversing direction doesn't rebuild the scene.
+    const view = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+            target.classList.toggle('in-view', isIntersecting);
+            if (isIntersecting) {
+                observer.observe(target);
+                refresh(target);
+            } else {
+                observer.unobserve(target);
+            }
+        }
+    }, { rootMargin: '480px 0px' });
+    const theme = new MutationObserver(() => {
+        for (const city of cities) if (city.classList.contains('in-view')) refresh(city);
+    });
     theme.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-brand-theme'],
-    });
-    const observer = new ResizeObserver(entries => {
-        for (const { target } of entries) paintCity(target);
     });
     signal.addEventListener(
         'abort',
         () => {
             theme.disconnect();
             observer.disconnect();
+            view.disconnect();
         },
         { once: true },
     );
-    for (const city of $$('.city')) {
-        observer.observe(city);
+    for (const city of cities) {
+        view.observe(city);
         const stars = $('.sparkles', city);
-        stars.innerHTML = Array.from({ length: city.classList.contains('reprise') ? 12 : 27 }, (_, i) => {
+        const count = city.classList.contains('reprise') ? 12 : 27;
+        stars.innerHTML = Array.from({ length: compactDevice.matches ? Math.ceil(count / 2) : count }, (_, i) => {
             const x = ((i * 0.318831) % 1) * 100,
                 y = ((i * 0.16775) % 1) * 77;
             const size = 2 + (i % 5);

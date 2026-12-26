@@ -354,7 +354,8 @@ function character(id, mode) {
 }
 export function createStudio() {
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-    renderer.setSize(320, 640, false);
+    const size = 256;
+    renderer.setSize(size, size * 2, false);
     const scene = new T.Scene(),
         camera = new T.OrthographicCamera(-1.85, 1.85, 7.23, -0.17, 0.1, 24);
     camera.position.set(0, 0, 8);
@@ -369,9 +370,10 @@ export function createStudio() {
         light.position.set(...pos);
         scene.add(light);
     }
-    const cast = Array.from({ length: 6 }, (_, i) => character(i % 3, i >= 3));
+    const cast = [];
     function draw(ctx, id, mode, ...args) {
-        const model = cast[id + (mode ? 3 : 0)];
+        const key = id + (mode ? 3 : 0);
+        const model = cast[key] ??= character(id, mode);
         model.pose(...args);
         scene.add(model.root);
         renderer.render(scene, camera);
@@ -381,9 +383,9 @@ export function createStudio() {
         ctx.drawImage(
             renderer.domElement,
             0,
-            tall ? 0 : 320,
-            320,
-            tall ? 640 : 320,
+            tall ? 0 : size,
+            size,
+            tall ? size * 2 : size,
             0,
             0,
             ctx.canvas.width,
@@ -391,5 +393,15 @@ export function createStudio() {
         );
         return model.emission(camera, tall);
     }
-    return { draw, element: renderer.domElement, dispose: () => renderer.dispose() };
+    function dispose() {
+        const resources = new Set();
+        cast.forEach(model => model.root.traverse(node => {
+            if (!node.isMesh) return;
+            resources.add(node.geometry);
+            resources.add(node.material);
+        }));
+        resources.forEach(resource => resource.dispose());
+        renderer.dispose();
+    }
+    return { draw, element: renderer.domElement, dispose };
 }

@@ -40,13 +40,47 @@ function metadata(title, description, url, image) {
 <meta name="twitter:title" content="${escape(title)}">`;
 }
 
-function emitArtwork(emit) {
+// Keep the source sheets for the card renderer. Sending them to browsers would
+// make the first visible avatar download and decode as many as 63 others.
+const artworkCache = new Map();
+async function browserImages(src, data) {
+    const cached = artworkCache.get(src);
+    if (cached?.data.equals(data)) return cached.files;
+    const { createCanvas, loadImage } = require('@napi-rs/canvas');
+    const image = await loadImage(data);
+    const files = new Map();
+    if (src === 'assets/trophy.webp') {
+        const small = createCanvas(816, 816);
+        small.getContext('2d').drawImage(image, 0, 0, small.width, small.height);
+        files.set('assets/trophy-small.webp', await small.encode('webp', 88));
+    } else {
+        const size = image.width / 8;
+        const tile = createCanvas(size, size);
+        const ctx = tile.getContext('2d');
+        for (const person of people) {
+            const pos = portrait(person);
+            if (pos?.src !== src || files.has(pos.url)) continue;
+            ctx.drawImage(image, pos.x * size, pos.y * size, size, size, 0, 0, size, size);
+            files.set(pos.url, await tile.encode('webp', 90));
+        }
+    }
+    artworkCache.set(src, { data, files });
+    return files;
+}
+
+async function emitArtwork(emit) {
     // Preserve the upstream MIT notice for the Three.js chunk.
     emit('three-LICENSE.txt', fs.readFileSync(path.resolve(path.dirname(require.resolve('three')), '../LICENSE')));
     for (const dir of ['assets', 'assets/partners']) {
         for (const entry of fs.readdirSync(path.join(__dirname, dir), { withFileTypes: true })) {
-            if (entry.isFile() && !entry.name.startsWith('.'))
-                emit(dir + '/' + entry.name, fs.readFileSync(path.join(__dirname, dir, entry.name)));
+            if (!entry.isFile() || entry.name.startsWith('.')) continue;
+            const src = dir + '/' + entry.name;
+            const data = fs.readFileSync(path.join(__dirname, src));
+            const sheet = /^assets\/(github|portrait)-\d+\.jpg$/.test(src);
+            if (!sheet) emit(src, data);
+            if (sheet || src === 'assets/trophy.webp') {
+                for (const [url, bytes] of await browserImages(src, data)) emit(url, bytes);
+            }
         }
     }
 }
@@ -77,9 +111,10 @@ async function buildPreviews(siteDir, base, outDir) {
         const key = shareKey(person);
         if (keys.has(key) || !/^[-a-z]+\/[a-z0-9_-]+$/.test(key)) throw Error('Invalid or duplicate card ' + key);
         keys.add(key);
-        const face = await image(portrait(person)?.src);
+        const tile = portrait(person);
+        const face = await image(tile?.src);
         const emblem = await image(badgePath(person.badge));
-        drawCard(canvas, person, { face, crew, logo, emblem });
+        drawCard(canvas, person, { face, tile, crew, logo, emblem });
         c.fillStyle = '#034734';
         c.fillRect(0, 0, 1200, 630);
         c.drawImage(canvas, 128, 0, 945, 630);

@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-const { awards, members, voices, ids, people, firstMember, firstVoice, firstGit, badgePath } = require('./people.cjs');
+const { awards, members, voices, ids, people, firstMember, firstVoice, firstGit, badgePath, compareNames } = require('./people.cjs');
 const {
     escape,
     icon,
@@ -31,9 +31,40 @@ const {
 } = require('./markup.cjs');
 const partners = [
     {
+        name: '117AI Community',
+        site: 'https://117aiclub.com/',
+        img: 'assets/partners/117ai.png',
+        showName: true,
+    },
+    {
+        name: 'Agent Developer Group (ADG)',
+        site: 'https://developer.volcengine.com/articles/7618107587566305286',
+        img: 'assets/partners/adg.png',
+    },
+    {
+        name: 'Alibaba Cloud',
+        site: 'https://www.alibabacloud.com',
+        img: 'assets/partners/alibaba-cloud.svg',
+    },
+    {
+        name: 'Alluxio',
+        site: 'https://www.alluxio.io/',
+        img: 'assets/partners/alluxio.svg',
+    },
+    {
+        name: 'Aloudata',
+        site: 'https://aloudata.com/',
+        img: 'assets/partners/aloudata.svg',
+    },
+    {
         name: 'Amazon Web Services (AWS)',
         site: 'https://aws.amazon.com',
         img: 'assets/partners/aws.svg',
+    },
+    {
+        name: 'Apache APISIX',
+        site: 'https://apisix.apache.org/',
+        img: 'assets/partners/apache-apisix.svg',
     },
     {
         name: 'Apache Flink',
@@ -46,14 +77,39 @@ const partners = [
         img: 'assets/partners/apache-fluss.svg',
     },
     {
+        name: 'Apache IoTDB',
+        site: 'https://iotdb.apache.org/',
+        img: 'assets/partners/apache-iotdb.svg',
+    },
+    {
+        name: 'Apache Linkis',
+        site: 'https://linkis.apache.org/',
+        img: 'assets/partners/apache-linkis.png',
+    },
+    {
         name: 'Apache Paimon',
         site: 'https://paimon.apache.org',
         img: 'assets/partners/apache-paimon.png',
     },
     {
+        name: 'Apache Pulsar',
+        site: 'https://pulsar.apache.org/',
+        img: 'assets/partners/apache-pulsar.svg',
+    },
+    {
+        name: 'Apache StreamPark',
+        site: 'https://streampark.apache.org/',
+        img: 'assets/partners/apache-streampark.png',
+    },
+    {
         name: 'AutoMQ',
         site: 'https://www.automq.com',
         img: 'assets/partners/automq.svg',
+    },
+    {
+        name: 'Baikaishui AI Community',
+        site: 'https://www.selectdb.com/resources/events/apache-doris-meetup-20261219',
+        img: 'assets/partners/baikaishui.png',
     },
     {
         name: 'Bytebase',
@@ -64,11 +120,32 @@ const partners = [
         name: 'CocoIndex',
         site: 'https://cocoindex.io',
         img: 'assets/partners/cocoindex.svg',
+        showName: true,
     },
     {
         name: 'Columnar',
         site: 'https://columnar.tech',
         img: 'assets/partners/columnar.svg',
+    },
+    {
+        name: 'Confluent',
+        site: 'https://www.confluent.io/',
+        img: 'assets/partners/confluent.svg',
+    },
+    {
+        name: 'CSDN',
+        site: 'https://www.csdn.net/',
+        img: 'assets/partners/csdn.png',
+    },
+    {
+        name: 'Datablau',
+        site: 'https://www.datablau.cn/',
+        img: 'assets/partners/datablau.png',
+    },
+    {
+        name: 'DataFun',
+        site: 'https://www.datafuntalk.com/',
+        img: 'assets/partners/datafun.png',
     },
     {
         name: 'Datanomix',
@@ -91,9 +168,40 @@ const partners = [
         img: 'assets/partners/dbeaver.svg',
     },
     {
+        name: 'DigitForce',
+        site: 'https://digitforce.com/en/',
+        img: 'assets/partners/digitforce.svg',
+    },
+    {
+        name: 'Dinky',
+        site: 'https://dinky.org.cn/',
+        img: 'assets/partners/dinky.png',
+    },
+    {
+        name: 'Disheng Big Data',
+        site: 'https://www.dsbigdata.com/',
+        img: 'assets/partners/disheng.png',
+    },
+    {
         name: 'EMQ',
         site: 'https://www.emqx.com',
         img: 'assets/partners/emq.svg',
+    },
+    {
+        name: 'eSurfing Cloud',
+        site: 'https://www.esurfingcloud.com/',
+        img: 'assets/partners/esurfing.svg',
+    },
+    {
+        name: 'FanRuan',
+        site: 'https://www.fanruan.com/en',
+        img: 'assets/partners/fanruan.svg',
+    },
+    {
+        name: 'GDG',
+        site: 'https://gdg.community.dev/',
+        img: 'assets/partners/gdg.svg',
+        showName: true,
     },
     {
         name: 'GeoPITS',
@@ -104,6 +212,16 @@ const partners = [
         name: 'Google Cloud',
         site: 'https://cloud.google.com',
         img: 'assets/partners/gcp.svg',
+    },
+    {
+        name: 'Guance',
+        site: 'https://www.guance.com/en/',
+        img: 'assets/partners/guance.webp',
+    },
+    {
+        name: 'Heywhale Community',
+        site: 'https://www.heywhale.com/home',
+        img: 'assets/partners/heywhale.svg',
     },
     {
         name: 'LanceDB',
@@ -126,6 +244,11 @@ const partners = [
         img: 'assets/partners/azure.svg',
     },
     {
+        name: 'NebulaGraph',
+        site: 'https://nebula-graph.io/',
+        img: 'assets/partners/nebulagraph.svg',
+    },
+    {
         name: 'NineData',
         site: 'https://www.ninedata.cloud',
         img: 'assets/partners/ninedata.png',
@@ -134,6 +257,17 @@ const partners = [
         name: 'OLake',
         site: 'https://olake.io/',
         img: 'assets/partners/olake.svg',
+    },
+    {
+        name: 'OpenBuild',
+        site: 'https://openbuild.xyz/',
+        img: 'assets/partners/openbuild.svg',
+    },
+    {
+        name: 'PowerData',
+        site: 'https://segmentfault.com/blog/powerdata',
+        img: 'assets/partners/powerdata.png',
+        showName: true,
     },
     {
         name: 'PuppyGraph',
@@ -149,6 +283,11 @@ const partners = [
         name: 'RisingWave',
         site: 'https://risingwave.com',
         img: 'assets/partners/risingwave.svg',
+    },
+    {
+        name: 'SelectDB',
+        site: 'https://www.selectdb.com',
+        img: 'assets/partners/selectdb.svg',
     },
     {
         name: 'Severity',
@@ -171,11 +310,31 @@ const partners = [
         img: 'assets/partners/tabsdata.svg',
     },
     {
+        name: 'TapData',
+        site: 'https://tapdata.io/',
+        img: 'assets/partners/tapdata.svg',
+    },
+    {
+        name: 'Tencent Cloud',
+        site: 'https://www.tencentcloud.com',
+        img: 'assets/partners/tencent-cloud.svg',
+    },
+    {
+        name: 'TiDB',
+        site: 'https://www.pingcap.com/',
+        img: 'assets/partners/tidb.svg',
+    },
+    {
+        name: 'VeloDB',
+        site: 'https://www.velodb.io',
+        img: 'assets/partners/velodb.svg',
+    },
+    {
         name: 'WhaleOps',
         site: 'https://www.whaleops.io',
         img: 'assets/partners/whaleops.png',
     },
-];
+].sort((a, b) => compareNames(a.name, b.name));
 const badge = (id, label) =>
     `<a class="badge" href="${badgeURL}" target="_blank" rel="noopener"><img loading="lazy" src="${badgePath(id)}" alt="${label} badge"></a>`;
 const cap = (title, text, art = '') => `<div class="intro"><div><h2>${title}</h2><p>${text}</p></div>${art}</div>`;
@@ -205,7 +364,10 @@ function renderHero() {
       <div class="trophy-stage" aria-hidden="true">
         <div class="trophy-shadow"></div>
         <div class="trophy-depth">
-          <img src="assets/trophy.webp" width="1254" height="1254" alt="" fetchpriority="high">
+          <picture>
+            <source media="(max-width: 760px)" srcset="assets/trophy-small.webp">
+            <img src="assets/trophy.webp" width="1254" height="1254" alt="" fetchpriority="high">
+          </picture>
         </div>
         <div class="trophy-foil">
           <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -231,32 +393,29 @@ function renderAwards() {
     <div class="passage"><div class="perch"></div></div></div>`;
 }
 function renderMembers() {
-    const groups = new Map();
-    members.forEach((member, i) => {
-        if (!groups.has(member.group)) groups.set(member.group, []);
-        groups.get(member.group).push(firstMember + i);
-    });
-    return `<div class="wrap">
-    ${cap('New PMC member & committers', 'Welcome to our new PMC member and 14 new committers. Thank you for helping guide Apache Doris.', `<div class="pins">${badge('pmc-member', 'PMC Member')}${badge('committer', 'Committer')}</div>`)}
-    <div class="departments">${Array.from(groups)
-        .map(
-            ([title, indices]) => `<div class="department">
-        <h3>${escape(title)}</h3><div>${indices
-            .map(index => {
-                const p = people[index];
-                return personButton(
-                    index,
-                    'member',
-                    `<span class="mini">${photo(p)}</span><span class="member-copy">
-        <span class="member-login"><strong>@${escape(p.login)}</strong>${p.role === 'PMC Member' ? '<em>PMC Member</em>' : ''}</span>
+    const committers = members.filter(m => m.role === 'Committer').length;
+    const pmcCount = members.length - committers;
+    const pmcLabel = pmcCount === 1 ? 'PMC member' : 'PMC members';
+    const newPMC = pmcCount === 1 ? 'new PMC member' : `${pmcCount} new PMC members`;
+    const welcome = `Welcome to our ${newPMC} and ${committers} new committers. Thank you for helping guide Apache Doris.`;
+    const tiles = members
+        .map((_, i) => {
+            const index = firstMember + i;
+            const p = people[index];
+            return personButton(
+                index,
+                'member',
+                `<span class="mini">${photo(p)}</span><span class="member-copy">
+        <span class="member-login"><strong>${escape(p.name)}</strong>${p.role === 'PMC Member' ? '<em>PMC Member</em>' : ''}</span>
         <span class="apache-id">Apache ID <b>${escape(p.id)}</b></span>
         <small>${escape(p.area)}</small></span>`,
-                );
-            })
-            .join('')}</div></div>`,
-        )
-        .join('')}
-    </div><div class="passage"><div class="perch"></div></div></div>`;
+            );
+        })
+        .join('');
+    return `<div class="wrap">
+    ${cap(`New ${pmcLabel} & committers`, welcome, `<div class="pins">${badge('pmc-member', 'PMC Member')}${badge('committer', 'Committer')}</div>`)}
+    <div class="members-grid">${tiles}</div>
+    <div class="passage"><div class="perch"></div></div></div>`;
 }
 function renderVoices() {
     const tile = (p, i) =>
@@ -287,6 +446,7 @@ function renderPartners() {
             p => `<li>
       <a class="partner-mark" href="${escape(p.site)}" target="_blank" rel="noopener" aria-label="${escape(p.name)}">
         <img src="${escape(p.img)}" alt="${escape(p.name)}" loading="lazy">
+        ${p.showName ? `<span>${escape(p.name)}</span>` : ''}
       </a>
     </li>`,
         )

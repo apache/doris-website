@@ -750,109 +750,133 @@
   ],
   "members": [
     {
-      "id": "kirs",
-      "role": "PMC Member",
-      "area": "Authentication, access control, releases and project governance",
-      "login": "CalvinKirs",
-      "group": "Governance & engineering"
-    },
-    {
-      "id": "shuke",
+      "id": "tieweifang",
       "role": "Committer",
-      "area": "Continuous integration, builds and code review",
-      "login": "shuke987",
-      "group": "Governance & engineering"
+      "area": "File formats, data loading and table-valued functions",
+      "login": "BePPPower",
+      "avatar": 264
     },
     {
       "id": "baohan",
       "role": "Committer",
       "area": "Storage engine, write-ahead logging and cloud storage",
-      "login": "bobhan1",
-      "group": "Storage & cloud infrastructure"
+      "login": "bobhan1"
     },
     {
-      "id": "jamielian",
-      "role": "Committer",
-      "area": "Encryption, schema changes and file caching",
-      "login": "Yukang-Lian",
-      "group": "Storage & cloud infrastructure"
-    },
-    {
-      "id": "deardeng",
-      "role": "Committer",
-      "area": "Cloud resources, file caching and observability",
-      "login": "deardeng",
-      "group": "Storage & cloud infrastructure"
+      "id": "kirs",
+      "role": "PMC Member",
+      "area": "Authentication, access control, releases and project governance",
+      "login": "CalvinKirs"
     },
     {
       "id": "swain",
       "role": "Committer",
       "area": "Storage types and columnar data structures",
-      "login": "csun5285",
-      "group": "Storage & cloud infrastructure"
+      "login": "csun5285"
     },
     {
-      "id": "wangyixuan",
+      "id": "deardeng",
       "role": "Committer",
-      "area": "Cloud storage, snapshots and recovery",
-      "login": "wyxxxcat",
-      "group": "Storage & cloud infrastructure"
+      "area": "Cloud resources, file caching and observability",
+      "login": "deardeng"
+    },
+    {
+      "id": "foxtail",
+      "role": "Committer",
+      "area": "Query optimization, partition pruning and materialized views",
+      "login": "foxtail463"
     },
     {
       "id": "freemandealer",
       "role": "Committer",
       "area": "External scans, file caching and storage management",
-      "login": "freemandealer",
-      "group": "Storage & cloud infrastructure"
+      "login": "freemandealer"
     },
     {
-      "id": "sollhui",
+      "id": "honestmanxin",
       "role": "Committer",
-      "area": "Data ingestion and object storage",
-      "login": "sollhui",
-      "group": "Storage & cloud infrastructure"
-    },
-    {
-      "id": "yanxuecheng",
-      "role": "Committer",
-      "area": "Query execution, vectorized computation and operator optimization",
-      "login": "Mryange",
-      "group": "Query execution & lakehouse"
-    },
-    {
-      "id": "suxiaogang223",
-      "role": "Committer",
-      "area": "Regression testing, external tables and Parquet",
-      "login": "suxiaogang223",
-      "group": "Query execution & lakehouse"
-    },
-    {
-      "id": "yujun",
-      "role": "Committer",
-      "area": "Incremental materialized views and refreshes",
-      "login": "yujun777",
-      "group": "Query execution & lakehouse"
-    },
-    {
-      "id": "seawinde",
-      "role": "Committer",
-      "area": "Materialized views and query rewriting",
-      "login": "seawinde",
-      "group": "Query execution & lakehouse"
-    },
-    {
-      "id": "userwhite",
-      "role": "Committer",
-      "area": "Row binlogs and incremental computation",
-      "login": "Userwhite",
-      "group": "Query execution & lakehouse"
+      "area": "Point queries, prepared statements and connection management",
+      "login": "HonestManXin"
     },
     {
       "id": "daidai",
       "role": "Committer",
       "area": "Lakehouse queries, Iceberg and columnar file readers",
-      "login": "hubgeter",
-      "group": "Query execution & lakehouse"
+      "login": "hubgeter"
+    },
+    {
+      "id": "yanxuecheng",
+      "role": "Committer",
+      "area": "Query execution, vectorized computation and operator optimization",
+      "login": "Mryange"
+    },
+    {
+      "id": "seawinde",
+      "role": "Committer",
+      "area": "Materialized views and query rewriting",
+      "login": "seawinde"
+    },
+    {
+      "id": "shuke",
+      "role": "Committer",
+      "area": "Continuous integration, builds and code review",
+      "login": "shuke987"
+    },
+    {
+      "id": "sollhui",
+      "role": "Committer",
+      "area": "Data ingestion and object storage",
+      "login": "sollhui"
+    },
+    {
+      "id": "suxiaogang223",
+      "role": "Committer",
+      "area": "Regression testing, external tables and Parquet",
+      "login": "suxiaogang223"
+    },
+    {
+      "id": "jameschen",
+      "role": "Committer",
+      "area": "Table streams, row binlogs and snapshot reads",
+      "login": "TsukiokaKogane"
+    },
+    {
+      "id": "userwhite",
+      "role": "Committer",
+      "area": "Row binlogs and incremental computation",
+      "login": "Userwhite"
+    },
+    {
+      "id": "wangyixuan",
+      "role": "Committer",
+      "area": "Cloud storage, snapshots and recovery",
+      "login": "wyxxxcat"
+    },
+    {
+      "id": "yujun",
+      "role": "Committer",
+      "area": "Incremental materialized views and refreshes",
+      "login": "yujun777"
+    },
+    {
+      "id": "jamielian",
+      "role": "Committer",
+      "area": "Encryption, schema changes and file caching",
+      "login": "Yukang-Lian"
+    },
+    {
+      "id": "zddr",
+      "role": "Committer",
+      "area": "LDAP authentication, access control and metadata recovery",
+      "login": "zddr",
+      "avatar": 263
+    },
+    {
+      "id": "zhengshengjun",
+      "role": "Committer",
+      "area": "Partition writes, IPv6 support and vectorized aggregation",
+      "login": "zhengshengjun",
+      "avatar": 265
     }
   ],
   "github": {

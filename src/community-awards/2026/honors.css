@@ -278,25 +278,12 @@ footer a:not(.logo):hover,
     flex: none;
     color: var(--accent);
 }
-.department {
+.members-grid {
     display: grid;
-    grid-template-columns: 28% auto;
-    gap: 5%;
-    padding: 36px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 34px;
+    padding-top: 36px;
     border-top: 1px solid var(--rule);
-}
-.department:last-child {
-    padding-bottom: 0;
-}
-.department > div {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 30px 42px;
-}
-.department h3 {
-    font-size: clamp(22px, 2vw, 29px);
-    text-wrap: balance;
-    color: var(--accent);
 }
 .member {
     text-align: left;
@@ -580,7 +567,7 @@ dialog::backdrop {
     margin: 19px 0 12px;
 }
 .results {
-    max-height: min(50svh, 480px);
+    height: min(50svh, 480px);
     overflow: auto;
     overscroll-behavior: contain;
 }
@@ -606,6 +593,14 @@ dialog::backdrop {
     position: relative;
     overflow: hidden;
     border-radius: 7px;
+}
+.card-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--pale);
+    color: var(--dim);
 }
 #card {
     display: block;
@@ -663,9 +658,9 @@ dialog::backdrop {
     .voices-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .department {
-        grid-template-columns: 1fr;
-        gap: 24px;
+    .members-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px 18px;
     }
     .jump {
         width: 38px;
@@ -732,13 +727,9 @@ dialog::backdrop {
         height: 29px;
         border-width: 2px;
     }
-    .department {
-        padding: 24px 0;
-        gap: 20px;
-    }
-    .department > div {
+    .members-grid {
+        padding-top: 24px;
         grid-template-columns: 1fr;
-        gap: 18px;
     }
     .member em {
         margin-left: 4px;
@@ -873,8 +864,4 @@ dialog::backdrop {
     .modal-top {
         gap: 10px;
     }
-}
-.photo {
-    background-size: 800% 800%;
-    background-repeat: no-repeat;
 }

@@ -142,7 +142,13 @@ function prepareSharing(p, canvas) {
         save = find('#save'),
         status = find('.share-status');
     const networks = $$('[data-network]', honor);
-    let file;
+    // Browsing and switching cards only needs the front canvas. Encode once
+    // on demand, except where the native share dialog requires a ready File.
+    let pendingFile;
+    const getFile = () => pendingFile ??= postFile(canvas, p).catch(error => {
+        pendingFile = null;
+        throw error;
+    });
     const say = message => {
         if (!status.isConnected || !honor.open) return;
         status.textContent = message;
@@ -177,49 +183,59 @@ function prepareSharing(p, canvas) {
             say('Text selected. Copy it with your keyboard or device menu.');
         }
     };
-    function download() {
-        const anchor = document.createElement('a');
-        const url = URL.createObjectURL(file);
-        anchor.href = url;
-        anchor.download = file.name;
-        anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    async function download() {
+        save.disabled = true;
+        try {
+            const file = await getFile();
+            const anchor = document.createElement('a');
+            const url = URL.createObjectURL(file);
+            anchor.href = url;
+            anchor.download = file.name;
+            anchor.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        } catch {
+            say('Couldn’t save the card. Please try again.');
+        } finally {
+            save.disabled = false;
+        }
     }
     const copyImage = async () => {
         try {
-            if (!file || !navigator.clipboard?.write || !window.ClipboardItem) throw new Error('Clipboard unavailable');
-            await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]);
+            if (!navigator.clipboard?.write || !window.ClipboardItem) throw new Error('Clipboard unavailable');
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': getFile() })]);
             say('Card copied. Paste it into your LinkedIn or X post.');
         } catch {
             say('Clipboard unavailable. Choose Save card to attach the PNG.');
         }
     };
     find('.copy-png').onclick = () => copyImage();
-    native.onclick = async () => {
-        try {
-            await navigator.share({ files: [file], text: postWithLink(caption.value, awardsURL()) });
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                showEditor(true);
-                say('This app couldn’t share the card. Save the PNG and copy your post text.');
-            }
-        }
-    };
-    return async () => {
-        file = await postFile(canvas, p);
-        if (!canvas.isConnected) return;
+    return () => {
         for (const link of networks) link.removeAttribute('aria-disabled');
         find('.copy-png').disabled = false;
         save.disabled = false;
         save.onclick = download;
-        try {
-            native.hidden = !(
-                navigator.share &&
-                navigator.canShare?.({ files: [file], text: postWithLink(caption.value, awardsURL()) })
-            );
-        } catch {
-            native.hidden = true;
-        }
+        if (!navigator.share || !navigator.canShare) return;
+        setTimeout(async () => {
+            if (!canvas.isConnected || !honor.open) return;
+            try {
+                const file = await getFile();
+                const payload = () => ({ files: [file], text: postWithLink(caption.value, awardsURL()) });
+                if (!canvas.isConnected || !honor.open || !navigator.canShare(payload())) return;
+                native.hidden = false;
+                native.onclick = async () => {
+                    try {
+                        await navigator.share(payload());
+                    } catch (error) {
+                        if (error.name !== 'AbortError') {
+                            showEditor(true);
+                            say('This app couldn’t share the card. Save the PNG and copy your post text.');
+                        }
+                    }
+                };
+            } catch {
+                native.hidden = true;
+            }
+        }, 300);
     };
 }
 

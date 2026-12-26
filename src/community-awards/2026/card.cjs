@@ -16,7 +16,6 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-const { portrait } = require('./people.cjs');
 const eyes = [
     [22.96, 54.01],
     [28.59, 54.01],
@@ -32,7 +31,7 @@ const initials = name =>
         .join('')
         .slice(0, 2);
 // Fixed 2026 print artwork, shared by the browser download and link images.
-function drawCard(canvas, p, { face, crew, logo, emblem }) {
+function drawCard(canvas, p, { face, tile, crew, logo, emblem }) {
     const c = canvas.getContext('2d');
 
     const bg = c.createRadialGradient(720, 210, 60, 720, 240, 960);
@@ -107,8 +106,8 @@ function drawCard(canvas, p, { face, crew, logo, emblem }) {
     ring(131);
     c.clip();
     if (face) {
-        const { x, y } = portrait(p);
-        const s = face.width / 8;
+        const { x = 0, y = 0 } = tile || {};
+        const s = tile ? face.width / 8 : face.width;
         c.drawImage(face, x * s, y * s, s, s, 589, 234, 262, 262);
     } else {
         c.textAlign = 'center';
