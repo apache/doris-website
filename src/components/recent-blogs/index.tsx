@@ -5,6 +5,7 @@ import {useBlogPost} from '@docusaurus/plugin-content-blog/client';
 import LinkWithArrow from '@site/src/components/link-arrow';
 import {translate} from '@docusaurus/Translate';
 import {useLocalizedRoute} from '@site/src/utils/useLocalizedRoute';
+import styles from './styles.module.scss';
 
 type RecentBlogsData = {
     count: number;
@@ -23,20 +24,26 @@ export default function RecentBlogs() {
     if (!posts.length) return null;
 
     return (
-        <section className="pl-4 mt-20 text-[var(--global-colors-text-primary)]" aria-labelledby="recent-blog-posts-title">
-            <h2 id="recent-blog-posts-title" className="m-0 text-[2rem] font-normal leading-[3.25rem]">
-                {translate({id: 'blog.recent', message: 'Recent posts'})}
-            </h2>
-            <ul className="mt-4 mb-0 flex list-none flex-col p-0">
+        <section className={styles.recent} aria-labelledby="recent-blog-posts-title">
+            <div className={styles.heading}>
+                <h2 id="recent-blog-posts-title">
+                    {translate({id: 'blog.recent', message: 'Recent posts'})}
+                </h2>
+                <LinkWithArrow
+                    className={styles.viewAll}
+                    to={localize('/blog/').href}
+                    text={translate({id: 'blog.viewAll', message: 'View all blogs'})}
+                />
+            </div>
+            <ul className={styles.list}>
                 {posts.map(({title, permalink, contentLocale}) => (
                     <li key={permalink}>
-                        <Link lang={contentLocale} className="block text-lg leading-10 hover:no-underline hover:text-primary" to={permalink}>
-                            {title}
+                        <Link lang={contentLocale} className={styles.post} to={permalink}>
+                            <span>{title}</span>
                         </Link>
                     </li>
                 ))}
             </ul>
-            <LinkWithArrow className="mt-4" to={localize('/blog/').href} text={translate({id: 'blog.viewAll', message: 'View all blogs'})} />
         </section>
     );
 }
