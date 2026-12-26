@@ -17,12 +17,12 @@
  * under the License.
  */
 const fs = require('node:fs');
-const { routes } = require('../src/components/community-2026/annual.cjs');
+const { recap } = require('./community-pages.json');
 
 module.exports = function communityRecap({ siteConfig, i18n }) {
     const name = 'doris-community-recap-2026';
     if (i18n.currentLocale !== i18n.defaultLocale) return { name };
-    const base = siteConfig.baseUrl + routes.recap;
+    const base = siteConfig.baseUrl + recap.path;
     // The public recap is independent of the local design and article previews.
     const development = process.env.NODE_ENV === 'development';
     const source = development && process.env.RECAP_ARTICLE;
@@ -33,7 +33,7 @@ module.exports = function communityRecap({ siteConfig, i18n }) {
             for (const path of development ? [base, base + 'a/'] : [base]) {
                 actions.addRoute({
                     path,
-                    component: '@site/src/community-recap/2026/Recap.tsx',
+                    component: '@site/' + recap.component,
                     exact: true,
                 });
             }

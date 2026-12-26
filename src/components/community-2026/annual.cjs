@@ -17,9 +17,10 @@
  * under the License.
  */
 
+const pages = require('../../../config/community-pages.json');
 const routes = {
-    awards: 'community/awards/2026/',
-    recap: 'community/recap/2026/',
+    awards: pages.awards.path,
+    recap: pages.recap.path,
     article: 'blog/apache-doris-2026-year-in-review/',
 };
 
