@@ -19,6 +19,7 @@
 const $ = (s, el = document.querySelector('.awards-2026')) => el.querySelector(s),
     $$ = (s, el = document.querySelector('.awards-2026')) => Array.from(el.querySelectorAll(s));
 const gentle = matchMedia('(prefers-reduced-motion: reduce)');
+const compact = matchMedia('(max-width: 760px), (pointer: coarse)');
 const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/^@/, '').toLowerCase();
 
-export { $, $$, gentle, normalize };
+export { $, $$, gentle, compact, normalize };

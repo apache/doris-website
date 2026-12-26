@@ -46,7 +46,7 @@ const { initials } = require('./card.cjs');
 function photo(p) {
     const pos = portrait(p);
     if (!pos) return `<span class="initials">${escape(initials(p.name))}</span>`;
-    return `<span class="photo" aria-hidden="true" style="background-image:url('${pos.src}');background-position:${(pos.x / 7) * 100}% ${(pos.y / 7) * 100}%"></span>`;
+    return `<img class="photo" src="${pos.url}" alt="" loading="lazy" decoding="async">`;
 }
 const searchField = (id, label) =>
     `<label class="inputbox">${icon('glass', 20)}<input id="${id}" type="search" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}"></label>`;

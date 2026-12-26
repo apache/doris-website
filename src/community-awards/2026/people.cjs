@@ -16,8 +16,14 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-const { awards, members, voices, github } = require('./roster.json');
-const ids = Object.keys(github).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), 'en'));
+const roster = require('./roster.json');
+const { github } = roster;
+const compareNames = new Intl.Collator('en', { sensitivity: 'base' }).compare;
+const byName = (a, b) => compareNames(a.name, b.name);
+const awards = [...roster.awards].sort(byName);
+const members = [...roster.members].sort((a, b) => compareNames(a.login, b.login));
+const voices = [...roster.voices].sort(byName);
+const ids = Object.keys(github).sort(compareNames);
 const people = [
     ...awards.map(p => ({
         ...p,
@@ -28,7 +34,7 @@ const people = [
     ...members.map(m => ({
         ...m,
         name: '@' + m.login,
-        avatar: github[m.login],
+        avatar: github[m.login] ?? m.avatar,
         title: m.role === 'Committer' ? 'New Committer' : 'New PMC Member',
         badge: m.role === 'Committer' ? 'committer' : 'pmc-member',
         badgeLabel: m.role,
@@ -75,13 +81,17 @@ function shareKey(p) {
     return socialLabels[p.badge] + '/' + slug;
 }
 
-// Every photo is an explicitly assigned position in an eight-by-eight sheet.
-// The directory uses CSS cropping, while canvas takes the same source rectangle.
+// The browser and the preview renderer share one stable source tile per person.
 function portrait(p) {
     const slot = p.avatar ?? p.portrait;
     if (slot == null) return null;
     const type = p.avatar == null ? 'portrait' : 'github';
-    return { src: `assets/${type}-${Math.floor(slot / 64)}.jpg`, x: slot % 8, y: Math.floor((slot % 64) / 8) };
+    return {
+        src: `assets/${type}-${Math.floor(slot / 64)}.jpg`,
+        url: `assets/${type}-${slot}.webp`,
+        x: slot % 8,
+        y: Math.floor((slot % 64) / 8),
+    };
 }
 const badgePath = id => `/images/community-badges/badge-${id}.png`;
 const cardAssets = {
@@ -89,6 +99,7 @@ const cardAssets = {
     crew: '/images/next/home-page/doris-mascot.png',
 };
 module.exports = {
+    compareNames,
     people,
     awards,
     members,

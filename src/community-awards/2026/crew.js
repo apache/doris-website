@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { $, $$, gentle } from './dom';
+import { $, $$, compact, gentle } from './dom';
 import { actor, friends } from './markup.cjs';
 import { pipOrigins } from './pip-origins';
 const durations = [1050, 1500, 1850];
@@ -101,8 +101,9 @@ function fireworks(count) {
                 origin.y * a * a * a + 3 * a * a * u * first[1] + 3 * a * u * u * guide[1] + u * u * u * y,
             ];
         };
-        const sparks = Array.from({ length: 80 }, (_, i) => {
-            const rad = (Math.PI * 2 * (i + random(-0.22, 0.22))) / 80,
+        const sparkCount = compact.matches ? 42 : 80;
+        const sparks = Array.from({ length: sparkCount }, (_, i) => {
+            const rad = (Math.PI * 2 * (i + random(-0.22, 0.22))) / sparkCount,
                 dist = size * random(0.36, 1.08);
             return {
                 dx: Math.cos(rad) * dist,
@@ -189,7 +190,8 @@ function fireworks(count) {
 
 // The compact strips are baked from the same poses for browsers without WebGL.
 const strips = new Map();
-async function fallbackAction(model, still = false) {
+async function fallbackAction(model, signal) {
+    const still = gentle.matches;
     const { node, id, ctx, action } = model;
     if (!strips.has(id)) {
         const sheet = new Image();
@@ -202,18 +204,24 @@ async function fallbackAction(model, still = false) {
         w = strip.naturalWidth / 6,
         h = strip.naturalHeight / 5;
     const original = $('img', node);
+    let previous = -1;
     const draw = now => {
-        if (!node.isConnected || action !== model.action) return;
+        if (signal.aborted || !node.isConnected || action !== model.action) return;
         const progress = (now - origin) / (still ? 620 : durations[id]);
-        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         if (progress >= 1 || still !== gentle.matches) {
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
             original.hidden = false;
+            model.playingStrip = false;
             return;
         }
         const f = still ? 14 : Math.max(0, Math.floor(progress * 30));
-        ctx.drawImage(strip, (f % 6) * w, Math.floor(f / 6) * h, w, h, 0, 0, ctx.canvas.width, ctx.canvas.height);
-        original.hidden = true;
-        if (!still && id === 0) fireOnPose(model, now, progress, pipOrigins[f]);
+        if (previous !== f) {
+            previous = f;
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            ctx.drawImage(strip, (f % 6) * w, Math.floor(f / 6) * h, w, h, 0, 0, ctx.canvas.width, ctx.canvas.height);
+            if (!original.hidden) original.hidden = true;
+            if (!still && id === 0) fireOnPose(model, now, progress, pipOrigins[f]);
+        }
         requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
@@ -246,6 +254,7 @@ export function initCrew(root, signal) {
     root.append(tip);
     let current;
     const hideTip = () => {
+        if (!current) return;
         tip.classList.remove('on');
         current = null;
     };
@@ -270,31 +279,59 @@ export function initCrew(root, signal) {
     const items = new Map(),
         viewer = { x: innerWidth * 0.52, y: innerHeight * 0.42 };
     const onscreen = new Set();
+    const dialogs = $$('dialog', root);
     let studio,
+        models,
+        loading,
+        resumeTimer,
         raf = 0,
         then = 0,
         disabled = false;
-    const begin = () => {
-        if (!signal.aborted && !gentle.matches && !disabled && !raf && onscreen.size && !document.hidden)
-            raf = requestAnimationFrame(frame);
-    };
+    const canRender = () =>
+        !signal.aborted && !compact.matches && !gentle.matches && !disabled &&
+        !resumeTimer && onscreen.size && !document.hidden && !dialogs.some(dialog => dialog.open);
+    function begin() {
+        if (raf || !canRender()) return;
+        if (!models) loadModels();
+        else raf = requestAnimationFrame(frame);
+    }
+    // Don't compete with scrolling for GPU time or copy WebGL frames to
+    // 2D canvases while the page is moving.
+    function pause() {
+        if (compact.matches || gentle.matches || disabled || (!raf && !resumeTimer && !onscreen.size)) return;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(() => {
+            resumeTimer = 0;
+            begin();
+        }, 160);
+    }
+    window.addEventListener('scroll', pause, { passive: true, signal });
     function frame(now) {
         raf = 0;
-        if (document.hidden || !onscreen.size || gentle.matches || disabled) return;
-        if (now - then < 34 || $('dialog[open]')) {
-            if (!$('dialog[open]')) begin();
+        if (!canRender()) return;
+        let interacting = false;
+        for (const m of onscreen) {
+            if (m.over || now - m.action < durations[m.id] || now - m.step < 920) {
+                interacting = true;
+                break;
+            }
+        }
+        if (now - then < (interacting ? 33 : 65)) {
+            raf = requestAnimationFrame(frame);
             return;
         }
         then = now;
         if (!studio) {
-            if (!models) return;
             try {
                 studio = models.createStudio();
                 studio.element.addEventListener('webglcontextlost', () => {
                     disabled = true;
-                    for (const { node, ctx } of items.values()) {
+                    for (const { original, ctx } of items.values()) {
+                        if (!original.hidden) continue;
                         ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-                        $('img', node).hidden = false;
+                        original.hidden = false;
                     }
                 });
                 studio.element.addEventListener('webglcontextrestored', () => {
@@ -307,8 +344,11 @@ export function initCrew(root, signal) {
             }
         }
         for (const model of onscreen) {
-            const { node, ctx, id, prop, offset } = model;
-            const rect = node.getBoundingClientRect();
+            if (!model.playingStrip) model.rect = model.node.getBoundingClientRect();
+        }
+        for (const model of onscreen) {
+            if (model.playingStrip) continue;
+            const { node, ctx, id, prop, offset, rect, original } = model;
             if (!rect.width) continue;
             const greeting = model.over || node.matches(':focus-visible');
             const x = (viewer.x - rect.x - rect.width * 0.5) / 190;
@@ -337,14 +377,13 @@ export function initCrew(root, signal) {
                 Math.min(1, Math.max(0, age)),
                 walk > 0 && walk < 1 ? Math.sin(Math.PI * walk) : 0,
             );
-            $('img', node).hidden = true;
+            if (!original.hidden) original.hidden = true;
             if (id === 0) fireOnPose(model, now, age, projection);
         }
         begin();
     }
-    let models, loading;
     function loadModels() {
-        if (gentle.matches || loading) return;
+        if (loading) return;
         loading = import('./crew-models')
             .then(lib => {
                 if (signal.aborted) return;
@@ -355,17 +394,17 @@ export function initCrew(root, signal) {
                 disabled = true;
             });
     }
-    loadModels();
     const restart = () => {
-        loadModels();
-        if (!gentle.matches) begin();
+        if (!gentle.matches && !compact.matches) begin();
         else
-            for (const { node, ctx } of items.values()) {
+            for (const { original, ctx } of items.values()) {
+                if (!original.hidden) continue;
                 ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-                $('img', node).hidden = false;
+                original.hidden = false;
             }
     };
     gentle.addEventListener('change', restart, { signal });
+    compact.addEventListener('change', restart, { signal });
     document.addEventListener('visibilitychange', begin, { signal });
     document.addEventListener('close', begin, { capture: true, signal });
     const lens = $('.lookout .traveler'),
@@ -373,7 +412,7 @@ export function initCrew(root, signal) {
     query.addEventListener(
         'input',
         () => {
-            const single = $('.contributor.match');
+            const single = $('.contributor.match', root);
             if (!single || gentle.matches) return;
             items.get(lens).action = performance.now();
             single.animate([{ scale: '.94' }, { scale: '1' }], { duration: 400, easing: ease });
@@ -430,6 +469,7 @@ export function initCrew(root, signal) {
         'abort',
         () => {
             watch.disconnect();
+            clearTimeout(resumeTimer);
             if (raf) cancelAnimationFrame(raf);
             studio?.dispose();
             alcove.remove();
@@ -442,10 +482,14 @@ export function initCrew(root, signal) {
     for (const node of $$('.traveler')) {
         const id = +node.dataset.friend,
             prop = !!+node.dataset.prop,
-            ctx = $('canvas', node).getContext('2d');
+            canvas = $('canvas', node);
+        let context;
         const m = {
             node,
-            ctx,
+            original: $('img', node),
+            get ctx() {
+                return context ??= canvas.getContext('2d');
+            },
             id,
             prop,
             over: false,
@@ -494,9 +538,11 @@ export function initCrew(root, signal) {
             if (now - m.action < (gentle.matches ? 650 : durations[id])) return;
             hideTip();
             m.action = now;
-            if (gentle.matches || disabled || !studio) {
-                fallbackAction(m, gentle.matches).catch(() => {
-                    $('img', node).hidden = false;
+            if (compact.matches || gentle.matches || disabled || !studio) {
+                m.playingStrip = true;
+                fallbackAction(m, signal).catch(() => {
+                    m.playingStrip = false;
+                    m.original.hidden = false;
                 });
             }
             if (gentle.matches) return;
@@ -584,6 +630,7 @@ function initEdgeVisits(alcove, signal) {
         retreat = setTimeout(hide, 6000 + Math.random() * 2800);
     }
     function schedule() {
+        if (compact.matches || gentle.matches || innerWidth < 980) return;
         clearTimeout(pending);
         if (!alcove.hidden && Math.abs(scrollY - lastY) > 140 && !canStay()) {
             clearTimeout(retreat);

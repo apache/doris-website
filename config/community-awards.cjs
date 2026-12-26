@@ -45,7 +45,7 @@ module.exports = function communityAwards({ siteDir, siteConfig, i18n }) {
                                         path.join(siteDir, 'src/community-awards/2026'),
                                     );
                                 }
-                                compilation.hooks.processAssets.tap(
+                                compilation.hooks.processAssets.tapPromise(
                                     { name, stage: Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE },
                                     () =>
                                         emitArtwork((file, data) =>
