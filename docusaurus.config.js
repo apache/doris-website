@@ -379,6 +379,7 @@ const config = {
     },
     plugins: [
         require.resolve('./config/community-awards.cjs'),
+        process.env.NODE_ENV === 'development' ? require.resolve('./config/community-recap.cjs') : null,
         contentTranslationPlugin,
         SKIP_DOCS ? null : [translationDocsPlugin, MAIN_DOCS_OPTIONS],
         [translationStatusPlugin, {browserData: MANAGED_LOCALES.length > 0}],
