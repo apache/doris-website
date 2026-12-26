@@ -34,6 +34,11 @@
     --brand-ink: #0F1A14;
     --brand-ink-rgb: 15 26 20;
     --brand-ink-soft: #1B2A22;
+    // Technical illustrations use the Doris whiteboard palette on the default site.
+    --brand-illustration-primary: #1C6FF0;
+    --brand-illustration-secondary: #6FA8F5;
+    --brand-illustration-accent: #FF8A3D;
+    --brand-illustration-paper: #FDF8F0;
     // Prose link colour (docs, blog, release notes). Follows the brand primary;
     // themes whose primary is near-black override it below with a readable
     // shade of their accent, otherwise links are indistinguishable from text.
@@ -87,6 +92,13 @@
     --global-sidebar-width: 20rem;
     --doc-sidebar-width: 20rem !important;
 
+}
+
+html[data-brand-theme]:not([data-brand-theme='doris']) {
+    --brand-illustration-primary: var(--brand-primary);
+    --brand-illustration-secondary: var(--brand-primary-tint);
+    --brand-illustration-accent: var(--brand-accent);
+    --brand-illustration-paper: var(--brand-cream-light);
 }
 
 html[data-brand-theme='golden'] {
