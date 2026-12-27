@@ -30,114 +30,143 @@ const initials = name =>
         .map(part => part[0])
         .join('')
         .slice(0, 2);
-// Fixed 2026 print artwork, shared by the browser download and link images.
-function drawCard(canvas, p, { face, tile, crew, logo, emblem }) {
-    const c = canvas.getContext('2d');
+// The front is fixed print artwork shared by the dialog, PNG and social preview.
+const tau = 2 * Math.PI;
+function spark(c, x, y, size) {
+    c.beginPath();
+    c.moveTo(x, y - size);
+    c.quadraticCurveTo(x, y, x + size, y);
+    c.quadraticCurveTo(x, y, x, y + size);
+    c.quadraticCurveTo(x, y, x - size, y);
+    c.quadraticCurveTo(x, y, x, y - size);
+    c.fill();
+}
 
-    const bg = c.createRadialGradient(720, 210, 60, 720, 240, 960);
-    bg.addColorStop(0, '#078965');
-    bg.addColorStop(1, '#02382b');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, 1440, 960);
-    const gold = c.createLinearGradient(180, 80, 1320, 960);
-    ['#edb94f', '#fff4c1', '#ffce67', '#fff3be', '#efb24f'].forEach((v, i) => gold.addColorStop(i * 0.25, v));
-    const star = (x, y, r) => {
-        c.save();
-        c.translate(x, y);
-        c.beginPath();
-        c.moveTo(0, -r);
-        c.quadraticCurveTo(0, 0, r, 0);
-        c.quadraticCurveTo(0, 0, 0, r);
-        c.quadraticCurveTo(0, 0, -r, 0);
-        c.quadraticCurveTo(0, 0, 0, -r);
-        c.fillStyle = gold;
-        c.fill();
-        c.restore();
-    };
-    c.strokeStyle = gold;
-    c.lineWidth = 2;
-    c.strokeRect(32, 32, 1376, 896);
-    c.lineWidth = 1;
-    c.strokeRect(44, 44, 1352, 872);
-    for (const x of [44, 1396]) for (const y of [44, 916]) star(x, y, 25);
-    for (let side of [-1, 1]) {
-        c.save();
-        if (side === 1) {
-            c.translate(1440, 0);
-            c.scale(-1, 1);
-        }
-        c.globalAlpha = 0.28;
-        for (let i = 0; i < 50; i++) {
-            c.beginPath();
-            c.moveTo(0, 320 + i * 3);
-            c.bezierCurveTo(235 + 6 * i, 570, 8, 810 + i * 2, 360 + i * 6, 960);
-            c.stroke();
-        }
-        c.globalAlpha = 1;
-        [
-            [185, 184, 16],
-            [138, 241, 8],
-            [394, 420, 9],
-            [302, 316, 21],
-            [504, 135, 8],
-            [160, 742, 16],
-            [330, 806, 10],
-        ]
-            .filter(([x, y]) => !emblem || x < 260 || y < 165 || y > 570)
-            .forEach(a => star(...a));
-        c.restore();
-    }
-    c.drawImage(logo, 610, 86, 220, 77);
+// Draw one side of the engraving, then reflect it across the portrait.
+function engraving(c) {
     c.save();
-    if (emblem) c.translate(-215, 0);
-    const ring = (r, fill = false) => {
+    c.lineWidth = 1.3;
+    for (let i = 0; i < 44; i++) {
+        const t = i / 43;
+        c.globalAlpha = 0.12 + t * 0.32;
         c.beginPath();
-        c.arc(720, 365, r, 0, Math.PI * 2);
-        if (fill) c.fill();
-        else c.stroke();
-    };
-    c.fillStyle = '#083c30';
-    ring(143, true);
-    c.lineWidth = 5;
-    ring(139);
-    c.lineWidth = 1.5;
-    ring(148);
-    c.save();
-    ring(131);
-    c.clip();
-    if (face) {
-        const { x = 0, y = 0 } = tile || {};
-        const s = tile ? face.width / 8 : face.width;
-        c.drawImage(face, x * s, y * s, s, s, 589, 234, 262, 262);
-    } else {
-        c.textAlign = 'center';
-        c.fillStyle = gold;
-        c.font = '700 96px Inter';
-        c.fillText(initials(p.name), 720, 400);
+        c.moveTo(-10, 290 + t * 460);
+        c.bezierCurveTo(155 + t * 70, 580, 10 + t * 30, 985 - t * 260, 610 - t * 395, 970);
+        c.stroke();
     }
     c.restore();
-    // Two curved laurel branches frame every portrait at the same size.
+    // Clipped corners and an inset arc make the frame meet the corner stars.
+    for (const bottom of [false, true]) {
+        c.save();
+        if (bottom) {
+            c.translate(0, 960);
+            c.scale(1, -1);
+        }
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(28, 480);
+        c.lineTo(28, 85);
+        c.lineTo(85, 28);
+        c.lineTo(720, 28);
+        c.stroke();
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.moveTo(42, 480);
+        c.lineTo(42, 115);
+        c.arc(42, 42, 73, Math.PI / 2, 0, true);
+        c.lineTo(720, 42);
+        c.stroke();
+        spark(c, 78, 78, 21);
+        c.restore();
+    }
+    spark(c, 156, 204, 11);
+    spark(c, 407, 147, 8);
+    spark(c, 112, 541, 8);
+    spark(c, 244, 803, 20);
+    spark(c, 314, 851, 8);
+    spark(c, 530, 96, 11);
+    c.beginPath();
+    c.moveTo(400, 96);
+    c.lineTo(507, 96);
+    c.stroke();
+}
+
+// The two halves of the year use the same double-line lettering as the frame.
+function drawYearPair(c, x, pair) {
+    c.save();
+    c.translate(x, 350);
+    c.lineWidth = 3.5;
+    for (const inset of [0, 9]) {
+        const r = 47 - inset;
+        c.beginPath();
+        c.arc(-59, -22, r, Math.PI, tau + 0.85);
+        c.lineTo(-81 - 2.65 * inset, 60 + inset);
+        c.lineTo(-10, 60 + inset);
+        c.stroke();
+        c.beginPath();
+        if (pair === '20') {
+            c.moveTo(59 - r, 22);
+            c.arc(59, -22, r, Math.PI, tau);
+            c.arc(59, 22, r, 0, Math.PI);
+        } else {
+            c.moveTo(73 + inset * 1.25, -70);
+            c.arc(59, 22, r, Math.PI + 0.67, 3 * Math.PI + 0.67);
+        }
+        c.stroke();
+    }
+    for (const y of [-115, 115]) {
+        spark(c, 0, y, 12);
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-67, y);
+        c.lineTo(-20, y);
+        c.moveTo(20, y);
+        c.lineTo(67, y);
+        c.stroke();
+    }
+    c.restore();
+}
+
+function medallion(c, name, face, tile) {
+    c.save();
+    c.translate(720, 346);
+    for (let i = 0; i < 120; i++) {
+        const angle = (i * tau) / 120;
+        const length = i % 5 === 0 ? 29 : 12;
+        const x = Math.cos(angle);
+        const y = Math.sin(angle);
+        c.globalAlpha = i % 5 === 0 ? 0.95 : 0.52;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(x * 178, y * 178);
+        c.lineTo(x * (178 + length), y * (178 + length));
+        c.stroke();
+    }
+    c.globalAlpha = 1;
     for (const side of [-1, 1]) {
         c.save();
-        c.translate(720, 365);
         c.scale(side, 1);
-        c.fillStyle = gold;
         c.lineWidth = 3;
         c.beginPath();
-        c.arc(0, -8, 197, -0.45, 1.22);
+        c.arc(0, -20, 236, -0.47, 1.16);
         c.stroke();
-        for (let j = 0; j < 10; j++) {
-            const angle = 1.17 - j * 0.168;
+        for (let j = 0; j < 11; j++) {
+            const angle = 1.08 - j * 0.15;
             c.save();
-            c.translate(197 * Math.cos(angle), 197 * Math.sin(angle) - 8);
+            c.translate(236 * Math.cos(angle), 236 * Math.sin(angle) - 20);
             c.rotate(angle);
-            for (let d of [-1, 1]) {
+            for (const direction of [-1, 1]) {
                 c.save();
-                c.rotate(d === 1 ? 0.64 : -0.74);
+                c.rotate(direction === 1 ? 0.73 : -0.55);
+                const length = direction === 1 ? 54 : 38;
                 c.beginPath();
                 c.moveTo(0, 0);
-                c.quadraticCurveTo(15, -24, 0, d === 1 ? -49 : -34);
-                c.quadraticCurveTo(-14, -18, 0, 0);
+                c.quadraticCurveTo(15, -24, 0, -length);
+                c.fill();
+                c.globalAlpha = 0.72;
+                c.beginPath();
+                c.moveTo(0, 0);
+                c.quadraticCurveTo(-11, -25, 0, -length);
                 c.fill();
                 c.restore();
             }
@@ -145,43 +174,93 @@ function drawCard(canvas, p, { face, tile, crew, logo, emblem }) {
         }
         c.restore();
     }
+    for (const [radius, weight] of [[170, 2], [161, 6]]) {
+        c.lineWidth = weight;
+        c.beginPath();
+        c.arc(0, 0, radius, 0, tau);
+        c.stroke();
+    }
+    if (face) {
+        const size = tile ? face.width / 8 : face.width;
+        c.beginPath();
+        c.arc(0, 0, 153, 0, tau);
+        c.clip();
+        c.drawImage(face, (tile?.x ?? 0) * size, (tile?.y ?? 0) * size, size, size, -153, -153, 306, 306);
+    } else {
+        c.font = '700 96px Inter';
+        c.fillText(initials(name), 0, 34);
+    }
     c.restore();
+}
+
+function drawCard(canvas, p, { face, tile, crew, logo, emblem }) {
+    const c = canvas.getContext('2d');
+    c.save();
+    // Both formats use a 960-unit height. Widen only the frame for link previews.
+    const scale = canvas.height / 960;
+    const width = canvas.width / scale;
+    const extra = (width - 1440) / 2;
+    c.scale(scale, scale);
+    c.translate(extra, 0);
+    const bg = c.createRadialGradient(720, 315, 10, 720, 320, 865);
+    bg.addColorStop(0, '#0b795e');
+    bg.addColorStop(0.54, '#014d3e');
+    bg.addColorStop(1, '#002820');
+    c.fillStyle = bg;
+    c.fillRect(-extra, 0, width, 960);
+    const gold = c.createLinearGradient(120, 60, 1320, 960);
+    ['#d79d42', '#fff1b0', '#e8ad4c', '#fff0a9', '#d49c43'].forEach((v, i) => gold.addColorStop(i / 4, v));
+    c.fillStyle = c.strokeStyle = gold;
+    c.textAlign = 'center';
+    c.save();
+    c.translate(-extra, 0);
+    c.scale(width / 1440, 1);
+    engraving(c);
+    c.translate(1440, 0);
+    c.scale(-1, 1);
+    engraving(c);
+    c.restore();
+    c.drawImage(logo, 624, 62, 192, 67);
+    drawYearPair(c, 309 - extra / 2, '20');
+    drawYearPair(c, 1131 + extra / 2, '26');
+    medallion(c, p.name, face, tile);
     if (emblem) {
         c.save();
-        const aura = c.createRadialGradient(953, 361, 35, 953, 361, 235);
-        aura.addColorStop(0, '#fff3a649');
-        aura.addColorStop(1, '#ffde7300');
-        c.fillStyle = aura;
-        c.fillRect(713, 122, 490, 475);
-        c.shadowColor = '#001c1675';
-        c.shadowBlur = 22;
-        c.shadowOffsetY = 12;
-        c.drawImage(emblem, 771, 179, 366, 366);
+        c.shadowColor = '#001d19a6';
+        c.shadowBlur = 18;
+        c.shadowOffsetY = 8;
+        c.drawImage(emblem, 788, 337, 212, 212);
         c.restore();
-        star(744, 368, 15);
     }
-    c.textAlign = 'center';
     c.fillStyle = '#fff9e9';
-    let fs = 94;
-
+    c.letterSpacing = '-1px';
+    let fs = 96;
     do {
         c.font = `700 ${fs}px Inter`;
         fs -= 2;
-    } while (c.measureText(p.name).width > 1200 && fs > 28);
-    c.fillText(p.name, 720, 647);
-    c.font = '600 36px "JetBrains Mono"';
-    c.fillStyle = gold;
-    const caption = '2026  ' + (p.git ? 'Apache Doris Contributor' : p.title);
-    c.fillText(caption.toUpperCase(), 720, 726);
-    const w = c.measureText(caption.toUpperCase()).width;
-    star(720 - w / 2 - 39, 712, 12);
-    star(720 + w / 2 + 39, 712, 12);
+    } while (c.measureText(p.name).width > 1140 && fs > 28);
+    c.fillText(p.name, 720, 651);
+    c.font = '600 38px Inter';
+    c.letterSpacing = '4px';
+    c.fillStyle = '#ffdf91';
+    const caption = (p.git ? 'Apache Doris Contributor' : p.title).toUpperCase();
+    c.fillText(caption, 720, 727);
+    const offset = c.measureText(caption).width / 2 + 39;
+    for (const side of [-1, 1]) {
+        spark(c, 720 + side * offset, 713, 15);
+        c.beginPath();
+        c.moveTo(720 + side * (offset + 25), 713);
+        c.lineTo(720 + side * (offset + 95), 713);
+        c.stroke();
+    }
     if (p.login) {
+        c.letterSpacing = '0px';
         c.font = '500 32px "JetBrains Mono"';
         c.fillStyle = '#fff5d8';
         c.fillText('Apache ID · ' + p.id, 720, 792);
     }
     drawCrew(c, crew, 720, 918, p.login ? 338 : 510);
+    c.restore();
 }
 function drawCrew(c, crew, center, floor, width) {
     const height = (width * 768) / 1344,
@@ -233,19 +312,8 @@ function exportCard(front, p, png) {
     }
     cx.font = font;
     lines.forEach((l, i) => cx.fillText(l, 720, y + i * 56));
-    for (const x of [78, 1362]) {
-        cx.save();
-        cx.translate(x, h / 2);
-        cx.beginPath();
-        cx.moveTo(0, -28);
-        for (let i = 0; i < 4; i++) {
-            cx.quadraticCurveTo(0, 0, 28, 0);
-            cx.rotate(Math.PI / 2);
-        }
-        cx.fillStyle = '#b78926';
-        cx.fill();
-        cx.restore();
-    }
+    cx.fillStyle = '#b78926';
+    for (const x of [78, 1362]) spark(cx, x, h / 2, 28);
     return png;
 }
 

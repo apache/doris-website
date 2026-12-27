@@ -373,13 +373,16 @@ function renderHero(base) {
 }
 function renderAwards(base) {
     const winners = awards
-        .map((p, i) =>
-            personButton(
+        .map((p, i) => {
+            const mark = p.companyLogo
+                ? `<span class="company-mark"><img src="${escape(base + 'assets/companies/' + p.companyLogo + '.webp')}" alt="" loading="lazy" decoding="async"></span>`
+                : `<span class="glint">${icon('star', 18)}</span>`;
+            return personButton(
                 i,
                 'winner',
-                `<span class="portrait">${photo(p, base)}<span class="glint">${icon('star', 18)}</span></span><strong>${escape(p.name)}</strong>${p.org ? `<span class="organization">${escape(p.org)}</span>` : ''}`,
-            ),
-        )
+                `<span class="portrait">${photo(p, base)}${mark}</span><strong>${escape(p.name)}</strong>${p.org ? `<span class="organization">${escape(p.org)}</span>` : ''}`,
+            );
+        })
         .join('');
     return `<div class="wrap">
     ${cap('Community Impact Awards', `We honor ${awards.length} people who brought Doris to new communities, improved the engine and shared lessons from production.`, badge('community-champion-2026', 'Community Champion 2026'))}

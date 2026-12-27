@@ -157,7 +157,7 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
     assert.equal(entries.size, 381);
 });
 
-test('portraits, crew and partners resolve with or without the trailing slash', () => {
+test('portraits, company marks, crew and partners resolve with or without the trailing slash', () => {
     const base = '/preview/' + route;
     const $ = load(require('./page.cjs')(base));
     const { photo, photoURL } = require('./markup.cjs');
@@ -165,7 +165,7 @@ test('portraits, crew and partners resolve with or without the trailing slash', 
     const expected = base + 'assets/portrait-0.webp';
     assert.equal(photoURL(person, base), expected);
     assert.equal(load(photo(person, base))('img').attr('src'), expected);
-    for (const img of $('img.photo, .crew img, .partner-mark img').toArray()) {
+    for (const img of $('img.photo, .company-mark img, .crew img, .partner-mark img').toArray()) {
         const src = $(img).attr('src');
         for (const path of [base, base.slice(0, -1)]) {
             const url = new URL(src, 'https://example.org' + path + '#awards');
@@ -196,6 +196,23 @@ test('the initial HTML contains the complete roster, individual partners and onl
     assert.equal($('#awards .winner').length, 25);
     assert.equal($('#awards .winner .organization').length, 24);
     assert.equal($('#awards .winner .photo').length, 25);
+    assert.equal($('.company-mark img').length, 23);
+    assert.deepEqual(
+        $('#awards .winner:has(.glint) strong').map((_, el) => $(el).text()).get(),
+        ['Arpit Jain', 'Nishant Saharan'],
+    );
+    for (const el of $('#awards .winner').toArray()) {
+        const person = people[Number($(el).attr('data-person'))];
+        const mark = $(el).find('.portrait .company-mark img');
+        assert.equal(mark.length + $(el).find('.portrait .glint').length, 1);
+        if (!person.companyLogo) continue;
+        const src = 'assets/companies/' + person.companyLogo + '.webp';
+        assert.ok($(el).attr('aria-label').includes(person.org));
+        assert.equal(mark.attr('src'), base + src);
+        assert.equal(mark.attr('alt'), '');
+        const image = await loadImage(assets.get(src));
+        assert.ok(image.width > 0 && image.height > 0 && Math.max(image.width, image.height) <= 96);
+    }
     assert.equal($('#members .member').length, members.length);
     assert.match($('#members .intro').text(), /new PMC member and 20 new committers/);
     assert.equal($('#voices .voice').length, 104);

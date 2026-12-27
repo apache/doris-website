@@ -61,6 +61,37 @@ async function browserImages(src, data) {
     return files;
 }
 
+// Where the site has a horizontal logo, take just its symbol for the portrait.
+// Coordinates are [left, top, width, height] in the source image.
+async function emitCompanyLogos(emit) {
+    const { createCanvas, loadImage } = require('@napi-rs/canvas');
+    const images = '../../../static/images';
+    const sources = {
+        hubspot: [images + '/community-recap/2026/hubspot.png'],
+        kwai: [images + '/community-recap/2026/kwai.png'],
+        'netease-games': [images + '/comparisons/netease-games.png', 0, 4, 55, 45],
+        'netease-music': [images + '/comparisons/netease-music-zh-CN.png', 2, 2, 37, 37],
+        jd: [images + '/icon/jd.png', 0, 0, 102, 76],
+        xiaomi: [images + '/icon/xiaomi.png', 5, 1, 72, 74],
+        alibaba: [images + '/user-logo/Technology/Alibaba.com.jpg', 83, 91, 99, 54],
+        ctyun: [images + '/user-logo/Telecom & Manufacturing/CTYun.jpg', 85, 89, 85, 55],
+        datanomix: ['assets/partners/datanomix.webp', 949, 46, 186, 205],
+        tubatu: ['companies/tubatu.png', 0, 15, 44, 45],
+    };
+    for (const file of fs.readdirSync(path.join(__dirname, 'companies'))) {
+        if (/\.(png|svg)$/.test(file)) sources[path.parse(file).name] ??= ['companies/' + file];
+    }
+    for (const [name, [file, x = 0, y = 0, width, height]] of Object.entries(sources)) {
+        const image = await loadImage(path.join(__dirname, file));
+        const w = width ?? image.width;
+        const h = height ?? image.height;
+        const scale = Math.min(1, 96 / Math.max(w, h));
+        const tile = createCanvas(Math.round(w * scale), Math.round(h * scale));
+        tile.getContext('2d').drawImage(image, x, y, w, h, 0, 0, tile.width, tile.height);
+        emit('assets/companies/' + name + '.webp', await tile.encode('webp', 95));
+    }
+}
+
 let poster;
 async function trophyPreview() {
     if (poster) return poster;
@@ -78,6 +109,7 @@ async function trophyPreview() {
 }
 
 async function emitArtwork(emit) {
+    await emitCompanyLogos(emit);
     // The social card uses the same geometry and lighting as the live canvas.
     emit('assets/trophy.webp', await trophyPreview());
     // Preserve the upstream MIT notice for the Three.js chunk.
@@ -113,11 +145,9 @@ async function buildPreviews(siteDir, base, outDir) {
     const crew = await image(cardAssets.crew),
         logo = await image(cardAssets.logo);
     const keys = new Set();
-    // Reuse both surfaces. Only a crawler-sized JPEG goes into the published
+    // Reuse the surface. Only a crawler-sized JPEG goes into the published
     // site. Full personal PNGs are still rendered on request in the browser.
-    const canvas = createCanvas(1440, 960),
-        art = createCanvas(1200, 630);
-    const c = art.getContext('2d');
+    const art = createCanvas(1200, 630);
     for (const person of people) {
         const key = shareKey(person);
         if (keys.has(key) || !/^[-a-z]+\/[a-z0-9_-]+$/.test(key)) throw Error('Invalid or duplicate card ' + key);
@@ -125,10 +155,7 @@ async function buildPreviews(siteDir, base, outDir) {
         const tile = portrait(person);
         const face = await image(tile?.src);
         const emblem = await image(badgePath(person.badge));
-        drawCard(canvas, person, { face, tile, crew, logo, emblem });
-        c.fillStyle = '#034734';
-        c.fillRect(0, 0, 1200, 630);
-        c.drawImage(canvas, 128, 0, 945, 630);
+        drawCard(art, person, { face, tile, crew, logo, emblem });
         const dir = path.join(outDir, 'share', key);
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, 'card.jpg'), await art.encode('jpeg', 85));

@@ -3,12 +3,14 @@
     {
       "name": "Alvaro Tuso",
       "org": "HubSpot",
+      "companyLogo": "hubspot",
       "story": "Shared how HubSpot analyzes data at scale at Doris Summit and helped optimize the Doris engine.",
       "portrait": 0
     },
     {
       "name": "Aranya Singh Chauhan",
       "org": "OneXtel",
+      "companyLogo": "onextel",
       "story": "Refined query management and optimization so teams see more consistent behavior on complex workloads.",
       "portrait": 1
     },
@@ -22,6 +24,7 @@
       "name": "Biao Hu",
       "original": "胡彪",
       "org": "NetEase Games",
+      "companyLogo": "netease-games",
       "story": "Showed how the NetEase Games team uses Doris to diagnose operational issues in games.",
       "portrait": 3
     },
@@ -29,6 +32,7 @@
       "name": "Conghui Cai",
       "original": "蔡聪辉",
       "org": "JD Retail",
+      "companyLogo": "jd",
       "story": "Brought Doris to more teams at JD Retail and shared lessons from building a large-scale lakehouse.",
       "portrait": 4
     },
@@ -36,18 +40,21 @@
       "name": "Congling Xia",
       "original": "夏从零",
       "org": "Xiaomi",
+      "companyLogo": "xiaomi",
       "story": "Helped multiple teams at Xiaomi adopt Doris and shared what it takes to build a data platform for a large organization.",
       "portrait": 5
     },
     {
       "name": "Dmitry Alexandrov",
       "org": "Exness",
+      "companyLogo": "exness",
       "story": "Tracked down hard-to-reproduce bugs in the engine and made Doris more stable under heavy concurrency.",
       "portrait": 6
     },
     {
       "name": "Jayson Minard",
       "org": "Rumble",
+      "companyLogo": "rumble",
       "story": "Built tools that bring Doris into familiar development environments and showed developers how to use them at Doris Summit.",
       "portrait": 7
     },
@@ -55,12 +62,14 @@
       "name": "Jing Zhang",
       "original": "张静",
       "org": "Kuaishou",
+      "companyLogo": "kwai",
       "story": "Helped integrate Doris with open lakehouse projects and shared how Kuaishou processes multimodal data.",
       "portrait": 8
     },
     {
       "name": "Jingsong Li",
       "org": "Apache Paimon PMC Chair, Alibaba",
+      "companyLogo": "alibaba",
       "story": "Drove the integration of Apache Paimon with Apache Doris and helped Kuaishou deploy them together in production.",
       "portrait": 114
     },
@@ -68,24 +77,28 @@
       "name": "Kang Li",
       "original": "李康",
       "org": "China Telecom Cloud",
+      "companyLogo": "ctyun",
       "story": "Published case studies that helped teams in different industries find practical uses for Doris.",
       "portrait": 9
     },
     {
       "name": "Matan Perlmutter",
       "org": "Melian",
+      "companyLogo": "melian",
       "story": "Improved cloud storage and caching so Doris can serve data more efficiently under heavy load.",
       "portrait": 10
     },
     {
       "name": "Nikita Susoev",
       "org": "Datanomix.pro",
+      "companyLogo": "datanomix",
       "story": "Organized two Doris meetups in Kazakhstan and helped start a local user group for developers across Central Asia.",
       "portrait": 11
     },
     {
       "name": "Nilanjan Sarkar",
       "org": "Tesco Bengaluru",
+      "companyLogo": "tesco",
       "story": "Shared how Tesco runs Doris at retail scale at the Bengaluru meetup and Doris Summit.",
       "portrait": 12
     },
@@ -98,6 +111,7 @@
     {
       "name": "Raghvendra Singh",
       "org": "Cashify",
+      "companyLogo": "cashify",
       "story": "Made data access more reliable and secure for teams connecting business applications to Doris.",
       "portrait": 14
     },
@@ -105,12 +119,14 @@
       "name": "Rongsheng Zhao",
       "original": "赵荣生",
       "org": "NetEase Cloud Music",
+      "companyLogo": "netease-music",
       "story": "Wrote and spoke about lakehouse analytics for music services and brought production feedback to Doris developers.",
       "portrait": 15
     },
     {
       "name": "Shivam Gupta",
       "org": "Recruit CRM",
+      "companyLogo": "recruit-crm",
       "story": "Shivam made full-text search in Doris faster, improved the accuracy of its BM25 relevance scores, and accelerated geospatial queries, helping users find the right results in large datasets more quickly.",
       "portrait": 17
     },
@@ -118,6 +134,7 @@
       "name": "Sivarajan N",
       "id": "siva-rajan",
       "org": "Apple",
+      "companyLogo": "apple",
       "story": "Improved the security and stability of the Doris engine by tackling issues that surfaced in production.",
       "portrait": 18
     },
@@ -125,24 +142,28 @@
       "name": "Song Chen",
       "original": "陈松",
       "org": "Suanzhi Weilai",
+      "companyLogo": "siflow",
       "story": "Presented log analytics and automated diagnostics at Doris Summit and shared deployment lessons with the community.",
       "portrait": 19
     },
     {
       "name": "Thang Duc Bui",
       "org": "GreenSM (Xanh SM), VinSmart Future",
+      "companyLogo": "green-sm",
       "story": "Wrote and spoke about how a mobility platform uses Doris to improve real-time recommendations.",
       "portrait": 20
     },
     {
       "name": "Tran Ngoc Tuan",
       "org": "Cake by VPBank",
+      "companyLogo": "cake",
       "story": "Made it easier to recover from failures and access data reliably when running Doris in the cloud.",
       "portrait": 21
     },
     {
       "name": "Vitvara Varavithya",
       "org": "LINE MAN Wongnai",
+      "companyLogo": "lineman-wongnai",
       "story": "Improved access controls and helped queries run more reliably when things go wrong.",
       "portrait": 22
     },
@@ -150,6 +171,7 @@
       "name": "Weiguang Wang",
       "original": "王卫光",
       "org": "Tubatu",
+      "companyLogo": "tubatu",
       "story": "Helped users troubleshoot Doris in community discussions and shared the team’s experience at Doris Summit.",
       "portrait": 23
     },
@@ -157,6 +179,7 @@
       "name": "Zhenghu Wen",
       "original": "温正湖",
       "org": "Bank of Hangzhou",
+      "companyLogo": "hzbank",
       "story": "Wrote about troubleshooting production systems and turned problems discovered at the bank into fixes for the Doris engine.",
       "portrait": 24
     }

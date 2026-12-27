@@ -216,7 +216,8 @@ dialog small {
         transform 0.45s var(--ease),
         border-color 0.4s;
 }
-.winner .glint {
+.winner .glint,
+.winner .company-mark {
     display: grid;
     place-items: center;
     width: 35px;
@@ -229,6 +230,20 @@ dialog small {
     right: 2%;
     border-radius: 50%;
     transition: transform 0.6s var(--ease);
+}
+.winner .company-mark {
+    width: clamp(36px, 31%, 48px);
+    height: auto;
+    aspect-ratio: 1;
+    right: -1%;
+    bottom: -2%;
+    background: var(--global-colors-white);
+    box-shadow: 0 2px 7px color-mix(in srgb, var(--text) 14%, transparent);
+}
+.company-mark img {
+    width: 73%;
+    height: 73%;
+    object-fit: contain;
 }
 .winner strong {
     white-space: normal;
@@ -252,6 +267,9 @@ dialog small {
 }
 .winner:is(:hover, :focus-visible) .glint {
     transform: rotate(90deg) scale(1.12);
+}
+.winner:is(:hover, :focus-visible) .company-mark {
+    transform: scale(1.08);
 }
 .step,
 .x-btn,

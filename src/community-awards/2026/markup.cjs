@@ -56,8 +56,11 @@ function photo(p, base) {
 }
 const searchField = (id, label) =>
     `<label class="inputbox">${icon('glass', 20)}<input id="${id}" type="search" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}"></label>`;
-const personButton = (i, cl, html) =>
-    `<button class="${cl}" data-person="${i}" aria-label="Celebrate ${escape(people[i].name)}, ${people[i].title}">${html}</button>`;
+function personButton(i, cl, html) {
+    const { name, org, title } = people[i];
+    const label = [name, cl === 'winner' && org, title].filter(Boolean).join(', ');
+    return `<button class="${cl}" data-person="${i}" aria-label="Celebrate ${escape(label)}">${html}</button>`;
+}
 function cityArt(short = false) {
     return `<div class="city${short ? ' reprise' : ''}" aria-hidden="true">
         <div class="sunset"></div>
