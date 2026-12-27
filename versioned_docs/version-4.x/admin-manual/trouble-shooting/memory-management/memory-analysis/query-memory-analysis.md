@@ -22,7 +22,11 @@ First locate the QueryID of the large memory query. In the BE web page `http://{
 
 When the error process memory exceeds the limit or the available memory is insufficient, the lower part of the `Memory Tracker Summary` in the `be.INFO` log contains the Memory Tracker of the top 10 tasks (query/load/compaction, etc.) with the highest memory usage. The format is `MemTrackerLimiter Label=Query#Id=xxx, Type=query`. Usually, the QueryID of the large memory query can be located in the top 10 tasks.
 
-The memory statistics of historical queries can be viewed in `peakMemoryBytes` of each query in `fe/log/fe.audit.log`, or search `Deregister query/load memory tracker, queryId` in `be/log/be.INFO` to view the peak memory of each query on a single BE.
+The memory statistics of historical queries can be viewed in `PeakMemoryBytes` of each query in `fe/log/fe.audit.log`, or search `Deregister query/load memory tracker, queryId` in `be/log/be.INFO` to view the peak memory of each query on a single BE.
+
+Note that `PeakMemoryBytes` in `fe/log/fe.audit.log` (stored as `peak_memory_bytes` in [`__internal_schema.audit_log`](../../../system-tables/internal_schema/audit_log.md)) records the maximum query memory tracker peak reported across participating BEs. Because pipeline task memory reservations share the same tracker as allocations until unused reservations are released on scope exit—and releasing them does not lower the historical peak—this metric may include unallocated reserved memory.
+
+Overlapping reservations across concurrent pipeline tasks can therefore cause the reported peak to vary significantly between runs of the same query plan, data, and actual workload without indicating higher actual allocations or a memory leak. Do not treat it as process RSS or as a precise allocation-only high-water mark, and do not subtract the reservation peak from the query tracker peak because the two peaks are tracked independently and may occur at different times. When investigating a high reported peak, also inspect operator-level `PeakMemoryUsage` in Query Profile (which reflects only the memory structures each operator reports, not all query allocations) or Heap Profile (for sampled process-level allocation call stacks) rather than relying solely on `PeakMemoryBytes`.
 
 ## Use Query Profile to analyze query memory usage
 

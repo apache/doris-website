@@ -46,7 +46,7 @@
 | cpu_time_ms       				| bigint       | 语句执行消耗 Backend 的累计 CPU 毫秒数 |
 | sql_hash          				| varchar(128) | 语句的 Hash 值                         |
 | sql_digest        				| varchar(128) | 语句的签名                             |
-| peak_memory_bytes 				| bigint       | 语句执行所占用的 Backend 内存的峰值    |
+| peak_memory_bytes 				| bigint       | 参与执行的 Backend 上报的查询内存跟踪器峰值的最大值（单位：字节），可能包含尚未使用的预留内存 |
 | workload_group    				| text         | 语句执行所使用的 Workload Group        |
 | compute_group	  				| string    | 存算分离模式下，执行语句所使用的计算组。3.0 版本开始支持。|
 | stmt              				| text         | 语句文本                               |
@@ -59,4 +59,7 @@
 - `scan_rows`：表示查询执行过程中扫描的行数，由于Doris 是列存数据库，所以会首先扫描有谓词过滤的列，根据过滤后的结果再扫描其他列，所以不同的列扫描的行数实际不一样，实际是谓词列扫描的行数比非谓词列多，而这个值反应了查询执行过程中谓词列扫描的行数。
 - `scan_bytes_from_local_storage`：表示从本地磁盘读取的数据大小，这是压缩前的数据，如果需要读取的数据位于Doris的 page cache 中，则不会被统计在内，但是如果位于操作系统的page cache内，则会被统计在内。
 - `scan_bytes_from_remote_storage`：表示从远端存储读取的数据大小，这是压缩前的数据。
+- `peak_memory_bytes`：记录所有参与执行的 Backend 上报的查询内存跟踪器峰值的最大值（对应 `fe/log/fe.audit.log` 中的 `PeakMemoryBytes`）。Pipeline 任务的内存预留会与实际内存分配计入同一个查询内存跟踪器；未使用的预留会在预留作用域退出时释放，但释放只会降低当前值，不会降低历史峰值。因此，该指标可能包含尚未实际分配的预留内存；并发 Pipeline 任务的预留作用域重叠时，即使查询计划、数据和实际分配内存未变化，上报的峰值也可能升高。
+  - 例如，如果两个 Pipeline 任务各自预留 `R` 字节且实际分配很少，依次执行时跟踪值同一时刻仅包含一份预留（约为基线加 `R`），而作用域重叠时会同时计入两份预留（最高可达基线加 `2R`）。
+  - 不要将 `peak_memory_bytes` 理解为进程 RSS，也不要将其视为精确的仅含实际分配的内存高水位线。由于查询跟踪器峰值与预留峰值是独立记录的，可能出现在不同时刻，不能直接相减来估算实际分配峰值。关于查询内存分析方法，参见 [查询内存分析](../../trouble-shooting/memory-management/memory-analysis/query-memory-analysis.md)。
 
