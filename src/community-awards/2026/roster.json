@@ -115,7 +115,8 @@
       "portrait": 17
     },
     {
-      "name": "Siva Rajan",
+      "name": "Sivarajan N",
+      "id": "siva-rajan",
       "org": "Apple",
       "story": "Improved the security and stability of the Doris engine by tackling issues that surfaced in production.",
       "portrait": 18
