@@ -25,7 +25,7 @@
       "original": "胡彪",
       "org": "NetEase Games",
       "companyLogo": "netease-games",
-      "story": "Showed how the NetEase Games team uses Doris to diagnose operational issues in games.",
+      "story": "Showed how NetEase Games built Agent DBA on Apache Doris, using AI to answer routine database questions and diagnose the issues behind alerts.",
       "portrait": 3
     },
     {
@@ -78,7 +78,7 @@
       "original": "李康",
       "org": "China Telecom Cloud",
       "companyLogo": "ctyun",
-      "story": "Published case studies that helped teams in different industries find practical uses for Doris.",
+      "story": "Shared lessons on lakehouse integration and AI-assisted operations, and helped develop core Doris features such as writing data back to Apache Iceberg tables.",
       "portrait": 9
     },
     {
@@ -143,7 +143,7 @@
       "original": "陈松",
       "org": "Suanzhi Weilai",
       "companyLogo": "siflow",
-      "story": "Presented log analytics and automated diagnostics at Doris Summit and shared deployment lessons with the community.",
+      "story": "Showed Doris Summit attendees how to unify logs and traces in Doris and use AI agents for observability and automated troubleshooting.",
       "portrait": 19
     },
     {
@@ -172,7 +172,7 @@
       "original": "王卫光",
       "org": "Tubatu",
       "companyLogo": "tubatu",
-      "story": "Helped users troubleshoot Doris in community discussions and shared the team’s experience at Doris Summit.",
+      "story": "Shared with the community how Tubatu built its DataAgent and Data Engine platforms on Apache Doris and what the team learned in production.",
       "portrait": 23
     },
     {
