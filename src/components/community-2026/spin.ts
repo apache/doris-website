@@ -124,6 +124,11 @@ export function mountSpin(root: HTMLElement, disc: HTMLElement, scene: Scene, si
     document.addEventListener('visibilitychange', resume, { signal });
     reduced.addEventListener('change', resume, { signal });
     compact.addEventListener('change', refresh, { signal });
+    function releaseDrag() {
+        held = false;
+        pointer = null;
+        dragX = dragY = 0;
+    }
     disc.addEventListener(
         'pointerdown',
         event => {
@@ -138,9 +143,21 @@ export function mountSpin(root: HTMLElement, disc: HTMLElement, scene: Scene, si
             dragX = dragY = boost = 0;
             dragged = false;
             held = true;
-            disc.setPointerCapture(event.pointerId);
+            try {
+                disc.setPointerCapture(event.pointerId);
+            } catch {
+                // Synthetic or already-ended pointers cannot be captured.
+            }
+            queue();
         },
         { signal },
+    );
+    disc.addEventListener(
+        'touchmove',
+        event => {
+            if (held && event.touches.length === 1) event.preventDefault();
+        },
+        { passive: false, signal },
     );
     disc.addEventListener(
         'lostpointercapture',
@@ -150,6 +167,17 @@ export function mountSpin(root: HTMLElement, disc: HTMLElement, scene: Scene, si
         },
         { signal },
     );
+    window.addEventListener(
+        'pointerup',
+        event => {
+            if (!held || !event.isPrimary) return;
+            held = false;
+            if (event.pointerType === 'touch' || reduced.matches || !root.matches(':hover')) pointer = null;
+        },
+        { signal },
+    );
+    disc.addEventListener('pointercancel', releaseDrag, { signal });
+    window.addEventListener('blur', releaseDrag, { signal });
     root.addEventListener(
         'pointermove',
         event => {
@@ -160,8 +188,7 @@ export function mountSpin(root: HTMLElement, disc: HTMLElement, scene: Scene, si
                 if (!dragged) {
                     const dx = event.clientX - origin[0],
                         dy = event.clientY - origin[1];
-                    if (Math.hypot(dx, dy) <= 5 || (event.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx)))
-                        return;
+                    if (Math.hypot(dx, dy) <= 5) return;
                     dragged = true;
                 }
                 if (reduced.matches) {

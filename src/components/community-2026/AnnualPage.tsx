@@ -46,9 +46,15 @@ export function AnnualPage({ edition, description, image, children }: AnnualPage
         navigationRoutes: Object.fromEntries(i18n.locales.map(locale => [locale, path])),
     };
 
+    const skipHref = edition === 'awards' ? '#awards' : '#changes';
+    const skipLabel = edition === 'awards' ? 'Skip to awards' : 'Skip to recap';
+
     return (
         <BrandThemeProvider>
             <PageMetadata title={title} description={description} image={image} />
+            <a className="annual-skip" href={skipHref}>
+                {skipLabel}
+            </a>
             <ContentRoutingProvider value={{ navigationRoutes: [...routes, event] }}>
                 <NavbarNext />
             </ContentRoutingProvider>

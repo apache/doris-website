@@ -57,6 +57,22 @@ dialog h2 {
     color: var(--dim);
     max-width: 65ch;
 }
+.interact-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 580;
+    color: var(--accent) !important;
+}
+.interact-hint svg {
+    flex: none;
+}
+.parade .interact-hint {
+    color: var(--brand-paper) !important;
+    text-shadow: 0 1px 4px rgb(var(--brand-shadow-rgb) / 65%);
+}
 .chapter strong,
 dialog strong {
     font-weight: 650;
@@ -83,8 +99,34 @@ dialog small {
 }
 .badge {
     display: block;
+    position: relative;
     flex: none;
     width: clamp(105px, 10vw, 148px);
+    border-radius: 12px;
+}
+.badge::after {
+    content: '↗';
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ground);
+    color: var(--accent);
+    border: 1px solid var(--rule);
+    font: 700 12px/1 var(--sans);
+    box-shadow: 0 2px 6px rgb(var(--brand-ink-rgb) / 14%);
+    transition:
+        background-color 0.2s,
+        color 0.2s;
+}
+.badge:is(:hover, :focus-visible)::after {
+    background: var(--accent);
+    color: var(--ground);
+    border-color: var(--accent);
 }
 .badge img {
     display: block;
@@ -182,6 +224,29 @@ dialog small {
     min-width: 0;
     text-align: center;
     position: relative;
+    padding: 12px 8px 14px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s;
+}
+.winner::after {
+    content: 'View card ↗';
+    margin-top: 8px;
+    font: 620 12.5px/1.2 var(--sans);
+    color: var(--accent);
+    opacity: 0.88;
+    transition: opacity 0.2s;
+}
+.winner:is(:hover, :focus-visible) {
+    background: var(--pale);
+    border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.winner:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 .portrait {
     position: relative;
@@ -291,6 +356,13 @@ dialog small {
 .member {
     text-align: left;
     align-self: start;
+    padding: 10px;
+    margin: -10px;
+    border-radius: 12px;
+    transition: background-color 0.2s;
+}
+.member:is(:hover, :focus-visible) {
+    background: var(--pale);
 }
 .member strong {
     font-size: 18px;
@@ -324,6 +396,34 @@ dialog small {
 .voice-key svg {
     color: var(--accent);
 }
+.roster-chunks {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+.voices-chunks {
+    gap: 33px;
+}
+.roster-chunk {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 560px;
+    padding: 16px 10px;
+    margin: -16px -10px;
+}
+.contributors-chunks .roster-chunk {
+    contain-intrinsic-block-size: auto 520px;
+}
+.contributors-chunks.is-filtering {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 28px 8px;
+}
+.contributors-chunks.is-filtering .roster-chunk {
+    display: contents;
+    content-visibility: visible;
+    padding: 0;
+    margin: 0;
+}
 .voices-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -336,6 +436,15 @@ dialog small {
     gap: 14px;
     text-align: left;
     overflow-wrap: anywhere;
+}
+.voice {
+    padding: 8px;
+    margin: -8px;
+    border-radius: 12px;
+    transition: background-color 0.2s;
+}
+.voice:is(:hover, :focus-visible) {
+    background: var(--pale);
 }
 .voice strong {
     display: block;
@@ -384,6 +493,17 @@ dialog small {
     border-bottom: 1px solid var(--rule);
     margin-bottom: 36px;
 }
+.wall-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+}
 .wall-toolbar > span {
     font-size: 14px;
     color: var(--dim);
@@ -422,6 +542,29 @@ dialog small {
     background: none;
     caret-color: var(--accent);
 }
+.inputbox input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+.input-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin-right: -6px;
+    border-radius: 50%;
+    color: var(--dim);
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+.input-clear:hover,
+.input-clear:focus-visible {
+    background: var(--pale);
+    color: var(--accent);
+}
 .inputbox input::placeholder {
     color: var(--dim);
     font-weight: 400;
@@ -431,7 +574,7 @@ dialog small {
 }
 .github-wall {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
     gap: 28px 8px;
 }
 .contributor {
@@ -484,19 +627,52 @@ dialog small {
     justify-content: center;
     flex-wrap: wrap;
 }
+.floating-nav {
+    position: fixed;
+    z-index: 8;
+    bottom: 20px;
+    right: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+}
+.floating-nav > * {
+    pointer-events: auto;
+}
+.skip-wall {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--brand-ink);
+    color: var(--brand-paper) !important;
+    font: 620 13px/1.2 var(--sans);
+    box-shadow: 0 6px 20px rgb(var(--brand-ink-rgb) / 28%);
+    transition:
+        background-color 0.2s,
+        transform 0.2s;
+}
+.skip-wall:hover {
+    background: var(--brand-primary-darker);
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+.skip-wall:focus-visible {
+    outline: 3px solid var(--brand-accent);
+    outline-offset: 2px;
+}
 .jump {
     display: grid;
     place-items: center;
-    position: fixed;
-    z-index: 6;
-    bottom: 22px;
-    right: 18px;
     background: var(--accent);
     color: var(--ground);
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    box-shadow: 0 4px 14px #0002;
+    box-shadow: 0 4px 14px rgb(var(--brand-ink-rgb) / 22%);
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.25s;
@@ -635,6 +811,12 @@ dialog::backdrop {
 .card-tools .cheer {
     margin-left: auto;
 }
+@media (max-width: 1100px) {
+    .github-wall,
+    .contributors-chunks.is-filtering {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
 @media (max-width: 1040px) {
     .winners {
         row-gap: 36px;
@@ -646,11 +828,9 @@ dialog::backdrop {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 26px var(--annual-gap);
     }
-    .jump {
-        width: 38px;
-        height: 38px;
-        right: 9px;
-        bottom: 10px;
+    .floating-nav {
+        right: 12px;
+        bottom: 14px;
     }
 }
 @media (max-width: 820px) {
@@ -663,8 +843,9 @@ dialog::backdrop {
     .voices-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .github-wall {
-        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    .github-wall,
+    .contributors-chunks.is-filtering {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 @media (max-width: 760px) {
@@ -696,14 +877,31 @@ dialog::backdrop {
     .member em {
         margin-left: 4px;
     }
+    .voices-chunks {
+        gap: 16px;
+    }
     .voices-grid {
-        gap: 20px var(--annual-gap);
+        gap: 16px 10px;
     }
     .voice {
-        flex-direction: column;
+        flex-direction: row;
+        align-items: center;
         gap: 9px;
-        align-self: start;
-        text-align: center;
+        padding: 6px 4px;
+        margin: -6px -4px;
+        min-height: 52px;
+        text-align: left;
+    }
+    .voice .mini {
+        width: 40px;
+    }
+    .voice strong {
+        font-size: 13.5px;
+        line-height: 1.25;
+    }
+    .voice small {
+        font-size: 12px;
+        line-height: 1.3;
     }
     .voice-key {
         margin-top: 0;
@@ -711,15 +909,27 @@ dialog::backdrop {
     .wall-toolbar > span {
         font-size: 13px;
     }
-    .github-wall {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px 6px;
+    .contributors-chunks {
+        gap: 16px;
+    }
+    .contributors-chunks .roster-chunk {
+        contain-intrinsic-block-size: auto 960px;
+    }
+    .github-wall,
+    .contributors-chunks.is-filtering {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px 4px;
+    }
+    .contributor {
+        gap: 8px;
+        padding: 4px 1px;
     }
     .contributor strong {
         font-size: 12px;
+        line-height: 1.25;
     }
     .avatar {
-        width: 60px;
+        width: 52px;
     }
     .closing {
         padding: 44px 0 50px;
@@ -729,8 +939,8 @@ dialog::backdrop {
         gap: 18px;
     }
     .jump {
-        width: 33px;
-        height: 33px;
+        width: 44px;
+        height: 44px;
     }
     dialog {
         padding: 0 15px 18px;
@@ -767,9 +977,6 @@ dialog::backdrop {
         gap: 6px;
         padding: 0 9px;
     }
-    .wall-toolbar > span {
-        display: none;
-    }
     .card-tools {
         gap: 6px;
     }
@@ -796,7 +1003,7 @@ dialog::backdrop {
     outline-offset: 0;
     border-radius: 10px;
 }
-.contributor.spotlight:focus {
+.contributor.spotlight:focus:not(:focus-visible) {
     outline: none;
 }
 #finder .inputbox input {

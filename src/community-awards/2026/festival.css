@@ -232,33 +232,43 @@ main:has(~ dialog[open]) .sparkles i {
         opacity: 0.65;
     }
     .parade {
-        --scene: 505px;
+        --scene: 540px;
     }
     .parade .intro {
-        margin: 0 0 94px;
+        margin: 0 0 72px;
+        row-gap: 12px;
         text-align: center;
     }
-    .parade .intro > :first-child {
+    .parade .intro > :first-child,
+    .parade .intro > :last-child {
         justify-self: center;
     }
     .parade .badge {
-        width: 74px;
+        width: 68px;
     }
     .parade .pins {
-        display: none;
+        justify-content: center;
+        padding-right: 0;
+    }
+    .parade .interact-hint {
+        justify-content: center;
+        margin-top: 8px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--brand-primary-darkest) 46%, transparent);
     }
     .wall-toolbar {
-        padding-block: 15px;
+        flex-wrap: wrap;
+        row-gap: 8px;
+        padding-block: 14px;
     }
     .wall-toolbar .inputbox {
         width: min(300px, calc(100% - var(--crew-size) - 14px));
     }
     #matches {
-        position: absolute;
-        overflow: hidden;
-        clip-path: inset(50%);
-        height: 1px;
-        width: 1px;
+        width: 100%;
+        text-align: left;
+        font-size: 13px;
     }
     #partners {
         padding-top: 124px;
@@ -342,8 +352,10 @@ main:has(~ dialog[open]) .sparkles i {
     display: inline-block;
     font-size: 12px;
 }
-#voices .voices-grid {
-    row-gap: 33px;
+@media (min-width: 621px) {
+    #voices .voices-grid {
+        row-gap: 33px;
+    }
 }
 #voices .voice .mini {
     transition: transform 0.35s var(--ease);

@@ -167,9 +167,10 @@
         .globe {
             position: relative;
             width: min(112%, 76svh, 620px);
-            touch-action: pan-y;
+            touch-action: none;
             border-radius: 50%;
             cursor: grab;
+            -webkit-tap-highlight-color: transparent;
             &:active {
                 cursor: grabbing;
             }
@@ -179,6 +180,8 @@
             inset: 0;
             width: 100%;
             height: 100%;
+            touch-action: none;
+            pointer-events: none;
         }
         :focus-visible {
             outline-color: var(--paper);
@@ -490,7 +493,7 @@
             padding: 3px 8px;
             border-radius: 5px;
             background: color-mix(in srgb, var(--action) 9%, transparent);
-            color: var(--action);
+            color: var(--dark);
             font-size: 12.5px;
             font-weight: 640;
             letter-spacing: -0.01em;
@@ -869,8 +872,23 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .recap26 * {
-        transition: none !important;
+    .recap26 {
+        .plate,
+        .fin,
+        .signal,
+        .topic > div,
+        .read svg,
+        .directions li svg,
+        .features svg,
+        .user-case > svg,
+        .annual-cta svg,
+        .track .chapter-nav nav a::after {
+            transition: none;
+        }
+        .timeline.revealed .calendar .month,
+        .emblem .signal {
+            animation: none;
+        }
     }
 }
 @keyframes stage-rise {
@@ -1020,12 +1038,12 @@
 }
 @media (max-width: 760px) {
     .recap26 .cover .globe {
-        width: min(80vw, 410px);
+        width: min(72vw, 370px);
     }
 }
 @media (max-width: 740px) {
     .recap26 {
-        --bar: 62px;
+        --bar: 46px;
         .cover [data-art='silk'] {
             bottom: -11%;
         }
@@ -1069,20 +1087,26 @@
             }
         }
         .track .chapter-nav {
+            height: auto;
+            min-height: var(--bar);
+            padding-block: 4px;
             gap: 8px;
         }
         .track .chapter-nav h2 {
-            font-size: clamp(14px, 4.1vw, 20px);
+            font-size: clamp(13px, 3.6vw, 17px);
+            line-height: 1.15;
             text-wrap: balance;
         }
         .track .chapter-nav h2 small {
             display: none;
         }
         .track .chapter-nav nav {
-            gap: 4px;
+            gap: 6px;
         }
         .track .chapter-nav nav a {
-            width: clamp(19px, 6vw, 34px);
+            min-width: 28px;
+            width: 28px;
+            min-height: 44px;
             font-size: 0;
             justify-content: center;
         }
@@ -1174,15 +1198,23 @@
         }
         .month-summary {
             margin-top: 15px;
-            font-size: 12px;
+            font-size: 13px;
             display: block;
             min-height: 7em;
         }
         .month-summary div {
-            gap: 2px 13px;
+            gap: 8px 16px;
+        }
+        .month-summary span {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+        }
+        .month-summary a {
+            padding-block: 4px;
         }
         .month-summary time {
-            font-size: 10px;
+            font-size: 12px;
         }
         .world .atlas {
             margin: 34px auto 25px;
@@ -1204,7 +1236,8 @@
 @media (max-width: 370px) {
     .recap26 {
         .track .chapter-nav nav a {
-            width: 17px;
+            min-width: 24px;
+            width: 24px;
         }
         .calendar .keys > span {
             font-size: 9px;

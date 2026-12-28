@@ -338,8 +338,9 @@ const partners = [
     },
 ].sort((a, b) => compareNames(a.name, b.name));
 const badge = (id, label) =>
-    `<a class="badge" href="${badgeURL}" target="_blank" rel="noopener"><img loading="lazy" src="${badgePath(id)}" alt="${label} badge"></a>`;
-const cap = (title, text, art = '') => `<div class="intro annual-heading"><div><h2>${title}</h2><p>${text}</p></div>${art}</div>`;
+    `<a class="badge" href="${badgeURL}" target="_blank" rel="noopener" title="${label} badge details (opens in a new tab)"><img loading="lazy" src="${badgePath(id)}" alt="${label} badge"></a>`;
+const cap = (title, text, art = '', hint = '') =>
+    `<div class="intro annual-heading"><div><h2>${title}</h2><p>${text}</p>${hint ? `<p class="interact-hint">${icon('star', 14)}<span>${hint}</span></p>` : ''}</div>${art}</div>`;
 function renderHero(base) {
     return `
     ${cityArt()}
@@ -385,7 +386,7 @@ function renderAwards(base) {
         })
         .join('');
     return `<div class="wrap">
-    ${cap('Community Impact Awards', `We honor ${awards.length} people who brought Doris to new communities, improved the engine and shared lessons from production.`, badge('community-champion-2026', 'Community Champion 2026'))}
+    ${cap('Community Impact Awards', `We honor ${awards.length} people who brought Doris to new communities, improved the engine and shared lessons from production.`, badge('community-champion-2026', 'Community Champion 2026'), 'Select any honoree to read their citation and download a shareable card.')}
     <div id="full-winners" class="winners">${winners}</div>
     ${crewMarkup('first', base + 'assets/')}</div>`;
 }
@@ -410,10 +411,16 @@ function renderMembers(base) {
         })
         .join('');
     return `<div class="wrap">
-    ${cap(`New ${pmcLabel} & Committers`, welcome, `<div class="pins">${badge('pmc-member', 'PMC Member')}${badge('committer', 'Committer')}</div>`)}
+    ${cap(`New ${pmcLabel} & Committers`, welcome, `<div class="pins">${badge('pmc-member', 'PMC Member')}${badge('committer', 'Committer')}</div>`, 'Select any member to view and share their recognition card.')}
     <div class="members-grid">${tiles}</div>
     ${crewMarkup('second', base + 'assets/')}</div>`;
 }
+function chunk(list, size) {
+    const out = [];
+    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
+}
+
 function renderVoices(base) {
     const tile = (p, i) =>
         personButton(
@@ -421,18 +428,33 @@ function renderVoices(base) {
             'voice',
             `<span class="mini">${photo(p, base)}${awards.some(a => a.name === p.name) ? `<span title="Community Impact Award">${icon('star', 12)}</span>` : ''}</span><span><strong>${escape(p.name)}</strong><small>${escape(p.org)}</small></span>`,
         );
+    // 24 divides 4 (desktop), 3 (tablet), and 2 (mobile) evenly so chunk seams stay invisible.
+    const groups = chunk(voices.map(tile), 24)
+        .map(items => `<div class="roster-chunk voices-grid">${items.join('')}</div>`)
+        .join('');
     return `<div class="wrap">
-    ${cap('Community Advocates', `Thank you to the ${voices.length} people who shared Apache Doris through talks, articles and demos, and helped newcomers find their way.`, badge('active-contributor-2026', 'Active Contributor 2026'))}
-    <div class="voices-grid">${voices.map(tile).join('')}</div>
+    ${cap('Community Advocates', `Thank you to the ${voices.length} people who shared Apache Doris through talks, articles and demos, and helped newcomers find their way.`, badge('active-contributor-2026', 'Active Contributor 2026'), 'Select any advocate to view and share their recognition card.')}
+    <div class="roster-chunks voices-chunks">${groups}</div>
     ${crewMarkup('third', base + 'assets/')}
     </div>`;
 }
 function renderContributors(base) {
+    const tiles = ids.map((id, i) =>
+        personButton(
+            firstGit + i,
+            'contributor',
+            `<span class="avatar">${photo(people[firstGit + i], base)}</span><strong>${escape(id)}</strong>`,
+        ),
+    );
+    // 40 divides 10 (desktop), 8 (tablet), and 4 (mobile) evenly so chunk seams stay invisible.
+    const groups = chunk(tiles, 40)
+        .map(items => `<div class="roster-chunk github-wall">${items.join('')}</div>`)
+        .join('');
     return `<div class="parade">${cityArt(true)}<div class="wrap">
-    ${cap('All Contributors', `Thank you to all ${ids.length} contributors who made Apache Doris better this year.`, `<div class="pins">${badge('contributor', 'Contributor')}</div>`)}
+    ${cap('All Contributors', `Thank you to all ${ids.length} contributors who made Apache Doris better this year.`, `<div class="pins">${badge('contributor', 'Contributor')}</div>`, 'Select any contributor to open their personalized thank-you card.')}
     </div></div><div class="wrap">
-    <div class="wall-toolbar crew-rail">${searchField('git-query', 'Find your GitHub ID')}${crewMarkup('lookout', base + 'assets/')}<span id="matches" aria-live="polite">${ids.length} contributors</span></div>
-    <div class="github-wall">${ids.map((id, i) => personButton(firstGit + i, 'contributor', `<span class="avatar">${photo(people[firstGit + i], base)}</span><strong>${escape(id)}</strong>`)).join('')}</div>
+    <div class="wall-toolbar crew-rail">${searchField('git-query', 'Find your GitHub ID')}${crewMarkup('lookout', base + 'assets/')}<span id="matches" aria-live="polite">${ids.length} contributors</span><div class="wall-progress" aria-hidden="true"></div></div>
+    <div class="roster-chunks contributors-chunks">${groups}</div>
     <div id="empty" hidden>No matching GitHub ID. <button class="text-link">Show all contributors</button></div>
 
     </div>`;
@@ -468,11 +490,13 @@ function renderClosing(base) {
          ${ext(badgeURL, 'Explore community badges')}
          ${ext('https://doris.apache.org/community/how-to-contribute/how-to-share-blogs/', 'Share your story')}
        </div></div>
-       <button class="jump" aria-label="Back to top">${icon('up', 20)}</button>`;
+       <div class="floating-nav">
+         <a class="skip-wall" href="#contributors" hidden><span class="skip-wall-label">Contributors</span> ${icon('down', 16)}</a>
+         <button class="jump" aria-label="Back to top">${icon('up', 20)}</button>
+       </div>`;
 }
 module.exports = function renderPage(base = '/' + route) {
-    return `<a class="skip" href="#awards">Skip to awards</a>
-        <main id="top">
+    return `<main id="top">
             <section id="hero" class="annual-hero">${renderHero(base)}</section>
             <section id="awards" class="chapter">${renderAwards(base)}</section>
             <section id="members" class="chapter">${renderMembers(base)}</section>

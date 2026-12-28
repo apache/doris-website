@@ -124,28 +124,35 @@ function Glyph({ icon, x, y, size = 22 }: { icon: Icon; x: number; y: number; si
 export function Flow({ label, height = 202, children }: { label: string; height?: number; children: React.ReactNode }) {
     const marker = 'arrow-' + useId().replace(/:/g, '');
     return (
-        <svg
-            className="query-plan"
-            role="group"
-            aria-label={label}
-            viewBox={'0 0 560 ' + height}
-            style={{ '--end': 'url(#' + marker + ')' } as React.CSSProperties}
-        >
-            <defs>
-                <marker
-                    id={marker}
-                    orient="auto"
-                    markerUnits="userSpaceOnUse"
-                    markerWidth="13"
-                    markerHeight="14"
-                    refX="12"
-                    refY="7"
+        <div>
+            <div className="plan-scroll">
+                <svg
+                    className="query-plan"
+                    role="group"
+                    aria-label={label}
+                    viewBox={'0 0 560 ' + height}
+                    style={{ '--end': 'url(#' + marker + ')' } as React.CSSProperties}
                 >
-                    <path d="M0 1 12 7 0 13 3 7Z" fill="var(--wire)" />
-                </marker>
-            </defs>
-            {children}
-        </svg>
+                    <defs>
+                        <marker
+                            id={marker}
+                            orient="auto"
+                            markerUnits="userSpaceOnUse"
+                            markerWidth="13"
+                            markerHeight="14"
+                            refX="12"
+                            refY="7"
+                        >
+                            <path d="M0 1 12 7 0 13 3 7Z" fill="var(--wire)" />
+                        </marker>
+                    </defs>
+                    {children}
+                </svg>
+            </div>
+            <p className="plan-scroll-hint" aria-hidden="true">
+                Scroll diagram horizontally →
+            </p>
+        </div>
     );
 }
 

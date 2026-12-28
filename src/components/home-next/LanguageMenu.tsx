@@ -2,27 +2,40 @@ import React, { useEffect, useRef, useState } from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { useLanguageItems } from '@site/src/utils/useLanguageItems';
 import { languageMessages } from '@site/src/utils/languageMessages';
-import { clearLocalePreference } from '@site/src/utils/localePreference';
+import { clearLocalePreference, readLocalePreference } from '@site/src/utils/localePreference';
 import { BrandThemeSwitcher } from '@site/src/components/brand-theme/BrandThemeSwitcher';
 import { translate } from '@docusaurus/Translate';
 import './LanguageMenu.scss';
 
 export function LanguageMenu({
     mobile = false,
+    inline = false,
     appearance = false,
     onOpen,
+    onSelect,
 }: {
     mobile?: boolean;
+    inline?: boolean;
     appearance?: boolean;
     onOpen?: () => void;
+    onSelect?: () => void;
 }) {
     const {
-        i18n: { currentLocale, localeConfigs },
+        i18n: { currentLocale, locales, localeConfigs },
     } = useDocusaurusContext();
     const items = useLanguageItems();
     const details = useRef<HTMLDetailsElement>(null);
     const [reset, setReset] = useState<boolean | undefined>();
+    const [hasSavedPreference, setHasSavedPreference] = useState(false);
+
     useEffect(() => {
+        if (typeof readLocalePreference === 'function') {
+            setHasSavedPreference(Boolean(readLocalePreference(locales)));
+        }
+    }, [locales]);
+
+    useEffect(() => {
+        if (inline) return undefined;
         const close = (event: KeyboardEvent | PointerEvent) => {
             if (!details.current?.open) return;
             if (event instanceof KeyboardEvent && event.key === 'Escape') {
@@ -37,7 +50,8 @@ export function LanguageMenu({
             window.removeEventListener('keydown', close);
             window.removeEventListener('pointerdown', close);
         };
-    }, []);
+    }, [inline]);
+
     const label = languageMessages(currentLocale).choose;
     const summaryLabel = appearance
         ? `${label} / ${translate({ id: 'homepage.theme.label', message: 'Color theme' })}`
@@ -47,13 +61,73 @@ export function LanguageMenu({
             details.current.open = false;
             details.current.querySelector('summary')?.focus();
         }
+        onSelect?.();
     };
+    const handleReset = () => {
+        const cleared = clearLocalePreference();
+        setReset(cleared);
+        if (cleared) setHasSavedPreference(false);
+    };
+
+    const linksList = (
+        <div className="language-menu__links" role="group" aria-label={label}>
+            {items.map(item => (
+                <a
+                    key={item.locale}
+                    href={item.href}
+                    lang={item.htmlLang}
+                    hrefLang={item.htmlLang}
+                    aria-current={item.current ? 'page' : undefined}
+                    onClick={() => {
+                        item.onClick();
+                        onSelect?.();
+                    }}
+                >
+                    <span>{item.label}</span>
+                    {item.fallbackLabel && <small lang={currentLocale}>{item.fallbackLabel}</small>}
+                </a>
+            ))}
+        </div>
+    );
+
+    const resetControls = (
+        <>
+            {hasSavedPreference && (
+                <button type="button" className="language-menu__reset" onClick={handleReset}>
+                    {languageMessages(currentLocale).reset}
+                </button>
+            )}
+            <p className="language-menu__status" role="status" aria-live="polite">
+                {reset === undefined
+                    ? ''
+                    : reset
+                      ? languageMessages(currentLocale).resetDone
+                      : languageMessages(currentLocale).resetFailed}
+            </p>
+        </>
+    );
+
+    if (inline) {
+        return (
+            <div className="language-menu language-menu--inline" lang={currentLocale}>
+                <div className="language-menu__heading">{label}</div>
+                {linksList}
+                {resetControls}
+            </div>
+        );
+    }
+
     return (
         <details
             ref={details}
             className={`language-menu${mobile ? ' language-menu--mobile' : ''}${appearance ? ' language-menu--preferences' : ''}`}
             onToggle={event => {
-                if (event.currentTarget.open) onOpen?.();
+                if (event.currentTarget.open) {
+                    if (typeof readLocalePreference === 'function') {
+                        setHasSavedPreference(Boolean(readLocalePreference(locales)));
+                    }
+                    onOpen?.();
+                }
             }}
         >
             <summary
@@ -78,28 +152,9 @@ export function LanguageMenu({
                 </svg>
             </summary>
             <div className="language-menu__panel">
-                {appearance && <div className="language-menu__heading">{label}</div>}
-                <div className="language-menu__links" role="group" aria-label={label}>
-                    {items.map(item => (
-                        <a
-                            key={item.locale}
-                            href={item.href}
-                            lang={item.htmlLang}
-                            hrefLang={item.htmlLang}
-                            aria-current={item.current ? 'page' : undefined}
-                            onClick={item.onClick}
-                        >
-                            <span>{item.label}</span>
-                            {item.fallbackLabel && <small lang={currentLocale}>{item.fallbackLabel}</small>}
-                        </a>
-                    ))}
-                </div>
-                <button type="button" className="language-menu__reset" onClick={() => setReset(clearLocalePreference())}>
-                    {languageMessages(currentLocale).reset}
-                </button>
-                <p className="language-menu__status" role="status" aria-live="polite">
-                    {reset === undefined ? '' : reset ? languageMessages(currentLocale).resetDone : languageMessages(currentLocale).resetFailed}
-                </p>
+                <div className="language-menu__heading">{label}</div>
+                {linksList}
+                {resetControls}
                 {appearance && (
                     <div className="language-menu__appearance">
                         <div className="language-menu__heading">

@@ -243,6 +243,22 @@
         &[data-demo='fields'] code {
             min-height: 3lh;
         }
+        .plan-scroll {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+        .plan-scroll-hint {
+            display: none;
+            margin: 4px 0 0;
+            font-size: 12px;
+            font-weight: 560;
+            color: var(--action);
+            text-align: right;
+        }
         .query-plan {
             width: 100%;
             height: auto;
@@ -407,7 +423,7 @@
                 color: var(--button-ink);
             }
             [data-searched='false'] {
-                color: color-mix(in srgb, var(--fg) 64%, var(--brand-paper));
+                color: color-mix(in srgb, var(--fg) 76%, var(--brand-paper));
                 mark {
                     border-bottom: 1.6px dashed currentColor;
                     border-radius: 0;
@@ -694,12 +710,21 @@
             font-size: 13px;
             padding: 9px 11px;
         }
+        .plan-scroll {
+            padding-bottom: 6px;
+        }
+        .plan-scroll-hint {
+            display: block;
+        }
+        .query-plan {
+            min-width: 460px;
+        }
         .query-plan text {
-            font-size: 17px;
+            font-size: 16.5px;
         }
         .query-plan .hint,
         .query-plan .plan-sub {
-            font-size: 16px;
+            font-size: 15px;
         }
         .limit {
             flex-wrap: wrap;

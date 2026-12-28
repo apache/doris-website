@@ -55,7 +55,7 @@ function photo(p, base) {
     return `<img class="photo" src="${escape(src)}" alt="" loading="lazy" decoding="async">`;
 }
 const searchField = (id, label) =>
-    `<label class="inputbox">${icon('glass', 20)}<input id="${id}" type="search" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}"></label>`;
+    `<label class="inputbox">${icon('glass', 20)}<input id="${id}" type="search" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}"><button type="button" class="input-clear" aria-label="Clear search" hidden>${icon('close', 16)}</button></label>`;
 function personButton(i, cl, html) {
     const { name, org, title } = people[i];
     const label = [name, cl === 'winner' && org, title].filter(Boolean).join(', ');

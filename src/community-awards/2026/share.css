@@ -39,16 +39,50 @@
     align-items: center;
     gap: 9px;
 }
+.honor-controls .prev,
 .honor-controls .next {
-    margin-right: 5px;
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
     gap: 4px;
+    padding: 0 8px;
     min-height: 38px;
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 620;
+    transition: background-color 0.18s;
 }
-.honor-controls .cheer,
+.honor-controls .prev:hover,
+.honor-controls .next:hover {
+    background: var(--brand-surface-note);
+    text-decoration: none;
+}
+.honor-controls .cheer {
+    width: auto;
+    height: 36px;
+    padding: 0 11px;
+    gap: 5px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 620;
+}
 .honor-controls .x-btn {
     width: 36px;
     height: 36px;
+}
+#honor.editing-post .memento {
+    max-width: 240px;
+    margin: 0 auto;
+    border-radius: 8px;
+}
+#honor.editing-post .caption {
+    padding: 10px 0 10px;
+}
+#honor.editing-post .tribute {
+    display: none;
+}
+#honor.editing-post #post-caption {
+    min-height: 108px;
 }
 #honor .caption {
     padding: 14px 0 16px;
@@ -261,6 +295,10 @@
     .share-row {
         gap: 6px;
     }
+    #honor .modal-top {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
     #honor .modal-top > span {
         font-size: 14px;
     }
@@ -308,21 +346,24 @@
     #honor .tribute {
         padding-block: 14px;
     }
+    .honor-controls .prev,
     .honor-controls .next {
-        margin-right: 0;
+        padding-inline: 6px;
+        font-size: 13px;
+    }
+    .honor-controls .cheer {
+        padding: 0 9px;
+        font-size: 12.5px;
     }
 }
 @media (max-width: 394px) {
-    .x-word {
-        display: none;
-    }
     #honor .card-tools .fill,
     #honor .claim {
         font-size: 13px;
     }
     .social-link,
     .share-row .edit-caption {
-        padding-inline: 7px;
+        padding-inline: 8px;
         gap: 5px;
     }
 }
@@ -330,13 +371,13 @@
     #honor .modal-top > span {
         font-size: 13px;
     }
-    .honor-controls .cheer,
     .honor-controls .x-btn {
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
     }
+    .honor-controls .prev,
     .honor-controls .next {
-        font-size: 13px;
+        font-size: 12.5px;
     }
     #honor .claim svg {
         display: none;
@@ -347,11 +388,8 @@
     #honor .claim {
         padding: 7px 4px;
     }
-    .share-row .edit-caption svg {
-        display: none;
-    }
     .share-row .native-share {
-        width: 32px;
+        width: 36px;
     }
     .share-row .social-link {
         font-size: 13px;
@@ -395,36 +433,24 @@
 @media (max-width: 620px) {
     .share-row {
         flex-wrap: wrap;
+        gap: 8px;
     }
     .share-row .copy-png {
+        margin-left: 0;
         font-size: 13px;
     }
-    .share-row .edit-caption span,
-    .share-row .x-word {
-        display: none;
-    }
-    .share-row .edit-caption svg {
-        display: block;
+    .share-row .edit-caption {
+        padding-inline: 8px;
     }
 }
 @media (max-width: 420px) {
     .share-row {
-        gap: 4px;
+        gap: 6px;
     }
     .social-link,
-    .share-row .copy-png {
-        padding-inline: 6px;
-    }
     .share-row .copy-png,
     .share-row .edit-caption {
-        gap: 4px;
-    }
-}
-@media (max-width: 368px) {
-    .share-row .copy-png svg {
-        display: none;
-    }
-    .share-row .edit-caption {
-        padding-inline: 3px;
+        padding-inline: 8px;
+        gap: 5px;
     }
 }

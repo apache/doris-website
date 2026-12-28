@@ -74,8 +74,11 @@ input {
     touch-action: manipulation;
 }
 :focus-visible {
-    outline: 3px solid var(--brand-primary-tint);
+    outline: 3px solid var(--brand-primary-deep);
     outline-offset: 4px;
+}
+:is(#hero, .parade, .partner-band, .closing) :focus-visible {
+    outline-color: var(--brand-paper);
 }
 ::selection {
     background: var(--brand-accent);
@@ -101,12 +104,29 @@ input {
     top: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    html:has(.awards-2026) {
+        scroll-behavior: auto;
+    }
+    .sparkles i,
+    .trophy-depth canvas,
+    .foil span {
         animation: none !important;
-        transition: none !important;
-        scroll-behavior: auto !important;
+    }
+    .trophy-stage,
+    .edge-friend,
+    .traveler,
+    .portrait .photo,
+    .portrait::before,
+    .avatar,
+    .avatar::before,
+    .member .mini,
+    .voice .mini,
+    .logos img,
+    .badge img,
+    .winner .glint,
+    .winner .company-mark,
+    .fill {
+        transition: none;
     }
 }
 

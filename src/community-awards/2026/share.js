@@ -156,13 +156,14 @@ function prepareSharing(p, canvas) {
     };
     function showEditor(visible) {
         editor.hidden = !visible;
+        honor.classList.toggle('editing-post', visible);
         toggle.setAttribute('aria-expanded', String(visible));
         say('');
         if (visible) {
             caption.style.height = 'auto';
-            caption.style.height = Math.min(285, caption.scrollHeight + 3) + 'px';
+            caption.style.height = Math.min(220, caption.scrollHeight + 3) + 'px';
+            honor.scrollTop = 0;
             caption.focus({ preventScroll: true });
-            editor.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         }
     }
     toggle.onclick = () => showEditor(editor.hidden);
