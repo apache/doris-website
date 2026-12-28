@@ -112,6 +112,47 @@ test('lintSidebar reports missing sidebar targets and orphan docs', () => {
   );
 });
 
+test('lintSidebar recognizes category doc links without treating generated indexes as docs', () => {
+  withTempFixture(
+    (rootDir) => {
+      writeFixtureFile(
+        rootDir,
+        'versioned_sidebars/version-4.x-sidebars.json',
+        JSON.stringify({
+          docs: [{
+            type: 'category',
+            link: { type: 'doc', id: 'gettingStarted/what-is-apache-doris' },
+            items: [{
+              type: 'category',
+              link: { type: 'generated-index', slug: '/generated-index' },
+              items: [{
+                type: 'category',
+                link: { type: 'doc', id: 'gettingStarted/missing-category-target' },
+                items: [],
+              }],
+            }],
+          }],
+        }),
+      );
+    },
+    (rootDir) => {
+      const findings = lintSidebar({ rootDir });
+      assert.ok(!findings.some(
+        (finding) => finding.rule === 'sidebar-orphan-doc' &&
+          finding.path === 'versioned_docs/version-4.x/gettingStarted/what-is-apache-doris.md',
+      ));
+      assert.ok(findings.some(
+        (finding) => finding.rule === 'sidebar-missing-doc' &&
+          finding.path === 'versioned_sidebars/version-4.x-sidebars.json' &&
+          finding.message.includes('gettingStarted/missing-category-target'),
+      ));
+      assert.ok(!findings.some(
+        (finding) => finding.message.includes('/generated-index'),
+      ));
+    },
+  );
+});
+
 test('lintLinks validates markdown links, images, routes, anchors, and code exclusions', () => {
   const findings = withTempFixture(
     (rootDir) => {
