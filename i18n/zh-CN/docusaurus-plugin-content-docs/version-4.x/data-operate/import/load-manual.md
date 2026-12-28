@@ -88,7 +88,7 @@ Apache Doris 提供了多种数据导入与集成方式，帮助您从不同数�
 
     | 同步方式      | 底层机制                                  | 自动建表       | 语义保证       | 典型场景                                       |
     | :------------ | :---------------------------------------- | :------------- | :------------- | :--------------------------------------------- |
-    | SQL 映射同步  | Job + TVF（INSERT INTO SELECT）           | 需预建         | exactly-once   | 需要列裁剪、字段重命名、类型转换、条件过滤      |
+    | SQL 映射同步  | Job + TVF（INSERT INTO SELECT）           | 需预建         | CDC 默认 at-least-once（4.2.1 起）。S3 扫描模式为 exactly-once，通知模式为 at-least-once。 | 需要列裁剪、字段重命名、类型转换、条件过滤      |
     | 自动建表同步  | Job + 原生整库 DDL                        | 首次自动创建   | at-least-once  | 整库或一组表的镜像复制，下游表结构自动跟随上游  |
 
 ### 批量导入：外部存储文件加载
@@ -164,7 +164,7 @@ Doris 的导入主要涉及数据源、数据格式、导入方式、错误数�
 
 **Q6：Streaming Job 与 Flink CDC 该如何选择？**
 
-- **Streaming Job**：Doris 内置能力，**无需依赖 Flink、Kafka 等外部组件**，支持 MySQL、PostgreSQL 的 SQL 映射 / 自动建表同步以及 S3 持续导入。自动建表同步会在首次同步时自动建表，SQL 映射同步提供 exactly-once 语义并支持 SQL 加工。
+- **Streaming Job**：Doris 内置能力，**无需依赖 Flink、Kafka 等外部组件**，支持 MySQL、PostgreSQL 的 SQL 映射 / 自动建表同步以及 S3 持续导入。自动建表同步会在首次同步时自动建表，SQL 映射同步支持列映射、过滤和数据转换。
 - **Flink CDC**：需要部署 Flink 集群，适合已有 Flink 流处理体系、需要复杂 ETL 加工或多端同步的场景。
 
 如果只是把 MySQL/PostgreSQL 数据持续同步到 Doris，且无外部流处理需求，**优先选择 Streaming Job**，详见 [持续导入概览](./import-way/streaming-job/continuous-load-overview.md)。

@@ -66,6 +66,7 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 | `BIT(1)` | `BOOLEAN` | |
 | `BIT(n>1)` | `STRING` | Base64 编码字符串 |
 | `JSON` | `STRING` | 以 JSON 文本存储 |
+| `VECTOR` | `ARRAY<FLOAT>` | 自 Doris 4.2.0 起支持普通列及 `VIRTUAL`、`STORED` 生成列。 |
 | `ENUM` | `STRING` | 解析为标签值 |
 | `SET` | `STRING` | 解析为逗号分隔的标签 |
 | 空间类型（`GEOMETRY`、`POINT` 等）及其他类型 | 不支持 | |

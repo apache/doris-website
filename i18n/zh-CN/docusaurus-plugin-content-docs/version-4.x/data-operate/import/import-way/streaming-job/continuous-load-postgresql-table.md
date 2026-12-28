@@ -3,14 +3,14 @@
     "title": "PostgreSQL CDC SQL 映射同步",
     "language": "zh-CN",
     "sidebar_label": "SQL 映射同步",
-    "description": "使用 Doris Job + CDC Stream TVF 将 PostgreSQL 表持续同步到 Doris，支持列映射、数据转换与 exactly-once 语义。",
+    "description": "使用 Doris Job + CDC Stream TVF 将 PostgreSQL 表持续同步到 Doris，支持列映射和数据转换。",
     "keywords": [
         "PostgreSQL CDC",
         "PostgreSQL 实时同步",
         "Doris CDC Stream",
         "WAL 增量同步",
         "Flink CDC",
-        "exactly-once",
+        "at-least-once",
         "Streaming Job",
         "SQL 映射同步"
     ]
@@ -26,7 +26,7 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: PostgreSQL 实时数据同步 / 单表 SQL 映射 CDC 接入 -->
 
-SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md) 实现，目标是一张已存在的 Doris 表（`INSERT INTO tbl SELECT * FROM cdc_stream(...)`），借助 Doris SQL 的表达能力支持列映射、过滤和数据转换，保证 exactly-once 语义。适用于对数据需要做加工的实时同步场景。
+SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md) 实现，目标是一张已存在的 Doris 表（`INSERT INTO tbl SELECT * FROM cdc_stream(...)`），借助 Doris SQL 的表达能力支持列映射、过滤和数据转换。适用于对数据需要做加工的实时同步场景。
 
 通过集成 [Flink CDC](https://github.com/apache/flink-cdc) 的读取能力，Doris 从 PostgreSQL 读取变更日志（WAL），实现源表到目标表的全量 + 增量同步。若希望 Doris 自动创建下游表、按库为单位同步一组表，请参考 [PostgreSQL CDC 自动建表同步](./continuous-load-postgresql-database.md)。
 
@@ -34,7 +34,6 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 -   单表实时入仓，且需要在写入前做列裁剪、过滤或表达式转换。
 -   下游 Doris 表已存在，希望由 SQL 显式控制字段映射关系。
--   对一致性要求较高，需要 exactly-once 语义。
 
 ### 使用前提
 
@@ -47,7 +46,7 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 ### 注意事项
 
--   支持 exactly-once 语义。
+-   4.2.1 起默认采用 at-least-once 语义。
 -   目前只支持主键表同步。
 -   需要 `Load` 权限。
 -   需要在 PostgreSQL 端开启逻辑复制，请参考[配置指南](./continuous-load-overview.md)。
@@ -113,6 +112,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | offset               | latest  | `latest`：仅增量同步；`initial`：全量 + 增量同步                                                                                  |
 | snapshot_split_size  | 40960    | split 的大小（行数）。全量同步时，表会被切分成多个 split 进行同步                                                                 |
 | snapshot_parallelism | 1       | 全量阶段同步的并行度，即单次 Task 最多调度的 split 数量                                                                           |
+| `skip_snapshot_backfill` | `true`（4.2.1 起） | 是否跳过快照期间的 WAL 回填。设为 `false` 可开启回填，实现 exactly-once 语义。存算分离模式下，开启回填时分片过多可能导致提交失败。 |
 
 ### 导入配置参数
 

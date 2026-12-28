@@ -171,7 +171,7 @@ MySQL 源端（`FROM MYSQL`）支持以下参数。连接信息、数据库名�
 | `offset` | 否 | `latest` | 启动位点。`initial`：全量 + 增量同步；`earliest`：从当前可用的最早 Binlog 位点开始；`latest`：仅同步作业启动后的增量；也可设置 JSON 精确位点，例如 `{"file":"binlog.000001","pos":"154"}` 或 `{"gtids":"<gtid_set>"}`。支持 `snapshot`，表示仅全量同步。 |
 | `schema_change_behavior` | 否 | `evolve` | 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-mysql.md)。 |
 | `snapshot_split_size` | 否 | `40960` | split 的大小（行数）。全量同步时，表会被切分成多个 split。必须为正整数。 |
-| `snapshot_parallelism` | 否 | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起支持自动计算。未指定时，开发版将执行 BE 的 CPU 核数除以 4，4.1.6 和 4.2.0 将核数除以 2，均向下取整且最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。未指定并行度但指定了 `server_id` 时，自动值还受可用 ID 数量限制。 |
+| `snapshot_parallelism` | 否 | 自动（4.1.6 前为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。自 4.2.1 起，默认为执行任务的 BE 上 CPU 核数的 1/4，向下取整，最小为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。未指定并行度但指定了 `server_id` 时，自动值还受可用 ID 数量限制。 |
 | `server_id` | 否 | 自动生成 | MySQL CDC reader 的 server ID。支持单值（如 `5400`）或闭区间（如 `5400-5408`）；区间宽度必须大于等于 `snapshot_parallelism`。 |
 | `ssl_mode` | 否 | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |
 | `ssl_rootcert` | 条件必填 | - | CA 证书文件，格式为 `FILE:<file_name>`。`ssl_mode` 为 `verify-ca` 时必填；文件需先通过 [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md) 上传。 |

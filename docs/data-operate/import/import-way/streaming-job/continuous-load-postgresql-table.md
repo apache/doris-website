@@ -3,14 +3,14 @@
     "title": "PostgreSQL CDC with SQL Mapping",
     "language": "en",
     "sidebar_label": "SQL Mapping Sync",
-    "description": "Use Doris Job + CDC Stream TVF to continuously sync a PostgreSQL table to Doris, with column mapping, data transformation, and exactly-once semantics.",
+    "description": "Use Doris Job + CDC Stream TVF to continuously sync a PostgreSQL table to Doris, with column mapping and data transformation.",
     "keywords": [
         "PostgreSQL CDC",
         "PostgreSQL real-time sync",
         "Doris CDC Stream",
         "WAL incremental sync",
         "Flink CDC",
-        "exactly-once",
+        "at-least-once",
         "Streaming Job",
         "SQL Mapping Sync"
     ]
@@ -34,7 +34,6 @@ By integrating the read capability of [Flink CDC](https://github.com/apache/flin
 
 -   Real-time ingestion of a single table into the warehouse, with column pruning, filtering, or expression-based transformation required before write.
 -   The downstream Doris table already exists, and you want SQL to explicitly control field mapping.
--   High consistency requirements that demand exactly-once semantics.
 
 ### Prerequisites
 
@@ -47,7 +46,7 @@ Before creating a job, confirm the following:
 
 ### Notes
 
--   Exactly-once semantics is supported.
+-   Starting with 4.2.1, the default is at-least-once.
 -   Only primary key table sync is currently supported.
 -   The `Load` privilege is required.
 -   Logical replication must be enabled on the PostgreSQL side. See the [Configuration Guide](./continuous-load-overview.md#supported-data-sources-and-sync-modes).
@@ -113,7 +112,7 @@ Data source parameters are configured through the `cdc_stream(...)` TVF. They de
 | `offset` | Yes | - | Startup offset. `initial`: full and incremental sync; `snapshot`: full sync only; `latest`: sync only changes after the job starts. You can also specify an exact JSON offset, such as `{"lsn":"12345678"}`. PostgreSQL does not support `earliest`. |
 | `snapshot_split_size` | No | `40960` | Split size in rows. During full sync, the table is divided into multiple splits. Must be a positive integer. |
 | `snapshot_parallelism` | No | `1` | Parallelism of the full-sync phase, that is, the maximum number of splits scheduled by a Task at one time. Must be a positive integer. |
-| `skip_snapshot_backfill` | No | `false` | Whether to skip WAL backfill during the snapshot. When set to `true`, at-least-once semantics are used. |
+| `skip_snapshot_backfill` | No | `true` (since 4.2.1) | Whether to skip WAL backfill during the snapshot. Set to `false` to enable backfill for exactly-once delivery. In compute-storage decoupled mode, commits can fail if backfill is enabled for too many splits. |
 | `slot_name` | No | `doris_cdc_<job_id>` | Logical replication slot name. The name can contain only lowercase letters, digits, and underscores, cannot start with a digit, and is limited to 63 characters. A custom slot must be created in advance and is not deleted by Doris. |
 | `publication_name` | No | `doris_pub_<job_id>` | Publication name. The naming rules are the same as for `slot_name`. A custom publication must be created in advance, include the current source table, and is not deleted by Doris. |
 | `ssl_mode` | No | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |

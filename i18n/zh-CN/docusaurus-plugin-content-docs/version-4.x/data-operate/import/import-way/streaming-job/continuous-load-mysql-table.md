@@ -10,7 +10,7 @@
         "CDC Stream TVF",
         "Streaming Job",
         "Binlog 增量同步",
-        "exactly-once",
+        "at-least-once",
         "Flink CDC",
         "INSERT INTO SELECT"
     ]
@@ -26,7 +26,7 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 <!-- 知识类型: 操作步骤 / 配置参数 -->
 <!-- 适用场景: MySQL 单表实时同步到 Doris，需要列映射或数据转换 -->
 
-SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md) 实现，目标是一张**已存在**的 Doris 表（`INSERT INTO tbl SELECT * FROM cdc_stream(...)`）。借助 Doris SQL 的表达能力，可以在同步链路中进行列映射、过滤和数据转换，并保证 exactly-once 语义。适用于对数据需要做加工的实时同步场景。
+SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md) 实现，目标是一张**已存在**的 Doris 表（`INSERT INTO tbl SELECT * FROM cdc_stream(...)`）。借助 Doris SQL 的表达能力，可以在同步链路中进行列映射、过滤和数据转换。适用于对数据需要做加工的实时同步场景。
 
 通过集成 [Flink CDC](https://github.com/apache/flink-cdc) 的读取能力，Doris 从 MySQL 读取变更日志（Binlog），完成源表到目标表的**全量 + 增量**同步。若希望 Doris 自动创建下游表、按库为单位同步一组表，请参考 [MySQL CDC 自动建表同步](./continuous-load-mysql-database.md)。
 
@@ -34,7 +34,6 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 - MySQL 单表持续同步到 Doris，目标表已规划好结构
 - 同步过程中需要进行列裁剪、列映射、字段重命名或数据转换
-- 需要保证端到端 exactly-once 语义的实时数据集成
 
 ### 前置条件
 
@@ -44,7 +43,7 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 | 表类型 | 目前仅支持**主键表**作为目标表 |
 | 用户权限 | 需要 `Load` 权限 |
 | MySQL 配置 | 需要在 MySQL 端开启 Binlog，参考[配置指南](./continuous-load-overview.md) |
-| 语义保证 | 支持 exactly-once 语义 |
+| 语义保证 | 4.2.1 起默认采用 at-least-once 语义。 |
 
 ## 快速上手
 
@@ -103,6 +102,7 @@ CDC Stream TVF 支持的 MySQL 数据源参数如下：
 | offset                | latest  | `latest`：仅增量同步；`initial`：全量 + 增量同步                                                                                                |
 | snapshot_split_size   | 40960    | split 的大小（行数）。全量同步时，表会被切分成多个 split 进行同步                                                                               |
 | snapshot_parallelism  | 1       | 全量阶段同步的并行度，即单次 Task 最多调度的 split 数量                                                                                         |
+| `skip_snapshot_backfill` | `true`（4.2.1 起） | 是否跳过快照期间的 Binlog 回填。设为 `false` 可开启回填，实现 exactly-once 语义。存算分离模式下，开启回填时分片过多可能导致提交失败。 |
 
 ### 导入配置参数
 

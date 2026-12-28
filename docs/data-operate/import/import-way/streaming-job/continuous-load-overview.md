@@ -72,13 +72,13 @@ SQL Mapping Sync and Auto Table Creation Sync are two continuous load methods wi
 | Sync scope         | A single table                                                  | One to multiple tables to the entire database (controlled by `include_tables`) |
 | Automatic table creation | Tables must be pre-created                                | Primary key tables are created automatically on first sync |
 | SQL flexibility    | Supports column mapping, filtering, and transformation (SELECT clause) | Supports target table renaming and exclusion of non-key columns; does not support SQL expressions, row filtering, or data transformation |
-| Semantic guarantee | exactly-once                                                    | at-least-once                                      |
+| Semantic guarantee | CDC defaults to at-least-once starting with 4.2.1. S3 scans use exactly-once and S3 notifications use at-least-once. | at-least-once |
 | Required privileges | Load                                                           | Load + Create (when creating tables automatically) |
 | Typical scenarios  | Real-time sync that requires SQL expressions, type conversion, or conditional filtering | Mirror replication of an entire database or a group of tables, allowing simple target table renaming or column pruning |
 
 ### Selection Recommendations
 
-- **You need to apply SQL processing to the data, or you have strict requirements for exactly-once semantics** -> choose **SQL Mapping Sync**
+- **You need to transform data with SQL** -> choose **SQL Mapping Sync**
 - **You want Doris to create tables automatically and sync a group of tables with one configuration** -> choose **Auto Table Creation Sync**
 - **The data source is OceanBase** -> currently, only Auto Table Creation Sync in MySQL compatibility mode is supported
 - **The data source is S3 object storage** -> only SQL Mapping Sync is supported (using the S3 TVF)
@@ -333,7 +333,7 @@ These counters aggregate all continuous load jobs on the FE and have no per-job 
 
 Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, you need the global `ADMIN` privilege to download a CDC JDBC driver from an HTTP or HTTPS URL. If you lack this privilege, use a driver preinstalled on the cluster.
 
-In these versions, Auto Table Creation Sync (`FROM ... TO ...`) sets snapshot parallelism automatically based on the CPU core count of the BE running the task. Versions 4.1.6 and 4.2.0 divide the core count by two. The development version divides it by four. Both round down to a minimum of one. With the default limit, an 8-core BE can schedule four splits at once in 4.1.6 and 4.2.0, or two in the development version. To keep scheduling one split at a time, set `"snapshot_parallelism" = "1"` in the source properties. This change does not affect the CDC Stream TVF default for SQL Mapping Sync.
+Starting with 4.2.1, the default snapshot parallelism for Auto Table Creation Sync (`FROM ... TO ...`) is one quarter of the CPU cores on the BE running the snapshot task, rounded down to a minimum of 1. To schedule one split at a time, set `"snapshot_parallelism" = "1"`. SQL Mapping Sync still defaults to `1`.
 
 ## Common Parameters
 
@@ -344,7 +344,9 @@ In these versions, Auto Table Creation Sync (`FROM ... TO ...`) sets snapshot pa
 | Parameter                            | Default | Description                                       |
 | ------------------------------------ | ------- | ------------------------------------------------- |
 | max_streaming_job_num                | 1024    | Maximum number of Streaming jobs                  |
-| job_streaming_task_exec_thread_num   | 10      | Number of threads used to execute StreamingTask   |
+| job_streaming_task_exec_thread_num | 100 | Number of threads that execute data ingestion tasks. |
+| job_streaming_task_consumer_thread_num | 10 | Number of threads in the dedicated control task pool (since 4.2.1). |
+| streaming_task_queue_size | 1024 | Control task queue capacity (since 4.2.1). |
 | max_streaming_task_show_count        | 100    | Maximum number of StreamingTask execution records kept in memory |
 
 ### Job Common Load Configuration Parameters

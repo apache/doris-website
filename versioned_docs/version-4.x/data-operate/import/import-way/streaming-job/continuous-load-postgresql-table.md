@@ -3,14 +3,14 @@
     "title": "PostgreSQL CDC with SQL Mapping",
     "language": "en",
     "sidebar_label": "SQL Mapping Sync",
-    "description": "Use Doris Job + CDC Stream TVF to continuously sync a PostgreSQL table to Doris, with column mapping, data transformation, and exactly-once semantics.",
+    "description": "Use Doris Job + CDC Stream TVF to continuously sync a PostgreSQL table to Doris, with column mapping and data transformation.",
     "keywords": [
         "PostgreSQL CDC",
         "PostgreSQL real-time sync",
         "Doris CDC Stream",
         "WAL incremental sync",
         "Flink CDC",
-        "exactly-once",
+        "at-least-once",
         "Streaming Job",
         "SQL Mapping Sync"
     ]
@@ -26,7 +26,7 @@ Doris continuous load is experimental and supported starting with Doris 4.1.5.
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: PostgreSQL real-time data sync / single-table CDC ingestion with SQL mapping -->
 
-SQL Mapping Sync is implemented through Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md). The target is an existing Doris table (`INSERT INTO tbl SELECT * FROM cdc_stream(...)`). Doris SQL provides the expressiveness to support column mapping, filtering, and data transformation, while guaranteeing exactly-once semantics. This approach is suitable for real-time sync scenarios where data needs to be processed before writing.
+SQL Mapping Sync is implemented through Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md). The target is an existing Doris table (`INSERT INTO tbl SELECT * FROM cdc_stream(...)`). Doris SQL provides the expressiveness to support column mapping, filtering, and data transformation. This approach is suitable for real-time sync scenarios where data needs to be processed before writing.
 
 By integrating the read capability of [Flink CDC](https://github.com/apache/flink-cdc), Doris reads change logs (WAL) from PostgreSQL to perform full + incremental sync from the source table to the target table. If you want Doris to automatically create downstream tables and sync a group of tables on a per-database basis, see [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md).
 
@@ -34,7 +34,6 @@ By integrating the read capability of [Flink CDC](https://github.com/apache/flin
 
 -   Real-time ingestion of a single table into the warehouse, with column pruning, filtering, or expression-based transformation required before write.
 -   The downstream Doris table already exists, and you want SQL to explicitly control field mapping.
--   High consistency requirements that demand exactly-once semantics.
 
 ### Prerequisites
 
@@ -47,7 +46,7 @@ Before creating a job, confirm the following:
 
 ### Notes
 
--   Exactly-once semantics is supported.
+-   Starting with 4.2.1, the default is at-least-once.
 -   Only primary key table sync is currently supported.
 -   The `Load` privilege is required.
 -   Logical replication must be enabled on the PostgreSQL side. See the [Configuration Guide](./continuous-load-overview.md).
@@ -113,6 +112,7 @@ Data source parameters are configured through the `cdc_stream(...)` TVF. They de
 | offset               | latest  | `latest`: incremental sync only. `initial`: full + incremental sync.                                                                                              |
 | snapshot_split_size  | 40960    | Split size in rows. During full sync, the table is divided into multiple splits for syncing.                                                                      |
 | snapshot_parallelism | 1       | Parallelism for the full sync stage, that is, the maximum number of splits scheduled per Task.                                                                    |
+| `skip_snapshot_backfill` | `true` (since 4.2.1) | Whether to skip WAL backfill during the snapshot. Set to `false` to enable backfill for exactly-once delivery. In compute-storage decoupled mode, commits can fail if backfill is enabled for too many splits. |
 
 ### Load Configuration Parameters
 

@@ -122,7 +122,7 @@ PostgreSQL 源端参数用于配置 JDBC 连接、同步范围以及全量切片
 | `offset` | 否 | `latest` | 启动位点。`initial`：全量 + 增量同步；`latest`：仅同步作业启动后的增量；也可设置 JSON 精确位点，例如 `{"lsn":"12345678"}`。支持 `snapshot`，表示仅全量同步。PostgreSQL 不支持 `earliest`。 |
 | `schema_change_behavior` | 否 | `evolve` | 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-postgresql.md)。 |
 | `snapshot_split_size` | 否 | `40960` | split 的大小（行数）。全量同步时，表会被切分成多个 split。必须为正整数。 |
-| `snapshot_parallelism` | 否 | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起支持自动计算。未指定时，开发版将执行 BE 的 CPU 核数除以 4，4.1.6 和 4.2.0 将核数除以 2，均向下取整且最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。 |
+| `snapshot_parallelism` | 否 | 自动（4.1.6 前为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。自 4.2.1 起，默认为执行任务的 BE 上 CPU 核数的 1/4，向下取整，最小为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。 |
 | `slot_name` | 否 | `doris_cdc_<job_id>` | 逻辑复制槽名称。名称只能包含小写字母、数字和下划线，不能以数字开头，最长 63 个字符。自定义复制槽必须预先创建，且不会由 Doris 删除。 |
 | `publication_name` | 否 | `doris_pub_<job_id>` | 发布名称，命名规则与 `slot_name` 相同。自定义发布必须预先创建并包含所有同步表，且不会由 Doris 删除。 |
 | `ssl_mode` | 否 | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |

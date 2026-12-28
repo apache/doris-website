@@ -10,7 +10,7 @@
         "CDC Stream TVF",
         "Streaming Job",
         "Binlog 增量同步",
-        "exactly-once",
+        "at-least-once",
         "Flink CDC",
         "INSERT INTO SELECT"
     ]
@@ -34,7 +34,6 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 - MySQL 单表持续同步到 Doris，目标表已规划好结构
 - 同步过程中需要进行列裁剪、列映射、字段重命名或数据转换
-- 需要保证端到端 exactly-once 语义的实时数据集成
 
 ### 前置条件
 
@@ -44,7 +43,7 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 | 表类型 | 上游源表必须有主键；Doris 目标表仅支持主键模型表（Unique Key） |
 | 用户权限 | 需要 `Load` 权限 |
 | MySQL 配置 | 需要在 MySQL 端开启 Binlog，参考[配置指南](./continuous-load-overview.md#支持的数据源与同步模式) |
-| 语义保证 | 支持 exactly-once 语义 |
+| 语义保证 | 4.2.1 起默认采用 at-least-once 语义。 |
 
 ## 快速上手
 
@@ -103,7 +102,7 @@ CDC Stream TVF 支持以下 MySQL 数据源参数。
 | `offset` | 是 | - | 启动位点。`initial`：全量 + 增量同步；`snapshot`：仅全量同步；`earliest`：从当前可用的最早 Binlog 位点开始；`latest`：仅同步作业启动后的增量；也可设置 JSON 精确位点，例如 `{"file":"binlog.000001","pos":"154"}` 或 `{"gtids":"<gtid_set>"}`。 |
 | `snapshot_split_size` | 否 | `40960` | split 的大小（行数）。全量同步时，表会被切分成多个 split。必须为正整数。 |
 | `snapshot_parallelism` | 否 | `1` | 全量阶段的并行度，即单次 Task 最多调度的 split 数量。必须为正整数。 |
-| `skip_snapshot_backfill` | 否 | `false` | 是否跳过快照期间的 Binlog 回填。设置为 `true` 时采用 at-least-once 语义。 |
+| `skip_snapshot_backfill` | 否 | `true`（4.2.1 起） | 是否跳过快照期间的 Binlog 回填。设为 `false` 可开启回填，实现 exactly-once 语义。存算分离模式下，开启回填时分片过多可能导致提交失败。 |
 | `server_id` | 否 | 自动生成 | MySQL CDC reader 的 server ID。支持单值（如 `5400`）或闭区间（如 `5400-5408`）；区间宽度必须大于等于 `snapshot_parallelism`。 |
 | `ssl_mode` | 否 | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |
 | `ssl_rootcert` | 条件必填 | - | CA 证书文件，格式为 `FILE:<file_name>`。`ssl_mode` 为 `verify-ca` 时必填；文件需先通过 [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md) 上传。 |

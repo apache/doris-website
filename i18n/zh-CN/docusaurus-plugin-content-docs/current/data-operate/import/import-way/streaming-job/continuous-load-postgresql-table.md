@@ -3,14 +3,14 @@
     "title": "PostgreSQL CDC SQL 映射同步",
     "language": "zh-CN",
     "sidebar_label": "SQL 映射同步",
-    "description": "使用 Doris Job + CDC Stream TVF 将 PostgreSQL 表持续同步到 Doris，支持列映射、数据转换与 exactly-once 语义。",
+    "description": "使用 Doris Job + CDC Stream TVF 将 PostgreSQL 表持续同步到 Doris，支持列映射和数据转换。",
     "keywords": [
         "PostgreSQL CDC",
         "PostgreSQL 实时同步",
         "Doris CDC Stream",
         "WAL 增量同步",
         "Flink CDC",
-        "exactly-once",
+        "at-least-once",
         "Streaming Job",
         "SQL 映射同步"
     ]
@@ -34,7 +34,6 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 -   单表实时入仓，且需要在写入前做列裁剪、过滤或表达式转换。
 -   下游 Doris 表已存在，希望由 SQL 显式控制字段映射关系。
--   对一致性要求较高，需要 exactly-once 语义。
 
 ### 使用前提
 
@@ -47,7 +46,7 @@ SQL 映射同步通过 Job + [CDC Stream TVF](../../../../sql-manual/sql-functio
 
 ### 注意事项
 
--   支持 exactly-once 语义。
+-   4.2.1 起默认采用 at-least-once 语义。
 -   目前只支持主键表同步。
 -   需要 `Load` 权限。
 -   需要在 PostgreSQL 端开启逻辑复制，请参考[配置指南](./continuous-load-overview.md#支持的数据源与同步模式)。
@@ -113,7 +112,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | `offset` | 是 | - | 启动位点。`initial`：全量 + 增量同步；`snapshot`：仅全量同步；`latest`：仅同步作业启动后的增量；也可设置 JSON 精确位点，例如 `{"lsn":"12345678"}`。PostgreSQL 不支持 `earliest`。 |
 | `snapshot_split_size` | 否 | `40960` | split 的大小（行数）。全量同步时，表会被切分成多个 split。必须为正整数。 |
 | `snapshot_parallelism` | 否 | `1` | 全量阶段的并行度，即单次 Task 最多调度的 split 数量。必须为正整数。 |
-| `skip_snapshot_backfill` | 否 | `false` | 是否跳过快照期间的 WAL 回填。设置为 `true` 时采用 at-least-once 语义。 |
+| `skip_snapshot_backfill` | 否 | `true`（4.2.1 起） | 是否跳过快照期间的 WAL 回填。设为 `false` 可开启回填，实现 exactly-once 语义。存算分离模式下，开启回填时分片过多可能导致提交失败。 |
 | `slot_name` | 否 | `doris_cdc_<job_id>` | 逻辑复制槽名称。名称只能包含小写字母、数字和下划线，不能以数字开头，最长 63 个字符。自定义复制槽必须预先创建，且不会由 Doris 删除。 |
 | `publication_name` | 否 | `doris_pub_<job_id>` | 发布名称，命名规则与 `slot_name` 相同。自定义发布必须预先创建并包含当前源表，且不会由 Doris 删除。 |
 | `ssl_mode` | 否 | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |

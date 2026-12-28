@@ -25,7 +25,7 @@ When used alone, CDC Stream TVF supports only incremental data synchronization a
 
 1. When used alone, CDC Stream TVF supports only incremental synchronization; when used with `CREATE JOB ON STREAMING`, it supports full and incremental synchronization.
 2. It is typically used with `CREATE JOB ON STREAMING` and is not recommended for use in regular queries.
-3. When `skip_snapshot_backfill` is set to `true`, at-least-once semantics are used.
+3. Starting with 4.2.1, SQL Mapping Sync skips snapshot backfill by default and provides at-least-once delivery. The job may replay changes made during the snapshot when it switches to incremental sync. In compute-storage decoupled mode, enabling backfill for a large number of splits can cause commits to fail if the combined offsets exceed the metadata size limit.
 4. When using MySQL, Binlog must be enabled (`binlog_format=ROW`). If a `server_id` range is explicitly set, the number of IDs in the range cannot be less than `snapshot_parallelism`.
 5. When using PostgreSQL, logical replication must be enabled (`wal_level=logical`). User-specified replication slots and publications must be created in advance and cleaned up by the user.
 6. When `ssl_mode=verify-ca`, `ssl_rootcert` must also be set.
@@ -65,7 +65,7 @@ cdc_stream(
 | `offset` | MySQL, PostgreSQL | Yes | - | Startup offset. `initial`: full and incremental sync; `snapshot`: full sync only; `latest`: sync only changes after startup. MySQL also supports `earliest`. Exact JSON offset examples: MySQL uses `{"file":"binlog.000001","pos":"154"}` or `{"gtids":"<gtid_set>"}`, and PostgreSQL uses `{"lsn":"12345678"}`. |
 | `snapshot_split_size` | MySQL, PostgreSQL | No | `40960` | Split size in rows. During full sync, the table is divided into multiple splits. Must be a positive integer. The default was `8096` before 4.1.4. |
 | `snapshot_parallelism` | MySQL, PostgreSQL | No | `1` | Parallelism of the full-sync phase, that is, the maximum number of splits scheduled by a Task at one time. Must be a positive integer. |
-| `skip_snapshot_backfill` | MySQL, PostgreSQL | No | `false` | Whether to skip incremental backfill during the snapshot. When set to `true`, at-least-once semantics are used. |
+| `skip_snapshot_backfill` | MySQL, PostgreSQL | No | `true` (`false` before 4.2.1) | Whether to skip change log backfill during the snapshot. Set to `false` to enable backfill for exactly-once delivery. |
 | `ssl_mode` | MySQL, PostgreSQL | No | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |
 | `ssl_rootcert` | MySQL, PostgreSQL | Conditionally required | - | CA certificate file in the format `FILE:<file_name>`. Required when `ssl_mode` is `verify-ca`. Upload the file first using [CREATE FILE](../../sql-statements/security/CREATE-FILE.md). |
 | `server_id` | MySQL | No | Automatically generated | Server ID of the MySQL CDC reader. Supports a single value, such as `5400`, or a closed range, such as `5400-5408`. The range width must be greater than or equal to `snapshot_parallelism`. |
