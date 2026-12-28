@@ -1,7 +1,6 @@
 import React, {type JSX} from 'react';
 import Head from '@docusaurus/Head';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import {keyboardFocusedClassName} from '@docusaurus/theme-common/internal';
 import {useLocation} from '@docusaurus/router';
 import {applyTrailingSlash} from '@docusaurus/utils-common';
 import {useContentRouteData} from '@site/src/utils/contentRoute';
@@ -29,7 +28,6 @@ export default function ContentMetadata(): JSX.Element {
     return <>
         <Head>
             <html lang={localeConfigs[currentLocale].htmlLang} />
-            <body className={keyboardFocusedClassName} />
             <meta name="twitter:card" content="summary_large_image" />
             <link rel="canonical" href={canonical} />
             <meta property="og:url" content={canonical} />

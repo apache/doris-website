@@ -171,6 +171,10 @@
     "message": "湖仓一体最佳实践",
     "description": "The label for category Lakehouse Best Practices in sidebar docs"
   },
+  "sidebar.docs.category.SQL Data Queries": {
+    "message": "数据查询",
+    "description": "The label for category 'Data Queries' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Data Queries": {
     "message": "数据查询",
     "description": "The label for category Data Queries in sidebar docs"
@@ -282,6 +286,10 @@
   "sidebar.docs.category.Managing User Privilege": {
     "message": "安全管理",
     "description": "The label for category Managing User Privilege in sidebar docs"
+  },
+  "sidebar.docs.category.SQL Security": {
+    "message": "安全合规",
+    "description": "The label for category 'Security' in sidebar 'docs'"
   },
   "sidebar.docs.category.Security": {
     "message": "安全合规",
@@ -763,6 +771,10 @@
     "message": "部署",
     "description": "The label for category Deployment in sidebar docs"
   },
+  "sidebar.docs.category.Ecosystem Observability": {
+    "message": "可观测性",
+    "description": "The label for category 'Observability' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Observability": {
     "message": "可观测性",
     "description": "Observability"
@@ -802,6 +814,10 @@
   "sidebar.docs.category.Backup & Restore": {
     "message": "备份与恢复",
     "description": "The label for category Backup & Restore in sidebar docs"
+  },
+  "sidebar.docs.category.Security Integrations": {
+    "message": "集成",
+    "description": "The label for category 'Integrations' in sidebar 'docs'"
   },
   "sidebar.docs.category.Integrations": {
     "message": "集成",

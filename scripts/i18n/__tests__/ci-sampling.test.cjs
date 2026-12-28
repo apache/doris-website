@@ -298,11 +298,11 @@ test('dependency parsing follows native Markdown detection and front matter over
     fs.writeFileSync(path.join(root, 'typed.ts'), 'export const value = <number>1;');
     fs.writeFileSync(
         path.join(root, 'override.md'),
-        '---\nformat: mdx\n---\n\nimport {value} from "./typed.ts";\n\n{value}\n',
+        '---\n{"mdx":{"format":"mdx"}}\n---\n\nimport {value} from "./typed.ts";\n\n{value}\n',
     );
     fs.writeFileSync(
         path.join(root, 'markdown.mdx'),
-        '---\nformat: md\n---\n\nimport Example from "./absent.js";\n',
+        '---\nmdx:\n  format: md\n---\n\nimport Example from "./absent.js";\n',
     );
     const scan = file => dependencies(root, path.join(root, file), new Map(), new Set(), 'detect');
     const plain = await scan('plain.md');

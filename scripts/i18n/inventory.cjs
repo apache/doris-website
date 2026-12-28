@@ -158,7 +158,7 @@ function markdownFiles(root, dir) {
 }
 
 async function collect(root) {
-    assert.equal(require('@docusaurus/core/package.json').version, '3.6.3', 'Revalidate native inventory API after upgrading Docusaurus');
+    assert.equal(require('@docusaurus/core/package.json').version, '3.10.2', 'Revalidate native inventory API after upgrading Docusaurus');
     for (const name of ['DOCS_VERSIONS', 'LANDING_ONLY', 'SKIP_DOCS', 'SKIP_COMMUNITY', 'SKIP_COURSE', 'SKIP_RELEASES']) {
         assert(!process.env[name] || process.env[name] === 'false', `Inventory must not use ${name}`);
     }

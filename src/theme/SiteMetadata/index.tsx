@@ -2,7 +2,7 @@ import React, {type JSX} from 'react';
 import Head from '@docusaurus/Head';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {PageMetadata, useThemeConfig} from '@docusaurus/theme-common';
-import {DEFAULT_SEARCH_TAG, keyboardFocusedClassName} from '@docusaurus/theme-common/internal';
+import {DEFAULT_SEARCH_TAG} from '@docusaurus/theme-common/internal';
 import {useLocation} from '@docusaurus/router';
 import {applyTrailingSlash} from '@docusaurus/utils-common';
 import SearchMetadata from '@theme/SearchMetadata';
@@ -20,7 +20,6 @@ export default function SiteMetadata(): JSX.Element {
     return <>
         <Head>
             <html lang={localeConfigs[currentLocale].htmlLang} />
-            <body className={keyboardFocusedClassName} />
             <meta name="twitter:card" content="summary_large_image" />
             <link rel="canonical" href={canonical} />
             <meta property="og:url" content={canonical} />

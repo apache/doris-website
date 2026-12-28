@@ -17,7 +17,7 @@ async function main() {
     write('package.json','{"name":"matomo-fixture","private":true}');
     fs.symlinkSync(path.join(root,'node_modules'),path.join(fixture,'node_modules'));
     write('docusaurus.config.js',`module.exports = {title:'Matomo fixture',url:${JSON.stringify(production)},baseUrl:'/',trailingSlash:true,
-        future:{experimental_faster:true},i18n:{defaultLocale:'en',locales:['en','zh-CN']},
+        future:{faster:${JSON.stringify(require('../../config/docusaurus-faster.cjs'))}},i18n:{defaultLocale:'en',locales:['en','zh-CN']},
         presets:[['classic',{docs:{sidebarPath:false},blog:false}]],
         plugins:[${JSON.stringify(path.join(root,'config/matomo-plugin/index.cjs'))}],
         themeConfig:{matomo:{matomoUrl:'https://analytics.apache.org/',siteId:'43'}}};`);

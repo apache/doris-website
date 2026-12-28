@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {sourceSha} = require('./content-manifest.cjs');
 async function collect(root) {
-    assert.equal(require('@docusaurus/core/package.json').version, '3.6.3', 'Revalidate native blog APIs after upgrading');
+    assert.equal(require('@docusaurus/core/package.json').version, '3.10.2', 'Revalidate native blog APIs after upgrading');
     process.env.DORIS_ENABLE_LOCALES = 'ja,ko,ru';
     process.env.NODE_ENV = 'production';
     const {loadContext} = require('@docusaurus/core/lib/server/site.js');

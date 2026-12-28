@@ -131,6 +131,10 @@
     "message": "MySQL",
     "description": "The label for category MySQL in sidebar docs"
   },
+  "sidebar.docs.category.PostgreSQL Prerequisites": {
+    "message": "前提条件",
+    "description": "The label for category 'Prerequisites' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Prerequisites": {
     "message": "前提条件",
     "description": "The label for category Prerequisites in sidebar docs"
@@ -271,6 +275,10 @@
     "message": "レイクハウスのベストプラクティス",
     "description": "The label for category Lakehouse Best Practices in sidebar docs"
   },
+  "sidebar.docs.category.SQL Data Governance": {
+    "message": "データガバナンス",
+    "description": "The label for category 'Data Governance' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Data Governance": {
     "message": "データガバナンス",
     "description": "The label for category Data Governance in sidebar docs"
@@ -302,6 +310,10 @@
   "sidebar.docs.category.Administration": {
     "message": "管理",
     "description": "The label for category Administration in sidebar docs"
+  },
+  "sidebar.docs.category.SQL Cluster Management": {
+    "message": "クラスター管理",
+    "description": "The label for category 'Cluster Management' in sidebar 'docs'"
   },
   "sidebar.docs.category.Cluster Management": {
     "message": "クラスター管理",
@@ -474,6 +486,10 @@
   "sidebar.docs.category.SQL Functions": {
     "message": "SQL 関数",
     "description": "The label for category SQL Functions in sidebar docs"
+  },
+  "sidebar.docs.category.AI Function Reference": {
+    "message": "AI 関数",
+    "description": "The label for category 'AI Functions' in sidebar 'docs'"
   },
   "sidebar.docs.category.AI Functions": {
     "message": "AI 関数",

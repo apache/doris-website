@@ -63,7 +63,7 @@ setValue(results.length>0&&results.every(r=>r.document.u.startsWith(baseUrl+'doc
     write('docusaurus.config.js',`const shared = require(${JSON.stringify(path.join(root,'scripts/publish/shared-assets.cjs'))});
 const {scripts} = require(${JSON.stringify(path.join(root,'scripts/publish/bootstrap.cjs'))});
 module.exports = {title:'Publish fixture',url:'https://doris.apache.org',baseUrl:'/',trailingSlash:true,
-future:{experimental_faster:${!process.argv.includes('--webpack')}},
+future:{faster:${JSON.stringify(!process.argv.includes('--webpack') && require('../../config/docusaurus-faster.cjs'))}},
 i18n:{defaultLocale:'en',locales:${JSON.stringify(locales)}},
 ...require(${JSON.stringify(path.join(root,'config/ssrTemplate.js'))}),
 headTags:shared.enabled()?scripts(__dirname,{locales:${JSON.stringify(locales)}}).map(s=>({tagName:'script',attributes:{src:'/'+s.file}})):[],

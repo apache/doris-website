@@ -1,5 +1,4 @@
-// Pinned Docusaurus compiler adapter. Rspack 1.2's closed native compiler is
-// still reachable; only process exit gives this build a reliable memory bound.
+// Pinned Docusaurus compiler adapter. Process exit bounds native compiler memory.
 const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
@@ -37,6 +36,9 @@ function restoreMdx(config,bytes) {
     }
 }
 const stateDirectory = (siteDir,locale) => path.join(siteDir,'.i18n-build/compiler-state',locale);
+// Docusaurus 3.10 clears the locale output just before calling compile().
+// Keep finished client assets beside that directory in the same temporary build.
+const stagedClientOutput = output => path.resolve(output) + '.client';
 function reportFile(siteDir,locale) {return path.join(siteDir,'.i18n-build/compiler-metrics',locale+'.json');}
 function updateReport(siteDir,locale,update) {
     const file=reportFile(siteDir,locale);fs.mkdirSync(path.dirname(file),{recursive:true});
@@ -47,7 +49,7 @@ function coreModules(fromSite) {
     const requireCore=createRequire(fromSite.resolve('@docusaurus/core/lib/commands/build/buildLocale.js'));
     for(const name of ['@docusaurus/core','@docusaurus/bundler','@docusaurus/mdx-loader']) {
         const version=requireCore(name+'/package.json').version;
-        if(version!=='3.6.3')throw new Error(`Revalidate isolated compilation for ${name} ${version}`);
+        if(version!=='3.10.2')throw new Error(`Revalidate isolated compilation for ${name} ${version}`);
     }
     return requireCore;
 }
@@ -67,12 +69,13 @@ async function buildClient({fromSite,siteDir,outDir,locale,samplePlan}) {
     const {loadSite}=requireCore('@docusaurus/core/lib/server/site.js');
     const {createConfigureWebpackUtils,executePluginsConfigureWebpack}=requireCore('@docusaurus/core/lib/webpack/configure.js');
     const {createBuildClientConfig}=requireCore('@docusaurus/core/lib/webpack/client.js');
-    const {props}=await loadSite({siteDir,outDir,locale,localizePath:undefined});
+    const {props}=await loadSite({siteDir,outDir,locale});
     const utils=await createConfigureWebpackUtils({siteConfig:props.siteConfig});
-    const {config:initial,clientManifestPath}=await createBuildClientConfig({props,minify:true,faster:props.siteConfig.future.experimental_faster,configureWebpackUtils:utils,bundleAnalyzer:false});
+    const {config:initial,clientManifestPath}=await createBuildClientConfig({props,minify:true,faster:props.siteConfig.future.faster,configureWebpackUtils:utils,bundleAnalyzer:false});
     const config=executePluginsConfigureWebpack({plugins:props.plugins,config:initial,isServer:false,configureWebpackUtils:utils});
-    updateReport(siteDir,locale,value=>{value.bundler=utils.currentBundler.name;value.bundlerVersion='3.6.3';});
+    updateReport(siteDir,locale,value=>{value.bundler=utils.currentBundler.name;value.bundlerVersion=requireCore('@docusaurus/bundler/package.json').version;});
     await measure({siteDir,locale,name:'client'},()=>requireCore('@docusaurus/bundler').compile({configs:[config],currentBundler:utils.currentBundler}));
+    fs.renameSync(config.output.path,stagedClientOutput(config.output.path));
     const bytes=fs.readFileSync(clientManifestPath),directory=stateDirectory(siteDir,locale);fs.mkdirSync(directory,{recursive:true});
     fs.writeFileSync(path.join(directory,'client-manifest.json'),bytes);
     // The pinned MDX loader waits for client promises when compiling the
@@ -108,6 +111,8 @@ function install({fromSite,siteDir,locale,clientResult}) {
         const mdx=fs.readFileSync(path.join(stateDirectory(siteDir,locale),'client-mdx.json'));
         if(digest(mdx)!==clientResult.mdxSha256)throw new Error('Isolated client MDX changed before server compilation');
         restoreMdx(options.configs[1]??options.configs[0],mdx);
+        const output=options.configs[0].output.path;
+        fs.renameSync(stagedClientOutput(output),output);
     },measureServer:callback=>measure({siteDir,locale,name:'server'},callback)})
         :options=>measure({siteDir,locale,name:options.configs.map(c=>c.name).join('+')},()=>original(options));
     compiler.compile=wrapped;

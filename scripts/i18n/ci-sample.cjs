@@ -1,4 +1,4 @@
-// Disposable-process adapter for Docusaurus 3.6.3. Production builds never load
+// Disposable-process adapter for Docusaurus 3.10.2. Production builds never load
 // this module. Native metadata stays complete; only selected routes enter the
 // bundler and SSG. Unrendered public routes remain valid *logical* link targets.
 const fs = require('node:fs');
@@ -170,7 +170,7 @@ async function dependencies(
                     const {getFormat} = require('@docusaurus/mdx-loader/lib/format.js');
                     const format = getFormat({
                         filePath: file,
-                        frontMatterFormat: parsed.data.format,
+                        frontMatterFormat: parsed.data.mdx?.format,
                         markdownConfigFormat,
                     });
                     if (format === 'mdx') {
@@ -405,7 +405,7 @@ function indexedRouteMatcher(original) {
 async function install({root, outDir, locale, planFile}) {
     assert.equal(
         require('@docusaurus/core/package.json').version,
-        '3.6.3',
+        '3.10.2',
         'Revalidate the CI-only Docusaurus adapter',
     );
     const plan = JSON.parse(fs.readFileSync(planFile));
@@ -490,6 +490,7 @@ async function install({root, outDir, locale, planFile}) {
                                 ? {...plugin.options, showLastUpdateTime: true}
                                 : plugin.options,
                             parsed.frontMatter.last_update,
+                            props.siteConfig.future.experimental_vcs,
                         ),
                     );
                     fs.writeFileSync(

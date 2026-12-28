@@ -139,6 +139,10 @@
     "message": "MySQL",
     "description": "The label for category MySQL in sidebar docs"
   },
+  "sidebar.docs.category.PostgreSQL Prerequisites": {
+    "message": "사전 요구 사항",
+    "description": "The label for category 'Prerequisites' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Prerequisites": {
     "message": "사전 요구 사항",
     "description": "The label for category Prerequisites in sidebar docs"
@@ -295,6 +299,10 @@
     "message": "레이크하우스 모범 사례",
     "description": "The label for category Lakehouse Best Practices in sidebar docs"
   },
+  "sidebar.docs.category.SQL Data Governance": {
+    "message": "데이터 거버넌스",
+    "description": "The label for category 'Data Governance' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Data Governance": {
     "message": "데이터 거버넌스",
     "description": "The label for category Data Governance in sidebar docs"
@@ -330,6 +338,10 @@
   "sidebar.docs.category.Administration": {
     "message": "관리",
     "description": "The label for category Administration in sidebar docs"
+  },
+  "sidebar.docs.category.SQL Cluster Management": {
+    "message": "클러스터 관리",
+    "description": "The label for category 'Cluster Management' in sidebar 'docs'"
   },
   "sidebar.docs.category.Cluster Management": {
     "message": "클러스터 관리",
@@ -502,6 +514,10 @@
   "sidebar.docs.category.SQL Functions": {
     "message": "SQL 함수",
     "description": "The label for category SQL Functions in sidebar docs"
+  },
+  "sidebar.docs.category.AI Function Reference": {
+    "message": "AI 함수",
+    "description": "The label for category 'AI Functions' in sidebar 'docs'"
   },
   "sidebar.docs.category.AI Functions": {
     "message": "AI 함수",
