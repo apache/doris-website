@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const matter = require('gray-matter');
+const {DEFAULT_MARKDOWN_CONFIG} = require('@docusaurus/core/lib/server/configValidation.js');
 const {createProcessorUncached} = require('@docusaurus/mdx-loader/lib/processor');
 const {getFormat} = require('@docusaurus/mdx-loader/lib/format');
 const {escapeMarkdownHeadingIds} = require('@docusaurus/utils');
@@ -20,8 +21,7 @@ async function nativeHeadingIds(raw, extension) {
     const ids = [];
     const processor = await createProcessorUncached({format, options: {
         siteDir: root, staticDirs: [path.join(root, 'static')], admonitions: true,
-        markdownConfig: {format: 'detect', anchors: {maintainCase: false}, mermaid: false,
-            mdx1Compat: {comments: true}},
+        markdownConfig: {...DEFAULT_MARKDOWN_CONFIG, format: 'detect'},
         rehypePlugins: [() => tree => {
             visit(tree, 'element', node => {
                 if (/^h[1-6]$/.test(node.tagName)) ids.push(node.properties.id ?? '');

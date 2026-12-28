@@ -24,8 +24,8 @@ return config;};\n`);
     const directory=path.join(root,'.i18n-build/date-git-calls'),probe=path.join(root,'.i18n-build/date-git-probe.cjs');
     fs.rmSync(directory,{recursive:true,force:true});fs.mkdirSync(directory,{recursive:true});
     fs.writeFileSync(probe,`const fs=require('node:fs'),path=require('node:path');
-const utils=require(${JSON.stringify(require.resolve('@docusaurus/utils/lib/gitUtils.js'))}),original=utils.getFileCommitDate,paths=[];
-utils.getFileCommitDate=function(file,...args){paths.push(file);return original(file,...args);};
+const git=require('@docusaurus/utils').getVcsPreset('git-ad-hoc'),original=git.getFileLastUpdateInfo,paths=[];
+git.getFileLastUpdateInfo=function(file,...args){paths.push(file);return original.call(this,file,...args);};
 process.on('exit',()=>{fs.writeFileSync(path.join(process.env.DORIS_DATE_PROBE_DIRECTORY,process.pid+'.json'),JSON.stringify({paths}));});\n`);
     const result=spawnSync(process.execPath,[path.join(root,'scripts/build-locales.cjs'),'--site-dir',fixture],{
         cwd:root,stdio:'inherit',env:{...process.env,NODE_OPTIONS:`--max-old-space-size=4096 --require ${JSON.stringify(probe)}`,

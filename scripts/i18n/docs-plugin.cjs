@@ -11,6 +11,13 @@ const {structure, alignHeadings} = require('./structure.cjs');
 
 async function exists(file) { try { await fs.access(file); return true; } catch { return false; } }
 async function read(file) { return await exists(file) ? fs.readFile(file, 'utf8') : undefined; }
+// Docusaurus 3.10 omits contentPathLocalized when translation is disabled.
+// A missing directory has the same English fallback as a missing file.
+async function readLocalizedDoc(directory, filename) {
+    if (!directory) return {};
+    const file = path.join(directory, filename);
+    return {file, content: await read(file)};
+}
 const {localizedContext} = require('./native-context.cjs');
 const {adaptDoc, docsId} = require('./content-manifest.cjs');
 const {withContentRoutes} = require('./route-context.cjs');
@@ -68,19 +75,20 @@ module.exports = async function translationDocsPlugin(context, options) {
     const versionInputs = await Promise.all(versions.en.map(async (englishVersion, index) => {
         const filenames = (await Globby(options.include, {cwd: englishVersion.contentPath, ignore: options.exclude})).sort();
         return {index, englishVersion, filenames, registered: new Set(filenames),
+            chineseDir: versions['zh-CN'][index].contentPathLocalized,
             versionDir: englishVersion.versionName === 'current' ? 'current' : `version-${englishVersion.versionName}`};
     }));
     // Native source metadata also exists when all optional locales are disabled.
     // It supplies real Chinese slugs and per-file fallback, independent of docs state.
-    for (const {index, englishVersion, filenames} of versionInputs) {
+    for (const {index, englishVersion, filenames, chineseDir} of versionInputs) {
         for (const filename of filenames) {
             const englishFile = path.join(englishVersion.contentPath, filename);
             const englishContent = await fs.readFile(englishFile, 'utf8');
             const englishDoc = await readMetadata(contexts.en, options, englishVersion, filename, englishFile, englishContent);
             if (englishDoc.draft) continue;
             for (const locale of ['en', 'zh-CN'].filter(lang => context.i18n.locales.includes(lang))) {
-                const file = locale === 'en' ? englishFile : path.join(versions[locale][index].contentPathLocalized, filename);
-                const content = locale === 'en' ? englishContent : await read(file);
+                const {file, content} = locale === 'en' ? {file: englishFile, content: englishContent}
+                    : await readLocalizedDoc(chineseDir, filename);
                 const doc = locale === 'en' ? englishDoc : await readMetadata(contexts[locale], options, versions[locale][index], filename,
                     content === undefined ? englishFile : file, content ?? englishContent);
                 if (doc.draft) continue;
@@ -100,7 +108,7 @@ module.exports = async function translationDocsPlugin(context, options) {
         }
     }
     for (const locale of managed) {
-    for (const {index, englishVersion, versionDir, filenames, registered} of versionInputs) {
+    for (const {index, englishVersion, versionDir, filenames, registered, chineseDir} of versionInputs) {
         const targetDir = path.join(originalPluginDir(locale), versionDir);
         const seenIds = new Set();
         for (const filename of filenames) {
@@ -111,8 +119,7 @@ module.exports = async function translationDocsPlugin(context, options) {
             const page = {pluginId: options.id, version: englishVersion.versionName, docId: englishDoc.id, locale};
             const fallbackOnly = require('./docs-language-policy.cjs').fallbackOnly(options.id, englishVersion.versionName);
             const requestedSourceLocale = fallbackOnly ? 'en' : sourceLocaleFor(settings[locale], page);
-            const chineseFile = path.join(versions['zh-CN'][index].contentPathLocalized, filename);
-            const chineseContent = await read(chineseFile);
+            const {file: chineseFile, content: chineseContent} = await readLocalizedDoc(chineseDir, filename);
             const sourceLocale = requestedSourceLocale === 'zh-CN' && chineseContent !== undefined ? 'zh-CN' : 'en';
             const sourceFile = sourceLocale === 'en' ? englishFile : chineseFile;
             const source = sourceLocale === 'en' ? englishContent : chineseContent;
@@ -188,11 +195,12 @@ module.exports = async function translationDocsPlugin(context, options) {
     }
     // A Chinese-only source describes the repository rather than one target
     // locale, so it is reported once instead of once per managed locale.
-    for (const {index, englishVersion, registered} of versionInputs) {
-        for (const target of await Globby(options.include, {cwd: versions['zh-CN'][index].contentPathLocalized, ignore: options.exclude})) {
+    for (const {chineseDir, englishVersion, registered} of versionInputs) {
+        if (!chineseDir) continue;
+        for (const target of await Globby(options.include, {cwd: chineseDir, ignore: options.exclude})) {
             if (!registered.has(target)) reports.push({kind: 'unsupported_source_route', pluginId: options.id,
                 version: englishVersion.versionName, sourceLocale: 'zh-CN',
-                sourcePath: relative(context.siteDir, path.join(versions['zh-CN'][index].contentPathLocalized, target))});
+                sourcePath: relative(context.siteDir, path.join(chineseDir, target))});
         }
     }
     mergeAlternates(pages);
@@ -206,7 +214,7 @@ module.exports = async function translationDocsPlugin(context, options) {
         getPathsToWatch() {
             return [...plugin.getPathsToWatch().filter(file => !managed.some(locale => file.startsWith(viewRoot(locale)))),
                 ...managed.map(locale => `${originalPluginDir(locale)}/**/*`),
-                ...versions['zh-CN'].map(version => `${version.contentPathLocalized}/**/*`),
+                ...versionInputs.filter(({chineseDir}) => chineseDir).map(({chineseDir}) => `${chineseDir}/**/*`),
                 path.join(context.siteDir, 'translations/**/*.json')];
         },
         async loadContent() {
@@ -304,7 +312,7 @@ module.exports = async function translationDocsPlugin(context, options) {
                             const localizedPath = candidate => activeLocale ? path.join(viewPluginDir(activeLocale),
                                 candidate.versionName === 'current' ? 'current' : `version-${candidate.versionName}`) : candidate.contentPathLocalized;
                             const version = versions[resolveLocale].find(candidate => [candidate.contentPath, localizedPath(candidate)]
-                                .some(dir => params.sourceFilePath.startsWith(dir + path.sep)));
+                                .some(dir => dir && params.sourceFilePath.startsWith(dir + path.sep)));
                             return version && resolveMarkdownLinkPathname(params.linkPathname, {...params, siteDir: context.siteDir,
                                 sourceToPermalink: sourceAliases, contentPaths: {...version, contentPathLocalized: localizedPath(version)}}) || nativeResolve(params);
                         };

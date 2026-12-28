@@ -73,6 +73,21 @@ test('real native plugin output binds stable identities, routes and all four cov
         assert(!manifest.reports.some(report => report.locale === 'ru'));
     } finally {previous === undefined ? delete process.env.FIXTURE_DISABLE_RU : process.env.FIXTURE_DISABLE_RU = previous;}
 });
+test('a missing Chinese locale directory keeps English docs as non-indexable fallbacks', async t => {
+    const {root} = await createContentFixture(directory(t));
+    fs.rmSync(path.join(root, 'i18n/zh-CN'), {recursive: true});
+    const {manifest} = await collect(root, 'zh-CN');
+    const docs = manifest.pages.filter(page => page.kind === 'docs');
+    assert(docs.length > 0);
+    for (const page of docs) {
+        assert.equal(page.contentLocale, 'en');
+        assert.equal(page.sourcePath, page.englishPath);
+        assert.equal(page.fallback, true);
+        assert.equal(page.indexable, false);
+    }
+    assert(!manifest.reports.some(report => report.kind === 'unsupported_source_route'));
+});
+
 test('manual targets reject corruption, retain source drift, and honor blocked publication', async t => {
     const {root} = await createContentFixture(directory(t));
     const record = loadManual(root, 'blog').find(record => record.locale === 'ja');
