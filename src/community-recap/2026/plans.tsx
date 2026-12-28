@@ -58,18 +58,42 @@ ORDER BY step;`}
                         <li
                             key={i}
                             data-match={match}
+                            data-kind={kind.toLowerCase()}
                             style={{ '--delay': 200 + i * 160 + 'ms' } as React.CSSProperties}
                         >
-                            <b>{kind}</b>
-                            <code>
-                                {fields.map(({ name, text, searched }) => (
-                                    <span key={name} data-searched={searched}>
-                                        {`"${name}": ${text[0]}`}
-                                        {text.length > 1 && <mark>{term}</mark>}
-                                        {text[1]}
+                            <span className="trace-step" aria-hidden="true">
+                                {i + 1}
+                            </span>
+                            <div className="trace-card">
+                                <span className="trace-role">{kind}</span>
+                                <code>
+                                    {fields.map(({ name, text, searched }) => (
+                                        <span key={name} data-searched={searched}>
+                                            {`"${name}": ${text[0]}`}
+                                            {text.length > 1 && <mark>{term}</mark>}
+                                            {text[1]}
+                                        </span>
+                                    ))}
+                                </code>
+                                {match && (
+                                    <span className="trace-hit" aria-label="Matched">
+                                        <svg
+                                            viewBox="0 0 16 16"
+                                            width="12"
+                                            height="12"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2.2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                                        </svg>
+                                        Match
                                     </span>
-                                ))}
-                            </code>
+                                )}
+                            </div>
                         </li>
                     ))}
                 </ol>
