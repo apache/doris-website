@@ -59,29 +59,31 @@ CREATE CATALOG [IF NOT EXISTS] catalog_name PROPERTIES (
 
   MetaStoreProperties セクションには、Metastore メタデータサービスの接続情報と認証情報を指定します。詳細は「サポートされるメタデータサービス」を参照してください。
 
+  4.1.6（4.1 系列）および 4.2.0（4.2 系列）以降、FE で SSRF チェッカーが有効な場合、Hive Metastore カタログの作成時や接続先アドレスの変更時に、FE が Metastore の各エンドポイントを検査します。`hive.metastore.uris`、`uri`、`metastore.thrift.uris` のいずれかにアドレスをリテラルで指定してください。これらのプロパティのいずれかに `${...}` プレースホルダーが含まれていると、無関係なプロパティだけを更新する場合でも `ALTER CATALOG` は失敗します。
+
 * `{StorageProperties}`
 
   StorageProperties セクションには、ストレージシステムの接続情報と認証情報を指定します。詳細は「サポートされるストレージシステム」を参照してください。
 
 * `{HiveProperties}`
 
-  HiveProperties セクションには、Hive Catalog 固有のプロパティを指定します。
+  HiveProperties セクションには、Hive Catalog に関連するプロパティを指定します。
 
-  * `get_schema_from_table` のデフォルト値は false です。デフォルトでは、Doris はテーブルのスキーマ情報を Hive Metastore から取得します。ただし、互換性の問題が生じ、`Storage schema reading not supported` などのエラーが発生する場合があります。その場合は、このパラメーターを true に設定すると、Table オブジェクトから直接テーブルスキーマを取得できます。この方法では列のデフォルト値の情報が無視されます。このプロパティはバージョン 2.1.10 および 3.0.6 以降でサポートされます。
+  * `get_schema_from_table` のデフォルト値は false です。デフォルトでは、Doris はテーブルのスキーマ情報を Hive Metastore から取得します。互換性の問題により、`Storage schema reading not supported` などのエラーが発生する場合があります。その場合は、このパラメーターを true に設定すると、Table オブジェクトから直接テーブルスキーマを取得できます。この設定では、列のデフォルト値の情報は無視されます。このプロパティはバージョン 2.1.10 および 3.0.6 以降でサポートされます。
 
   * `hive.recursive_directories` は、パーティションディレクトリを列挙する際にサブディレクトリを再帰的に走査するかどうかを指定します。このパラメーターはバージョン 3.0.2 以降でサポートされます。バージョン 4.0 より前のデフォルト値は `false` で、以降のバージョンでは `true` です。Hive テーブルによっては、パーティションのパスがテーブルスキーマ内のパーティション情報と一致しないことがあります。サブディレクトリ内のデータファイルを取得するには、このパラメーターを true に設定する必要があります。
 
-  * `hive.ignore_absent_partitions` は、存在しないパーティションを無視するかどうかを指定します。デフォルト値は `true` です。`false` に設定すると、クエリは存在しないパーティションに遭遇した際にエラーを返します。このパラメーターはバージョン 3.0.2 以降でサポートされます。
+  * `hive.ignore_absent_partitions` は、存在しないパーティションを無視するかどうかを指定します。デフォルト値は `true` です。`false` に設定すると、存在しないパーティションが見つかったときにクエリがエラーを返します。このパラメーターはバージョン 3.0.2 以降でサポートされます。
 
-  * `hive.staging_dir` は、Hive への書き込みで使用する一時ステージング領域のルートディレクトリを指定します。書き込み時は、最初にこのディレクトリにデータを書き込み、完了後に最終的な Hive テーブルディレクトリへ移動します。Hive テーブルのルートディレクトリからの相対パス、または絶対パスを指定できます。デフォルト値は `/tmp/.doris_staging` です。Hive テーブルに書き込む際に、`/tmp` ディレクトリとテーブルディレクトリが異なる名前空間に属しているために書き込みが失敗する場合があります。その場合は、このパラメーターを相対パスに変更すると解決できます。このパラメーターはバージョン 4.0.3 以降でサポートされます。
+  * `hive.staging_dir` は、Hive への書き込みで使用する一時ステージング領域のルートディレクトリを指定します。最初にこのディレクトリにデータを書き込み、書き込み完了後に Hive テーブルのディレクトリへ移動します。Hive テーブルのルートディレクトリを基準とする相対パス、または絶対パスを指定できます。デフォルト値は `/tmp/.doris_staging` です。Hive テーブルへの書き込み時に、`/tmp` ディレクトリとテーブルディレクトリが異なる名前空間に属していると、書き込みに失敗することがあります。その場合は、このパラメーターに相対パスを指定すると解決できます。このパラメーターはバージョン 4.0.3 以降でサポートされます。
 
-  * `hive.parquet.time-zone` は、FileScannerV2 が Hive テーブルを読み取る際に、旧来の Parquet `INT96` タイムスタンプを復元するための互換タイムゾーンです。デフォルト値は空で、タイムゾーン変換を行わず、`INT96` に格納された日付と時刻のフィールドをそのまま保持します。カタログ内の `INT96` ファイルが書き込み側で既知のタイムゾーンを使って正規化されている場合に限り、このプロパティを設定してください。Hudi テーブルは設計上このプロパティを無視し、SQL セッションのタイムゾーンに関する従来の動作を維持します。詳細は [Parquet INT96 タイムスタンプの互換性](#timestamp-compatibility)を参照してください。
+  * `hive.parquet.time-zone` は、旧来の Parquet `INT96` タイムスタンプを復元するための互換タイムゾーンです。FileScannerV2 が Hive テーブルを読み取る際に使用します。デフォルト値は空で、タイムゾーン変換を行わず、`INT96` に格納された日付と時刻のフィールドをそのまま保持します。カタログ内の `INT96` ファイルが書き込み側で既知のタイムゾーンを使って正規化されている場合に限り、このプロパティを設定してください。Hudi テーブルは設計上このプロパティを無視し、SQL セッションのタイムゾーンに関する従来の動作を維持します。詳細は [Parquet INT96 Timestamp Compatibility](#timestamp-compatibility) を参照してください。
 
-  * `iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>`、`iceberg.view.compatible-dialects` は、Hive Metastore に保存された Iceberg ビューを Doris がどのように読み取るかを制御します。これらのプロパティは 5.0.0 以降で使用できます。方言モードのデフォルト値は `false` です。`iceberg.view.dialect-mode` を `true` に設定すると、ビューに保存された Doris SQL を実行できます。従来の Hive ビューには既存のクエリと権限のルールが引き続き適用されます。Alibaba Cloud DLF を使用する Hive Catalog では、方言モードを有効にできません。[Iceberg ビューの方言モード](./iceberg-catalog.mdx#view-dialect-mode)を参照してください。
+  * `iceberg.view.dialect-mode`、`iceberg.view.catalog-mapping.<name>`、`iceberg.view.compatible-dialects` は、Hive Metastore に保存された Iceberg ビューを Doris がどのように読み取るかを制御します。これらのプロパティは 5.0.0 以降で使用できます。方言モードのデフォルト値は `false` です。`iceberg.view.dialect-mode` を `true` に設定すると、ビューに保存された Doris SQL を実行できます。従来の Hive ビューには既存のクエリと権限のルールが引き続き適用されます。Alibaba Cloud DLF を使用する Hive Catalog では、方言モードを有効にできません。[Iceberg view dialect mode](./iceberg-catalog.mdx#view-dialect-mode) を参照してください。
 
 * `{CommonProperties}`
 
-  CommonProperties セクションには、共通プロパティを指定します。[カタログの概要](../catalog-overview.md)の「共通プロパティ」を参照してください。
+  CommonProperties セクションには、共通プロパティを指定します。[Catalog Overview](../catalog-overview.md) の「共通プロパティ」セクションを参照してください。
 
 ## メタデータキャッシュ {#meta-cache}
 
@@ -831,10 +833,24 @@ Hive ビューをクエリできますが、いくつかの制約があります
 
 * セッション変数
 
-| パラメーター名 | デフォルト値 | 説明 | 対応バージョン |
+| パラメーター名 | デフォルト値 | 説明 | サポート開始バージョン |
 | ----------| ---- | ---- | --- |
-| `hive_parquet_use_column_names` | `true` | Doris が Hive テーブルの Parquet データを読み取るときは、デフォルトで Hive テーブルの列名と同じ名前の列を Parquet ファイル内で探します。この変数が `false` の場合は、列名に関係なく、Hive テーブルの列順に従って Parquet ファイルからデータを読み取ります。Hive の `parquet.column.index.access` 変数に相当します。このパラメーターは最上位の列名にのみ適用され、Struct の内部には適用されません。 | 2.1.6+, 3.0.3+ |
-| `hive_orc_use_column_names` | `true` | `hive_parquet_use_column_names` と同様の設定で、Hive テーブルの ORC データに適用されます。Hive の `orc.force.positional.evolution` 変数に相当します。 | 2.1.6+, 3.0.3+ |
+| `hive_parquet_use_column_names` | `true` | Doris は Hive テーブルの Parquet データを読み取る際、デフォルトで Hive テーブルの列名と同じ名前の列を Parquet ファイルから探して読み取ります。この変数が `false` の場合、Doris は列名に関係なく、Hive テーブルの列順に従って Parquet ファイルからデータを読み取ります。Hive の `parquet.column.index.access` 変数と同様です。このパラメーターは最上位の列名にのみ適用され、Struct 内部では無効です。 | 2.1.6+, 3.0.3+ |
+| `hive_orc_use_column_names` | `true` | `hive_parquet_use_column_names` と同様のパラメーターで、Hive テーブルの ORC データに適用されます。Hive の `orc.force.positional.evolution` 変数と同様です。 | 2.1.6+, 3.0.3+ |
+
+### スプリット生成の調整 {#hive-split-settings}
+
+4.1.6（4.1 系列）および 4.2.1（4.2 系列）以降、これらのセッション変数で、Hive のバッチスキャンにおけるスプリット生成と最初のスプリットの待機時間を制御できます。
+
+- 多数のパーティションでファイルを列挙するとストレージサービスに負荷がかかる場合は、[split_producer_parallelism](../../sql-manual/basic-element/session-variables.md#split_producer_parallelism) を使って、スキャンごとに同時実行するスプリット生成タスクの数を制限できます。開発版では、デフォルト値の `0` の場合、パーティションのバッチ数と [external_scan_split_threads](../../admin-manual/config/fe-config.md#external_scan_split_threads)（デフォルト値は `64`）のうち、小さい方が使われます。正の値を指定すると、同時実行数をさらに制限できます。スキャン全体をストリーミング処理するソースでは、単一のタスクを使用します。
+- 最初のスプリットを受け取るまでの時間が 30 秒を超える場合は、[first_split_wait_timeout_ms](../../sql-manual/basic-element/session-variables.md#first_split_wait_timeout_ms) の値を増やす前に、ストレージのレイテンシを調査してください。この値を増やしても、ステートメントのタイムアウトは延長されません。
+
+この例では、スキャンごとのスプリット生成タスク数を最大八つとし、最初のスプリットの待機時間を最大 60 秒に設定します。両方の設定は現在のセッションにのみ適用されます。
+
+```sql
+SET split_producer_parallelism = 8;
+SET first_split_wait_timeout_ms = 60000;
+```
 
 ## 書き込み操作 {#write-operations}
 

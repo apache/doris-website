@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/best-practices/doris-iceberg-capability-matrix.mdx",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/best-practices/doris-iceberg-capability-matrix.mdx",
-    "sourceCommit": "618b88463542c388ef5d477f53e4f17162fd5eb7",
-    "sourceHash": "c8ba4835ddcdadb92b7c3ce9f6dcd8fa18fb8912f649e299cf7955de0aae216d",
-    "sourceTechnicalHash": "c2ec3e396b1c5b545380fe8bcd4525a2af9d745123cae92bb639ca0f2a5da88e",
-    "targetHash": "8a2063f4b44b3eb1b070607284485a78e44be90ef95767a3ccb4f104ab6564ad",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "1a9788ab8d4304a57f3b78cda8f629c44b33fcfa8a99345199d07c69b07420fc",
+    "sourceTechnicalHash": "a0d7deb9c164dd15389d6573ee51fccd90852845dbf8e69a736ce22cb6618dd0",
+    "targetHash": "bee8b3b193be1ba0c04c56394487718cef43028df273eaf32388ce61ee91fd7f",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-15T00:13:52.225Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2026-12-29T01:06:49.025Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "1a9788ab8d4304a57f3b78cda8f629c44b33fcfa8a99345199d07c69b07420fc",
+      "targetHash": "bee8b3b193be1ba0c04c56394487718cef43028df273eaf32388ce61ee91fd7f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/best-practices/doris-iceberg-capability-matrix.mdx",
+        "blob": "9d9e005c48f9e125389e6401a3fd798e5e298a47"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/best-practices/doris-iceberg-capability-matrix.mdx",
+        "blob": "57852d4c79b5008d7a9be14b7483dc7d3eebc9c4"
+      }
+    }
   }
 }

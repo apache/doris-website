@@ -2,11 +2,13 @@
 {
     "title": "Iceberg Catalog の機能対応表",
     "language": "ja",
-    "description": "Apache Doris がサポートする Iceberg Catalog バックエンドの機能対応表。"
+    "description": "Apache Doris がサポートする Iceberg Catalog のバックエンド別機能対応表です。"
 }
 ---
 
-以下の表は、Doris で現在利用できる Iceberg Catalog の機能をまとめたものです。行は機能分野ごとに分類され、バックエンドの各列は、Doris が対応するメタデータサービスを使用する場合に各操作を利用できるかどうかを示します。✅ は Doris がその操作をサポートしていることを、❌ は現在サポートしていないことを示します。
+以下の表は、Doris で現在利用できる Iceberg Catalog の機能をまとめたものです。行は機能カテゴリごとにまとめられ、各バックエンドの列には、Doris が対応するメタデータサービスを使用した場合に各操作を利用できるかどうかを示しています。✅ は Doris がその操作をサポートしていることを、❌ は現時点でサポートしていないことを示します。
+
+5.0.0 以降、Iceberg HMS カタログが `ALTER_VIEW` をサポートするのは、方言モードで [Iceberg ビューに Doris SQL を追加するか、既存の Doris SQL を置き換える](../catalogs/iceberg-catalog.mdx#add-doris-sql-to-view) 場合に限られます。
 
 <table>
   <thead>
@@ -380,7 +382,7 @@
     <tr>
       <td><code>ALTER_VIEW</code></td>
       <td align="center">❌</td>
-      <td align="center">❌</td>
+      <td align="center">✅ (方言モードのみ)</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
@@ -519,7 +521,7 @@
       <td align="center">❌</td>
     </tr>
     <tr>
-      <td rowSpan={12}>トランザクションと同時実行</td>
+      <td rowSpan={12}>トランザクションと並行処理</td>
       <td><code>ATOMIC_SINGLE_TABLE_COMMIT</code></td>
       <td align="center">✅</td>
       <td align="center">✅</td>
@@ -844,7 +846,7 @@
       <td align="center">❌</td>
     </tr>
     <tr>
-      <td rowSpan={3}>データ取り込み</td>
+      <td rowSpan={3}>データの取り込み</td>
       <td><code>ADD_FILES</code></td>
       <td align="center">❌</td>
       <td align="center">❌</td>
