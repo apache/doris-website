@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/export/outfile.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/export/outfile.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "4077bdabd00d4dc50ba6d9730817110ee7cf0746067efacda8911f43eaf59e96",
-    "sourceTechnicalHash": "1a5efe67ab5387d98b1bece5fdc556a57b621d4d1f5a64abe2def9fcc036ee42",
-    "targetHash": "df0b3d8c7a465be142057c826c5fd59deda75bdc0a85bfa7533ad388654075cf",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "468821151cb7087c07dd67f393a425ca6fc447d2d2cc25e550c22fcf8effbdcf",
+    "sourceTechnicalHash": "50363ecc6a44340c24343342364ae62773bb3cda01ba16cd8a1bc1ab7c27ad05",
+    "targetHash": "a3d15dac6c10269b9e70e9c69e88a540e69242928f345ad432528ea6e9dc9e1b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:10:17.250Z",
+    "translatedAt": "2026-12-28T13:16:58.002Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "4077bdabd00d4dc50ba6d9730817110ee7cf0746067efacda8911f43eaf59e96",
+      "previousTargetHash": "df0b3d8c7a465be142057c826c5fd59deda75bdc0a85bfa7533ad388654075cf",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 16,
+        "totalLines": 278,
+        "ratio": 0.05755395683453238
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "4077bdabd00d4dc50ba6d9730817110ee7cf0746067efacda8911f43eaf59e96",
-      "targetHash": "df0b3d8c7a465be142057c826c5fd59deda75bdc0a85bfa7533ad388654075cf",
+      "sourceHash": "468821151cb7087c07dd67f393a425ca6fc447d2d2cc25e550c22fcf8effbdcf",
+      "targetHash": "a3d15dac6c10269b9e70e9c69e88a540e69242928f345ad432528ea6e9dc9e1b",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/data-operate/export/outfile.md",
+        "blob": "0aff90f7a9dff2ee9d7ed1e957bb9fcaca5d8948"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/export/outfile.md",
+        "blob": "982f73df1e748e1f35388ef9fb1c451cb355e7b0"
+      }
     }
   }
 }

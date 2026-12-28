@@ -33,7 +33,7 @@ Flink Doris Connector позволяет использовать таблицу
 | ArrowFlightSQL | Читает большие пакеты данных с высокой скоростью по протоколу Arrow Flight SQL на базе Doris 2.1 | Connector 24.0.0+   |
 
 - Подробнее о процессе чтения через Thrift см. [Чтение данных через интерфейс Thrift](https://github.com/apache/doris/blob/master/samples/doris-demo/doris-source-demo/README.md).
-- Подробнее об использовании ArrowFlightSQL см. [Высокоскоростной канал передачи данных на базе Arrow Flight SQL](https://doris.apache.org/docs/dev/db-connect/arrow-flight-sql-connect/). В версиях после Doris 2.1 рекомендуется использовать ArrowFlightSQL.
+- Подробнее об использовании ArrowFlightSQL см. [Высокоскоростной канал передачи данных на базе Arrow Flight SQL](https://doris.apache.org/docs/dev/connection-integration/arrow-flight-sql/). В версиях после Doris 2.1 рекомендуется использовать ArrowFlightSQL.
 
 ## Чтение с помощью FlinkSQL {#flink-sql}
 

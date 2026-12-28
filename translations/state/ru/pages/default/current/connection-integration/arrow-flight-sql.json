@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/arrow-flight-sql.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/connection-integration/arrow-flight-sql.md",
-    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
-    "sourceHash": "f58cfa42727718474210b913c9f2df2bc1894e8f8bd72c424d7832df045cfc38",
-    "sourceTechnicalHash": "d44a786e69f28f6f2fa1f37e98ea90b82c51b76b8246bf54b6c51ec9954e872f",
-    "targetHash": "5ce50f57064b1540e94a9010dbfd4a826a38e8767101d553148b93567ffc504b",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "e5edd01d5366a87e93a8a4b509bf2f1403b280c8edebc1c02a671941826375e4",
+    "sourceTechnicalHash": "77f05d49f8909944e8a8518c3b1a45942e5fa3224020e1fb29bc0276a6e73c53",
+    "targetHash": "cf8eafce3121ec9b64a91a19a6e69732e41033cefb072c5815f073d89ae06db5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-21T23:29:13.664Z",
+    "translatedAt": "2026-12-28T13:15:51.695Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
+      "previousSourceHash": "f58cfa42727718474210b913c9f2df2bc1894e8f8bd72c424d7832df045cfc38",
+      "previousTargetHash": "5ce50f57064b1540e94a9010dbfd4a826a38e8767101d553148b93567ffc504b",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 3,
+        "totalLines": 580,
+        "ratio": 0.005172413793103448
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f58cfa42727718474210b913c9f2df2bc1894e8f8bd72c424d7832df045cfc38",
-      "targetHash": "5ce50f57064b1540e94a9010dbfd4a826a38e8767101d553148b93567ffc504b",
+      "sourceHash": "e5edd01d5366a87e93a8a4b509bf2f1403b280c8edebc1c02a671941826375e4",
+      "targetHash": "cf8eafce3121ec9b64a91a19a6e69732e41033cefb072c5815f073d89ae06db5",
       "warnings": [],
       "history": [
         {
@@ -35,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/connection-integration/arrow-flight-sql.md",
-        "blob": "827b2ae6f861da8b5c346aaa861d3dab1566d3a4"
+        "blob": "c311bffc04d6d2113dc501d2901e7e92c6b9c32c"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/arrow-flight-sql.md",
-        "blob": "44062eb47466b2341245f6a3afeafccef11e2c08"
+        "blob": "cc4d0ca8a95fafadd23368d93ec16930bde86f44"
       }
     }
   }

@@ -2,7 +2,7 @@
 {
     "title": "Azure Storage",
     "language": "ru",
-    "description": "Как импортировать данные из Azure Storage в Apache Doris: асинхронный импорт через S3 Load или синхронный импорт через TVF, с подробными инструкциями и примерами.",
+    "description": "Сравнение S3 Load, S3 TVF и Streaming Job для пакетной, упорядоченной или разовой загрузки данных из Azure Blob Storage в Apache Doris.",
     "keywords": [
         "Azure Storage import",
         "Doris Azure Blob",
@@ -18,25 +18,24 @@
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenario: Importing data from Azure Storage into Apache Doris -->
 
-Apache Doris поддерживает импорт файлов из Azure Storage (Azure Blob Storage). В этом документе описаны два распространённых способа импорта. Выберите подходящий вариант с учётом объёма данных и требований к оперативности их загрузки.
+Apache Doris поддерживает загрузку файлов из Azure Blob Storage. Выберите способ загрузки с учётом характера поступления файлов, объёма данных и требований к задержке.
 
 ## Выбор способа {#method-selection}
 
-В следующей таблице приведены основные различия между двумя способами импорта, которые помогут быстро выбрать подходящий вариант:
-
-| Способ импорта | Режим выполнения | Сценарий применения | Справочный документ |
+| Способ импорта | Режим выполнения | Сценарий применения | Документация |
 |----------|----------|----------|----------|
-| S3 Load | Асинхронный | Импорт больших объёмов данных, требующий фонового выполнения по расписанию | [Руководство по Broker Load](../import-way/broker-load-manual.md) |
-| TVF (Table-Valued Function) | Синхронный | Разовые запросы, импорт небольших пакетов данных, быстрая проверка |  |
+| S3 Load | Асинхронный | Импорт больших объёмов данных, необходимость планирования фоновых задач | [Руководство по Broker Load](../import-way/broker-load-manual.md) |
+| TVF (табличная функция) | Синхронный | Разовые запросы, импорт данных небольшими пакетами, быстрая проверка |  |
+| Streaming Job | Асинхронная обработка пакетами | Загрузка новых BLOB-объектов в порядке сортировки по имени или дозагрузка фиксированного набора файлов (Doris 4.2.0+) | [Упорядоченная загрузка](../import-way/streaming-job/continuous-load-azure-ordered.md) · [Разовая загрузка](../import-way/streaming-job/continuous-load-azure-one-time.md) |
 
 ## Предварительные требования {#prerequisites}
 
-Перед импортом данных из Azure Storage любым из этих способов проверьте следующие настройки:
+В приведённых ниже примерах для S3 Load и TVF используются следующие настройки.
 
-- **Передача по HTTPS**: по умолчанию Azure Storage требует передачи данных по HTTPS (этому соответствует настройка учётной записи хранилища `Secure transfer required: Enabled`). Необходимо задать `s3_client_http_scheme = https` в файле Doris `be.conf`, иначе доступ к хранилищу будет работать некорректно.
+- **Передача по HTTPS**: по умолчанию Azure Storage требует передачи данных по HTTPS (этому соответствует настройка учётной записи хранилища `Secure transfer required: Enabled`). Необходимо задать `s3_client_http_scheme = https` в файле конфигурации Doris `be.conf`, иначе доступ к хранилищу будет работать некорректно.
 - **Регион можно не указывать**: в свойствах совместимого с Azure протокола S3 параметр `s3.region` можно опустить.
-- **Учётные данные для доступа**: подготовьте Access Key (AK) и Secret Key (SK) учётной записи Azure Storage.
-- **Формат Endpoint**: используйте адрес Endpoint вида `<StorageAccount>.blob.core.windows.net`.
+- Укажите в `s3.access_key` имя учётной записи хранилища, а в `s3.secret_key` — ключ этой учётной записи. См. [Настройки подключения к Azure Blob](../../../lakehouse/storages/azure-blob.md).
+- **Формат адреса конечной точки**: используйте адрес вида `<StorageAccount>.blob.core.windows.net`.
 
 :::caution Внимание
 Если HTTPS не включён в конфигурации BE, импорт завершится ошибкой из-за несовпадения протоколов. Выполните указанные выше настройки перед запуском импорта.
@@ -93,8 +92,8 @@ WITH S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>"
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>"
 )
 PROPERTIES
 (
@@ -109,8 +108,8 @@ PROPERTIES
 | `provider` | Необходимо задать значение `AZURE`, чтобы указать поставщика объектного хранилища |
 | `s3.endpoint` | Адрес службы Azure Blob в формате `<StorageAccount>.blob.core.windows.net` |
 | `s3.region` | При работе с Azure можно опустить |
-| `s3.access_key` | Access Key учётной записи Azure Storage |
-| `s3.secret_key` | Secret Key учётной записи Azure Storage |
+| `s3.access_key` | Имя учётной записи Azure Storage |
+| `s3.secret_key` | Ключ учётной записи Azure Storage |
 | `timeout` | Тайм-аут задачи импорта (в секундах) |
 
 ### Шаг 4: проверьте импортированные данные {#step-4-verify-the-imported-data}
@@ -186,8 +185,8 @@ SELECT * FROM S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>",
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>",
     "column_separator" = ",",
     "csv_schema" = "user_id:int;name:string;age:int"
 );
@@ -247,7 +246,7 @@ mysql> select * from test_s3load;
 1. Параметр `s3_client_http_scheme = https` задан в файле `be.conf` на узле BE, а BE перезапущен, чтобы настройка вступила в силу.
 2. Если для учётной записи Azure Storage включена настройка `Secure transfer required`, необходимо использовать HTTPS.
 3. Параметр `s3.endpoint` указан в правильном формате: `<StorageAccount>.blob.core.windows.net`, без префикса протокола.
-4. AK/SK действителен и предоставляет право на чтение целевого Bucket.
+4. Имя и ключ учётной записи хранилища действительны и позволяют читать данные из целевого контейнера.
 
 ### Q3: обязателен ли параметр `s3.region`? {#q3-is-s3region-required}
 
@@ -262,8 +261,8 @@ mysql> select * from test_s3load;
 | Проблема | Возможная причина | Решение |
 |------|----------|----------|
 | Задача импорта сообщает об ошибке подключения | На BE не включён HTTPS | Задайте `s3_client_http_scheme = https` в файле `be.conf` и перезапустите BE |
-| Сообщается об ошибке доступа или аутентификации | Неверный AK/SK или недостаточно прав | Проверьте правильность Access Key и Secret Key и наличие права на чтение целевого контейнера |
-| Не удаётся разрешить адрес Endpoint | Endpoint содержит префикс протокола или указан с ошибкой | Используйте `<StorageAccount>.blob.core.windows.net` без префикса, например `https://` |
+| Сообщается об ошибке доступа или аутентификации | Неверное имя или ключ учётной записи либо недостаточно прав | Проверьте имя и ключ учётной записи хранилища, а также наличие прав на чтение данных из целевого контейнера |
+| Не удаётся разрешить адрес конечной точки | Адрес конечной точки содержит префикс протокола или указан с ошибкой | Используйте `<StorageAccount>.blob.core.windows.net` без префикса протокола, такого как `https://` |
 | Истекает время ожидания задачи импорта | Большой объём данных или медленная сеть | Увеличьте значение `timeout` в `PROPERTIES` |
 
 ## Связанные документы {#related-documents}
