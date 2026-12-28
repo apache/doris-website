@@ -42,6 +42,8 @@ MySQL 프로토콜을 통한 연결은 사용 목적에 따라 대표적으로 �
 
 해당 버전부터 FE는 클라이언트에서 논리 패킷 전체를 수신할 때마다 그 크기를 [max_allowed_packet](../sql-manual/basic-element/session-variables.md#max_allowed_packet) 한도와 비교합니다. 기본 한도는 16 MiB입니다. 패킷이 한도를 초과하면 FE는 `1153 (08S01) Got a packet bigger than 'max_allowed_packet' bytes` 오류를 반환하고 연결을 닫습니다. 다시 연결한 뒤 배치당 행 수를 줄여 전송하거나 [Stream Load](../data-operate/import/import-way/stream-load-manual.md)를 사용하세요.
 
+Doris 4.1.6과 현재 개발 버전에서는 `root` 또는 `admin` 계정으로 `127.0.0.1`에서 접속할 때 기본적으로 비밀번호를 확인합니다. 업그레이드 후 로컬 스크립트에서 로그인에 실패하면 스크립트에서 사용하는 인증 정보와 FE 설정 [skip_localhost_auth_check](../admin-manual/config/fe-config.md#skip_localhost_auth_check)를 확인하세요. 이 설정의 기본값은 4.1.5와 4.2.0에서 `true`입니다.
+
 4.2.0부터 준비된 명령문에서 긴 매개변수를 `COM_STMT_SEND_LONG_DATA`를 사용해 청크 단위로 전송하면 FE는 해당 매개변수의 모든 청크를 합한 크기를 확인합니다. 매개변수를 더 많은 청크로 나누어도 한도는 늘어나지 않습니다. 누적 크기가 한도를 초과하면 FE는 명령문을 실행할 때 오류를 반환합니다.
 
 ## 연결 예제 {#connection-examples}
