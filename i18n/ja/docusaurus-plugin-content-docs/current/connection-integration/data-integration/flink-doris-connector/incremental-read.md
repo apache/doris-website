@@ -8,7 +8,7 @@
 
 # Doris Changelog による増分読み取り {#incremental-reading-with-doris-changelog}
 
-changelog を有効にした Doris テーブル（`"changelog.enable" = "true"`）では、Flink Doris Connector を使用して行単位の変更を継続的に読み取れます。新しいコンシューマーでは、`initial` モードでまず現在のテーブルのスナップショットを読み取り、その後、増分読み取りに切り替えます。この切り替えに必要な変更が、ソーステーブルの changelog 保持期間内に残っている必要があります。
+changelog を有効にした Doris テーブル（`"changelog.enable" = "true"`）では、Flink Doris Connector を使用して行単位の変更を継続的に読み取れます。新しいコンシューマーでは、`initial` モードでまず現在のテーブルのスナップショットを読み取り、スナップショットの読み取り完了を記録する Flink Checkpoint が成功した後に、増分読み取りに切り替えます。この切り替えに必要な変更が、ソーステーブルの changelog 保持期間内に残っている必要があります。
 
 :::info バージョン要件
 この機能には Flink Doris Connector 26.4.0 以降と Doris 5.0.0 以降が必要です。Doris changelog は Doris 5.0.0 の実験的機能であり、FE の設定で `enable_feature_changelog = true` を指定して有効にする必要があります。テーブルでの有効化方法、対応するテーブルモデル、制限事項については、[Changelog](../../../data-operate/incremental/changelog.md) を参照してください。
@@ -67,9 +67,9 @@ SELECT * FROM student_changelog;
 | モード | 動作 |
 | ---- | -------- |
 | `snapshot` | 現在のスナップショットを読み取り、停止します。デフォルトのモードです。 |
-| `initial` | 現在のスナップショットを読み取り、完了後に Doris changelog の継続的な読み取りへ切り替えます。 |
+| `initial` | 現在のスナップショットを読み取り、すべてのスナップショット分割の読み取りが完了し、その完了を記録する Checkpoint が成功した後に、Doris changelog の継続的な読み取りに切り替えます。 |
 | `latest` | スナップショットを読み飛ばし、ジョブ開始後に生成された変更を読み取ります。 |
-| `from-timestamp` | スナップショットを読み飛ばし、`source.scan.timestamp` で `yyyy-MM-dd HH:mm:ss` 形式で指定した時刻を含め、そこからの変更を読み取ります。 |
+| `from-timestamp` | スナップショットを読み飛ばし、`source.scan.timestamp` に `yyyy-MM-dd HH:mm:ss` 形式で指定した時刻以降の変更を、その時刻の変更も含めて読み取ります。 |
 
 ジョブを再開する際は、保存済みの消費進捗が起動モードより優先されます。復旧時のルールについては、[Doris への消費進捗の公開](#offset-table) を参照してください。復元したオフセットと `from-timestamp` の開始位置には、どちらもソーステーブルの `changelog.ttl_seconds` が適用されます。期限切れ時の動作については、以下を参照してください。
 
@@ -89,11 +89,11 @@ Connector は Doris の `@incr` クエリを使用して変更を読み取りま
 ## 注意事項 {#notes}
 
 - 増分読み取りには Arrow Flight SQL を使用します。Connector はデフォルトでこれを有効にし、ポートを自動検出します。
-- Flink Checkpoint を有効にしてください。
-- Doris の `changelog.ttl_seconds` のデフォルトは `86400` 秒（一日）で、`0` より大きい値にする必要があります。期限切れの判定は Flink ジョブやその Checkpoint を待ちません。TTL を増やしても、物理的に削除されたレコードは復元できません。
-- TTL には、初期スナップショットの所要時間、消費の遅れ、障害から復旧して追いつくまでに必要な時間を、余裕を持って含めてください。古い Checkpoint または Savepoint から復元する場合も含め、ジョブがまだ必要とする最も古い変更の経過時間を監視してください。
-- 自動的な物理削除を行うには、BE でも `enable_feature_changelog = true` を有効にし、自動 compaction を有効にしておきます。物理削除が完了する前でも、増分クエリは期限切れのレコードを除外します。[Changelog の保持と削除](../../../data-operate/incremental/changelog.md#retention-and-cleanup) を参照してください。
-- 増分読み取りでは、Doris は読み取り範囲内でソーステーブルに影響する進行中のトランザクションが完了するまで待ちます。待機がタイムアウトすると、読み取りはエラーを返します。Connector が同じ読み取り範囲を再試行するのはこのエラーの場合だけで、最大 `source.changelog.visible-wait-timeout`（デフォルト: `5m`）まで再試行します。Connector の再試行を無効にするには `0s` を設定します。その他のエラーでは直ちに失敗します。
+- Flink Checkpoint を有効にしてください。`initial` モードでは、チェックポイント機能が無効になっている場合や、スナップショットの読み取り完了を記録する Checkpoint が一度も成功しない場合、スナップショットの読み取りが完了しても増分読み取りは始まりません。
+- Doris の `changelog.ttl_seconds` のデフォルトは `86400` 秒（一日）で、`0` より大きい値にする必要があります。期限切れの判定は Flink ジョブやその Checkpoint を待ちません。TTL を延長しても、物理的に削除されたレコードは復元できません。
+- TTL は、初期スナップショットの所要時間、消費の遅れ、障害から復旧して追いつくまでに必要な時間を考慮し、余裕を持って設定してください。古い Checkpoint または Savepoint から復元する場合も含め、ジョブがまだ必要とする最も古い変更の発生からの経過時間を監視してください。
+- 物理削除を自動で行うには、BE でも `enable_feature_changelog = true` を有効にし、自動 compaction を有効にしておきます。物理削除が完了する前でも、増分クエリは期限切れのレコードを除外します。[Changelog の保持と削除](../../../data-operate/incremental/changelog.md#retention-and-cleanup)を参照してください。
+- 増分読み取りでは、Doris は読み取り範囲内でソーステーブルに影響する進行中のトランザクションが完了するまで待ちます。待機がタイムアウトすると、読み取りはエラーを返します。Connector はこのエラーの場合に限り、`source.changelog.visible-wait-timeout`（デフォルト: `5m`）で指定した時間を上限として、同じ範囲の読み取りを再試行します。Connector の再試行を無効にするには `0s` を設定します。その他のエラーでは直ちに失敗します。
 
 ### changelog の期限切れ後の復旧 {#changelog-expiration-recovery}
 

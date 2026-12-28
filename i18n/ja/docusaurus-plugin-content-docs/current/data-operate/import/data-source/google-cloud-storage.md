@@ -2,7 +2,7 @@
 {
     "title": "Google Cloud Storage (GCS) からのデータインポート",
     "language": "ja",
-    "description": "Google Cloud Storage から Apache Doris にデータをインポートする方法を説明します。S3 Load による非同期インポートと、S3 TVF による同期インポートを紹介します。",
+    "description": "Google Cloud Storage から Doris にデータを順序どおりに取り込む場合や一度だけ取り込む場合について、S3 Load、S3 テーブル値関数、Streaming Job を比較します。",
     "keywords": [
         "Google Cloud Storage からのインポート",
         "GCS から Doris へのインポート",
@@ -18,21 +18,23 @@
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: Importing data from Google Cloud Storage into Apache Doris -->
 
-Apache Doris は、S3 互換プロトコルで GCS バケットにアクセスし、Google Cloud Storage (GCS) からファイルをインポートできます。このドキュメントでは、二つのインポート方式と、それぞれの手順を説明します。
+Apache Doris は、S3 互換プロトコルで GCS バケットにアクセスし、Google Cloud Storage (GCS) からファイルをインポートできます。
 
 ## インポート方式の選択 {#choosing-an-approach}
 
-Doris には、Google Cloud Storage からファイルをインポートする方式が二つあります。データ量と、結果が必要になるまでの時間に応じて、いずれか一方を選びます。
+ファイルの到着パターン、データ量、レイテンシー要件に応じて、インポート方式を選択します。
 
 | インポート方式 | 実行モード | 適した用途 | 参照先 |
 |---------|---------|---------|---------|
-| S3 Load | 非同期 | 大規模なバッチインポート、長時間実行されるジョブ | [Broker Load Manual](../import-way/broker-load-manual.md) |
-| S3 TVF（テーブル関数） | 同期 | 小規模なバッチインポート、アドホッククエリ、短時間での確認 | このドキュメント |
+| S3 Load | 非同期 | 大規模なバッチインポート、長時間実行されるジョブ | [Broker Load マニュアル](../import-way/broker-load-manual.md) |
+| S3 TVF（テーブル関数） | 同期 | 小規模なバッチインポート、アドホッククエリ、迅速な検証 | このドキュメント |
+| Streaming Job | 非同期バッチ処理 | オブジェクトの辞書順での継続的なデータロード、または対象ファイルを固定したバックフィル | [順序どおりの取り込み](../import-way/streaming-job/continuous-load-gcs-ordered.md) · [一度限りの取り込み](../import-way/streaming-job/continuous-load-gcs-one-time.md) |
 
 方式を選ぶ際の目安は以下のとおりです。
 
 - データ量が多い場合や、ジョブをバックグラウンドで実行する必要がある場合は、**S3 Load** を使用します。
 - すぐに結果が必要な場合や、`INSERT INTO ... SELECT` と組み合わせる場合は、**S3 TVF** を使用します。
+- データを継続的に取り込む場合や、バッチ単位でバックフィルを行う場合は、**Streaming Job** を使用します。以下の S3 Load と TVF の例では HMAC キーを使用します。Streaming Job のガイドでは GCP IAM を使用します。
 
 ## 前提条件 {#prerequisites}
 

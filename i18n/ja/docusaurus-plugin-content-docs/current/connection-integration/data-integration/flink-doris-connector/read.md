@@ -33,7 +33,7 @@ Flink Doris Connector は、データの読み取り時に Flink JDBC Connector 
 | ArrowFlightSQL | Doris 2.1 を基盤とする Arrow Flight SQL プロトコルを介して、大量のデータを高速に読み取ります | Connector 24.0.0+ |
 
 - Thrift を使用した処理の詳細については、[Thrift インターフェースを介したデータの読み取り](https://github.com/apache/doris/blob/master/samples/doris-demo/doris-source-demo/README.md)を参照してください。
-- ArrowFlightSQL の使用方法については、[Arrow Flight SQL に基づく高速データ転送](https://doris.apache.org/docs/dev/db-connect/arrow-flight-sql-connect/)を参照してください。Doris 2.1 以降では、ArrowFlightSQL の使用を推奨します。
+- ArrowFlightSQL の使用方法については、[Arrow Flight SQL に基づく高速データ転送](https://doris.apache.org/docs/dev/connection-integration/arrow-flight-sql/)を参照してください。Doris 2.1 以降では、ArrowFlightSQL の使用を推奨します。
 
 ## FlinkSQL での読み取り {#flink-sql}
 

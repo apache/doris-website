@@ -8,29 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/data-integration/flink-doris-connector/incremental-read.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/incremental-read.md",
-    "sourceCommit": "e3ba202a890e362eee5e4aafa507ffb4750c0078",
-    "sourceHash": "c10a187e2d44f25aaafab73f456bb900ecee69e704cdd863d57d5e8cd4f77d31",
-    "sourceTechnicalHash": "7ce37fb51aaddf7c21c9a9b6754220d48e2f750433d2a1778725851a3415646c",
-    "targetHash": "4627637ef0114b2dcc3fcf558eb952ce56200e9f2e25574dc9e58fede80aa427",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "b632598610b74f63f39dec345ebc9347344acb9ae79c9c53ff6593294babacef",
+    "sourceTechnicalHash": "0b4d6dc64a96ef2fd1558386b0b2bd7923ec42cfa1c054ca1d04ef6f1f56cd03",
+    "targetHash": "ce3e62671c38060124c56b04f79e4cdb3af77186f21ca8f9f37b95b85e9d93da",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-23T07:00:27.956Z",
+    "translatedAt": "2026-12-28T13:07:57.382Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "3d725124b27cc053967591a48e15f80d890460648a15a1d73b36759f7609fe0d",
-      "previousTargetHash": "f084de1e4aea9dd5bef84eb2067e0fbf95a183d91e2a1c12236832278d9cda17",
+      "previousSourceHash": "c10a187e2d44f25aaafab73f456bb900ecee69e704cdd863d57d5e8cd4f77d31",
+      "previousTargetHash": "4627637ef0114b2dcc3fcf558eb952ce56200e9f2e25574dc9e58fede80aa427",
       "mode": "incremental",
-      "reason": "source-change-within-30-percent",
+      "reason": "source-change-within-50-percent",
       "sourceChange": {
-        "changedLines": 32,
+        "changedLines": 3,
         "totalLines": 140,
-        "ratio": 0.22857142857142856
+        "ratio": 0.02142857142857143
       },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "c10a187e2d44f25aaafab73f456bb900ecee69e704cdd863d57d5e8cd4f77d31",
-      "targetHash": "4627637ef0114b2dcc3fcf558eb952ce56200e9f2e25574dc9e58fede80aa427",
+      "sourceHash": "b632598610b74f63f39dec345ebc9347344acb9ae79c9c53ff6593294babacef",
+      "targetHash": "ce3e62671c38060124c56b04f79e4cdb3af77186f21ca8f9f37b95b85e9d93da",
       "warnings": [],
       "history": [
         {
@@ -38,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/flink-doris-connector/incremental-read.md",
+        "blob": "cb4246c085f9df9bbc6ae2771021464068c3f314"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/flink-doris-connector/incremental-read.md",
+        "blob": "eae983e7c58389804b85a23247c797ba78d42160"
+      }
     }
   }
 }
