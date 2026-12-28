@@ -116,9 +116,9 @@ SELECT region, SUM(amount) FROM sales.orders WHERE dt = '2026-05-01' GROUP BY re
 
 **적합하지 않은 경우**
 
-- Confluent Schema Registry와 같은 운영 메타데이터 저장소입니다. 이러한 저장소는 테이블이 아닌 데이터 전송 형식을 설명합니다.
+- Confluent Schema Registry와 같은 운영 메타데이터 저장소를 사용하는 경우입니다. 이러한 저장소는 테이블이 아닌 데이터 전송 형식을 설명합니다.
 - Apache Doris를 레이크 메타데이터의 기준 저장소로 사용하는 경우입니다. 쓰기 작업은 연결된 Catalog에 반영되지만 Apache Doris 자체가 Catalog는 아닙니다. Apache Doris가 전적으로 관리하는 테이블에는 `internal` Catalog를 사용하세요.
-- Catalog가 전혀 없는 상태에서 원시 파일을 읽는 경우입니다. 빈 Catalog를 구성하는 대신 [테이블 값 함수](../lakehouse/file-analysis)(`s3()`, `hdfs()`, `local()`)를 사용하세요.
+- Catalog가 전혀 없는 상태에서 원시 파일을 읽는 경우입니다. 빈 Catalog를 구성하는 대신 [Table Value Functions](../lakehouse/file-analysis)(`s3()` 또는 `hdfs()`)를 사용하세요.
 
 ## 추가 참고 자료 {#further-reading}
 

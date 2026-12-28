@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/key-features/catalog-integrations.mdx",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/key-features/catalog-integrations.mdx",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "90a42dc24853f80d59a3774569b882b737982e8bbf07bf5c031fdc989136e84e",
-    "sourceTechnicalHash": "6c0b710c498777b2dbc5b877ca46ef403a9a496f472df289cdcf37240b594399",
-    "targetHash": "3e5eeb7554a5e576620d0b45de9068ed9f80966e69bd0740e218f44e086f6a57",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "94316773652818738c8e562e0f1325bfd24a39a85ffca968c36bf150bdee7596",
+    "sourceTechnicalHash": "5acd39d4fc9d5dff7995aa7fad52090cce2448ffba766e0833a2ebed24ca10ef",
+    "targetHash": "50e03e9acd88a29ef67961ed3266c5533d223ff6b91c0181e23a79e0015ab752",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:14:12.198Z",
+    "translatedAt": "2026-12-29T03:26:35.876Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "90a42dc24853f80d59a3774569b882b737982e8bbf07bf5c031fdc989136e84e",
+      "previousTargetHash": "3e5eeb7554a5e576620d0b45de9068ed9f80966e69bd0740e218f44e086f6a57",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 103,
+        "ratio": 0.009708737864077669
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "90a42dc24853f80d59a3774569b882b737982e8bbf07bf5c031fdc989136e84e",
-      "targetHash": "3e5eeb7554a5e576620d0b45de9068ed9f80966e69bd0740e218f44e086f6a57",
+      "sourceHash": "94316773652818738c8e562e0f1325bfd24a39a85ffca968c36bf150bdee7596",
+      "targetHash": "50e03e9acd88a29ef67961ed3266c5533d223ff6b91c0181e23a79e0015ab752",
       "warnings": [],
       "history": [
         {
@@ -31,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/key-features/catalog-integrations.mdx",
+        "blob": "e4f9dca25f70b8186ea46b9b255745e523662a53"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/key-features/catalog-integrations.mdx",
+        "blob": null
+      }
     }
   }
 }

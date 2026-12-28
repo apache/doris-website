@@ -8,35 +8,33 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/intro.mdx",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
-    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
-    "sourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
-    "sourceTechnicalHash": "56f5f24ecf26370f7e990af4a3d6fc458cba4f44fb1e920ad30e62866f6b2312",
-    "targetHash": "8b919ec65abdd98c673bcbcd9cca080550b27e0f1ed8db1f600267327d194f82",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "33bcbefeea7f129893b6bebf328cc36ea3d68c3b52cc221b0673a5419e9f1f2b",
+    "sourceTechnicalHash": "c9ecd853da5e48717617e3acdd789ef9d97b8703aaa4892ac106947222638faf",
+    "targetHash": "1f1fd6646f4ab6d1774b7695fba438a4568e703d71c2d4f9f7527c002a2eef74",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-10T15:01:20.284Z",
+    "translatedAt": "2026-12-29T03:26:15.202Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "previousSourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
+      "previousTargetHash": "8b919ec65abdd98c673bcbcd9cca080550b27e0f1ed8db1f600267327d194f82",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 15,
+        "totalLines": 65,
+        "ratio": 0.23076923076923078
+      },
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
-      "targetHash": "8b919ec65abdd98c673bcbcd9cca080550b27e0f1ed8db1f600267327d194f82",
+      "sourceHash": "33bcbefeea7f129893b6bebf328cc36ea3d68c3b52cc221b0673a5419e9f1f2b",
+      "targetHash": "1f1fd6646f4ab6d1774b7695fba438a4568e703d71c2d4f9f7527c002a2eef74",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 5: expected [\"inlineCode\",null,null,\"26.0.1\"]; received [\"link\",\"https://github.com/apache/doris-operator/tree/26.0.1\",null]\nprotected node 6: expected [\"link\",\"https://github.com/apache/doris-operator/tree/26.0.1\",null]; received [\"inlineCode\",null,null,\"26.0.1\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/intro.mdx",
-        "blob": "49d46a6a5b26e1716ad057179744f9bf5c1deb75"
+        "blob": "f5ab6346379d7edaa21ae9cf0abcb53eda8c8d10"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
-        "blob": "7e28ddf269a30880838f07b7d901f97e2a9678d8"
+        "blob": "1288ce00b2e8630f63a1d6f8e6b203caedb51778"
       }
     }
   }
