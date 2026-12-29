@@ -575,6 +575,16 @@ ReasonOfStateChanged:
 | `STOPPED` | Задание остановлено, **перезапуск невозможен**. | Выполнение `STOP ROUTINE LOAD`. | Конечное состояние. |
 | `CANCELLED` | Задание отменено. | Удаление базы данных или таблицы либо другое исключение. | Конечное состояние. |
 
+### Шифрование данных при загрузке
+
+Начиная с версии 4.1.3, на существующий ключ ENCRYPTKEY можно ссылаться в предложении `COLUMNS` задания Routine Load. Убедитесь, что у владельца задания есть право использовать этот ключ. В этом примере во временный столбец `tmp_data` попадает третье поле исходных данных. В целевом столбце `encrypted_data` хранится шифротекст в текстовом представлении Base64.
+
+```sql
+COLUMNS(id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key)))
+```
+
+То же выражение можно использовать при сопоставлении столбцов в Stream Load ([Stream Load column mapping](./stream-load-manual.md#reference-an-encryption-key-in-a-column-mapping)).
+
 ## Примеры загрузки {#import-examples}
 
 <!-- Knowledge type: Procedures + Examples -->
