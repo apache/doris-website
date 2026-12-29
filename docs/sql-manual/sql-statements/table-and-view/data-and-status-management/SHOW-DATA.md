@@ -53,7 +53,7 @@ order_by_clause:
 
 Depending on different query scenarios, the following result sets are returned:
 
-- With `"entire_warehouse" = "true"`, the result includes `DBName` (database name), `DataSize` (data bytes), and `RecycleSize` (recycle bin bytes). The development version also returns `ChangelogSize`. Doris 4.2 does not.
+- With `"entire_warehouse" = "true"`, `DBName` identifies the database and `DataSize` shows its data size in bytes.
 - For `SHOW DATA;` with no database selected:
 
 | Column Name      | Description                          |
@@ -62,7 +62,6 @@ Depending on different query scenarios, the following result sets are returned:
 | DbName           | Database name                        |
 | Size             | Total data volume of the database    |
 | RemoteSize       | Remote storage data volume           |
-| ChangelogSize    | Changelog size (development version) |
 | RecycleSize      | Recycle bin data volume              |
 | RecycleRemoteSize| Recycle bin remote storage volume    |
 
@@ -101,30 +100,30 @@ The required privilege depends on the scope of the query:
 
 ## Examples
 
-- Show warehouse usage in compute-storage decoupled mode. In this example, remote spill occupies 1 MiB:
+- Show warehouse usage in compute-storage decoupled mode. This excerpt shows only the relevant columns. Remote spill occupies 1 MiB:
 
     ```sql
     SHOW DATA PROPERTIES ("entire_warehouse" = "true");
     ```
 
     ```text
-    DBName            DataSize  RecycleSize  ChangelogSize
-    db1               2097152   0            0
-    __remote_spill__  1048576   0            0
-    total             3145728   0            0
+    DBName            DataSize
+    db1               2097152
+    __remote_spill__  1048576
+    total             3145728
     ```
 
-- As an administrator on the same cluster, list all databases with no database selected:
+- As an administrator on the same cluster, list all databases with no database selected. This excerpt shows that remote spill counts toward `Size`, not `RemoteSize`:
 
     ```sql
     SHOW DATA;
     ```
 
     ```text
-    DbId   DbName            Size     RemoteSize  ChangelogSize  RecycleSize  RecycleRemoteSize
-    21009  db1               2097152  0           0              0            0
-    NULL   __remote_spill__  1048576  0           0              0            0
-    Total  NULL              3145728  0           0              0            0
+    DbId   DbName            Size     RemoteSize
+    21009  db1               2097152  0
+    NULL   __remote_spill__  1048576  0
+    Total  NULL              3145728  0
     ```
 
 - Display data volume information for all tables in the current database:

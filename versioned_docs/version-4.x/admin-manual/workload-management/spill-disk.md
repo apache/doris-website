@@ -3,8 +3,8 @@
     "title": "Spill Query Intermediate Results to Disk",
     "sidebar_label": "Spill Intermediate Results to Disk",
     "language": "en",
-    "description": "Configure and monitor Apache Doris query spilling to local disk or, since 4.2.1, to object storage in compute-storage decoupled mode.",
-    "keywords": ["spill", "spill disk", "remote spill", "large query out of memory", "OOM", "memory management", "workload group", "query stability"]
+    "description": "When large queries or ETL tasks run out of memory, Doris can spill intermediate results to disk so execution continues without OOM errors. This article explains how spilling works, how to configure it, and how to monitor it.",
+    "keywords": ["spill", "spill disk", "large query out of memory", "OOM", "memory management", "workload group", "query stability"]
 }
 ---
 
@@ -14,7 +14,7 @@
 
 The Doris compute layer is based on an MPP architecture. All compute tasks run in BE memory, and data exchange between nodes also relies on memory, so memory management directly affects query stability. As more users migrate **ETL data processing, multi-table materialized view processing, and complex ad-hoc queries** to Doris, a single node often cannot hold all intermediate state in memory.
 
-**Spilling** frees memory by writing intermediate results, such as aggregation state and sorted runs, to temporary files. By default, the BE writes these files to local disk. Since 4.2.1, clusters in compute-storage decoupled mode can also [spill to remote object storage](#remote-spill). Spilling has three benefits:
+**Spilling** (spill to disk) writes intermediate state such as aggregation state and sort temporary data to disk, allowing memory-constrained queries to continue executing. It brings three benefits:
 
 | Benefit | Description |
 |------|------|
@@ -25,7 +25,7 @@ The Doris compute layer is based on an MPP architecture. All compute tasks run i
 Operators that currently support spilling: Hash Join, Aggregation, Sort, and CTE.
 
 :::caution Note
-Spilling adds I/O and can increase query latency significantly. Adjust `query_timeout` accordingly. Use a dedicated disk or SSD for local spill. If local space is limited, consider remote spill and account for network latency, bandwidth, and object storage costs.
+Spilling adds disk I/O, and query latency may increase significantly. Increase the session variable `query_timeout` accordingly, and mount a dedicated disk or use SSDs for the spill directory to reduce the impact on normal load and query workloads.
 
 **Query spilling is disabled by default.**
 :::
@@ -101,9 +101,7 @@ The slot-derived memory budget is also capped by `exec_mem_limit`; a slot policy
 
 ### Step 1: Configure BE spill paths
 
-Choose the spill destination in `be.conf` on each BE and restart the BEs after editing the file. Selecting a destination does not enable spilling. Complete Step 2 as well.
-
-#### Local disk (default)
+Add the following configuration to `be.conf`. **The BE must be restarted after the change** for it to take effect:
 
 ```properties
 spill_storage_root_path=/mnt/disk1/spilltest/doris/be/storage;/mnt/disk2/doris-spill;/mnt/disk3/doris-spill
@@ -113,41 +111,13 @@ spill_storage_limit=100%
 | Parameter | Description |
 |------|------|
 | `spill_storage_root_path` | Storage path for spill files. Defaults to the same value as `storage_root_path`. A dedicated disk path is recommended. |
-| `spill_storage_limit` | Spill space per local path. Accepts an absolute size (such as `100G`) or a percentage (default `20%`). Does not limit object storage usage. |
-
-#### Remote spill (since 4.2.1) {#remote-spill}
-
-Remote spill requires compute-storage decoupled mode (Cloud mode) and object storage. HDFS is not supported. Setting `spill_storage_type=remote` in integrated mode prevents the BE from starting.
-
-1. Make sure every BE can read, write, list, and delete spill objects in the target bucket. On instances with [Storage Vaults](../../compute-storage-decoupled/managing-storage-vault.md), run `SHOW STORAGE VAULTS;`. Choose an object storage vault on which you have `USAGE` and note its numeric ID in the second column.
-2. Set bucket lifecycle rules on `<vault prefix>/spill/` to expire old objects and abort incomplete multipart uploads. Allow more time than your longest query runs so that the rules do not delete active files. A restarted BE does not clean up remote objects left by a crash.
-3. Add the following to each BE's `be.conf` and restart the BEs. Replace `123` with the vault ID, not its name. For automatic selection, omit the `spill_remote_storage_vault_id` line. This example sets a remote spill limit of 100 GiB per BE:
-
-```properties
-spill_storage_type=remote
-spill_remote_storage_vault_id=123
-spill_storage_limit_bytes=107374182400
-```
-
-**Vault selection**: If you omit the ID, the BE selects the object storage vault with the largest numeric ID for new files, regardless of the default vault setting. On instances without Storage Vaults, omit the ID to use the instance's latest object storage. Existing files are read and deleted at their original location.
-
-**Failure handling**: If the target is unavailable or the spill limit is reached, the query can fail. The BE does not fall back to local disk. External writers that require local file paths still use local directories.
-
-**Optional limits and tuning**:
-
-| BE setting | Default | Effect |
-|---|---|---|
-| [`spill_storage_limit_bytes`](../config/be-config.md#spill_storage_limit_bytes) | `0` | No additional byte limit by default. A positive value caps each local path and the remote store separately. The local `spill_storage_limit` still applies. |
-| [`spill_remote_max_inflight_upload_bytes`](../config/be-config.md#spill_remote_max_inflight_upload_bytes) | 256 MiB | Spill writers wait when the shared upload queue reaches this threshold. It is not a hard memory limit. |
-| [`spill_remote_read_coalesce_bytes`](../config/be-config.md#spill_remote_read_coalesce_bytes) | 8 MiB | Combine adjacent blocks to reduce read requests. Set to `0` to disable coalescing. |
-
-After the restart, an administrator can run `SHOW BACKEND CONFIG LIKE 'spill_storage_type';` and check that `Value` is `remote` on each BE. To switch back to local spill, set `spill_storage_type=local` and restart the BEs.
+| `spill_storage_limit` | Maximum disk usage for spill files. Supports an absolute value (such as `100G` or `1T`) or a percentage (default `20%`). If a dedicated disk is used, this can be set to `100%`. |
 
 ### Step 2: Configure FE session variables
 
 ```sql
 SET enable_spill = true;
-SET exec_mem_limit = '10g';
+SET exec_mem_limit = 10g;
 SET query_timeout = 3600;
 ```
 
@@ -156,27 +126,6 @@ SET query_timeout = 3600;
 | `enable_spill` | Whether to enable spilling. Default is `false`. When enabled, spilling is triggered automatically when memory is tight. |
 | `exec_mem_limit` | Maximum memory available to a single Query. |
 | `query_timeout` | Spilling increases query latency, so increase the timeout accordingly (in seconds). |
-
-Run this query in the same test session. It needs no tables. The `SET_VAR` hint requests forced spilling for this statement only. Do not use it in production queries.
-
-```sql
-SET enable_profile = true;
-SELECT /*+ SET_VAR(enable_force_spill=true, spill_min_revocable_mem=1048576) */
-       number % 1000000 AS k, COUNT(*) AS n
-FROM numbers("number" = "2000000")
-GROUP BY k
-ORDER BY k
-LIMIT 3;
-```
-
-```text
-k  n
-0  2
-1  2
-2  2
-```
-
-The result rows alone do not prove that spilling occurred. Check the [query profile](../../query-acceleration/query-profile.md) for `Spilled: true`. For remote spill, `SpillRemoteUploadBytes` is positive after a successful upload.
 
 ### Step 3: Configure Workload Group (optional)
 
@@ -202,42 +151,24 @@ Since 4.1.6 and 4.2.0, the FE also clamps out-of-range spill partition counts, r
 
 <!-- Knowledge type: monitoring and operations -->
 
-### Remote spill traffic and storage usage {#remote-spill-monitoring}
-
-Since 4.2.1, you can distinguish cumulative query I/O from current object storage usage:
-
-```sql
-SHOW PROC "/current_queries";
-SHOW DATA PROPERTIES ("entire_warehouse" = "true");
-```
-
-- **Cumulative I/O per query**: While the query runs, use another session with `ADMIN_PRIV` or `NODE_PRIV` on the FE running the query. Find its `QueryId` in the [running query statistics](./query-progress-monitor.md) and check `SpillWriteBytesToRemoteStorage` and `SpillReadBytesFromRemoteStorage`. The spill columns in `backend_active_tasks` cover local disk only.
-- **Current usage**: In the `__remote_spill__` row of [SHOW DATA](../../sql-manual/sql-statements/table-and-view/data-and-status-management/SHOW-DATA.md), `DataSize` sums the remote spill object bytes last reported by live BEs. It is neither cumulative bytes written nor a measure of provider billing.
-
-Since 4.2.1, a background task deletes both local and remote spill files and retries failed deletions. Closing a writer can still wait for pending uploads. After a query finishes, usage may not drop until deletion succeeds and the BEs report again.
-
 ### Audit log
 
-The FE audit log records local and remote spill I/O separately for each query. Statistics may be incomplete if the FE times out waiting for final BE reports. Example for remote spill:
+The FE Audit Log adds the following fields to record spill read and write volumes:
 
-```text
-SpillWriteBytesToLocalStorage=0|SpillReadBytesFromLocalStorage=0|SpillWriteBytesToRemoteStorage=503412182|SpillReadBytesFromRemoteStorage=503412182
+```
+SpillWriteBytesToLocalStorage=503412182|SpillReadBytesFromLocalStorage=503412182
 ```
 
 | Field | Description |
 |------|------|
 | `SpillWriteBytesToLocalStorage` | Total data written to disk during spilling (bytes). |
 | `SpillReadBytesFromLocalStorage` | Total data read from disk during spilling (bytes). |
-| `SpillWriteBytesToRemoteStorage` | Cumulative bytes written to remote spill files by the query (since 4.2.1). |
-| `SpillReadBytesFromRemoteStorage` | Cumulative bytes read from remote spill files by the query (since 4.2.1). |
-
-If audit log ingestion is enabled, see [audit_log](../system-tables/internal_schema/audit_log.md) for the corresponding columns.
 
 ### Query Profile
 
 After a query triggers spilling, counters prefixed with `Spill` appear in the Profile. Using HashJoin Build HashTable as an example:
 
-```text
+```
 PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)
       -  Spilled:  true
       -  CloseTime:  528ns
@@ -269,18 +200,11 @@ PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec3
       -  SpillWriteTime:  5sec549ms
 ```
 
-`Spilled: true` indicates that the operator has spilled. For remote spill, also check these operator counters:
-
-| Counter | Description |
-|---|---|
-| `SpillRemoteUploadBytes` | Total bytes in successfully closed remote spill part files. Query statistics can count writes before the upload completes, so the two values may differ if an upload fails. |
-| `SpillRemoteUploadTime` | Time spent appending data and closing remote files. |
-| `SpillRemoteUploadWaitTime` | Time spent waiting for space in the shared upload queue. |
-| `SpillRemoteReadRequests` | Successful logical reads, excluding retries inside the storage client. |
+`Spilled: true` indicates that the operator has triggered spilling.
 
 ### System table `backend_active_tasks`
 
-Use these columns in `information_schema.backend_active_tasks` to check local spill I/O per BE for running queries:
+Two new columns are added to `information_schema.backend_active_tasks` to view the spill volume of in-progress queries in real time:
 
 | Column | Description |
 |------|------|
@@ -293,7 +217,7 @@ SELECT * FROM information_schema.backend_active_tasks;
 
 Sample output:
 
-```text
+```
 +-------+------------+-------------------+-----------------------------------+--------------+------------------+-----------+------------+----------------------+---------------------------+--------------------+-------------------+------------+------------------------------------+-------------------------------------+
 | BE_ID | FE_HOST    | WORKLOAD_GROUP_ID | QUERY_ID                          | TASK_TIME_MS | TASK_CPU_TIME_MS | SCAN_ROWS | SCAN_BYTES | BE_PEAK_MEMORY_BYTES | CURRENT_USED_MEMORY_BYTES | SHUFFLE_SEND_BYTES | SHUFFLE_SEND_ROWS | QUERY_TYPE | SPILL_WRITE_BYTES_TO_LOCAL_STORAGE | SPILL_READ_BYTES_FROM_LOCAL_STORAGE |
 +-------+------------+-------------------+-----------------------------------+--------------+------------------+-----------+------------+----------------------+---------------------------+--------------------+-------------------+------------+------------------------------------+-------------------------------------+

@@ -26,7 +26,7 @@ SHOW PROC "/current_queries";
 
 ### 输出示例
 
-```text
+```
 *************************** 1. row ***************************
                        QueryId: e00b00b1155d4042-98862b60016a768a
                   ConnectionId: 394
@@ -56,8 +56,6 @@ SpillReadBytesFromLocalStorage: 0.00
                     TotalTasks: 74
                  FinishedTasks: 51
                       Progress: 68%
- SpillWriteBytesToRemoteStorage: 64.00 MB
-SpillReadBytesFromRemoteStorage: 16.00 MB
 *************************** 2. row ***************************
                        QueryId: e2b8c99658a94743-9ebbf0d036d83295
                   ConnectionId: 9
@@ -84,8 +82,6 @@ SpillReadBytesFromLocalStorage: 0.00
                     TotalTasks: 138
                  FinishedTasks: 65
                       Progress: 47%
- SpillWriteBytesToRemoteStorage: 0.00
-SpillReadBytesFromRemoteStorage: 0.00
 ```
 
 ### 字段说明
@@ -119,19 +115,17 @@ SpillReadBytesFromRemoteStorage: 0.00
 | TotalTasks | 该查询的 Pipeline 任务总数 |
 | FinishedTasks | 已完成的 Pipeline 任务数 |
 | Progress | 查询执行进度百分比，计算方式为 `FinishedTasks / TotalTasks` |
-| SpillWriteBytesToRemoteStorage | 查询累计写入远端落盘文件的字节数（自 4.2.1 起） |
-| SpillReadBytesFromRemoteStorage | 查询累计从远端落盘文件读取的字节数（自 4.2.1 起） |
 
 ## 通过 REST API 查看运行中查询
 
 <!-- 知识类型: 操作步骤 -->
 
-**目的**：以管理员身份获取运行中查询的实时统计信息。以下示例使用环境变量 `DORIS_USER` 和 `FE_URL`，分别表示管理员用户名和 FE 的访问地址（含协议和端口）。
+**目的**：以编程方式获取运行中查询的实时统计信息。
 
 **命令**：
 
 ```bash
-curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/current_queries"
+curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/current_queries
 ```
 
 **说明**：该接口以 JSON 格式返回与 `SHOW PROC` 相同的列数据，字段含义一致。
@@ -141,8 +135,6 @@ curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/current_queries"
 | 参数 | 类型 | 说明 |
 |---|---|---|
 | is_all_node | 布尔值（可选） | 设为 `true` 时返回所有 FE 节点上的运行中查询，默认为 `true` |
-
-自 4.2.1 起，默认请求（`is_all_node=true`）返回两列远端落盘统计。在 4.2 系列中，查询单个 FE 时需指定 `is_all_node=false&include_remote_spill=true` 才能获取这两列。`include_remote_spill` 是可选布尔参数，默认为 `false`。当前开发版查询单个 FE 时无需此参数。
 
 ### 响应示例
 
@@ -160,8 +152,7 @@ curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/current_queries"
             "ScanBytesFromLocalStorage", "ScanBytesFromRemoteStorage",
             "SpillWriteBytesToLocalStorage", "SpillReadBytesFromLocalStorage",
             "BytesWriteIntoCache",
-            "TotalTasks", "FinishedTasks", "Progress",
-            "SpillWriteBytesToRemoteStorage", "SpillReadBytesFromRemoteStorage"
+            "TotalTasks", "FinishedTasks", "Progress"
         ],
         "rows": [
             [
@@ -174,8 +165,7 @@ curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/current_queries"
                 "0.00", "0.00",
                 "0.00", "0.00",
                 "0.00",
-                "1", "1", "100%",
-                "0.00", "0.00"
+                "1", "1", "100%"
             ]
         ]
     },
@@ -199,14 +189,12 @@ SELECT ...;
 **第二步：在另一个会话中轮询统计信息**
 
 ```bash
-curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/statistics/my_trace_id"
+curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/statistics/my_trace_id
 ```
 
-**说明**：轮询该接口可查看实时资源用量。若要查看任务完成百分比，请使用 `/current_queries` 的 `Progress` 列。
+**说明**：可定期调用该接口以获取查询最新进度，直到查询完成。
 
 ### 响应示例
-
-自 4.2.1 起，`spillWriteBytesToRemoteStorage` 和 `spillReadBytesFromRemoteStorage` 分别返回该查询累计写入和读取远端落盘文件的字节数。
 
 ```json
 {
@@ -216,6 +204,7 @@ curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/statistics/my_trace_id"
         "scanRows": 1102562592,
         "scanBytes": 9878424780,
         "returnedRows": 12345,
+        "processRows": 112176670,
         "cpuMs": 53808,
         "maxPeakMemoryBytes": 3355443200,
         "currentUsedMemoryBytes": 2684354560,
@@ -225,8 +214,10 @@ curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/statistics/my_trace_id"
         "scanBytesFromRemoteStorage": 9878424780,
         "spillWriteBytesToLocalStorage": 0,
         "spillReadBytesFromLocalStorage": 0,
-        "spillWriteBytesToRemoteStorage": 67108864,
-        "spillReadBytesFromRemoteStorage": 16777216
+        "bytesWriteIntoCache": 0,
+        "totalTasksNum": 138,
+        "finishedTasksNum": 65,
+        "progress": "47%"
     },
     "count": 0
 }

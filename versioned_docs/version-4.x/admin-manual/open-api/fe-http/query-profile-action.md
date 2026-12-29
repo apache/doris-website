@@ -441,8 +441,6 @@ Return current running queries with runtime statistics. This endpoint shares the
   
     Optional. Return current running queries from all FE if set to true. Default is true.
 
-Since 4.2.1, the default request (`is_all_node=true`) includes both remote spill columns. In the 4.2 series, use `is_all_node=false&include_remote_spill=true` to include them for a single FE. The optional Boolean `include_remote_spill` defaults to `false`. The development version returns both columns for a single FE without this parameter.
-
 ### Response
 
 ```json
@@ -459,8 +457,7 @@ Since 4.2.1, the default request (`is_all_node=true`) includes both remote spill
             "ScanBytesFromLocalStorage", "ScanBytesFromRemoteStorage",
             "SpillWriteBytesToLocalStorage", "SpillReadBytesFromLocalStorage",
             "BytesWriteIntoCache",
-            "TotalTasks", "FinishedTasks", "Progress",
-            "SpillWriteBytesToRemoteStorage", "SpillReadBytesFromRemoteStorage"
+            "TotalTasks", "FinishedTasks", "Progress"
         ],
         "rows": [
             [
@@ -473,8 +470,7 @@ Since 4.2.1, the default request (`is_all_node=true`) includes both remote spill
                 "0.00", "0.00",
                 "0.00", "0.00",
                 "0.00",
-                "1", "1", "100%",
-                "0.00", "0.00"
+                "1", "1", "100%"
             ]
         ]
     },
@@ -510,8 +506,6 @@ Since 4.2.1, the default request (`is_all_node=true`) includes both remote spill
 | TotalTasks | Total number of pipeline tasks for this query |
 | FinishedTasks | Number of completed pipeline tasks |
 | Progress | Computed query progress (FinishedTasks / TotalTasks) |
-| SpillWriteBytesToRemoteStorage | Cumulative bytes written to remote spill files by the query (since 4.2.1) |
-| SpillReadBytesFromRemoteStorage | Cumulative bytes read from remote spill files by the query (since 4.2.1) |
 
 ## Cancel query
 
@@ -556,8 +550,6 @@ Retrieve the statistics of a currently running query by Trace ID. You can call t
 
 ### Response
 
-Since 4.2.1, `spillWriteBytesToRemoteStorage` and `spillReadBytesFromRemoteStorage` report the cumulative bytes the query has written to and read from remote spill files, respectively.
-
 ```json
 {
     "msg": "success",
@@ -566,6 +558,7 @@ Since 4.2.1, `spillWriteBytesToRemoteStorage` and `spillReadBytesFromRemoteStora
         "scanRows": 1234567,
         "scanBytes": 987654321,
         "returnedRows": 12345,
+        "processRows": 2345678,
         "cpuMs": 15600,
         "maxPeakMemoryBytes": 536870912,
         "currentUsedMemoryBytes": 268435456,
@@ -575,8 +568,10 @@ Since 4.2.1, `spillWriteBytesToRemoteStorage` and `spillReadBytesFromRemoteStora
         "scanBytesFromRemoteStorage": 253651121,
         "spillWriteBytesToLocalStorage": 0,
         "spillReadBytesFromLocalStorage": 0,
-        "spillWriteBytesToRemoteStorage": 67108864,
-        "spillReadBytesFromRemoteStorage": 16777216
+        "bytesWriteIntoCache": 0,
+        "totalTasksNum": 74,
+        "finishedTasksNum": 51,
+        "progress": "68%"
     },
     "count": 0
 }

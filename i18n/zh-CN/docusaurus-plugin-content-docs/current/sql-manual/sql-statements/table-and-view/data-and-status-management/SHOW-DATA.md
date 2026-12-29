@@ -53,7 +53,7 @@ order_by_clause:
 
 根据不同查询场景，返回以下结果集：
 
-- 指定 `"entire_warehouse" = "true"` 时，结果包括数据库名称 `DBName`、数据量 `DataSize` 和回收站数据量 `RecycleSize`，数据量以字节为单位。当前开发版还返回 `ChangelogSize` 列，4.2 版本无此列。
+- 指定 `"entire_warehouse" = "true"` 时，`DBName` 表示数据库名称，`DataSize` 表示数据量（字节）。
 - 未选择数据库且执行 `SHOW DATA;` 时：
 
 | 列名 | 说明 |
@@ -62,7 +62,6 @@ order_by_clause:
 | DbName | 数据库名称 |
 | Size | 数据库总数据量 |
 | RemoteSize | 远程存储数据量 |
-| ChangelogSize | 变更日志数据量（当前开发版） |
 | RecycleSize | 回收站数据量 |
 | RecycleRemoteSize | 回收站远程存储数据量 |
 
@@ -101,30 +100,30 @@ order_by_clause:
 
 ## 示例
 
-- 在存算分离模式下查看整个数仓的用量（示例中远端落盘占用 1 MiB）：
+- 在存算分离模式下查看整个数仓的用量。以下仅展示相关列，远端落盘占用 1 MiB：
 
     ```sql
     SHOW DATA PROPERTIES ("entire_warehouse" = "true");
     ```
 
     ```text
-    DBName            DataSize  RecycleSize  ChangelogSize
-    db1               2097152   0            0
-    __remote_spill__  1048576   0            0
-    total             3145728   0            0
+    DBName            DataSize
+    db1               2097152
+    __remote_spill__  1048576
+    total             3145728
     ```
 
-- 在同一存算分离集群中，不选择数据库，以管理员身份查看所有数据库的用量：
+- 在同一集群中，不选择数据库，以管理员身份查看所有数据库的用量。以下仅展示相关列，远端落盘占用计入 `Size`，不计入 `RemoteSize`：
 
     ```sql
     SHOW DATA;
     ```
 
     ```text
-    DbId   DbName            Size     RemoteSize  ChangelogSize  RecycleSize  RecycleRemoteSize
-    21009  db1               2097152  0           0              0            0
-    NULL   __remote_spill__  1048576  0           0              0            0
-    Total  NULL              3145728  0           0              0            0
+    DbId   DbName            Size     RemoteSize
+    21009  db1               2097152  0
+    NULL   __remote_spill__  1048576  0
+    Total  NULL              3145728  0
     ```
 
 - 展示当前数据库下所有表的数据量信息：

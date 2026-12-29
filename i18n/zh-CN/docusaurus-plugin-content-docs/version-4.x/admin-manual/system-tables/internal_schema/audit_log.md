@@ -36,8 +36,6 @@
 | return_rows       				| bigint       | 返回的行数                             |
 | shuffle_send_rows             | bigint  | 语句执行过程中，节点间传输的行数。3.0 版本开始支持。|
 | shuffle_send_bytes            | bigint    | 语句执行过程中，节点间传输的数据量。3.0 版本开始支持。 |
-| spill_write_bytes_from_local_storage | bigint | 查询累计写入本地落盘文件的字节数，对应审计日志字段 `SpillWriteBytesToLocalStorage`。 |
-| spill_read_bytes_from_local_storage | bigint | 查询累计从本地落盘文件读取的字节数。 |
 | scan_bytes_from_local_storage   | bigint    | 从本地磁盘读取的数据量。3.0 版本开始支持。 |
 | scan_bytes_from_remote_storage  | bigint    | 从远端存储读取的数据量。3.0 版本开始支持。 |
 | stmt_id           				| bigint       | 语句 ID                                |
@@ -52,12 +50,9 @@
 | workload_group    				| text         | 语句执行所使用的 Workload Group        |
 | compute_group	  				| string    | 存算分离模式下，执行语句所使用的计算组。3.0 版本开始支持。|
 | stmt              				| text         | 语句文本                               |
-| spill_write_bytes_to_remote_storage | bigint | 查询累计写入远端落盘文件的字节数（自 4.2.1 起）。 |
-| spill_read_bytes_from_remote_storage | bigint | 查询累计从远端落盘文件读取的字节数（自 4.2.1 起）。 |
 
 ## 说明
 
-- [远端落盘](../../workload-management/spill-disk.md#remote-spill-monitoring)的读写量与扫描量、当前空间占用分别统计。升级期间，如果审计表尚无远端落盘列，FE 写入时会跳过这两列，已有记录不会补填。
 - `client_ip`：如果使用了代理服务，并且没有开启 IP 透传功能，则这里可能记录的是代理服务的 IP 而不是真实客户端 IP。
 - `state`：`EOF` 表示查询执行成功。`OK` 表示 DDL、DML 语句执行成功。`ERR` 表示语句执行失败。
 - `scan_bytes`： 表示BE 处理的数据的大小，它表示从磁盘读取的数据解压后的大小，包括了从Doris 内部的page cache 中读取的数据，它真实的反应了一个查询需要处理的数据量。 所以这个值并不等于 `scan_bytes_from_local_storage` + `scan_bytes_from_remote_storage`。
