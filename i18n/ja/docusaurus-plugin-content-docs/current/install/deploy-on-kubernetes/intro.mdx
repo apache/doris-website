@@ -2,7 +2,8 @@
 {
     "title": "Kubernetes へのデプロイ",
     "language": "ja",
-    "description": "Doris Operator を使って Apache Doris を Kubernetes にデプロイします。ストレージ・コンピュート一体型または分離型を選び、例で使用するバージョンを確認したうえで、事前準備とチュートリアルに沿って初回の読み書きを行います。"
+    "description": "Doris Operator を使って Apache Doris を Kubernetes にデプロイします。デプロイモードを選択し、Ubuntu 26.04 と Red Hat UBI 9 の非 root イメージを比較します。",
+    "keywords": ["Kubernetes", "Doris Operator", "Doris イメージ", "Ubuntu 26.04", "UBI 9", "非 root イメージ"]
 }
 ---
 
@@ -12,9 +13,9 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 
 Kubernetes では、Doris Operator が Apache Doris を管理します。初めてデプロイする場合は、次の順序で進めてください。
 
-1. [事前準備](doris-operator/preparation.mdx)に沿って、クラスターの権限とリソース、StorageClass、イメージのプル、Pod のセキュリティポリシーを確認します。
-2. ストレージ・コンピュート一体型または分離型を選び、対応するチュートリアルに沿ってクラスターをデプロイします。
-3. チュートリアルの手順に従ってクラスターに接続し、テーブルを作成してデータを書き込み、クエリを実行します。
+1. [preparation checks](doris-operator/preparation.mdx) に沿って、クラスターの権限とリソース、StorageClass、イメージのプル、Pod のセキュリティポリシーを確認します。
+2. デプロイモードと [Doris image](#choose-image) を選び、選んだモードのチュートリアルに従います。
+3. チュートリアルの手順に従ってクラスターに接続し、テーブルを作成してデータを書き込み、そのデータに対してクエリを実行します。
 
 ## デプロイ方式を選ぶ {#choose-a-deployment-mode}
 
@@ -27,14 +28,31 @@ Kubernetes では、Doris Operator が Apache Doris を管理します。初め�
 
 オブジェクトストレージをまだ用意していない場合や、まず Doris を試したい場合は、ストレージ・コンピュート一体型を選んでください。両方式の詳細な比較は、[適切なデプロイ方式の選択](../choosing-deployment-mode.md#storage-compute-integrated-vs-storage-compute-decoupled)を参照してください。
 
+## Doris イメージの選択 {#choose-image}
+
+Doris では、4.1.6（4.1 系）および 4.2.0（4.2 系）から、FE、BE、MetaService (MS) 向けに **Ubuntu 26.04** と **Red Hat UBI 9** の両方のイメージを提供しています。どちらのイメージもデフォルトで非 root ユーザー `doris`（UID/GID `10001:10001`）として実行され、`linux/amd64` と `linux/arm64` に対応しています。
+
+ベースイメージに特別な要件がなければ、Ubuntu 26.04 を選んでください。
+
+| ベースイメージ | 使用する場面 | イメージタグの例 |
+| --- | --- | --- |
+| Ubuntu 26.04 | 一般的な Kubernetes デプロイ、または Ubuntu を前提とした既存のスクリプトがある環境 | `apache/doris:fe-4.1.6-ubuntu26.04`, `apache/doris:fe-4.2.0-ubuntu26.04` |
+| Red Hat UBI 9 | 組織で Red Hat Universal Base Images (UBI) の使用が必須の場合、または使用するツールが RHEL 9 環境に依存する場合 | `apache/doris:fe-4.1.6-ubi9`, `apache/doris:fe-4.2.0-ubi9` |
+
+イメージ内の Linux ディストリビューションは、Kubernetes ノード上のディストリビューションと異なる場合があります。x86 ノードで UBI 9 を使用するには、`x86-64-v2` に対応した CPU が必要です。カスタム JNI やその他のネイティブライブラリを使用する場合は、選択したイメージで動作することを確認してください。
+
+BE または MS の場合は、例にある `fe-` を `be-` または `ms-` に置き換えてください。クラスター内のすべての Doris コンポーネントで同じベースイメージを使用することを推奨します。
+
+新規クラスターでは、デプロイ前に [node and Pod settings](upgrade-to-non-root.md#pod-settings) に沿って設定を行ってください。既存のクラスターを root イメージから切り替える場合は、[Upgrade to non-root images](upgrade-to-non-root.md) に従って、ボリュームの権限と BE の初期化を確認してください。
+
 ## 例で使用するバージョン {#example-versions}
 
-このドキュメントでは、以下のバージョンを例として使用します。チュートリアルのコマンド、YAML、出力例は、これらのバージョンに基づいています。
+デプロイのチュートリアルに掲載しているコマンド、YAML、出力例は、以下のバージョンに基づいています。
 
 | コンポーネント | バージョン | イメージまたはファイルの取得元 |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | イメージは `apache/doris:operator-26.0.1`。CRD とデプロイ用マニフェストは `26.0.1` タグから取得（[apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1)） |
-| Doris（FE、BE、MS） | 4.1.5 | `apache/doris:fe-4.1.5`、`apache/doris:be-4.1.5`、`apache/doris:ms-4.1.5` |
+| Doris Operator | 26.0.1 | イメージは `apache/doris:operator-26.0.1`。CRD とデプロイ用マニフェストの取得元は、`26.0.1` タグの [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) です。 |
+| Doris（FE、BE、MS） | 4.1.5 | [Official Apache Doris image repository](https://hub.docker.com/r/apache/doris) |
 | FoundationDB Operator（分離型のみ） | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`（VeloDB が公開） |
 | FoundationDB（分離型のみ） | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`（VeloDB が公開） |
 | Kubernetes | v1.35.8 | kind のシングルノードクラスター（arm64） |

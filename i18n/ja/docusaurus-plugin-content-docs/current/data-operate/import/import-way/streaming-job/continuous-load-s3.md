@@ -18,7 +18,12 @@ Doris の継続的データロードは実験的機能であり、Doris 4.1.5 �
 
 :::
 
-Doris は **Streaming Job + S3 TVF** を使用して、S3 ファイルを既存の Doris テーブルにバッチで取り込みます。ファイルの到着方法とジョブを継続実行するかどうかに応じて、順序付き取り込み、通知取り込み、または一度限りの取り込みを選択します。通知取り込みと一度限りの取り込みは、Doris 4.1.6 以降でサポートされています。
+Doris は **Streaming Job + S3 TVF** を使用して、S3 上のファイルを既存の Doris テーブルにバッチ単位で取り込みます。ファイルの到着のしかたとジョブの継続実行の要否に応じて、順序付き取り込み、通知ベースの取り込み、一度限りの取り込みから選択します。通知ベースの取り込みと一度限りの取り込みは、4.1.6 以降（4.1 系列）および 4.2.0 以降（4.2 系列）でサポートされます。
+
+順序付き取り込みと一度限りの取り込みでは、S3 のテーブル値関数を使用します。その他の [S3 互換ストレージ](../../data-source/s3-compatible.md) がこれらの方式に対応するかどうかは、オブジェクトの一覧取得、結果のページ分割、指定したキーの次からの一覧取得の再開がそれぞれどのように実装されているかによって決まります。通知ベースの取り込みには Amazon S3 と Amazon SQS が必要です。
+
+- **Google Cloud Storage** [順序付き取り込み](./continuous-load-gcs-ordered.md) · [一度限りの取り込み](./continuous-load-gcs-one-time.md)
+- **Azure Blob Storage (Doris 4.2.0+)** [順序付き取り込み](./continuous-load-azure-ordered.md) · [一度限りの取り込み](./continuous-load-azure-one-time.md)
 
 ## 取り込みモードを選択する {#choose-an-ingestion-mode}
 

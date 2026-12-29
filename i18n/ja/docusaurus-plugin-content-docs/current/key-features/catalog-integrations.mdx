@@ -1,6 +1,6 @@
 ---
 title: カタログ連携
-description: Doris を Glue、Iceberg REST、HMS、S3 Tables、Polaris、Unity、DLF などに接続し、単一のエンジンからさまざまなレイクハウスカタログを利用できます。
+description: Doris を Glue、Iceberg REST、HMS、S3 Tables、Polaris、Unity、DLF などに接続し、単一のエンジンでレイクハウスのあらゆるカタログ方式に対応できます。
 keywords:
   - 外部カタログ
   - Iceberg REST
@@ -20,54 +20,53 @@ featureCard:
     - lakehouse
     - iceberg
     - catalog
-language: ja
 ---
 
-> **要約** Apache Doris のカタログ連携は、レイクハウスですでに利用されている主なカタログサービスに対応しています。対象には Hive Metastore、AWS Glue、Iceberg REST 仕様に対応するサービス（Tabular、Polaris、Lakekeeper、Snowflake Open Catalog、Gravitino、Unity）、AWS S3 Tables、Aliyun DLF、ファイルベースの Hadoop、JDBC バックエンドが含まれます。どのバックエンドも `CREATE CATALOG` 文で接続でき、`iceberg.catalog.type` または `hive.metastore.type` で選択します。認証情報とウェアハウスを指定すれば、どのバックエンドに対しても同じ SQL を使用できます。
+> **概要** Apache Doris のカタログ連携は、レイクハウスで既に使われているカタログサービスの大半に対応します。Hive Metastore、AWS Glue、Iceberg REST 仕様（Tabular、Polaris、Lakekeeper、Snowflake Open Catalog、Gravitino、Unity）、AWS S3 Tables、Aliyun DLF、ファイルベースの Hadoop、JDBC バックエンドを利用できます。どのバックエンドも単一の `CREATE CATALOG` 文で接続でき、`iceberg.catalog.type` または `hive.metastore.type` で選択します。認証情報とウェアハウスを指定すれば、どのバックエンドでも同じ SQL を使えます。
 
-![Apache Doris のカタログ連携：Doris を Glue、Iceberg REST、HMS、S3 Tables、Polaris、Unity、DLF などに接続し、単一のエンジンからさまざまなレイクハウスカタログを利用できます。](/images/next/key-features/catalog-integrations.jpg)
-## Apache Doris のカタログ連携を使う理由 {#why}
+![Apache Doris のカタログ連携で Doris を Glue、Iceberg REST、HMS、S3 Tables、Polaris、Unity、DLF などに接続し、単一のエンジンでレイクハウスのあらゆるカタログ方式に対応できます。](/images/next/key-features/catalog-integrations.jpg)
+## Apache Doris のカタログ連携を使う理由は？ {#why}
 
-Apache Doris のカタログ連携を使うと、単一のエンジンから一般的なレイクハウスカタログに接続でき、メタストアの選択にクエリエンジンを縛られません。カタログは分析エンジンとは別の事情で決まることがほとんどです。たとえば、何年も前から Hive Metastore を使っている Hadoop クラスター、Glue を標準としている AWS アカウント、新たに Polaris を導入したプラットフォームチーム、Unity を使う Databricks ワークスペースがあります。クエリエンジンがそのうち一種類にしか対応していなければ、変換レイヤーを構築するか、エンジンが対応するデータレイクに対象を限定する必要があります。
+Apache Doris のカタログ連携では、一般的なレイクハウスのカタログ方式をすべて単一のエンジンで扱えるため、メタストアの選択にクエリ層が左右されません。分析エンジンに合わせてカタログを選べるケースはまれです。メタストアは、何年も前に Hive Metastore を採用した Hadoop クラスター、Glue に統一した AWS アカウント、Polaris を導入したばかりのプラットフォームチーム、Unity を使う Databricks ワークスペースなど、別の事情で決まります。クエリエンジンがそのうちひとつの方式にしか対応していなければ、方式の違いを吸収する変換層を作るか、エンジンが対応する範囲にデータレイクの利用を限ることになります。
 
-Apache Doris は複数のカタログに対応しながら、SQL を統一します。`CREATE CATALOG` で種類を選択すれば、メタデータの保存先にかかわらず、同じ Iceberg または Hive テーブルに対して `SHOW DATABASES`、`SELECT`、結合、書き込み、タイムトラベルを利用できます。[マルチカタログ](./multi-catalog)によるフェデレーションと統一された[メタデータキャッシュ](./metadata-cache)を組み合わせると、[データレイクのテーブル管理](./managing-lake-table)も一貫して行えます。
+Apache Doris は複数のカタログ方式に対応し、どの方式でも共通の SQL を使えるようにしています。`CREATE CATALOG` を実行して種類を指定すれば、メタデータの保存先にかかわらず、同じ Iceberg または Hive テーブルを扱えます。`SHOW DATABASES`、`SELECT`、結合、書き込み、タイムトラベルの使い方も共通です。[マルチカタログ](./multi-catalog)によるフェデレーションと統合[メタデータキャッシュ](./metadata-cache)を組み合わせれば、[レイクテーブルを一貫して管理](./managing-lake-table)することもできます。
 
-- さまざまなメタストアを単一のエンジンで利用できます。カタログごとにクエリレイヤーを運用する必要はありません。
-- 新しいカタログサービスは別のバックエンドとして追加できます。Iceberg REST、S3 Tables、Polaris、Unity は同じ接続の仕組みを再利用します。
-- 従来のメタストアから移行するときは、プラットフォーム全体を移行する代わりに `CREATE CATALOG` で接続できます。
+- 単一のエンジンで複数のメタストアを扱えます。カタログごとにクエリ層を運用する必要がありません。
+- 新しいカタログサービスには、バックエンドの種類を追加することで対応できます。Iceberg REST、S3 Tables、Polaris、Unity はいずれも共通の接続基盤を使います。
+- レガシーなメタストアからは `CREATE CATALOG` で移行でき、プラットフォームを入れ替える必要がありません。
 
-## Apache Doris のカタログ連携とは {#what}
+## Apache Doris のカタログ連携とは？ {#what}
 
-Apache Doris のカタログ連携は、外部カタログのインターフェースを特定のメタデータサービスに対応付けるバックエンドドライバーです。Iceberg テーブルでは `iceberg.catalog.type` で種類を選択します。Hive 系のテーブルでは `type = 'hms'` を指定したうえで、`hive.metastore.type` で選択します。ストレージの認証情報（S3、OSS、COS、HDFS）は、選択したカタログに応じて追加で設定します。
+Apache Doris のカタログ連携は、外部カタログのインターフェースを特定のメタデータサービスに対応付けるバックエンドドライバーです。Iceberg テーブルでは `iceberg.catalog.type` で種類を指定します。Hive 形式のテーブルでは `type = 'hms'` と `hive.metastore.type` を組み合わせて指定します。ストレージの認証情報（S3、OSS、COS、HDFS）は、選んだカタログに追加で設定します。
 
-現在提供されているバックエンドは次のとおりです。
+現在は以下のバックエンドが標準で提供されています。
 
-- **Hive Metastore (`hms`)**：長く利用されている Thrift サービスです。シンプル認証または Kerberos 認証に対応し、Hive、Iceberg、Paimon テーブルに使用します。
-- **AWS Glue (`glue`)**：AWS が管理する Hive 互換カタログです。Hive バックエンド（`hive.metastore.type=glue`）、Iceberg 向けのネイティブ Glue クライアント（`iceberg.catalog.type=glue`）、または S3 Table Bucket の前段で使用する Glue の Iceberg REST エンドポイントから接続できます。
-- **Iceberg REST (`rest`)**：オープンな Iceberg REST Catalog 仕様に対応します。同じバックエンドで Tabular 系のサービス、Apache Polaris、Lakekeeper、Snowflake Open Catalog、Apache Gravitino、Databricks Unity の Iceberg REST エンドポイントに接続できます。
-- **AWS S3 Tables (`s3tables`)**：Table Bucket に結び付いた AWS 管理の Iceberg カタログです。SigV4 署名を使用して Glue の REST エンドポイントから接続することもできます。
-- **Aliyun DLF (`dlf`)**：Iceberg と Hive では HMS 互換インターフェース経由で Data Lake Formation 1.0 に接続します。Paimon では REST 経由で DLF 2.5 以降に接続します。
-- **Hadoop ファイルシステム (`hadoop`)**：ファイルベースの Iceberg メタデータを使用します。メタストアのデーモンが不要なため、独立したウェアハウスに適しています。
-- **JDBC カタログ (`jdbc`)**：Iceberg のメタデータを SQL データベース（Postgres、MySQL）に保存します。サービスを運用せずにトランザクション対応のメタストアを使いたい場合に適しています。
-- **Unity Catalog**：OAuth2 とカタログが払い出す認証情報を使用し、Iceberg REST バックエンド経由で接続します。
+- **Hive Metastore (`hms`)** は、長年使われてきた Thrift サービスです。シンプル認証または Kerberos 認証を使い、Hive、Iceberg、Paimon のテーブルを扱います。
+- **AWS Glue (`glue`)** は、AWS のマネージド Hive 互換カタログです。Hive バックエンド（`hive.metastore.type=glue`）としても、ネイティブの Iceberg Glue クライアント（`iceberg.catalog.type=glue`）としても接続できます。S3 Table Bucket を使う場合は、Glue の Iceberg REST エンドポイント経由でも接続できます。
+- **Iceberg REST (`rest`)** は、オープンな Iceberg REST Catalog 仕様に対応します。同じバックエンドで、Tabular 形式のサービス、Apache Polaris、Lakekeeper、Snowflake Open Catalog、Apache Gravitino、Databricks Unity の Iceberg REST エンドポイントを利用できます。
+- **AWS S3 Tables (`s3tables`)** は、Table Bucket にひも付いた AWS のマネージド Iceberg カタログです。SigV4 署名を使えば、Glue の REST エンドポイント経由でも接続できます。
+- **Aliyun DLF (`dlf`)** では、Iceberg と Hive に Data Lake Formation 1.0 の HMS 互換インターフェースを使います。Paimon では DLF 2.5+ に REST 経由で接続します。
+- **Hadoop ファイルシステム (`hadoop`)** は、Iceberg のメタデータをファイルで管理します。メタストアのデーモンが不要なので、外部サービスを使わずに完結するウェアハウスに適しています。
+- **JDBC カタログ (`jdbc`)** は、Iceberg のメタデータを SQL データベース（Postgres、MySQL）に保存します。メタストアサービスを運用せずにトランザクション対応のメタストアが必要な場合に適しています。
+- **Unity Catalog** には Iceberg REST バックエンド経由で接続し、OAuth2 と払い出された認証情報を使います。
 
 **主な用語**
 
-- **`type`**：カタログの種類です。`iceberg`、`hms`、`paimon`、`hudi`、`jdbc` などを指定します。
-- **`iceberg.catalog.type`**：Iceberg カタログ内で使用するメタストアドライバーです。`hms`、`rest`、`glue`、`dlf`、`jdbc`、`hadoop`、`s3tables` のいずれかを指定します。
-- **`hive.metastore.type`**：Hive 系カタログに対応する切り替え項目です。`hms`（デフォルト）、`glue`、`dlf` のいずれかを指定します。
-- **カタログが払い出す認証情報（Vended credentials）**：REST カタログからテーブルごとに短期間有効なストレージ認証情報を取得する Apache Doris の機能です。カタログのプロパティにアクセスキーを手動で設定せずに済みます。
-- **ウェアハウス**：カタログが新しいテーブルを作成する際のストレージのルートです。`hadoop` では必須で、ほとんどのほかのバックエンドでは任意です。
+- **`type`** は、カタログの種類を指定します。`iceberg`、`hms`、`paimon`、`hudi`、`jdbc` などがあります。
+- **`iceberg.catalog.type`** は、Iceberg カタログで使うメタストアドライバーを指定します。`hms`、`rest`、`glue`、`dlf`、`jdbc`、`hadoop`、`s3tables` のいずれかひとつを選びます。
+- **`hive.metastore.type`** は、Hive 形式のカタログに対応する同等の設定です。`hms`（デフォルト）、`glue`、または `dlf` を指定します。
+- **認証情報の払い出し**は、Apache Doris が REST カタログに対し、有効期間の短いストレージ認証情報をテーブルごとに要求する機能です。カタログのプロパティにアクセスキー（AK）を手動で設定する必要がありません。
+- **ウェアハウス**は、カタログが新しいテーブルを書き込むストレージのルートです。`hadoop` では必須で、ほとんどの他のバックエンドでは任意です。
 
-## Apache Doris のカタログ連携の仕組み {#how}
+## Apache Doris のカタログ連携はどのように動作する？ {#how}
 
-Apache Doris のカタログ連携では、`CREATE CATALOG` 時に選択したバックエンドドライバーを通じてメタデータ操作を行います。データの読み書きには、BE が使用する共通のストレージレイヤーを使用します。
+Apache Doris のカタログ連携は、`CREATE CATALOG` の実行時に選択したバックエンドドライバーにメタデータのリクエストを振り分けます。データの読み書きには、BE が既に使っている統合ストレージ層を利用します。
 
-1. **バックエンドを選択します。** Apache Doris の `IcebergExternalCatalogFactory` は `iceberg.catalog.type` に応じて、`IcebergHMSExternalCatalog`、`IcebergGlueExternalCatalog`、`IcebergRestExternalCatalog`、`IcebergDLFExternalCatalog`、`IcebergJdbcExternalCatalog`、`IcebergHadoopExternalCatalog`、`IcebergS3TablesExternalCatalog` のいずれかを生成します。Hive 系のカタログも `hms` ドライバーと `hive.metastore.type` を通じて同様に処理されます。
-2. **メタデータを取得します。** 選択したバックエンドは、固有のプロトコル（HMS は Thrift、Glue は AWS SDK、REST は HTTP）を使って、`SHOW DATABASES`、スキーマの取得、スナップショットの参照、パーティションの一覧取得を処理します。
-3. **ストレージに接続します。** 指定した認証情報（`s3.access_key`、`oss.endpoint`、REST カタログが払い出す認証情報）は、BE が Parquet、ORC、Avro ファイルを読み取るための共通のストレージレイヤーに渡されます。
-4. **キャッシュで高速化します。** スキーマ、テーブルオブジェクト、マニフェスト、ビューは、`meta.cache.iceberg.*` のキーを使ってカタログごとにキャッシュされます。キャッシュの削除方法については[メタデータキャッシュ](./metadata-cache)を参照してください。
-5. **計画して実行します。** その後は Apache Doris の内部クエリと同じ MPP パイプラインで処理され、同じデータキャッシュ、マテリアライズドビューの書き換え、ベクトル化実行を利用します。
+1. **バックエンドを選択する。** Apache Doris の `IcebergExternalCatalogFactory` は、`iceberg.catalog.type` の値に応じて、`IcebergHMSExternalCatalog`、`IcebergGlueExternalCatalog`、`IcebergRestExternalCatalog`、`IcebergDLFExternalCatalog`、`IcebergJdbcExternalCatalog`、`IcebergHadoopExternalCatalog`、`IcebergS3TablesExternalCatalog` のいずれかひとつをインスタンス化します。Hive 系のカタログでも同様に、`hms` ドライバーと `hive.metastore.type` によって接続先が決まります。
+2. **メタデータを取得する。** 選択したバックエンドは、固有のプロトコルや SDK（HMS では Thrift、Glue では AWS SDK、REST では HTTP）を使って、`SHOW DATABASES`、スキーマの取得、スナップショットの検索、パーティションの一覧取得を処理します。
+3. **ストレージアクセスを設定する。** 指定した認証情報や接続設定（`s3.access_key`、`oss.endpoint`、REST カタログが払い出す認証情報）は、BE が Parquet、ORC、Avro ファイルの読み取りに使う統合ストレージ層に渡されます。
+4. **キャッシュで高速化する。** スキーマ、テーブルオブジェクト、マニフェスト、ビューは、`meta.cache.iceberg.*` キーの設定に従ってカタログごとにキャッシュされます。キャッシュからエントリを削除する仕組みについては、[メタデータキャッシュ](./metadata-cache)を参照してください。
+5. **実行計画を立てて実行する。** 以降は Apache Doris の内部クエリと同じ MPP パイプラインを使います。データキャッシュ、マテリアライズドビューによるクエリの書き換え、ベクトル化実行も共通です。
 
 ## クイックスタート {#quick-start}
 
@@ -101,32 +100,32 @@ SELECT region, SUM(amount) FROM sales.orders WHERE dt = '2026-05-01' GROUP BY re
 +--------+-----------+
 ```
 
-`SHOW CATALOGS` を実行すると、`iceberg_rest` が `internal` とともに表示されます。PROPERTIES ブロックを Glue、HMS、S3 Tables 用の設定に変更しても、同じ形のクエリを使用できます。変わるのは接続設定だけです。
+`SHOW CATALOGS` を実行すると、`iceberg_rest` が `internal` と並んで表示されます。Glue、HMS、S3 Tables のいずれかをバックエンドに使う場合も、接続設定の PROPERTIES ブロックだけを差し替えれば、同じ形式のクエリを使えます。
 
-## Apache Doris のカタログ連携を使う場面 {#when}
+## Apache Doris のカタログ連携が適しているのはどんなとき？ {#when}
 
-レイクハウスのメタデータがすでに外部サービスにあり、データを移動せずに単一のエンジンから読み書きしたい場合に、Apache Doris のカタログ連携を使用します。
+レイクハウスのメタデータが既に外部サービスにあり、データを移動せずに単一のエンジンで読み書きしたい場合に、Apache Doris のカタログ連携を使います。
 
 **適しているケース**
 
-- Hive Metastore、Glue、DLF、または Iceberg REST サービスをすでに利用しているデータレイクを、データを移動せずに Apache Doris から読み書きする場合。
-- リージョンやベンダーをまたぐ処理を行う場合。たとえば、あるアカウントの Glue カタログを読み取り、別のアカウントの Polaris カタログと結合できます。フェデレーションについては[マルチカタログ](./multi-catalog)を参照してください。
-- カタログサービス間で移行する場合。移行元と移行先を別々のカタログとして接続して並行運用し、準備ができたら切り替えます。
-- エンジンが長期間有効なストレージキーを扱わないよう、カタログが払い出す認証情報を必要とするクラウドネイティブな環境。
-- メタストアのデーモンを運用するほどの規模ではない、ファイルベースまたは単一テナントの Iceberg データレイク。`hadoop` バックエンドはファイルシステムからメタデータを直接読み取ります。
+- Hive Metastore、Glue、DLF、または Iceberg REST サービスで運用している既存のデータレイクを、データを移動せずに Apache Doris から読み書きする場合。
+- リージョンやベンダーをまたぐ処理。たとえば、ひとつのアカウントにある Glue カタログを読み取り、別のアカウントにある Polaris カタログのデータと結合する場合です。フェデレーションについては、[マルチカタログ](./multi-catalog)を参照してください。
+- カタログサービス間の移行。新旧両方のサービスをそれぞれ別のカタログとして接続し、並行運用したうえで、準備が整った時点で切り替えます。
+- エンジンに長期間有効なストレージキーを渡さずに運用するため、認証情報の払い出しが必要なクラウドネイティブ環境。
+- メタストアのデーモンを運用するほどでもない、ファイルベースまたはシングルテナントの Iceberg データレイク。`hadoop` バックエンドはファイルシステムから直接メタデータを読み取ります。
 
 **適していないケース**
 
-- Confluent Schema Registry のような運用向けメタデータストア。これらはテーブルではなく、データ転送時の形式を記述します。
-- Apache Doris をデータレイクのメタデータの正本として使用する場合。書き込みは接続先のカタログに反映されますが、Apache Doris 自体はそのカタログではありません。Apache Doris が管理するテーブルには `internal` カタログを使用してください。
-- カタログが存在しない状態で生ファイルを読み取る場合。空のカタログを立ち上げる代わりに、[Table Value Function](../lakehouse/file-analysis)（`s3()`、`hdfs()`、`local()`）を使用してください。
+- Confluent Schema Registry のような運用向けのメタデータストアを接続する用途。こうしたストアは通信時のデータ形式を定義するもので、テーブルの定義は扱いません。
+- データレイクのメタデータの正本を Apache Doris で管理する用途。書き込みは接続先のカタログに反映され、メタデータの管理はそのカタログが担います。Apache Doris だけで管理するテーブルには `internal` カタログを使います。
+- カタログが存在しない状態で生のファイルを読み取る用途。この場合は空のカタログを作成せず、[テーブル値関数](../lakehouse/file-analysis)（`s3()` または `hdfs()`）を使います。
 
 ## 関連ドキュメント {#further-reading}
 
-- [マルチカタログ](./multi-catalog)：ここで接続したカタログ間の結合を可能にするフェデレーションレイヤー。
-- [データレイクのテーブル管理](./managing-lake-table)：カタログ接続後の Iceberg と Hive テーブルの書き込み、スキーマ変更、ライフサイクル管理。
-- [Iceberg カタログ](../lakehouse/catalogs/iceberg-catalog)：各プロパティのリファレンス、バージョン対応表、バックエンド別の機能対応表。
-- [AWS Glue](../lakehouse/metastores/aws-glue)、[Iceberg REST カタログ](../lakehouse/metastores/iceberg-rest)、[Hive Metastore](../lakehouse/metastores/hive-metastore)、[Aliyun DLF](../lakehouse/metastores/aliyun-dlf)：各バックエンドの接続手順と例。
-- [カタログの概要](../lakehouse/catalog-overview)：すべてのバックエンドに適用される共通プロパティ（`include_database_list`、大文字と小文字の区別、更新）。
-- [メタデータキャッシュ](./metadata-cache)：メタデータの鮮度を保ちながら、繰り返し実行するクエリを高速化するキャッシュの仕組み。
-- [Iceberg](./iceberg)：七種類の Iceberg カタログバックエンドで Doris が提供するエンジン側の機能。
+- [マルチカタログ](./multi-catalog)では、接続したカタログをまたいで結合できるフェデレーション層について説明します。
+- [レイクテーブルの管理](./managing-lake-table)では、カタログ接続後の Iceberg テーブルと Hive テーブルへの書き込み、スキーマの変更、ライフサイクル管理について説明します。
+- [Iceberg カタログ](../lakehouse/catalogs/iceberg-catalog)では、バックエンドごとのプロパティリファレンス、バージョン対応表、機能対応表を確認できます。
+- [AWS Glue](../lakehouse/metastores/aws-glue)、[Iceberg REST Catalog](../lakehouse/metastores/iceberg-rest)、[Hive Metastore](../lakehouse/metastores/hive-metastore)、[Aliyun DLF](../lakehouse/metastores/aliyun-dlf)では、バックエンドごとの詳しい接続手順と設定例を確認できます。
+- [カタログの概要](../lakehouse/catalog-overview)では、バックエンドに共通するプロパティ（`include_database_list`、大文字と小文字の区別、リフレッシュ）について説明します。
+- [メタデータキャッシュ](./metadata-cache)では、メタデータの鮮度を保ちながら繰り返し実行するクエリを高速化するキャッシュの仕組みを説明します。
+- [Iceberg](./iceberg)では、七つの Iceberg カタログバックエンドのどれを使っていても、Doris がエンジン側で提供する機能について説明します。

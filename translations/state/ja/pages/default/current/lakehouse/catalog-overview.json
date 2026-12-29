@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalog-overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/lakehouse/catalog-overview.md",
-    "sourceCommit": "760f39cf851380b77bf7e2cd927e7a0b516c71b4",
-    "sourceHash": "23fb0e4fb051e2be8fcd559ebf21d7561ff76d1d028e36d103c02308df2c9df4",
-    "sourceTechnicalHash": "1c5994dbee9a96eb78cb2e2e621046505894fb370db52957ddf97c8b9a2eb028",
-    "targetHash": "170f0225b546598dd667e1988441362c8a60ad82dfe9c8d60f077baac57ee4e4",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "879cea297030b5063f1e1abbc72edf23dfbe2a72414762b6ffdb1f9f8f23fc2f",
+    "sourceTechnicalHash": "8f36a4233a78666a01639f88dbc80064e148ba47c30c6e8c6d2feec53accef08",
+    "targetHash": "1fce7b850082ea3db182409e947e0a81d022e62f4a7bb505f0fde543d82c3498",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-19T18:50:32.959Z",
+    "translatedAt": "2026-12-29T01:09:34.029Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
+      "previousSourceHash": "23fb0e4fb051e2be8fcd559ebf21d7561ff76d1d028e36d103c02308df2c9df4",
+      "previousTargetHash": "170f0225b546598dd667e1988441362c8a60ad82dfe9c8d60f077baac57ee4e4",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 265,
+        "ratio": 0.0037735849056603774
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "23fb0e4fb051e2be8fcd559ebf21d7561ff76d1d028e36d103c02308df2c9df4",
-      "targetHash": "170f0225b546598dd667e1988441362c8a60ad82dfe9c8d60f077baac57ee4e4",
+      "sourceHash": "879cea297030b5063f1e1abbc72edf23dfbe2a72414762b6ffdb1f9f8f23fc2f",
+      "targetHash": "1fce7b850082ea3db182409e947e0a81d022e62f4a7bb505f0fde543d82c3498",
       "warnings": [],
       "history": [
         {
@@ -35,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/lakehouse/catalog-overview.md",
-        "blob": "0eda7c8630208bb9cde6789aa6fa88d234cc2236"
+        "blob": "622329654b7dc7b2d4208a07b3dfaea40d9f68e8"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalog-overview.md",
-        "blob": "816f6c2142597bf830b8b0ff18816cb4b76fc601"
+        "blob": "32ccf316471aef5db7bbc059ca8b95df6c81fd20"
       }
     }
   }
