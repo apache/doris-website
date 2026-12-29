@@ -4422,16 +4422,13 @@
     "message": "매월"
   },
   "landing.CommunityRoadmap.011": {
-    "message": "정기 유지 관리 중이며 대략 매월 4.1.x 패치가 릴리스됩니다."
+    "message": "정기 유지 관리 중이며 대략 매월 {version}.x 패치가 릴리스됩니다."
   },
   "landing.roadmap.data.011": {
     "message": "계획됨"
   },
-  "landing.roadmap.data.012": {
-    "message": "2026년 12월"
-  },
-  "landing.CommunityRoadmap.012": {
-    "message": "4.2.0이 출시되었습니다. 앞으로 매월 한 번씩 4.2.x 패치 버전을 출시합니다."
+  "landing.roadmap.releaseNotes": {
+    "message": "{version} 릴리스 노트"
   },
   "landing.roadmap.data.013": {
     "message": "2027년 2월"

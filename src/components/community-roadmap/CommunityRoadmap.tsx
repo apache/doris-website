@@ -57,6 +57,19 @@ interface ReleasePlanEntry {
     description: string;
 }
 
+function monthlyRelease(version: string): ReleasePlanEntry {
+    return {
+        version,
+        stage: 'shipping',
+        status: translate({id: "landing.roadmap.data.009", message: "In maintenance"}),
+        timing: translate({id: "landing.roadmap.data.010", message: "Monthly"}),
+        description: translate(
+            {id: "landing.CommunityRoadmap.011", message: "Under regular maintenance, with a {version}.x patch release roughly every month."},
+            {version},
+        ),
+    };
+}
+
 const RELEASE_PLAN: ReleasePlanEntry[] = [
     {
         version: '4.0',
@@ -65,20 +78,8 @@ const RELEASE_PLAN: ReleasePlanEntry[] = [
         timing: translate({id: "landing.roadmap.data.008", message: "Aug 2026"}),
         description: translate({id: "landing.CommunityRoadmap.010", message: "The maintenance window is closing with a final 4.0.x patch release."}),
     },
-    {
-        version: '4.1',
-        stage: 'shipping',
-        status: translate({id: "landing.roadmap.data.009", message: "In maintenance"}),
-        timing: translate({id: "landing.roadmap.data.010", message: "Monthly"}),
-        description: translate({id: "landing.CommunityRoadmap.011", message: "Under regular maintenance, with a 4.1.x patch release roughly every month."}),
-    },
-    {
-        version: '4.2',
-        stage: 'shipping',
-        status: translate({id: "landing.roadmap.data.009", message: "In maintenance"}),
-        timing: translate({id: "landing.roadmap.data.012", message: "Dec 2026"}),
-        description: translate({id: "landing.CommunityRoadmap.012", message: "4.2.0 has been released. A new 4.2.x patch release follows each month."}),
-    },
+    monthlyRelease('4.1'),
+    monthlyRelease('4.2'),
     {
         version: '5.0',
         stage: 'planned',
@@ -166,7 +167,20 @@ export default function CommunityRoadmap(): JSX.Element {
                                     key={entry.version}
                                 >
                                     <span className="community-roadmap__release-marker" aria-hidden="true" />
-                                    <span className="community-roadmap__release-version">{entry.version}</span>
+                                    {entry.stage === 'shipping' ? (
+                                        <Link
+                                            className="community-roadmap__release-version"
+                                            to={`/releases/v${entry.version}/release-${entry.version}.0`}
+                                            aria-label={translate(
+                                                {id: "landing.roadmap.releaseNotes", message: "Release notes for {version}"},
+                                                {version: `${entry.version}.0`},
+                                            )}
+                                        >
+                                            {entry.version}
+                                        </Link>
+                                    ) : (
+                                        <span className="community-roadmap__release-version">{entry.version}</span>
+                                    )}
                                     <div className="community-roadmap__release-head">
                                         <span className="community-roadmap__release-status">{entry.status}</span>
                                         <span className="community-roadmap__release-timing">{entry.timing}</span>

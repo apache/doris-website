@@ -341,6 +341,21 @@
     line-height: 1;
 }
 
+a.community-roadmap__release-version {
+    justify-self: start;
+    text-decoration: underline 2px var(--brand-primary-glow);
+    text-underline-offset: 5px;
+
+    &:hover {
+        color: var(--brand-accent);
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--brand-accent);
+        outline-offset: 4px;
+    }
+}
+
 .community-roadmap__release-head {
     display: flex;
     align-items: center;

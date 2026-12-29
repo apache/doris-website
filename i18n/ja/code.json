@@ -4616,16 +4616,13 @@
     "message": "毎月"
   },
   "landing.CommunityRoadmap.011": {
-    "message": "通常の保守を継続し、およそ毎月 4.1.x パッチをリリースします。"
+    "message": "通常の保守を継続し、およそ毎月 {version}.x パッチをリリースします。"
   },
   "landing.roadmap.data.011": {
     "message": "計画中"
   },
-  "landing.roadmap.data.012": {
-    "message": "2026 年 12 月"
-  },
-  "landing.CommunityRoadmap.012": {
-    "message": "4.2.0 をリリースしました。今後は毎月 1 回、4.2.x のパッチ版をリリースします。"
+  "landing.roadmap.releaseNotes": {
+    "message": "{version} のリリースノート"
   },
   "landing.roadmap.data.013": {
     "message": "2027 年 2 月"

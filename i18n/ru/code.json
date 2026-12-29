@@ -4422,16 +4422,13 @@
     "message": "Ежемесячно"
   },
   "landing.CommunityRoadmap.011": {
-    "message": "Регулярная поддержка с выпуском патчей 4.1.x примерно раз в месяц."
+    "message": "Регулярная поддержка с выпуском патчей {version}.x примерно раз в месяц."
   },
   "landing.roadmap.data.011": {
     "message": "Запланировано"
   },
-  "landing.roadmap.data.012": {
-    "message": "Декабрь 2026 г."
-  },
-  "landing.CommunityRoadmap.012": {
-    "message": "Версия 4.2.0 выпущена. Теперь каждый месяц будет выходить одно обновление 4.2.x с исправлениями."
+  "landing.roadmap.releaseNotes": {
+    "message": "Примечания к выпуску {version}"
   },
   "landing.roadmap.data.013": {
     "message": "Февраль 2027 г."
