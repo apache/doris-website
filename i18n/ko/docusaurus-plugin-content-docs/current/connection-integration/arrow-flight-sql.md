@@ -72,6 +72,12 @@ Arrow Flight SQL을 사용하려면 Doris FE와 BE에서 Arrow Flight SQL 서비
 | FE | `fe/log/fe.log` | `Arrow Flight SQL service is started` |
 | BE | `be/log/be.INFO` | `Arrow Flight Service bind to host` |
 
+## 인증 및 메타데이터 가시성
+
+4.1 시리즈에서는 4.1.6부터, 4.2 시리즈에서는 4.2.0부터 [인증 통합에 연결된](../sql-manual/sql-statements/account-management/CREATE-USER.md) 계정은 Flight SQL을 통해 로컬 비밀번호 인증을 사용할 수 없습니다. 계정의 인증 방식을 변경하기 전에 클라이언트의 로그인 방식을 확인하세요.
+
+4.1.6과 현재 개발 버전에서 `GetCatalogs`는 현재 계정으로 볼 수 있는 Catalog만 이름순으로 정렬하여 반환합니다. `internal`이 첫 번째 항목이라고 가정하지 말고 이름으로 Catalog를 선택하세요. 4.2.0에서는 여전히 `internal`이 첫 번째로 표시됩니다. 이 목록만으로는 Catalog 내 데이터를 읽을 권한이 있는지 확인할 수 없습니다.
+
 ## 준비된 쿼리에 파라미터 바인딩 {#binding-parameters-to-prepared-queries}
 
 4.1.5부터 Arrow Flight SQL은 준비된 쿼리에 스칼라 파라미터 한 행을 바인딩할 수 있습니다. 4.2.0에서도 지원됩니다. 실행하기 전에 모든 `?` 자리 표시자에 값을 지정합니다. `NULL`도 바인딩할 수 있으며, 실행할 때마다 새 값으로 구성된 행을 바인딩해 같은 준비된 쿼리를 여러 번 실행할 수 있습니다.

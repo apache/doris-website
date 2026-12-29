@@ -2,7 +2,7 @@
 {
     "title": "Azure Storage",
     "language": "ko",
-    "description": "Azure Storage에서 Apache Doris로 데이터를 적재하는 방법을 설명합니다. S3 Load를 통한 비동기 적재와 TVF를 통한 동기 적재의 전체 절차와 예제를 제공합니다.",
+    "description": "Azure Blob Storage에서 Apache Doris로 데이터를 일괄 적재하거나 순서대로 또는 일회성으로 적재하는 데 사용할 수 있는 S3 Load, S3 TVF, Streaming Job을 비교합니다.",
     "keywords": [
         "Azure Storage 데이터 적재",
         "Doris Azure Blob",
@@ -18,25 +18,24 @@
 <!-- Knowledge type: Operational steps -->
 <!-- Applicable scenario: Importing data from Azure Storage into Apache Doris -->
 
-Apache Doris는 Azure Storage(Azure Blob Storage)에서 파일을 가져오는 기능을 지원합니다. 이 문서에서는 대표적인 두 가지 데이터 적재 방식을 설명합니다. 데이터 규모와 실시간 처리 요구 사항에 따라 적절한 방식을 선택할 수 있습니다.
+Apache Doris는 Azure Blob Storage에서 파일을 적재할 수 있습니다. 파일이 유입되는 방식, 데이터 규모, 지연 시간 요구 사항에 따라 적재 방식을 선택하세요.
 
 ## 방식 선택 {#method-selection}
 
-다음 표에서 두 가지 데이터 적재 방식의 주요 차이점을 비교하여 적절한 방식을 빠르게 선택할 수 있습니다.
-
-| 데이터 적재 방식 | 실행 방식 | 적합한 시나리오 | 참고 문서 |
+| 데이터 적재 방식 | 실행 모드 | 적용 시나리오 | 참고 문서 |
 |----------|----------|----------|----------|
-| S3 Load | 비동기 | 대규모 데이터 적재, 백그라운드 작업 예약이 필요한 경우 | [Broker Load 사용 설명서](../import-way/broker-load-manual.md) |
-| TVF (Table-Valued Function) | 동기 | 임시 쿼리, 소규모 배치 데이터 적재, 빠른 검증 |  |
+| S3 Load | 비동기 | 대규모 데이터 적재, 백그라운드 스케줄링이 필요한 경우 | [Broker Load 매뉴얼](../import-way/broker-load-manual.md) |
+| TVF(테이블 반환 함수) | 동기 | 임시 쿼리, 소규모 배치 데이터 적재, 빠른 검증 |  |
+| Streaming Job | 비동기 배치 | 새 Blob을 이름순으로 적재하거나 지정된 파일 집합을 백필하는 경우(Doris 4.2.0+) | [순차 적재](../import-way/streaming-job/continuous-load-azure-ordered.md) · [일회성 적재](../import-way/streaming-job/continuous-load-azure-one-time.md) |
 
 ## 사전 요구 사항 {#prerequisites}
 
-어느 방식을 사용하든 Azure Storage에서 데이터를 적재하기 전에 다음 설정을 확인하세요.
+아래 S3 Load 및 TVF 예제에서는 다음 설정을 사용합니다.
 
 - **HTTPS 전송**: Azure Storage는 기본적으로 HTTPS 전송을 요구합니다(스토리지 계정의 `Secure transfer required: Enabled` 설정에 해당). `s3_client_http_scheme = https`를 Doris의 `be.conf`에 설정해야 정상적으로 액세스할 수 있습니다.
 - **리전 생략 가능**: Azure 호환 S3 프로토콜의 속성에서 `s3.region` 매개변수는 생략할 수 있습니다.
-- **액세스 자격 증명**: Azure Storage 계정의 Access Key(AK)와 Secret Key(SK)를 준비하세요.
-- **Endpoint 형식**: `<StorageAccount>.blob.core.windows.net` 형식의 Endpoint 주소를 사용하세요.
+- `s3.access_key`에는 스토리지 계정 이름을, `s3.secret_key`에는 계정 키를 설정하세요. [Azure Blob 연결 설정](../../../lakehouse/storages/azure-blob.md)을 참조하세요.
+- **엔드포인트 형식**: `<StorageAccount>.blob.core.windows.net` 형식의 엔드포인트 주소를 사용하세요.
 
 :::caution 주의
 BE 설정에서 HTTPS를 활성화하지 않으면 프로토콜 불일치로 인해 데이터 적재에 실패합니다. 데이터 적재 작업을 수행하기 전에 위 설정을 완료하세요.
@@ -93,8 +92,8 @@ WITH S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>"
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>"
 )
 PROPERTIES
 (
@@ -109,8 +108,8 @@ PROPERTIES
 | `provider` | 객체 스토리지 제공자를 식별할 수 있도록 `AZURE`로 설정해야 합니다. |
 | `s3.endpoint` | Azure Blob 서비스 주소이며, 형식은 `<StorageAccount>.blob.core.windows.net`입니다. |
 | `s3.region` | Azure 환경에서는 생략할 수 있습니다. |
-| `s3.access_key` | Azure Storage 계정의 Access Key |
-| `s3.secret_key` | Azure Storage 계정의 Secret Key |
+| `s3.access_key` | Azure 스토리지 계정 이름 |
+| `s3.secret_key` | Azure 스토리지 계정 키 |
 | `timeout` | 데이터 적재 작업의 제한 시간(초 단위) |
 
 ### 4단계: 적재된 데이터 확인 {#step-4-verify-the-imported-data}
@@ -186,8 +185,8 @@ SELECT * FROM S3
     "provider" = "AZURE",
     "s3.endpoint" = "StorageAccountA.blob.core.windows.net",
     "s3.region" = "westus3",
-    "s3.access_key" = "<your-ak>",
-    "s3.secret_key" = "<your-sk>",
+    "s3.access_key" = "<account-name>",
+    "s3.secret_key" = "<account-key>",
     "column_separator" = ",",
     "csv_schema" = "user_id:int;name:string;age:int"
 );
@@ -247,7 +246,7 @@ mysql> select * from test_s3load;
 1. `s3_client_http_scheme = https`가 BE 노드의 `be.conf`에 설정되어 있고, 설정을 적용하기 위해 BE를 재시작했는지 확인하세요.
 2. Azure Storage 계정에서 `Secure transfer required`가 활성화되어 있으면 HTTPS를 사용해야 합니다.
 3. `s3.endpoint`의 형식이 올바른지 확인하세요. 프로토콜 접두사 없이 `<StorageAccount>.blob.core.windows.net` 형식이어야 합니다.
-4. AK/SK가 유효하고 대상 Bucket에 대한 읽기 권한이 있는지 확인하세요.
+4. 스토리지 계정 이름과 계정 키가 유효하고 대상 컨테이너에 대한 읽기 권한이 있는지 확인하세요.
 
 ### Q3: `s3.region`은 필수인가요? {#q3-is-s3region-required}
 
@@ -262,8 +261,8 @@ S3 Load의 `DATA INFILE`과 TVF의 `uri` 모두 `s3://<bucket_name>/<object_path
 | 증상 | 가능한 원인 | 해결 방법 |
 |------|----------|----------|
 | 데이터 적재 작업에서 연결 오류 발생 | BE에서 HTTPS가 활성화되지 않음 | `s3_client_http_scheme = https`를 `be.conf`에 설정하고 BE를 재시작하세요. |
-| 권한 또는 인증 오류 발생 | 잘못된 AK/SK 또는 권한 부족 | Access Key와 Secret Key가 올바른지 확인하고, 대상 컨테이너에 대한 읽기 권한을 확인하세요. |
-| Endpoint 주소를 확인할 수 없음 | Endpoint에 프로토콜 접두사가 포함되어 있거나 철자가 잘못됨 | `<StorageAccount>.blob.core.windows.net`을 사용하고 `https://`와 같은 접두사는 포함하지 마세요. |
+| 권한 또는 인증 오류 발생 | 계정 이름이나 키가 잘못되었거나 권한이 부족함 | 스토리지 계정 이름과 계정 키가 올바른지 확인하고 대상 컨테이너에 대한 읽기 권한을 확인하세요. |
+| 엔드포인트 주소를 확인할 수 없음 | 엔드포인트에 프로토콜 접두사가 포함되어 있거나 철자가 잘못됨 | `<StorageAccount>.blob.core.windows.net`을 사용하고 `https://`와 같은 접두사는 포함하지 마세요. |
 | 데이터 적재 작업 시간 초과 | 데이터 규모가 크거나 네트워크가 느림 | `timeout` 값을 `PROPERTIES`에서 늘리세요. |
 
 ## 관련 문서 {#related-documents}

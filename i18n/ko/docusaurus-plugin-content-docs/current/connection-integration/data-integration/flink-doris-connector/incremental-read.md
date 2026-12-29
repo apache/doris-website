@@ -8,7 +8,7 @@
 
 # Doris Changelog를 사용한 증분 읽기 {#incremental-reading-with-doris-changelog}
 
-changelog가 활성화된 Doris 테이블(`"changelog.enable" = "true"`)에서는 Flink Doris Connector가 행 단위 변경 사항을 지속적으로 읽을 수 있습니다. 새 컨슈머가 `initial` 모드로 시작하면 먼저 현재 테이블 스냅샷을 읽고 증분 읽기로 전환합니다. 이 전환에 필요한 변경 사항이 소스 테이블의 changelog 보존 기간 안에 남아 있어야 합니다.
+changelog가 활성화된 Doris 테이블(`"changelog.enable" = "true"`)에서는 Flink Doris Connector가 행 단위 변경 사항을 지속적으로 읽을 수 있습니다. 새 컨슈머가 `initial` 모드로 시작하면 먼저 현재 테이블 스냅샷을 읽고, 스냅샷 읽기 완료 상태를 기록하는 Flink Checkpoint가 성공하면 증분 읽기로 전환합니다. 이 전환에 필요한 변경 사항은 소스 테이블의 changelog 보존 기간 내에 있어야 합니다.
 
 :::info 버전 요구 사항
 이 기능을 사용하려면 Flink Doris Connector 26.4.0 이상과 Doris 5.0.0 이상이 필요합니다. Doris changelog는 Doris 5.0.0의 실험적 기능이며, FE 설정에서 `enable_feature_changelog = true`로 활성화해야 합니다. 테이블에서 활성화하는 방법, 지원하는 테이블 모델, 제한 사항은 [Changelog](../../../data-operate/incremental/changelog.md)를 참조하세요.
@@ -67,7 +67,7 @@ SELECT * FROM student_changelog;
 | 모드 | 동작 |
 | ---- | -------- |
 | `snapshot` | 현재 스냅샷을 읽고 중지합니다. 기본 모드입니다. |
-| `initial` | 현재 스냅샷을 읽고, 스냅샷 읽기가 완료되면 Doris changelog를 지속적으로 읽도록 전환합니다. |
+| `initial` | 현재 스냅샷을 읽고, 모든 스냅샷 분할 영역의 읽기가 완료되고 스냅샷 읽기 완료 상태를 기록하는 Checkpoint가 성공하면 Doris changelog를 지속적으로 읽도록 전환합니다. |
 | `latest` | 스냅샷을 건너뛰고 작업 시작 후 생성된 변경 사항을 읽습니다. |
 | `from-timestamp` | 스냅샷을 건너뛰고 `source.scan.timestamp`에 `yyyy-MM-dd HH:mm:ss` 형식으로 지정한 시각부터 변경 사항을 읽습니다. 지정한 시각도 포함됩니다. |
 
@@ -89,11 +89,11 @@ Connector는 Doris `@incr` 쿼리를 통해 변경 사항을 읽습니다. 요�
 ## 참고 사항 {#notes}
 
 - 증분 읽기에는 Arrow Flight SQL을 사용합니다. Connector가 이를 기본적으로 활성화하고 포트를 자동으로 찾습니다.
-- Flink Checkpoint를 활성화하세요.
-- Doris `changelog.ttl_seconds`의 기본값은 `86400`초(하루)이며, `0`보다 커야 합니다. 만료는 Flink 작업이나 Checkpoint를 기다리지 않습니다. TTL을 늘려도 물리적으로 정리된 레코드는 복구할 수 없습니다.
-- 초기 스냅샷 소요 시간, 소비 지연으로 쌓인 변경 사항, 장애 후 복구하여 최신 상태를 따라잡는 데 필요한 시간을 모두 포함하고 여유를 더해 TTL을 설정하세요. 이전 Checkpoint나 Savepoint에서 복원할 때를 포함해 작업에 아직 필요한 가장 오래된 변경 사항의 경과 시간을 모니터링하세요.
+- Flink Checkpoint를 활성화하세요. `initial` 모드에서 체크포인트 기능이 비활성화되어 있거나 스냅샷 읽기 완료 상태를 기록하는 체크포인트가 한 번도 성공하지 않으면 스냅샷 읽기가 끝나도 증분 읽기가 시작되지 않습니다.
+- Doris `changelog.ttl_seconds`의 기본값은 `86400`초(하루)이며, `0`보다 커야 합니다. 변경 사항은 Flink 작업이나 해당 Checkpoint의 완료 여부와 관계없이 만료됩니다. TTL을 늘려도 물리적으로 정리된 레코드는 복구할 수 없습니다.
+- 초기 스냅샷을 읽는 시간, 누적된 변경 사항을 처리하는 시간, 장애 후 복구하여 최신 상태를 따라잡는 데 필요한 시간을 모두 고려하고 여유를 두어 TTL을 설정하세요. 이전 Checkpoint나 Savepoint에서 복원할 때도 작업에 여전히 필요한 가장 오래된 변경 사항이 생성된 후 얼마나 지났는지 모니터링하세요.
 - 자동 물리 정리를 사용하려면 BE에서도 `enable_feature_changelog = true`를 설정하고 자동 compaction을 활성화한 상태로 유지하세요. 물리 정리가 완료되기 전에도 증분 쿼리는 만료된 레코드를 필터링합니다. [Changelog 보존 및 정리](../../../data-operate/incremental/changelog.md#retention-and-cleanup)를 참조하세요.
-- 증분 읽기를 수행할 때 Doris는 읽기 범위 내에서 소스 테이블에 영향을 주는 진행 중인 트랜잭션이 완료되기를 기다립니다. 대기 시간이 초과되면 읽기가 오류를 반환합니다. Connector는 이 오류에 한해서만 동일한 읽기 범위를 `source.changelog.visible-wait-timeout`까지 재시도합니다(기본값: `5m`). Connector 재시도를 비활성화하려면 `0s`로 설정하세요. 다른 오류가 발생하면 즉시 실패합니다.
+- 증분 읽기를 수행할 때 Doris는 읽기 범위 내에서 소스 테이블에 영향을 주는 진행 중인 트랜잭션이 완료되기를 기다립니다. 대기 시간이 초과되면 읽기가 오류를 반환합니다. Connector는 이 오류가 발생한 경우에만 `source.changelog.visible-wait-timeout`에 설정된 시간(기본값: `5m`) 동안 동일한 범위의 읽기를 재시도합니다. Connector 재시도를 비활성화하려면 `0s`로 설정하세요. 다른 오류가 발생하면 즉시 실패합니다.
 
 ### Changelog 만료 후 복구 {#changelog-expiration-recovery}
 

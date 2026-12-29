@@ -145,6 +145,8 @@ ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 
 버전 4.1.6과 4.2.0에서는 [spill_aggregation_sink_mem_limit_bytes](../../sql-manual/basic-element/session-variables.md#spill_aggregation_sink_mem_limit_bytes)의 기본값을 64 GiB에서 64 MiB로 낮췄습니다. 이 임계값은 집계 스필이 시작된 후에만 적용됩니다. 업그레이드 후 디스크 쓰기 횟수가 달라지면 세션에 이전 설정이 남아 있는지 확인하세요. Doris는 4 GiB를 초과하는 값을 4 GiB로 제한합니다.
 
+4.1.6 및 4.2.0부터 FE는 스필 파티션 수, 재귀 깊이, 버퍼 크기, 정렬 병합 예산이 허용 범위를 벗어나면 해당 값을 가장 가까운 경곗값으로 조정합니다. 개발 버전에서는 새로 입력한 음수를 거부하고 음수가 아닌 값만 조정합니다. 이러한 설정을 조정한 후 `SHOW VARIABLES LIKE 'spill_%';`를 실행하여 현재 세션에 실제로 적용된 값을 확인하세요. 기본값과 허용 범위는 [스필 설정](../../sql-manual/basic-element/session-variables.md#spill-settings)을 참조하세요.
+
 ## 스필 상태 모니터링 {#monitor-spilling-status}
 
 <!-- Knowledge type: monitoring and operations -->

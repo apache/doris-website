@@ -272,6 +272,27 @@ PROPERTIES(
 - 2 GB를 초과하면 데이터가 여러 파일로 분할됩니다.
 - 파일을 분할할 때 데이터 한 행이 하나의 파일에 온전히 저장되도록 보장하므로 실제 파일 크기가 `max_file_size`와 정확히 같지는 않습니다.
 
+### 시나리오 6: 일련번호순으로 파일 정렬
+
+4.1 시리즈의 4.1.6부터, 4.2 시리즈의 4.2.0부터 다운스트림 도구가 파일 이름을 사전순으로 정렬하는 경우 `file_name_padding`을 사용하여 일련번호 앞에 영을 붙여 자릿수를 맞출 수 있습니다. 예를 들어 접두사가 같은 파일 중 `_10.csv`가 `_2.csv`보다 앞에 정렬되는 것을 방지할 수 있습니다. 이 설정에는 0부터 10까지의 정수를 지정할 수 있으며 기본값은 0(패딩 없음)입니다.
+
+내보내기 권한이 있는 계정을 사용하세요. 경로, 리전 및 자격 증명을 쓰기 가능한 S3 위치에 맞는 설정으로 바꾸세요.
+
+```sql
+SELECT 7 AS id
+INTO OUTFILE "s3://bucket/export/part_"
+FORMAT AS CSV
+PROPERTIES (
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
+    "s3.region" = "us-east-1",
+    "s3.access_key" = "<access_key>",
+    "s3.secret_key" = "<secret_key>",
+    "file_name_padding" = "5"
+);
+```
+
+`7`이 포함된 첫 번째 파일의 이름은 `_00000.csv`로 끝납니다. 일련번호가 지정한 자릿수를 초과해도 잘리지 않습니다. 병렬 내보내기 시 각 쓰기 인스턴스는 독립적으로 0부터 일련번호를 부여합니다. 패딩을 적용해도 쓰기 인스턴스 간의 행 순서는 보장되지 않습니다.
+
 ## 참고 사항 {#notes}
 
 <!-- Knowledge type: Configuration parameters / Troubleshooting -->
