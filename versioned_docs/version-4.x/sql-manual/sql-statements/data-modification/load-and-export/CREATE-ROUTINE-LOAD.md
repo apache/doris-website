@@ -10,7 +10,7 @@
 
 The Routine Load feature allows users to submit a resident import task that continuously reads data from a specified data source and imports it into Doris.
 
-Currently, it only supports importing CSV or Json format data from Kafka through unauthenticated or SSL authentication methods. [Example of importing Json format data](../../../../data-operate/import/import-way/routine-load-manual.md#import-examples)
+Routine Load supports importing CSV and JSON data from Kafka. [Example of importing JSON format data](../../../../data-operate/import/import-way/routine-load-manual.md#json-format-import)
 
 ## Syntax
 
@@ -150,9 +150,9 @@ FROM <data_source> [<data_source_properties>]
 >
 > 1. `<desired_concurrent_number>`
 >
->     The desired concurrency. A routine import job will be divided into multiple subtasks for execution. This parameter specifies how many tasks can run simultaneously for a job. Must be greater than 0. Default is 5.
+>     The desired concurrency. A routine import job will be divided into multiple subtasks for execution. This parameter specifies how many tasks can run simultaneously for a job. Must be greater than 0. The default is the FE setting `max_routine_load_task_concurrent_num` at job creation (default `256`).
 >
->    This concurrency is not the actual concurrency. The actual concurrency will be determined by considering the number of cluster nodes, load conditions, and data source conditions.
+>    The number of tasks is the minimum of the subscribed Kafka partition count, `desired_concurrent_number`, and `max_routine_load_task_concurrent_num`.
 >
 >    `"desired_concurrent_number" = "3"`
 >
@@ -160,11 +160,11 @@ FROM <data_source> [<data_source_properties>]
 >
 >    These three parameters represent:
 >
->     1. Maximum execution time for each subtask, in seconds. Must be greater than or equal to 1. Default is 10.
->     2. Maximum number of rows to read for each subtask. Must be greater than or equal to 200000. Default is 20000000.
+>     1. Maximum consumption time for each subtask, in seconds. Must be greater than or equal to 1. Default is 60.
+>     2. Maximum number of Kafka messages to read for each subtask. Must be greater than or equal to 200000. Default is 20000000.
 >     3. Maximum number of bytes to read for each subtask. Unit is bytes, range is 100MB to 10GB. Default is 1G.
 >
->     These three parameters are used to control the execution time and processing volume of a subtask. When any one reaches the threshold, the task ends.
+>     These three parameters are used to control the execution time and processing volume of a subtask. When any one reaches the threshold, the task ends. On versions with adaptive batching, Doris can raise the effective time, message count, and byte limits when processing a backlog.
 >
 >     ```text
 >     "max_batch_interval" = "20",
@@ -268,7 +268,7 @@ FROM <data_source> [<data_source_properties>]
 >
 > 13. `<max_filter_ratio>`
 >
->     Maximum filter ratio allowed within the sampling window. Must be between greater than or equal to 0 and less than or equal to 1. Default value is 0.
+>     Maximum filter ratio allowed within the sampling window. Must be between greater than or equal to 0 and less than or equal to 1. Default value is 1.0. The job also checks `max_error_number`, which defaults to 0.
 >
 >     The sampling window is `max_batch_rows * 10`. If within the sampling window, error rows/total rows exceeds `max_filter_ratio`, the routine job will be suspended and require manual intervention to check data quality issues.
 >

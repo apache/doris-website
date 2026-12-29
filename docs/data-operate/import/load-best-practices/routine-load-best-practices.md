@@ -64,8 +64,8 @@ Routine Load adopts a two-level scheduling model:
 | State          | Meaning                                                          |
 | -------------- | ---------------------------------------------------------------- |
 | NEED_SCHEDULE  | Waiting for the first scheduling or needs to be rescheduled      |
-| RUNNING        | Consuming normally                                               |
-| PAUSED         | Paused either actively or due to an exception, can auto-resume   |
+| RUNNING        | Tasks created, check progress to confirm consumption                                               |
+| PAUSED         | Paused either actively or due to an exception, auto-resume depends on the cause   |
 | CANCELLED      | Terminated due to unrecoverable errors such as the database or table being dropped |
 | STOPPED        | Manually stopped and cannot be recovered                         |
 
@@ -83,11 +83,11 @@ Each scheduling cycle (10s), the scheduling thread performs the following action
 
 - **RUNNING:** Periodically fetches topic metadata, and immediately reschedules if the number of partitions changes.
 
-- **PAUSED:** To ensure high availability of the Job, an auto-resume mechanism is introduced. In the case of an unexpected pause, the Routine Load Scheduler thread attempts to automatically resume the Job. For unexpected Kafka downtime or other situations where Kafka cannot work, the auto-resume mechanism ensures that, after Kafka recovers, the load Job can continue to run normally without manual intervention. Note that there are three situations where the Job will **not** auto-resume:
+- **PAUSED:** To ensure high availability of the Job, an auto-resume mechanism is introduced. In the case of an unexpected pause, the Routine Load Scheduler thread attempts to automatically resume the Job. After a temporary Kafka outage, the job may resume without manual intervention. Note that there are three situations where the Job will **not** auto-resume:
 
     1. The user manually executes the `PAUSE ROUTINE LOAD` command.
-    2. There are data quality issues.
-    3. Situations that cannot be auto-recovered, such as the database or table being dropped.
+    2. The job exceeds `max_error_number` or `max_filter_ratio`.
+    3. Situations that cannot be auto-recovered, such as an out-of-range offset or an invalid JSON path.
 
     Apart from these three situations, all other paused Jobs will attempt to auto-resume.
 
@@ -114,9 +114,11 @@ The scheduler selects BE nodes to execute Tasks in the following order:
 The current Task ends when any of the following conditions is met:
 
 - The time defined by `max_batch_interval` is reached.
-- The number of rows defined by `max_batch_rows` is reached.
+- The number of Kafka messages defined by `max_batch_rows` is reached.
 - The byte size defined by `max_batch_size` is reached.
 - Kafka EOF is read, meaning consumption reaches the end of the stream.
+
+On versions with adaptive batching, Doris can raise the effective time, message count, and byte limits when processing a backlog.
 
 After a Task ends, the transaction is committed, and a new Task is immediately generated and placed into the queue to wait for the next scheduling, achieving continuous consumption.
 
@@ -156,7 +158,7 @@ The default parameters of Routine Load satisfy the vast majority of scenarios. M
 | --------------------------------- | ------------------------------------------------------------------- |
 | Low-latency requirements          | Reduce `max_batch_interval` from the default 60s                    |
 | Small data volume, resource-sensitive | Reduce `desired_concurrent_number`                              |
-| High throughput                   | Increase `max_batch_interval` from the default 60s to 120-180s      |
+| High throughput                   | If batches reach the time limit first, test a longer `max_batch_interval`. |
 
 ## 4. Common Troubleshooting
 
@@ -176,7 +178,7 @@ Use `SHOW ROUTINE LOAD\G` to check Task status, focusing on:
 
 **Step 2: Determine Whether the Throughput Limit Has Been Reached**
 
-Use BE logs to determine whether the throughput limit has been reached. Search for `consumer group done` log entries; the `left_time / left_rows / left_bytes` values show which threshold was triggered first, so you can correspondingly increase `max_batch_size` or `max_batch_rows`:
+Search the BE logs for `consumer group done`. A nonpositive `left_time`, `left_rows`, or `left_bytes` indicates that the batch reached its time, message count, or byte limit, respectively. If `eos` is true and all three values are positive, the task ran out of input before reaching a limit.
 
 ```C++
 consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, received rows=2679540, received bytes=2147484043, eos: 0, left_time: 25996, left_rows: 17320460, left_bytes: -395, blocking get time(us): 949236, blocking put time(us): 28730419, id=69616a41fc064f1e-a93ff0ddd217f0a0, job_id=48121487, txn_id=61763720, label=ods_hq_market_unique_jobs_0-48121487-69616a41fc064f1e-a93ff0ddd217f0a0-61763720, elapse(s)=34
@@ -186,8 +188,10 @@ In the example above, `left_bytes: -395` indicates that the batch ended within 3
 
 **Step 3: Increase Concurrency and Throughput**
 
-- Increase `desired_concurrent_number` to match the number of partitions in the topic.
-- Moderately increase `max_batch_interval` (such as 120s to 180s), `max_batch_size`, or `max_batch_rows` to enlarge the data volume per transaction, increase the data volume per batch, and reduce transaction overhead.
+- Increase `desired_concurrent_number` only if it is below both the subscribed partition count and `max_routine_load_task_concurrent_num`. A single busy partition cannot be split across tasks in the same job.
+- Increase the limit reached first if larger batches can reduce commit overhead. Shortening `max_batch_interval` can reduce latency but increases commit frequency when the time limit ends the batch.
+
+See [How do I test a throughput change?](../import-way/routine-load-manual.md#how-do-i-test-a-throughput-change) for a concurrency test and a way to measure the result.
 
 ### 4.2 Task Unexpectedly Paused
 
@@ -207,7 +211,7 @@ Through two mechanisms: (1) When each Task commits its transaction, the consumpt
 
 **Q2: Will a Job in PAUSED state auto-resume?**
 
-Most unexpected pauses will auto-resume. However, the following three situations will **not** auto-resume: manually executing `PAUSE ROUTINE LOAD`, data quality issues, and unrecoverable errors such as the database or table being dropped.
+The scheduler can retry temporary failures. Manual pauses, exceeded error thresholds, and errors such as invalid offsets or JSON paths require intervention.
 
 **Q3: What determines the number of Tasks?**
 
@@ -215,7 +219,7 @@ It is determined by the following formula: `taskNum = min(topic_partition_num, d
 
 **Q4: When should `max_batch_interval` be increased?**
 
-In high-throughput scenarios, increasing it from the default 60s to 120s-180s allows for a larger data volume per transaction, reducing transaction overhead and improving overall throughput.
+If batches reach the time limit first, increasing it can reduce commit overhead at the cost of higher latency.
 
 **Q5: What does the `out of range` error in the log mean?**
 
