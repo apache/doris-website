@@ -1155,13 +1155,13 @@ Minimum bytes that a single broker scanner will read.
 
 #### `period_of_auto_resume_min`
 
-Default：5 （s）
+Default：10 (minutes)
 
 IsMutable：true
 
 MasterOnly：true
 
-Automatically restore the cycle of Routine load
+After this much time since the last automatic retry of a paused Routine Load job, the next retry starts a new backoff sequence. Within a sequence, the retry delay increases to a maximum of 5 minutes.
 
 #### `max_tolerable_backend_down_num`
 
@@ -1171,21 +1171,21 @@ IsMutable：true
 
 MasterOnly：true
 
-As long as one BE is down, Routine Load cannot be automatically restored
+Routine Load jobs are not resumed automatically when the number of unavailable BEs exceeds this value.
 
 #### `max_routine_load_task_num_per_be`
 
-Default：5
+Default：1024
 
 IsMutable：true
 
 MasterOnly：true
 
-the max concurrent routine load task num per BE.  This is to limit the num of routine load tasks sending to a BE, and it should also less than BE config 'routine_load_thread_pool_size'(default 10), which is the routine load task thread pool size on BE.
+The maximum number of concurrent Routine Load tasks per BE. This value should not exceed the BE config `max_routine_load_thread_pool_size` (default 1024), which is the maximum size of the Routine Load thread pool on a BE.
 
 #### `max_routine_load_task_concurrent_num`
 
-Default：5
+Default：256
 
 IsMutable：true
 

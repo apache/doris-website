@@ -64,8 +64,8 @@ Routine Load 采用两级调度模型：
 | 状态           | 含义                                |
 | -------------- | ----------------------------------- |
 | NEED_SCHEDULE  | 等待首次调度或需要重新调度          |
-| RUNNING        | 正常消费中                          |
-| PAUSED         | 主动或异常暂停，可自动恢复          |
+| RUNNING        | 任务已创建，需查看进度确认是否在消费 |
+| PAUSED         | 主动或异常暂停，能否自动恢复取决于原因 |
 | CANCELLED      | 因库/表被删除等不可恢复错误而终止   |
 | STOPPED        | 手动停止且不可恢复                  |
 
@@ -83,13 +83,13 @@ Routine Load 采用两级调度模型：
 
 - **RUNNING：** 周期获取 Topic 元数据，若 Partition 数变化立即重调度。
 
-- **PAUSED：** 为了确保作业的高可用性，引入了 auto-resume 机制。在非预期暂停的情况下，Routine Load Scheduler 调度线程会尝试自动恢复作业。对于 Kafka 侧的意外宕机或其他无法工作的情况，自动恢复机制可以确保在 Kafka 恢复后，无需人工干预，导入作业能够继续正常运行。需要注意的是，存在三种**不会**自动恢复的情况：
+- **PAUSED：** 为了确保作业的高可用性，引入了 auto-resume 机制。在非预期暂停的情况下，Routine Load Scheduler 调度线程会尝试自动恢复作业。Kafka 临时故障消除后，作业可能会自动恢复。需要注意的是，存在三种**不会**自动恢复的情况：
 
     1. 用户手动执行 `PAUSE ROUTINE LOAD` 命令。
-    2. 数据质量存在问题。
-    3. 无法自动恢复的情况，例如库表被删除。
+    2. 错误行数或错误行比例超限。
+    3. 无法自动恢复的情况，例如位点越界或 JSON 路径无效。
 
-    除上述三种情况外，其他暂停状态的作业都会尝试自动恢复。
+    以上情况在 `ReasonOfStateChanged` 中的错误码依次为 100、102 和 105。以其他错误码暂停的作业都会尝试自动恢复。
 
 - **CANCELLED / STOPPED：** 延迟回收资源。
 
@@ -114,11 +114,30 @@ Task 调度需要满足以下条件之一：
 任一条件满足即结束当前 Task：
 
 - 达到 `max_batch_interval` 定义的时间。
-- 达到 `max_batch_rows` 定义的行数。
+- 达到 `max_batch_rows` 定义的 Kafka 消息数。
 - 达到 `max_batch_size` 定义的 bytes 大小。
 - 读取到 Kafka EOF，即消费到流末尾。
 
+自 4.0.3 起，作业出现积压时，Doris 可能提高前三项的上限，参见[自适应攒批](#213-自适应攒批)。
+
 Task 结束后提交事务，并立即生成新 Task 放入队列等待下一次调度，实现持续消费。
+
+#### 2.1.3 自适应攒批
+
+自 4.0.3 起，作业出现积压时，Doris 会提高 Task 的批次上限，让单个事务导入更多数据。
+
+| 上限         | 实际取值                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| 时间         | `max_batch_interval` 与 FE 配置 `routine_load_adaptive_min_batch_interval_sec`（默认 360 秒）中的较大值 |
+| Kafka 消息数 | `max_batch_rows` 与 2000 万中的较大值                                                                   |
+| 字节数       | `max_batch_size` 与 1 GB 中的较大值                                                                     |
+
+FE 配置为默认值时，如果自适应攒批生效，小于 360 秒的 `max_batch_interval` 不起作用。
+
+自适应攒批的生效条件因版本而异：
+
+- **4.1.4 及以上版本：** 分配给 Task 的 Kafka 分区积压总数超过 `max_batch_rows` 与 2000 万条中的较大值。
+- **4.0.3 至 4.0.8、4.1.0 至 4.1.3：** 上一批达到 `max_batch_interval`、`max_batch_rows` 或 `max_batch_size` 的设定值，或者当前是作业创建或恢复后的首批。
 
 ### 2.2 Exactly Once 语义
 
@@ -156,7 +175,11 @@ Routine Load 默认参数已满足绝大多数场景。仅在以下三种典型�
 | ------------------ | ----------------------------------------------------- |
 | 低延迟需求         | 将 `max_batch_interval` 由默认 60s 调小               |
 | 小数据量、资源敏感 | 将 `desired_concurrent_number` 调小                   |
-| 高吞吐             | 将 `max_batch_interval` 由默认 60s 调大至 120-180s    |
+| 高吞吐             | 若批次先达到时间上限，可尝试调大 `max_batch_interval`。 |
+
+自 4.0.3 起，作业出现积压时，[自适应攒批](#213-自适应攒批)已将批次时间上限提高到 360 秒。对于这些批次，`max_batch_interval` 大于 360 秒才有效果。
+
+在 4.0.3 至 4.0.8 和 4.1.0 至 4.1.3 中，即使为降低延迟调小了 `max_batch_interval`，自适应攒批仍可能延长批次时间。可升级到 4.1.4 或更高版本，或调小 FE 配置 `routine_load_adaptive_min_batch_interval_sec`，该配置对所有作业生效。
 
 ## 4. 常见问题排查
 
@@ -176,7 +199,10 @@ Routine Load 默认参数已满足绝大多数场景。仅在以下三种典型�
 
 **步骤 2：判断是否已触达吞吐上限**
 
-通过 BE 日志判断是否已触达吞吐上限。搜索 `consumer group done` 日志，其中的 `left_time / left_rows / left_bytes` 会显示最先触发的阈值，进而针对性调大 `max_batch_size` 或 `max_batch_rows`：
+在 BE 日志中搜索 `consumer group done`：
+
+- `left_time`、`left_rows`、`left_bytes` 分别表示剩余时间、消息数和字节数，值小于等于 0 表示达到对应上限。
+- 若日志中为 `eos: 1` 且三者均为正，说明任务在达到上限前就已结束。通常是已读完当前可用数据，也可能是消费失败。如果 `Lag` 仍然较大，在同一份 BE 日志中用作业 ID 搜索 `consuming failed`，并查看相近时间的 `kafka consume failed`。
 
 ```C++
 consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, received rows=2679540, received bytes=2147484043, eos: 0, left_time: 25996, left_rows: 17320460, left_bytes: -395, blocking get time(us): 949236, blocking put time(us): 28730419, id=69616a41fc064f1e-a93ff0ddd217f0a0, job_id=48121487, txn_id=61763720, label=ods_hq_market_unique_jobs_0-48121487-69616a41fc064f1e-a93ff0ddd217f0a0-61763720, elapse(s)=34
@@ -184,10 +210,14 @@ consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, 
 
 上例中 `left_bytes: -395` 表示 34 秒内就因 `max_batch_size` 到达上限而结束批次。此时可适当调大 `max_batch_size`，让单个批次在 `max_batch_interval` 内尽量满载，以提升吞吐。
 
+同一任务的 `start consumer group` 日志会打印实际使用的上限。例如，`max_batch_interval` 为 60 秒，但日志显示 `max time(ms): 360000`，说明[自适应攒批](#213-自适应攒批)已生效。
+
 **步骤 3：增加并发与吞吐量**
 
-- 将 `desired_concurrent_number` 提高到与 Topic 的 Partition 数一致。
-- 适度增加 `max_batch_interval`（如 120s ~ 180s）/ `max_batch_size` / `max_batch_rows` 以提升单事务数据量，增加单批次数据量，减少事务开销。
+- 仅当 `desired_concurrent_number` 同时低于作业订阅的分区数和 `max_routine_load_task_concurrent_num` 时，调大该值才可能增加任务数。同一作业无法将一个热点分区拆给多个任务消费。
+- 若希望通过增大批次减少提交开销，可调大最先达到的阈值。[自适应攒批](#213-自适应攒批)生效时，新值需大于提高后的上限才有效果。如果批次先达到时间上限，缩短 `max_batch_interval` 可以降低延迟，但会增加提交频率。
+
+并发调整示例和吞吐量计算方法见[如何验证吞吐量调优效果？](../import-way/routine-load-manual.md#如何验证吞吐量调优效果)。
 
 ### 4.2 任务异常暂停
 
@@ -207,7 +237,7 @@ Routine Load 内置自动恢复机制，绝大多数非预期暂停都会重试�
 
 **Q2：Job 进入 PAUSED 状态会自动恢复吗？**
 
-大多数非预期暂停都会自动恢复。但以下三种情况**不会**自动恢复：手动执行 `PAUSE ROUTINE LOAD`、数据质量问题、库表被删除等不可恢复错误。
+调度器可对临时故障自动重试。手动暂停、错误行超限以及位点越界或 JSON 路径无效等错误需要人工处理。
 
 **Q3：Task 数量由什么决定？**
 
@@ -215,7 +245,7 @@ Routine Load 内置自动恢复机制，绝大多数非预期暂停都会重试�
 
 **Q4：什么情况下需要调大 `max_batch_interval`？**
 
-在高吞吐场景下，将其由默认 60s 调大至 120s-180s，可让单事务数据量更大，减少事务开销，提升整体吞吐。
+若批次先达到时间上限，调大该值可以减少提交开销，但可能增加延迟。[自适应攒批](#213-自适应攒批)生效时，大于 360 秒才有效果。
 
 **Q5：日志中出现 `out of range` 报错是什么意思？**
 

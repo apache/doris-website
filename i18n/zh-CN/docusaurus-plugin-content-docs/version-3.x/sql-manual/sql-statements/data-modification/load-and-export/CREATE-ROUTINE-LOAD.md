@@ -10,7 +10,7 @@
 
 例行导入（Routine Load）功能支持用户提交一个常驻的导入任务，通过不断地从指定的数据源读取数据，将数据导入到 Doris 中。
 
-目前仅支持通过无认证或者 SSL 认证方式，从 Kafka 导入 CSV 或 Json 格式的数据。 [导入 Json 格式数据使用示例](../../../../data-operate/import/import-way/routine-load-manual.md#导入Json格式数据使用示例)
+支持从 Kafka 导入 CSV 或 JSON 格式的数据。[导入 JSON 格式数据使用示例](../../../../data-operate/import/import-way/routine-load-manual.md#json-格式导入)
 
 ## 语法
 
@@ -151,9 +151,9 @@ FROM <data_source> [<data_source_properties>]
 >
 > 1. `<desired_concurrent_number>`
 >
->     期望的并发度。一个例行导入作业会被分成多个子任务执行。这个参数指定一个作业最多有多少任务可以同时执行。必须大于 0。默认为 5。
+>     期望的并发度。一个例行导入作业会被分成多个子任务执行。这个参数指定一个作业最多有多少任务可以同时执行。必须大于 0。默认为创建作业时 FE 配置 `max_routine_load_task_concurrent_num` 的值（默认 256）。
 >
->    这个并发度并不是实际的并发度，实际的并发度，会通过集群的节点数、负载情况，以及数据源的情况综合考虑。
+>    作业拆分的任务数取订阅的 Kafka 分区数、`desired_concurrent_number` 和 `max_routine_load_task_concurrent_num` 三者中的最小值。
 >
 >    `"desired_concurrent_number" = "3"`
 >
@@ -161,8 +161,8 @@ FROM <data_source> [<data_source_properties>]
 >
 >    这三个参数分别表示：
 >
->     1. 每个子任务最大执行时间，单位是秒。必须大于等于 1。默认为 10。
->     2. 每个子任务最多读取的行数。必须大于等于 200000。默认是 20000000。
+>     1. 每个子任务最大消费时间，单位是秒。必须大于等于 1。默认为 60（3.0.0 至 3.0.2 为 10）。
+>     2. 每个子任务最多读取的 Kafka 消息数。必须大于等于 200000。默认是 20000000。
 >     3. 每个子任务最多读取的字节数。单位是字节，范围是 100MB 到 10GB。默认是 1G。
 >
 >     这三个参数，用于控制一个子任务的执行时间和处理量。当任意一个达到阈值，则任务结束。
@@ -269,7 +269,7 @@ FROM <data_source> [<data_source_properties>]
 >
 > 13. `<max_filter_ratio>`
 >
->     采样窗口内，允许的最大过滤率。必须在大于等于 0 到小于等于 1 之间。默认值是 0。
+>     采样窗口内，允许的最大过滤率。必须在大于等于 0 到小于等于 1 之间。默认值是 1.0。作业还会检查 `max_error_number`，其默认值为 0。
 >
 >     采样窗口为 `max_batch_rows * 10`。即如果在采样窗口内，错误行数/总行数大于 `max_filter_ratio`，则会导致例行作业被暂停，需要人工介入检查数据质量问题。
 >

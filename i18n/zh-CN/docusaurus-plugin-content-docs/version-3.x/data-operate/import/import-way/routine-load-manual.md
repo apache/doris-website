@@ -60,17 +60,17 @@ Routine Load 的导入具体流程如下图所示：
 
 ### 自动恢复
 
-为了确保作业的高可用性，引入了自动恢复机制。在非预期暂停的情况下，Routine Load Scheduler 调度线程会尝试自动恢复作业。对于 Kafka 侧的意外宕机或其他无法工作的情况，自动恢复机制可以确保在 Kafka 恢复后，无需人工干预，导入作业能够继续正常运行。
+为了确保作业的高可用性，引入了自动恢复机制。在非预期暂停的情况下，Routine Load Scheduler 调度线程会尝试自动恢复作业。Kafka 临时故障消除后，作业可能会自动恢复。
 
 不会自动恢复的情况：
 
 - 用户手动执行 `PAUSE ROUTINE LOAD` 命令。
 
-- 数据质量存在问题。
+- 错误行数超过 `max_error_number` 或错误行比例超过 `max_filter_ratio`。
 
-- 无法自动恢复的情况，例如库表被删除。
+- 消费位点越界或 JSON 路径无效。
 
-除了上述三种情况，其他暂停状态的作业都会尝试自动恢复。
+以上情况在 `ReasonOfStateChanged` 中的错误码依次为 100、102 和 105，例如 `ErrorReason{code=errCode = 105, msg='...'}`。对于以其他错误码暂停的作业，只有当不可用的 BE 数量不超过 `max_tolerable_backend_down_num`（默认为 `0`）时，调度器才会尝试自动恢复。
 
 ## 快速上手
 
@@ -243,6 +243,8 @@ mysql> SHOW ROUTINE LOAD TASK WHERE jobname = 'example_routine_load_csv';
 +-----------------------------------+-------+-----------+-------+---------------------+---------------------+---------+-------+----------------------+
 ```
 
+如果目标表没有新数据，请[检查作业状态和进度](#为什么-routine-load-停止导入数据)。如果数据在入表但积压增加，请[验证吞吐量调优效果](#如何验证吞吐量调优效果)。
+
 ### 暂停导入作业
 
 可以通过 [PAUSE ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/PAUSE-ROUTINE-LOAD) 命令暂停导入作业。暂停导入作业后，会进入 PAUSED 状态，但导入作业并未终止，可以通过 RESUME ROUTINE LOAD 命令重启导入作业。
@@ -255,6 +257,8 @@ PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
 
 ### 恢复导入作业
 
+恢复单表作业需要目标表的 `LOAD_PRIV` 权限，恢复多表作业需要数据库的 `LOAD_PRIV` 权限。
+
 可以通过 [RESUME ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/RESUME-ROUTINE-LOAD) 命令恢复导入作业。
 
 如通过以下命令可以恢复 testdb.example_routine_load_csv 导入作业：
@@ -262,6 +266,8 @@ PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```sql
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
+
+恢复后如何验证数据是否入表，参见[如何恢复已暂停的作业？](#如何恢复已暂停的作业)。
 
 ### 修改导入作业
 
@@ -337,10 +343,10 @@ FROM KAFKA [data_source_properties]
 | 参数名称                          | 默认值 | 动态配置 | FE Master 独有配置 | 参数描述                                                                                     |
 |-----------------------------------|--------|----------|---------------------|----------------------------------------------------------------------------------------------|
 | max_routine_load_task_concurrent_num | 256    | 是       | 是                  | 限制 Routine Load 的导入作业最大子并发数量。建议维持在默认值。如果设置过大，可能导致并发任务数过多，占用集群资源。 |
-| max_routine_load_task_num_per_be  | 1024   | 是       | 是                  | 每个 BE 限制的最大并发 Routine Load 任务数。`max_routine_load_task_num_per_be` 应该小于 `routine_load_thread_pool_size`。 |
-| max_routine_load_job_num           | 100    | 是       | 是                  | 限制最大 Routine Load 作业数，包括 NEED_SCHEDULED，RUNNING，PAUSE。                        |
-| max_tolerable_backend_down_num     | 0      | 是       | 是                  | 只要有一个 BE 宕机，Routine Load 就无法自动恢复。在满足某些条件时，Doris 可以将 PAUSED 的任务重新调度，转换为 RUNNING 状态。该参数为 0 表示只有所有 BE 节点都处于 alive 状态时允许重新调度。 |
-| period_of_auto_resume_min          | 5（分钟） | 是       | 是                  | 自动恢复 Routine Load 的周期。                                                               |
+| max_routine_load_task_num_per_be  | 1024   | 是       | 是                  | 每个 BE 限制的最大并发 Routine Load 任务数。`max_routine_load_task_num_per_be` 不应超过 BE 配置 `max_routine_load_thread_pool_size`（默认 1024）。 |
+| max_routine_load_job_num           | 100    | 是       | 是                  | 限制最大 Routine Load 作业数，包括 NEED_SCHEDULE，RUNNING，PAUSED。                        |
+| max_tolerable_backend_down_num     | 0      | 是       | 是                  | 当不可用的 BE 数量超过该值时，调度器不会自动恢复作业。 |
+| period_of_auto_resume_min | 10（分钟） | 是 | 是 | 距上次自动重试达到该时长后，下次重试将重新计算退避间隔。 |
 
 **02 BE 配置参数**
 
@@ -412,9 +418,9 @@ job_properties 子句具体参数选项如下：
 
 | 参数                      | 说明                                                         |
 | ------------------------- | ------------------------------------------------------------ |
-| desired_concurrent_number | <p>默认值：256 </p> <p>参数描述：单个导入子任务（load task）期望的并发度，修改 Routine Load 导入作业切分的期望导入子任务数量。在导入过程中，期望的子任务并发度可能不等于实际并发度。实际的并发度会根据集群的节点数、负载情况，以及数据源的情况综合考虑，使用公式以下可以计算出实际的导入子任务数：</p> <p>` min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`，其中：</p> <p>- topic_partition_num 表示 Kafka Topic 的 paritition 数量</p> <p>- desired_concurrent_number 表示设置的参数大小</p> <p>- max_routine_load_task_concurrent_num 为 FE 中设置 Routine Load 最大任务并行度的参数</p> |
-| max_batch_interval        | 每个子任务的最大运行时间，单位是秒，必须大于 0，默认值为 60(s)。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
-| max_batch_rows            | 每个子任务最多读取的行数。必须大于等于 200000。默认是 20000000。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
+| desired_concurrent_number | <p>默认值：256 </p> <p>作业的期望并发度默认为 FE 配置 `max_routine_load_task_concurrent_num` 的值。调度器按以下公式计算任务数。</p> <p>` min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`，其中：</p> <p>- topic_partition_num 表示作业订阅的 Kafka 分区数</p> <p>- desired_concurrent_number 表示设置的参数大小</p> <p>- max_routine_load_task_concurrent_num 为 FE 中设置 Routine Load 最大任务并行度的参数</p> |
+| max_batch_interval        | 每个子任务的最大消费时间，单位是秒，必须大于 0，默认值为 60（3.0.0 至 3.0.2 为 10）。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
+| max_batch_rows            | 每个子任务最多读取的 Kafka 消息数。必须大于等于 200000。默认是 20000000。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
 | max_batch_size            | 每个子任务最多读取的字节数。单位是字节，范围是 100 MB 到 10 GB（104857600 ~ 10737418240 字节，含边界值）。默认是 1G。max_batch_interval/max_batch_rows/max_batch_size 共同形成子任务执行阈值。任一参数达到阈值，导入子任务结束，并生成新的导入子任务。 |
 | max_error_number          | 采样窗口内，允许的最大错误行数。必须大于等于 0。默认是 0，即不允许有错误行。采样窗口为 `max_batch_rows * 10`。即如果在采样窗口内，错误行数大于 `max_error_number`，则会导致例行作业被暂停，需要人工介入检查数据质量问题，通过 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 命令中 `ErrorLogUrls` 检查数据的质量问题。被 where 条件过滤掉的行不算错误行。 |
 | strict_mode               | 是否开启严格模式，默认为关闭。严格模式表示对于导入过程中的列类型转换进行严格过滤。如果开启后，非空原始数据的列类型变换如果结果为 NULL，则会被过滤。<p>严格模式过滤策略如下：</p> <p>- 某衍生列（由函数转换生成而来），Strict Mode 对其不产生影响</p> <p>- 当列类型需要转换，错误的数据类型将被过滤掉，在 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 的 `ErrorLogUrls` 中查看因为数据类型错误而被过滤掉的列</p> <p>- 对于导入的某列类型包含范围限制的，如果原始数据能正常通过类型转换，但无法通过范围限制的，strict mode 对其也不产生影响。例如：如果类型是 decimal(1,0), 原始数据为 10，则属于可以通过类型转换但不在列声明的范围内。这种数据 strict 对其不产生影响。详细内容参考[严格模式](../../../data-operate/import/handling-messy-data#严格模式)。</p> |
@@ -427,7 +433,7 @@ job_properties 子句具体参数选项如下：
 | load_to_single_tablet     | 支持一个任务只导入数据到对应分区的一个 tablet，默认值为 false，该参数只允许在对带有 random 分桶的 olap 表导数的时候设置。 |
 | partial_columns           | 指定是否开启部分列更新功能。默认值为 false。该参数只允许在表模型为 Unique 且采用 Merge on Write 时设置。一流多表不支持此参数。具体参考文档[部分列更新](../../../data-operate/update/partial-column-update.md) |
 | partial_update_new_key_behavior | 在 Unique Merge on Write 表上进行部分列更新时，对新插入行的处理方式。有两种类型 `APPEND`、`ERROR`。<br/>- `APPEND`：允许插入新行数据<br/>- `ERROR`：插入新行时导入失败并报错 |
-| max_filter_ratio          | 采样窗口内，允许的最大过滤率。必须在大于等于 0 到小于等于 1 之间。默认值是 1.0，表示可以容忍任何错误行。采样窗口为 `max_batch_rows * 10`。即如果在采样窗口内，错误行数/总行数大于 `max_filter_ratio`，则会导致例行作业被暂停，需要人工介入检查数据质量问题。被 where 条件过滤掉的行不算错误行。 |
+| max_filter_ratio          | 采样窗口内，允许的最大过滤率。必须在大于等于 0 到小于等于 1 之间。默认值是 1.0。错误行数超过 `max_error_number`（默认为 0）时，作业仍会暂停。采样窗口为 `max_batch_rows * 10`。即如果在采样窗口内，错误行数/总行数大于 `max_filter_ratio`，则会导致例行作业被暂停，需要人工介入检查数据质量问题。被 where 条件过滤掉的行不算错误行。 |
 | enclose                   | 指定包围符。当 CSV 数据字段中含有行分隔符或列分隔符时，为防止意外截断，可指定单字节字符作为包围符起到保护作用。例如列分隔符为 ","，包围符为 "'"，数据为 "a,'b,c'"，则 "b,c" 会被解析为一个字段。 |
 | escape                    | 指定转义符。用于转义在字段中出现的与包围符相同的字符。例如数据为 "a,'b,'c'"，包围符为 "'"，希望 "b,'c 被作为一个字段解析，则需要指定单字节转义符，例如"\"，将数据修改为 "a,'b,\'c'"。 |
 
@@ -1774,6 +1780,67 @@ FROM KAFKA (
 注意，如果没有在 BE 端配置信任的 CA 证书路径，需设置 `"property.enable.ssl.certificate.verification" = "false"`，不验证服务器证书是否可信。
 
 否则，需配置信任的 CA 证书路径：`"property.ssl.ca.location" = "/path/to/ca-cert.pem"`。
+
+## 常见问题（FAQ）
+
+### 为什么 Routine Load 停止导入数据？
+
+将下例中的数据库名和作业名替换为实际名称。修改作业前，记录作业 ID、查询时间、`State`、`ReasonOfStateChanged` 和 `OtherMsg`。
+
+```sql
+SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+若查不到作业，可用 `SHOW ALL ROUTINE LOAD FOR testdb.example_routine_load_csv;` 查看仍保留的历史作业。
+
+| 状态 | 排查方法 |
+| --- | --- |
+| `NEED_SCHEDULE` | 新建或恢复作业后需要等待调度。如果长时间停留在此状态，检查 Doris 能否获取订阅分区的信息，并按作业 ID 查看 FE 调度日志。 |
+| `PAUSED` | [恢复作业](#如何恢复已暂停的作业)前，先查看暂停原因。如有 `ErrorLogUrls`，可通过其中的链接查看错误行样本。 |
+| `RUNNING` | 间隔几个任务周期，对比各分区的 `Progress` 和 `Lag`。`Lag` 为 `-1` 可能表示尚未获取 Kafka 最新位点。 |
+| `STOPPED` | 作业已被停止，无法恢复。`Progress` 显示各分区最后已消费的位点。如需新建作业继续消费，将 `kafka_offsets` 设为对应值加 1。 |
+| `CANCELLED` | 作业已取消，无法恢复。检查数据库或目标表是否被删除，解决问题后再新建作业。 |
+
+如果作业处于 `RUNNING` 状态，执行以下语句查看各个任务。
+
+```sql
+SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
+```
+
+- **位点不变**。如果已追平，确认生产者是否在向预期的 Topic 写入。如果仍有可读消息，查看任务开始时间（`ExecuteStartTime`）和分配的 BE（`BeId`），并检查 `Statistic.abortedTaskNum` 是否持续增加。
+- **位点推进，但 `Statistic.loadedRows` 不变**。检查 `Statistic` 中的 `errorRows` 和 `unselectedRows`，核对列映射和 `WHERE` 过滤条件。
+- **数据在入表，但积压增加**。先按分区比较写入和消费速度，再[验证吞吐量调优效果](#如何验证吞吐量调优效果)。
+
+### 如何恢复已暂停的作业？
+
+调度器可以对临时故障自动重试。手动暂停、错误行超限，以及消费位点越界、JSON 路径无效等错误需要人工处理。可根据[自动恢复](#自动恢复)中的错误码区分。所需权限见[恢复导入作业](#恢复导入作业)。
+
+解决暂停原因后，确认作业仍为 `PAUSED`，再执行以下语句。
+
+```sql
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+有符合条件的新消息时，确认 `Progress` 和 `Statistic.loadedRows` 在增长，并检查目标表中是否出现预期记录。恢复作业不会重放已提交批次中的错误行。如果作业再次暂停，先对比两次暂停原因，检查消息内容、表结构或 Kafka 访问权限是否有变化。
+
+### 如何验证吞吐量调优效果？
+
+假设作业订阅了 4 个都有积压的 Kafka 分区，且 FE 配置 `max_routine_load_task_concurrent_num` 至少为 4。将 `desired_concurrent_number` 从 2 调到 4 可能增加任务数，从 4 调到 8 则不会增加任务数。
+
+先记录 `JobProperties` 中的原值，选择允许短暂停止消费的时段逐条执行以下语句。若作业已暂停，跳过 `PAUSE`。确认状态为 `PAUSED` 后执行 `ALTER`，修改成功后再恢复作业。
+
+```sql
+PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
+ALTER ROUTINE LOAD FOR testdb.example_routine_load_csv
+PROPERTIES ("desired_concurrent_number" = "4");
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+每次只改一个参数，固定输入速率、消息大小、分区分布和集群规格。调整前后分别观察多个批次，比较 `CurrentTaskNum`、任务开始时间和各分区的 `Lag`。
+
+计算吞吐量时，用 `Statistic.loadedRows` 的增量除以实际经过的秒数。例如，1800 秒新增 1800 万行，吞吐量为每秒 1 万行。`loadedRows` 只在批次提交后增加，采样时间过短会导致误判。不要用 `loadRowsRate` 和 `receivedBytesRate` 对比，它们是作业创建至今的平均值，包含暂停时间。
+
+如果实际启动的任务增加但吞吐量不变，检查分区热点、Kafka 读取速度、网络限制和 BE 写入压力。如果只增加了资源消耗，请恢复原值。将压测结果用于生产前，请在与生产环境相近的负载和集群规格下复测。
 
 ## 更多帮助
 

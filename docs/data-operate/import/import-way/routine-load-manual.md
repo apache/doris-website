@@ -110,16 +110,18 @@ The overall flow is as follows:
 
 <!-- Knowledge type: State machine / Operations rules -->
 
-To ensure high availability of jobs, Routine Load introduces an auto-recovery mechanism. When a job is paused unexpectedly, the Routine Load Scheduler thread tries to recover the job automatically. For unexpected Kafka-side outages or other unworkable situations, the auto-recovery mechanism ensures that, once Kafka recovers, the import job can continue running normally without manual intervention.
+To ensure high availability of jobs, Routine Load introduces an auto-recovery mechanism. When a job is paused unexpectedly, the Routine Load Scheduler thread tries to recover the job automatically. After a temporary Kafka outage, the job may resume without manual intervention.
 
 The following table lists which cases are recovered automatically and which require manual intervention:
 
 | Cause of pause | Auto-recovery | Recommended action |
 | -------------- | ------------ | -------- |
-| Kafka broker temporarily unreachable, network jitter | Yes | The Scheduler retries automatically at the `period_of_auto_resume_min` interval. |
+| Kafka broker temporarily unreachable, network jitter | Yes | The scheduler retries with increasing delays of up to 5 minutes. |
 | User manually runs `PAUSE ROUTINE LOAD` | No | Manually run `RESUME ROUTINE LOAD`. |
 | Data quality issue (exceeds `max_filter_ratio` or `max_error_number`) | No | Investigate `ErrorLogUrls`, adjust the data or parameters, then `RESUME`. |
-| Unrecoverable metadata exceptions, such as the database or table being dropped | No | Recreate the table or rebuild the job. |
+| Offset out of range or invalid JSON path | No | Correct the offset or JSON path before resuming. |
+
+To tell whether the scheduler will retry a paused job, check the error code in `ReasonOfStateChanged`, for example `ErrorReason{code=errCode = 105, msg='...'}`. The scheduler does not retry codes 100 (manual pause), 102 (too many error rows), and 105 (an error that must be fixed first, such as an out-of-range offset or an invalid JSON path). It retries all other codes.
 
 ## Quick Start
 
@@ -290,6 +292,8 @@ You can also use the following syntax:
 mysql> SHOW ROUTINE LOAD TASK FOR testdb.example_routine_load_csv;
 ```
 
+If no new rows appear, [check the job state and progress](#why-did-routine-load-stop-loading-data). If rows load but lag grows, [test a throughput change](#how-do-i-test-a-throughput-change).
+
 ### Pause an Import Job
 
 You can pause an import job with the [PAUSE ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/PAUSE-ROUTINE-LOAD) command. After being paused, the job enters the `PAUSED` state, but the job is not terminated. You can restart it with the `RESUME ROUTINE LOAD` command.
@@ -300,11 +304,15 @@ PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
 
 ### Resume an Import Job
 
+To resume a single-table job, you need `LOAD_PRIV` on the target table. For a multi-table job, you need `LOAD_PRIV` on the database.
+
 You can resume an import job in the `PAUSED` state with the [RESUME ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/RESUME-ROUTINE-LOAD) command.
 
 ```sql
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
+
+See [How do I resume a paused job?](#how-do-i-resume-a-paused-job) to verify that ingestion has resumed.
 
 ### Modify an Import Job
 
@@ -382,10 +390,10 @@ The modules are described as follows:
 | Parameter | Default | Dynamic | FE Master only | Description |
 | -------- | ------ | -------- | ------------------ | -------- |
 | max_routine_load_task_concurrent_num | 256 | Yes | Yes | Limits the maximum subtask concurrency of a Routine Load import job. Keeping the default is recommended. Setting it too large may cause too many concurrent tasks and consume cluster resources. |
-| max_routine_load_task_num_per_be | 1024 | Yes | Yes | The maximum number of concurrent Routine Load tasks per BE. `max_routine_load_task_num_per_be` should be smaller than `routine_load_thread_pool_size`. |
-| max_routine_load_job_num | 100 | Yes | Yes | Limits the maximum number of Routine Load jobs, including those in the NEED_SCHEDULED, RUNNING, and PAUSE states. |
-| max_tolerable_backend_down_num | 0 | Yes | Yes | If even one BE is down, Routine Load cannot recover automatically. When certain conditions are met, Doris can re-schedule a PAUSED task and switch it to the RUNNING state. A value of 0 means re-scheduling is allowed only when all BE nodes are alive. |
-| period_of_auto_resume_min | 5 (minutes) | Yes | Yes | The interval at which Routine Load auto-recovery occurs. |
+| max_routine_load_task_num_per_be | 1024 | Yes | Yes | The maximum number of concurrent Routine Load tasks per BE. `max_routine_load_task_num_per_be` should not exceed the BE config `max_routine_load_thread_pool_size` (default 1024). |
+| max_routine_load_job_num | 100 | Yes | Yes | Limits the maximum number of Routine Load jobs, including those in the NEED_SCHEDULE, RUNNING, and PAUSED states. |
+| period_of_auto_resume_min | 10 (minutes) | Yes | Yes | After this much time since the last automatic retry, the next retry starts a new backoff sequence. |
+| routine_load_adaptive_min_batch_interval_sec | 360 (seconds) | Yes | Yes | The minimum batch time limit when [adaptive batching](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching) applies. It affects all Routine Load jobs. |
 
 #### BE Configuration Parameters
 
@@ -458,9 +466,9 @@ The specific parameter options of the `job_properties` clause are as follows:
 
 | Parameter | Description |
 | ---- | ---- |
-| desired_concurrent_number | <p>Default value: 256</p><p>The desired concurrency for a single load task. During import, the desired subtask concurrency may not equal the actual concurrency. The actual concurrency is calculated as:</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`, where:</p><p>- `topic_partition_num`: the number of partitions of the Kafka topic.</p><p>- `desired_concurrent_number`: the value of this parameter.</p><p>- `max_routine_load_task_concurrent_num`: the maximum task parallelism for Routine Load set in the FE.</p> |
-| max_batch_interval | The maximum running time of each subtask, in seconds. Must be greater than 0. The default value is 60. `max_batch_interval`, `max_batch_rows`, and `max_batch_size` together form the subtask execution threshold. When any one of them is reached, the import subtask ends and a new subtask is generated. |
-| max_batch_rows | The maximum number of rows each subtask can read. Must be greater than or equal to 200000. The default is 20000000. `max_batch_interval`, `max_batch_rows`, and `max_batch_size` together form the subtask execution threshold. When any one of them is reached, the import subtask ends and a new subtask is generated. |
+| desired_concurrent_number | <p>Default value: 256</p><p>The desired concurrency for the job defaults to the FE setting `max_routine_load_task_concurrent_num`. The scheduler calculates the task count as follows.</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`, where:</p><p>- `topic_partition_num`: the number of Kafka partitions subscribed to by the job.</p><p>- `desired_concurrent_number`: the value of this parameter.</p><p>- `max_routine_load_task_concurrent_num`: the maximum task parallelism for Routine Load set in the FE.</p> |
+| max_batch_interval | The maximum consumption time of each subtask, in seconds. Must be greater than 0. The default value is 60. `max_batch_interval`, `max_batch_rows`, and `max_batch_size` together form the subtask execution threshold. When any one of them is reached, the import subtask ends and a new subtask is generated. |
+| max_batch_rows | The maximum number of Kafka messages each subtask can read. Must be greater than or equal to 200000. The default is 20000000. `max_batch_interval`, `max_batch_rows`, and `max_batch_size` together form the subtask execution threshold. When any one of them is reached, the import subtask ends and a new subtask is generated. |
 | max_batch_size | The maximum number of bytes each subtask can read. The unit is bytes, the range is 100 MB to 10 GB (104857600 to 10737418240 bytes, inclusive), and the default is 1 GB. `max_batch_interval`, `max_batch_rows`, and `max_batch_size` together form the subtask execution threshold. When any one of them is reached, the import subtask ends and a new subtask is generated. |
 | max_error_number | The maximum number of error rows allowed within the sampling window. Must be greater than or equal to 0. The default is 0 (no error rows are allowed). The sampling window is `max_batch_rows * 10`. If the number of error rows in the sampling window exceeds `max_error_number`, the routine load job is paused. Manual intervention is required to check data quality issues. The data quality issues can be checked through the `ErrorLogUrls` field in the [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) command. Rows filtered out by the where condition are not counted as error rows. |
 | strict_mode | Whether to enable strict mode. Disabled by default. Strict mode means strict filtering of column type conversions during import. When enabled, if a non-null original data value becomes NULL after a column type conversion, it is filtered out.<p>Filtering policy:</p><p>- Strict Mode does not affect derived columns (those generated by function transformation).</p><p>- When a column type needs conversion, data of the wrong type is filtered out. You can view it in `ErrorLogUrls` of [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD).</p><p>- For an imported column type that has range restrictions, if the original data passes type conversion but cannot pass the range restriction, strict mode does not affect it. For example, if the type is `decimal(1,0)` and the original data is 10, the data passes type conversion but is not in the declared range of the column. For details, see [Strict Mode](../../../data-operate/import/handling-messy-data#strict-mode-strict_mode).</p> |
@@ -474,7 +482,7 @@ The specific parameter options of the `job_properties` clause are as follows:
 | partial_columns | Specifies whether to enable partial column update. The default is false. This parameter can only be set when the table model is Unique and uses Merge on Write. Single-stream multi-table imports do not support this parameter. For details, see [Partial Column Update](../../../data-operate/update/partial-column-update.md). |
 | unique_key_update_mode | Specifies the update mode of a Unique Key table (supported since Doris 4.0.4 in the 4.0 series, and in 4.1.0 and later). Options:<ul><li>`UPSERT` (default): standard whole-row insert or update.</li><li>`UPDATE_FIXED_COLUMNS`: partial column update where all rows update the same columns. Equivalent to `partial_columns=true`.</li><li>`UPDATE_FLEXIBLE_COLUMNS`: flexible partial column update where each row can update different columns. Requires JSON format and the table must have `enable_unique_key_skip_bitmap_column=true`. Cannot be used together with `jsonpaths`, `fuzzy_parse`, or the `COLUMNS` clause.</li></ul>For details, see [Partial Column Update](../../../data-operate/update/partial-column-update#flexible-column-update). |
 | partial_update_new_key_behavior | The handling of newly inserted rows when performing partial column updates on a Unique Merge on Write table. Two types: `APPEND` and `ERROR`.<br/>- `APPEND`: allow inserting new rows.<br/>- `ERROR`: when inserting a new row, the import fails and an error is reported. |
-| max_filter_ratio | The maximum filter ratio allowed within the sampling window. Must be greater than or equal to 0 and less than or equal to 1. The default value is 1.0, which means any error rows are tolerated. The sampling window is `max_batch_rows * 10`. If the number of error rows / total rows in the sampling window exceeds `max_filter_ratio`, the routine load job is paused. Manual intervention is required to check data quality issues. Rows filtered out by the where condition are not counted as error rows. |
+| max_filter_ratio | The maximum filter ratio allowed within the sampling window. Must be greater than or equal to 0 and less than or equal to 1. The default value is 1.0. The job can still pause if the number of error rows exceeds `max_error_number` (default `0`). The sampling window is `max_batch_rows * 10`. If the number of error rows / total rows in the sampling window exceeds `max_filter_ratio`, the routine load job is paused. Manual intervention is required to check data quality issues. Rows filtered out by the where condition are not counted as error rows. |
 | enclose | Specifies the enclosing character. When CSV data fields contain row separators or column separators, you can specify a single-byte character as the enclosing character to prevent unintended truncation. For example, if the column separator is `,` and the enclosing character is `'`, then for the data `a,'b,c'`, `b,c` is parsed as a single field. |
 | escape | Specifies the escape character. Used to escape characters in a field that are the same as the enclosing character. For example, for the data `a,'b,'c'` with the enclosing character `'`, to parse `b,'c` as a single field, you must specify a single-byte escape character (such as `\`) and modify the data to `a,'b,\'c'`. |
 
@@ -569,9 +577,9 @@ A Routine Load job has 5 states. The transitions between states are as follows:
 
 | State | Meaning | Trigger | Possible next state |
 | ---- | ---- | -------- | -------------- |
-| `NEED_SCHEDULE` | The job is waiting to be scheduled. | Initial state after `CREATE ROUTINE LOAD` or `RESUME ROUTINE LOAD`. | `RUNNING` |
-| `RUNNING` | The job is running and continuously consuming Kafka. | Entered after successful scheduling. | `PAUSED` / `STOPPED` |
-| `PAUSED` | The job is paused but not terminated. | Manual `PAUSE ROUTINE LOAD`, or automatically paused on exception. | `NEED_SCHEDULE` (manual `RESUME` or auto-recovery) / `CANCELLED` |
+| `NEED_SCHEDULE` | The job is waiting to be scheduled. | Initial state after `CREATE ROUTINE LOAD` or `RESUME ROUTINE LOAD`. | `RUNNING` / `PAUSED` / `STOPPED` / `CANCELLED` |
+| `RUNNING` | The job has tasks. Check progress to confirm consumption. | The scheduler has split the job into tasks. | `NEED_SCHEDULE` / `PAUSED` / `STOPPED` / `CANCELLED` |
+| `PAUSED` | The job is paused but not terminated. | Manual `PAUSE ROUTINE LOAD`, or automatically paused on exception. | `NEED_SCHEDULE` (manual `RESUME` or auto-recovery) / `STOPPED` / `CANCELLED` |
 | `STOPPED` | The job has been stopped and **cannot be restarted**. | `STOP ROUTINE LOAD`. | Terminal state. |
 | `CANCELLED` | The job has been canceled. | Database or table dropped, or other exceptions. | Terminal state. |
 
@@ -1965,21 +1973,84 @@ FROM KAFKA
 <!-- Knowledge type: FAQ / Troubleshooting -->
 <!-- Applicable scenarios: Troubleshooting / Error diagnosis -->
 
+### Why did Routine Load stop loading data?
+
+Replace the database and job name in this example with your own. Record the job ID, time, `State`, `ReasonOfStateChanged`, and `OtherMsg` before making changes. Also check [`FirstErrorMsg`](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD.md#firsterrormsg-versus-othermsg).
+
+```sql
+SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+If the job is missing, use `SHOW ALL ROUTINE LOAD FOR testdb.example_routine_load_csv;` to include retained history.
+
+| State | What to check |
+| --- | --- |
+| `NEED_SCHEDULE` | This is normal after creation or resume. If it persists, check whether Doris can discover the subscribed partitions and inspect the FE scheduling logs for the job ID. |
+| `PAUSED` | Check the pause reason and any rejected rows in `ErrorLogUrls` before you [resume the job](#how-do-i-resume-a-paused-job). |
+| `RUNNING` | Compare `Progress` and `Lag` for each partition over several task cycles. A lag of `-1` can mean the latest Kafka offset is unavailable. |
+| `STOPPED` | The job was stopped and cannot resume. `Progress` shows the last consumed offset of each partition. To continue in a new job, set `kafka_offsets` to those values plus 1. |
+| `CANCELLED` | The job cannot resume. Check whether the database or target table was dropped. Resolve the cause before creating a new job. |
+
+For a `RUNNING` job, inspect the individual tasks.
+
+```sql
+SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
+```
+
+- **Offsets stay fixed.** If the job has caught up, check whether the producer is writing to the expected topic. If readable messages are waiting, check task start times (`ExecuteStartTime`), BE assignments (`BeId`), and whether `Statistic.abortedTaskNum` keeps rising.
+- **Offsets advance but `Statistic.loadedRows` stays flat.** Check `errorRows` and `unselectedRows` in `Statistic`. Review the column mapping and `WHERE` filter.
+- **Rows load but lag grows.** Compare input and consumption rates by partition before [testing a throughput change](#how-do-i-test-a-throughput-change).
+
+### How do I resume a paused job?
+
+The scheduler can retry temporary failures. Manual pauses, exceeded error thresholds, and errors such as an out-of-range offset or an invalid JSON path require intervention. To tell them apart, check the error code as described in [Auto-Recovery Mechanism](#auto-recovery-mechanism). For the required privileges, see [Resume an Import Job](#resume-an-import-job).
+
+Resolve the cause, confirm that the job is still `PAUSED`, and run the following statement.
+
+```sql
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+With new matching input, verify that `Progress` and `Statistic.loadedRows` advance and that expected records appear in the table. Resuming does not replay rejected rows from committed batches. If the job pauses again, compare the new reason with the previous one and check for changes in the payload, table schema, or Kafka access.
+
+### How do I test a throughput change?
+
+Suppose the job consumes four busy Kafka partitions and the FE limit `max_routine_load_task_concurrent_num` is at least four. Increasing `desired_concurrent_number` from two to four can add tasks. Increasing it from four to eight cannot.
+
+Save the original value in `JobProperties`. Schedule a brief pause and run the statements one at a time. Skip `PAUSE` if already paused. Confirm `PAUSED` before `ALTER` and resume after the change succeeds.
+
+```sql
+PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
+ALTER ROUTINE LOAD FOR testdb.example_routine_load_csv
+PROPERTIES ("desired_concurrent_number" = "4");
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+Change one setting at a time. Keep the input rate, message size, partition distribution, and cluster size fixed. Before and after the change, compare `CurrentTaskNum`, task start times, and per-partition `Lag` over several batches.
+
+To calculate throughput, divide the increase in `Statistic.loadedRows` by elapsed seconds. For example, 18,000,000 additional rows in 1,800 seconds means 10,000 rows/s. `loadedRows` increases only when a batch commits, and one batch can take 6 minutes when [adaptive batching](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching) applies, so a short sample can be misleading. Do not use `loadRowsRate` or `receivedBytesRate` for this comparison. They are averages since the job was created, including paused time.
+
+If more tasks start but throughput stays flat, check for a hot partition, slow Kafka reads, network limits, and BE write pressure. Restore the original setting if the extra tasks only increase resource use. Verify the result at production scale. For batch limits and BE log examples, see [Data Backlog](../load-best-practices/routine-load-best-practices.md#41-data-backlog).
+
 ### What should I do if a Routine Load job automatically enters the PAUSED state?
 
 This is usually caused by data quality issues or Kafka-side exceptions:
 
 1. Run `SHOW ROUTINE LOAD FOR <job_name>` to view `ReasonOfStateChanged` and `ErrorLogUrls`.
-2. For dirty data, increase `max_filter_ratio` and `max_error_number` as appropriate.
+2. For dirty data, check the input and column mapping. Raise `max_filter_ratio` and `max_error_number` only if rejected rows are acceptable.
 3. For Kafka exceptions, after confirming that the broker and topic are reachable, run `RESUME ROUTINE LOAD` to recover.
+
+To resume the job and check that it loads data again, see [How do I resume a paused job?](#how-do-i-resume-a-paused-job)
 
 ### How to handle the `Offset out of range` or `out of range` error?
 
 This usually means the recorded offset has already been cleared from Kafka (purged due to retention):
 
-1. Pause the job: `PAUSE ROUTINE LOAD FOR <job_name>`.
-2. Use `ALTER ROUTINE LOAD` to reset `kafka_offsets` to a valid position (such as `OFFSET_BEGINNING` or a specific offset).
+1. If the job is running, pause it with `PAUSE ROUTINE LOAD FOR <job_name>`.
+2. Use `ALTER ROUTINE LOAD` to reset `kafka_offsets` to a valid position (such as `OFFSET_BEGINNING` or a specific offset). Match `kafka_partitions` to `kafka_offsets`. `OFFSET_BEGINNING` can replay previously loaded records, while `OFFSET_END` skips the backlog.
 3. Run `RESUME ROUTINE LOAD` to recover the job.
+
+If the topic was recreated, the recorded offset can be higher than the latest offset in Kafka. `ReasonOfStateChanged` then shows `offset set in job: ... is greater than kafka latest offset: ...`. Reset the offsets with the same steps. The scheduler retries this error automatically. If you do not reset the offsets, the job continues from the old offset once the new topic grows past it, and skips all earlier messages.
 
 ### `Server kafka/xxx@EXAMPLE.COM not found in Kerberos database`?
 
@@ -1997,7 +2068,7 @@ The actual concurrency is determined by the minimum of the following three:
 min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)
 ```
 
-Check the number of partitions of the Kafka topic and the FE configuration `max_routine_load_task_concurrent_num`.
+Check the number of Kafka partitions subscribed to by the job and the FE configuration `max_routine_load_task_concurrent_num`.
 
 ### How to use an older Kafka version (< 0.10.0.0)?
 
