@@ -418,6 +418,8 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
   
     可选，若为 true 则返回所有 FE 节点当前正在执行的 query 信息。默认为 true。
 
+自 4.2.1 起，默认请求（`is_all_node=true`）返回两列远端落盘统计。在 4.2 系列中，查询单个 FE 时需指定 `is_all_node=false&include_remote_spill=true` 才能获取这两列。`include_remote_spill` 是可选布尔参数，默认为 `false`。当前开发版查询单个 FE 时无需此参数。
+
 ### Response
 
 ```json
@@ -434,7 +436,8 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
             "ScanBytesFromLocalStorage", "ScanBytesFromRemoteStorage",
             "SpillWriteBytesToLocalStorage", "SpillReadBytesFromLocalStorage",
             "BytesWriteIntoCache",
-            "TotalTasks", "FinishedTasks", "Progress"
+            "TotalTasks", "FinishedTasks", "Progress",
+            "SpillWriteBytesToRemoteStorage", "SpillReadBytesFromRemoteStorage"
         ],
         "rows": [
             [
@@ -447,7 +450,8 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
                 "0.00", "0.00",
                 "0.00", "0.00",
                 "0.00",
-                "1", "1", "100%"
+                "1", "1", "100%",
+                "0.00", "0.00"
             ]
         ]
     },
@@ -483,6 +487,8 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
 | TotalTasks | 该查询的 Pipeline 任务总数 |
 | FinishedTasks | 已完成的 Pipeline 任务数 |
 | Progress | 计算得到的查询进度（FinishedTasks / TotalTasks） |
+| SpillWriteBytesToRemoteStorage | 查询累计写入远端落盘文件的字节数（自 4.2.1 起） |
+| SpillReadBytesFromRemoteStorage | 查询累计从远端落盘文件读取的字节数（自 4.2.1 起） |
 
 ## 取消 query
 
@@ -527,6 +533,8 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
 
 ### Response
 
+自 4.2.1 起，`spillWriteBytesToRemoteStorage` 和 `spillReadBytesFromRemoteStorage` 分别返回该查询累计写入和读取远端落盘文件的字节数。
+
 ```json
 {
     "msg": "success",
@@ -535,7 +543,6 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
         "scanRows": 1234567,
         "scanBytes": 987654321,
         "returnedRows": 12345,
-        "processRows": 2345678,
         "cpuMs": 15600,
         "maxPeakMemoryBytes": 536870912,
         "currentUsedMemoryBytes": 268435456,
@@ -545,10 +552,8 @@ Admin 和 Root 用户可以查看所有 Query。普通用户仅能查看自己�
         "scanBytesFromRemoteStorage": 253651121,
         "spillWriteBytesToLocalStorage": 0,
         "spillReadBytesFromLocalStorage": 0,
-        "bytesWriteIntoCache": 0,
-        "totalTasksNum": 74,
-        "finishedTasksNum": 51,
-        "progress": "68%"
+        "spillWriteBytesToRemoteStorage": 67108864,
+        "spillReadBytesFromRemoteStorage": 16777216
     },
     "count": 0
 }

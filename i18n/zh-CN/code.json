@@ -5011,7 +5011,7 @@
         "message": "数据落盘"
     },
     "marketing.features.cards.key-features-spill-to-disk.description": {
-        "message": "内存密集型算子达到限制时将中间状态写入本地磁盘，使大型 Join、聚合和排序能继续执行，避免内存溢出。"
+        "message": "内存不足时，Doris 可将中间结果写入本地磁盘。自 4.2.1 起，存算分离模式还支持将中间结果写入对象存储。"
     },
     "marketing.features.cards.key-features-stream-load.title": {
         "message": "Stream Load"

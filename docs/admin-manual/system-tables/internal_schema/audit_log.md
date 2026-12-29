@@ -36,6 +36,8 @@ Store audit logs
 | return_rows       | bigint       | Number of rows returned                                      |
 | shuffle_send_rows             | bigint  | The number of rows transferred between nodes during statement execution. Supported since version 3.0. |
 | shuffle_send_bytes            | bigint    | The amount of data transferred between nodes during statement execution. Supported since version 3.0. | 
+| spill_write_bytes_from_local_storage | bigint | Cumulative bytes written to local spill files by the query. Corresponds to `SpillWriteBytesToLocalStorage` in the audit log. |
+| spill_read_bytes_from_local_storage | bigint | Cumulative bytes read from local spill files by the query. |
 | scan_bytes_from_local_storage   | bigint    | The amount of data read from the local disk. Supported since version 3.0. |
 | scan_bytes_from_remote_storage  | bigint    | The amount of data read from the remote storage. Supported since version 3.0. |
 | stmt_id           | bigint       | Statement ID                                                 |
@@ -50,10 +52,13 @@ Store audit logs
 | workload_group    | text         | Workload Group used for statement execution                  |
 | compute_group                 | string    | In storage and computation decoupled mode, the compute group used by the execution statement. Supported since version 3.0.|
 | stmt              | text         | Statement text                                               |
+| spill_write_bytes_to_remote_storage | bigint | Cumulative bytes written to remote spill files by the query (since 4.2.1). |
+| spill_read_bytes_from_remote_storage | bigint | Cumulative bytes read from remote spill files by the query (since 4.2.1). |
 
 
 ## Description
 
+- [Remote spill I/O](../../workload-management/spill-disk.md#remote-spill-monitoring) is separate from scan bytes and current storage usage. During upgrades, the FE skips the two remote spill columns if the audit table does not yet have them. Earlier records are not backfilled.
 - `client_ip`: If a proxy service is used and the IP pass-through is not enabled, the proxy service IP may be recorded here instead of the real client IP.
 - `state`: `EOF` indicates that the query is executed successfully. `OK` indicates that the DDL and DML statements are executed successfully. `ERR` indicates that the statement execution fails.
 - `scan_bytes`: Indicates the size of data processed by the BE. It represents the uncompressed size of data read from disk, including data read from Doris' internal page cache, and truly reflects the amount of data that a query needs to process. And this value not equal to `scan_bytes_from_local_storage` + `scan_bytes_from_remote_storage`.
