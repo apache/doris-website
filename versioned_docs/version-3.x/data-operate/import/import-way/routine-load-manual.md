@@ -70,7 +70,7 @@ Cases that will not automatically recover:
 
 - The offset is out of range or the JSON path is invalid.
 
-For other paused jobs, the scheduler attempts automatic recovery only when the number of unavailable BEs does not exceed `max_tolerable_backend_down_num` (default `0`).
+In `ReasonOfStateChanged`, these cases have the error codes 100, 102, and 105, respectively, for example `ErrorReason{code=errCode = 105, msg='...'}`. For jobs paused with other codes, the scheduler attempts automatic recovery only when the number of unavailable BEs does not exceed `max_tolerable_backend_down_num` (default `0`).
 
 ## Quick Start
 
@@ -343,7 +343,7 @@ Module descriptions for creating import jobs:
 | Parameter Name                          | Default Value | Dynamic Configuration | FE Master Exclusive Configuration | Parameter Description                                                                                     |
 |-----------------------------------|--------|----------|---------------------|----------------------------------------------------------------------------------------------|
 | max_routine_load_task_concurrent_num | 256    | Yes       | Yes                  | Limits the maximum number of concurrent Routine Load import job subtasks. It's recommended to maintain the default value. Setting it too large may lead to too many concurrent tasks, occupying cluster resources. |
-| max_routine_load_task_num_per_be  | 1024   | Yes       | Yes                  | Maximum number of concurrent Routine Load tasks limited per BE. `max_routine_load_task_num_per_be` should be less than `routine_load_thread_pool_size`. |
+| max_routine_load_task_num_per_be  | 1024   | Yes       | Yes                  | Maximum number of concurrent Routine Load tasks limited per BE. `max_routine_load_task_num_per_be` should not exceed the BE config `max_routine_load_thread_pool_size` (default 1024). |
 | max_routine_load_job_num           | 100    | Yes       | Yes                  | Limits the maximum number of Routine Load jobs, including NEED_SCHEDULE, RUNNING, PAUSED.                        |
 | max_tolerable_backend_down_num     | 0      | Yes       | Yes                  | The scheduler skips automatic recovery when the number of unavailable BEs exceeds this value. |
 | period_of_auto_resume_min | 10 (minutes) | Yes | Yes | After this much time since the last automatic retry, the next retry starts a new backoff sequence. |
@@ -419,7 +419,7 @@ Specific parameter options for the job_properties clause are as follows:
 | Parameter                      | Description                                                         |
 | ------------------------- | ------------------------------------------------------------ |
 | desired_concurrent_number | <p>Default value: 256 </p> <p>The desired concurrency for the job defaults to the FE setting `max_routine_load_task_concurrent_num`. The scheduler calculates the task count as follows.</p> <p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`, where:</p> <p>- topic_partition_num represents the number of Kafka partitions subscribed to by the job</p> <p>- desired_concurrent_number represents the set parameter size</p> <p>- max_routine_load_task_concurrent_num is the parameter in FE that sets the maximum task concurrency for Routine Load</p> |
-| max_batch_interval        | Maximum consumption time for each subtask, in seconds, must be greater than 0, default is 60(s). max_batch_interval/max_batch_rows/max_batch_size together form the subtask execution threshold. When any parameter reaches the threshold, the import subtask ends and a new import subtask is generated. |
+| max_batch_interval        | Maximum consumption time for each subtask, in seconds, must be greater than 0, default is 60 (10 in 3.0.0–3.0.2). max_batch_interval/max_batch_rows/max_batch_size together form the subtask execution threshold. When any parameter reaches the threshold, the import subtask ends and a new import subtask is generated. |
 | max_batch_rows            | Maximum number of Kafka messages each subtask reads. Must be greater than or equal to 200000. Default is 20000000. max_batch_interval/max_batch_rows/max_batch_size together form the subtask execution threshold. When any parameter reaches the threshold, the import subtask ends and a new import subtask is generated. |
 | max_batch_size            | Maximum bytes each subtask reads. Unit is bytes, range is 100 MB to 10 GB (104857600 to 10737418240 bytes, inclusive). Default is 1G. max_batch_interval/max_batch_rows/max_batch_size together form the subtask execution threshold. When any parameter reaches the threshold, the import subtask ends and a new import subtask is generated. |
 | max_error_number          | Maximum allowed error rows within the sampling window. Must be greater than or equal to 0. Default is 0, meaning no error rows are allowed. The sampling window is `max_batch_rows * 10`. If the number of error rows in the sampling window is greater than `max_error_number`, the routine job will be paused, requiring manual intervention to check data quality issues through the `ErrorLogUrls` in the [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) command. Rows filtered by where conditions are not counted as error rows. |
@@ -1799,7 +1799,7 @@ If the job is missing, use `SHOW ALL ROUTINE LOAD FOR testdb.example_routine_loa
 | `NEED_SCHEDULE` | This is normal after creation or resume. If it persists, check whether Doris can discover the subscribed partitions and inspect the FE scheduling logs for the job ID. |
 | `PAUSED` | Check the pause reason and any rejected rows in `ErrorLogUrls` before you [resume the job](#how-do-i-resume-a-paused-job). |
 | `RUNNING` | Compare `Progress` and `Lag` for each partition over several task cycles. A lag of `-1` can mean the latest Kafka offset is unavailable. |
-| `STOPPED` | The job was stopped and cannot resume. Check the last committed offsets before creating a replacement. |
+| `STOPPED` | The job was stopped and cannot resume. `Progress` shows the last consumed offset of each partition. To continue in a new job, set `kafka_offsets` to those values plus 1. |
 | `CANCELLED` | The job cannot resume. Check whether the database or target table was dropped. Resolve the cause before creating a new job. |
 
 For a `RUNNING` job, inspect the individual tasks.
@@ -1814,7 +1814,7 @@ SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
 
 ### How do I resume a paused job?
 
-You need `LOAD_PRIV` on the target table for a single-table job or on the database for a multi-table job. The scheduler can retry temporary failures. Manual pauses, exceeded error thresholds, invalid JSON paths, and out-of-range offsets require intervention.
+The scheduler can retry temporary failures. Manual pauses, exceeded error thresholds, and errors such as an out-of-range offset or an invalid JSON path require intervention. To tell them apart, check the error code as described in [Automatic Recovery](#automatic-recovery). For the required privileges, see [Resume Import Job](#resume-import-job).
 
 Resolve the cause, confirm that the job is still `PAUSED`, and run the following statement.
 
@@ -1837,7 +1837,9 @@ PROPERTIES ("desired_concurrent_number" = "4");
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
 
-Change one setting at a time. Keep the input rate, message size, partition distribution, and cluster size fixed. Before and after the change, compare `CurrentTaskNum`, task start times, and per-partition `Lag` over several batches. Divide the increase in `Statistic.loadedRows` by elapsed seconds. For example, 600,000 additional rows in 60 seconds means 10,000 rows/s. The reported `loadRowsRate` and `receivedBytesRate` use cumulative task time and measure different units.
+Change one setting at a time. Keep the input rate, message size, partition distribution, and cluster size fixed. Before and after the change, compare `CurrentTaskNum`, task start times, and per-partition `Lag` over several batches.
+
+To calculate throughput, divide the increase in `Statistic.loadedRows` by elapsed seconds. For example, 18,000,000 additional rows in 1,800 seconds means 10,000 rows/s. `loadedRows` increases only when a batch commits, so a short sample can be misleading. Do not use `loadRowsRate` or `receivedBytesRate` for this comparison. They are averages since the job was created, including paused time.
 
 If more tasks start but throughput stays flat, check for a hot partition, slow Kafka reads, network limits, and BE write pressure. Restore the original setting if the extra tasks only increase resource use. Verify the result at production scale.
 

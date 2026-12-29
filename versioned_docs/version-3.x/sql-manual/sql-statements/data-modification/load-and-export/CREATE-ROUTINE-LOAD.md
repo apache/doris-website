@@ -160,7 +160,7 @@ FROM <data_source> [<data_source_properties>]
 >
 >    These three parameters represent:
 >
->     1. Maximum consumption time for each subtask, in seconds. Must be greater than or equal to 1. Default is 60.
+>     1. Maximum consumption time for each subtask, in seconds. Must be greater than or equal to 1. Default is 60 (10 in 3.0.0–3.0.2).
 >     2. Maximum number of Kafka messages to read for each subtask. Must be greater than or equal to 200000. Default is 20000000.
 >     3. Maximum number of bytes to read for each subtask. Unit is bytes, range is 100MB to 10GB. Default is 1G.
 >

@@ -121,6 +121,8 @@ The following table lists which cases are recovered automatically and which requ
 | Data quality issue (exceeds `max_filter_ratio` or `max_error_number`) | No | Investigate `ErrorLogUrls`, adjust the data or parameters, then `RESUME`. |
 | Offset out of range or invalid JSON path | No | Correct the offset or JSON path before resuming. |
 
+To tell whether the scheduler will retry a paused job, check the error code in `ReasonOfStateChanged`, for example `ErrorReason{code=errCode = 105, msg='...'}`. The scheduler does not retry codes 100 (manual pause), 102 (too many error rows), and 105 (an error that must be fixed first, such as an out-of-range offset or an invalid JSON path). It retries all other codes. In 4.0.0–4.0.2, it retries them only when the number of unavailable BEs does not exceed `max_tolerable_backend_down_num`.
+
 ## Quick Start
 
 <!-- Knowledge type: Procedures -->
@@ -394,10 +396,11 @@ The modules are described as follows:
 | Parameter | Default | Dynamic | FE Master only | Description |
 | -------- | ------ | -------- | ------------------ | -------- |
 | max_routine_load_task_concurrent_num | 256 | Yes | Yes | Limits the maximum subtask concurrency of a Routine Load import job. Keeping the default is recommended. Setting it too large may cause too many concurrent tasks and consume cluster resources. |
-| max_routine_load_task_num_per_be | 1024 | Yes | Yes | The maximum number of concurrent Routine Load tasks per BE. `max_routine_load_task_num_per_be` should be smaller than `routine_load_thread_pool_size`. |
+| max_routine_load_task_num_per_be | 1024 | Yes | Yes | The maximum number of concurrent Routine Load tasks per BE. `max_routine_load_task_num_per_be` should not exceed the BE config `max_routine_load_thread_pool_size` (default 1024). |
 | max_routine_load_job_num | 100 | Yes | Yes | Limits the maximum number of Routine Load jobs, including those in the NEED_SCHEDULE, RUNNING, and PAUSED states. |
 | max_tolerable_backend_down_num | 0 | Yes | Yes | Only applies to 4.0.0–4.0.2. Removed in 4.0.3. The scheduler skips automatic recovery when the number of unavailable BEs exceeds this value. |
 | period_of_auto_resume_min | 10 (minutes) | Yes | Yes | After this much time since the last automatic retry, the next retry starts a new backoff sequence. |
+| routine_load_adaptive_min_batch_interval_sec | 360 (seconds) | Yes | Yes | Available since 4.0.3. The minimum batch time limit when [adaptive batching](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching) applies. It affects all Routine Load jobs. |
 
 #### BE Configuration Parameters
 
@@ -1980,7 +1983,7 @@ FROM KAFKA
 
 ### Why did Routine Load stop loading data?
 
-Replace the database and job name in this example with your own. Record the job ID, time, `State`, `ReasonOfStateChanged`, and `OtherMsg` before making changes. Also check `FirstErrorMsg` if available.
+Replace the database and job name in this example with your own. Record the job ID, time, `State`, `ReasonOfStateChanged`, and `OtherMsg` before making changes. If your version has it, also check [`FirstErrorMsg`](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD.md#firsterrormsg-versus-othermsg).
 
 ```sql
 SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
@@ -1993,7 +1996,7 @@ If the job is missing, use `SHOW ALL ROUTINE LOAD FOR testdb.example_routine_loa
 | `NEED_SCHEDULE` | This is normal after creation or resume. If it persists, check whether Doris can discover the subscribed partitions and inspect the FE scheduling logs for the job ID. |
 | `PAUSED` | Check the pause reason and any rejected rows in `ErrorLogUrls` before you [resume the job](#how-do-i-resume-a-paused-job). |
 | `RUNNING` | Compare `Progress` and `Lag` for each partition over several task cycles. A lag of `-1` can mean the latest Kafka offset is unavailable. |
-| `STOPPED` | The job was stopped and cannot resume. Check the last committed offsets before creating a replacement. |
+| `STOPPED` | The job was stopped and cannot resume. `Progress` shows the last consumed offset of each partition. To continue in a new job, set `kafka_offsets` to those values plus 1. |
 | `CANCELLED` | The job cannot resume. Check whether the database or target table was dropped. Resolve the cause before creating a new job. |
 
 For a `RUNNING` job, inspect the individual tasks.
@@ -2008,7 +2011,7 @@ SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
 
 ### How do I resume a paused job?
 
-You need `LOAD_PRIV` on the target table for a single-table job or on the database for a multi-table job. The scheduler can retry temporary failures. Manual pauses, exceeded error thresholds, invalid JSON paths, and out-of-range offsets require intervention.
+The scheduler can retry temporary failures. Manual pauses, exceeded error thresholds, and errors such as an out-of-range offset or an invalid JSON path require intervention. To tell them apart, check the error code as described in [Auto-Recovery Mechanism](#auto-recovery-mechanism). For the required privileges, see [Resume an Import Job](#resume-an-import-job).
 
 Resolve the cause, confirm that the job is still `PAUSED`, and run the following statement.
 
@@ -2031,7 +2034,9 @@ PROPERTIES ("desired_concurrent_number" = "4");
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
 
-Change one setting at a time. Keep the input rate, message size, partition distribution, and cluster size fixed. Before and after the change, compare `CurrentTaskNum`, task start times, and per-partition `Lag` over several batches. Divide the increase in `Statistic.loadedRows` by elapsed seconds. For example, 600,000 additional rows in 60 seconds means 10,000 rows/s. The reported `loadRowsRate` and `receivedBytesRate` use cumulative task time and measure different units.
+Change one setting at a time. Keep the input rate, message size, partition distribution, and cluster size fixed. Before and after the change, compare `CurrentTaskNum`, task start times, and per-partition `Lag` over several batches.
+
+To calculate throughput, divide the increase in `Statistic.loadedRows` by elapsed seconds. For example, 18,000,000 additional rows in 1,800 seconds means 10,000 rows/s. `loadedRows` increases only when a batch commits, and one batch can take 6 minutes when [adaptive batching](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching) applies, so a short sample can be misleading. Do not use `loadRowsRate` or `receivedBytesRate` for this comparison. They are averages since the job was created, including paused time.
 
 If more tasks start but throughput stays flat, check for a hot partition, slow Kafka reads, network limits, and BE write pressure. Restore the original setting if the extra tasks only increase resource use. Verify the result at production scale. For batch limits and BE log examples, see [Data Backlog](../load-best-practices/routine-load-best-practices.md#41-data-backlog).
 
@@ -2043,6 +2048,8 @@ This is usually caused by data quality issues or Kafka-side exceptions:
 2. For dirty data, check the input and column mapping. Raise `max_filter_ratio` and `max_error_number` only if rejected rows are acceptable.
 3. For Kafka exceptions, after confirming that the broker and topic are reachable, run `RESUME ROUTINE LOAD` to recover.
 
+To resume the job and check that it loads data again, see [How do I resume a paused job?](#how-do-i-resume-a-paused-job)
+
 ### How to handle the `Offset out of range` or `out of range` error?
 
 This usually means the recorded offset has already been cleared from Kafka (purged due to retention):
@@ -2050,6 +2057,8 @@ This usually means the recorded offset has already been cleared from Kafka (purg
 1. If the job is running, pause it with `PAUSE ROUTINE LOAD FOR <job_name>`.
 2. Use `ALTER ROUTINE LOAD` to reset `kafka_offsets` to a valid position (such as `OFFSET_BEGINNING` or a specific offset). Match `kafka_partitions` to `kafka_offsets`. `OFFSET_BEGINNING` can replay previously loaded records, while `OFFSET_END` skips the backlog.
 3. Run `RESUME ROUTINE LOAD` to recover the job.
+
+If the topic was recreated, the recorded offset can be higher than the latest offset in Kafka. `ReasonOfStateChanged` then shows `offset set in job: ... is greater than kafka latest offset: ...`. Reset the offsets with the same steps. The scheduler retries this error automatically. If you do not reset the offsets, the job continues from the old offset once the new topic grows past it, and skips all earlier messages.
 
 ### `Server kafka/xxx@EXAMPLE.COM not found in Kerberos database`?
 

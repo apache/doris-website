@@ -164,7 +164,7 @@ FROM <data_source> [<data_source_properties>]
 >     2. Maximum number of Kafka messages to read for each subtask. Must be greater than or equal to 200000. Default is 20000000.
 >     3. Maximum number of bytes to read for each subtask. Unit is bytes, range is 100MB to 10GB. Default is 1G.
 >
->     These three parameters are used to control the execution time and processing volume of a subtask. When any one reaches the threshold, the task ends. On versions with adaptive batching, Doris can raise the effective time, message count, and byte limits when processing a backlog.
+>     These three parameters are used to control the execution time and processing volume of a subtask. When any one reaches the threshold, the task ends. If a job falls behind, [adaptive batching](../../../../data-operate/import/load-best-practices/routine-load-best-practices.md#213-adaptive-batching) can raise these thresholds to at least 360 seconds, 20,000,000 messages, and 1 GB.
 >
 >     ```text
 >     "max_batch_interval" = "20",

@@ -64,8 +64,8 @@ Routine Load adopts a two-level scheduling model:
 | State          | Meaning                                                          |
 | -------------- | ---------------------------------------------------------------- |
 | NEED_SCHEDULE  | Waiting for the first scheduling or needs to be rescheduled      |
-| RUNNING        | Tasks created, check progress to confirm consumption                                               |
-| PAUSED         | Paused either actively or due to an exception, auto-resume depends on the cause   |
+| RUNNING        | Tasks created, check progress to confirm consumption             |
+| PAUSED         | Paused either actively or due to an exception, auto-resume depends on the cause |
 | CANCELLED      | Terminated due to unrecoverable errors such as the database or table being dropped |
 | STOPPED        | Manually stopped and cannot be recovered                         |
 
@@ -89,7 +89,7 @@ Each scheduling cycle (10s), the scheduling thread performs the following action
     2. The job exceeds `max_error_number` or `max_filter_ratio`.
     3. Situations that cannot be auto-recovered, such as an out-of-range offset or an invalid JSON path.
 
-    Apart from these three situations, all other paused Jobs will attempt to auto-resume.
+    In `ReasonOfStateChanged`, these situations have the error codes 100, 102, and 105, respectively. Jobs paused with any other code will attempt to auto-resume.
 
 - **CANCELLED / STOPPED:** Resources are reclaimed with a delay.
 
@@ -118,9 +118,26 @@ The current Task ends when any of the following conditions is met:
 - The byte size defined by `max_batch_size` is reached.
 - Kafka EOF is read, meaning consumption reaches the end of the stream.
 
-On versions with adaptive batching, Doris can raise the effective time, message count, and byte limits when processing a backlog.
+Since 4.0.3, Doris can raise the first three limits when a Job falls behind. See [Adaptive Batching](#213-adaptive-batching).
 
 After a Task ends, the transaction is committed, and a new Task is immediately generated and placed into the queue to wait for the next scheduling, achieving continuous consumption.
+
+#### 2.1.3 Adaptive Batching
+
+Since 4.0.3, Doris raises the limits of a Task when a Job falls behind, so that each transaction loads more data.
+
+| Limit          | Value in use                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Time           | The larger of `max_batch_interval` and the FE config `routine_load_adaptive_min_batch_interval_sec` (default 360 seconds) |
+| Kafka messages | The larger of `max_batch_rows` and 20,000,000                                                                             |
+| Bytes          | The larger of `max_batch_size` and 1 GB                                                                                   |
+
+With the default FE config, a `max_batch_interval` below 360 seconds has no effect while adaptive batching applies.
+
+When adaptive batching applies depends on the version:
+
+- **4.1.4 and later:** The total lag of the Kafka partitions assigned to the Task exceeds the larger of `max_batch_rows` and 20,000,000 messages.
+- **4.0.3–4.0.8 and 4.1.0–4.1.3:** The previous batch reached the configured `max_batch_interval`, `max_batch_rows`, or `max_batch_size`, or this is the first batch after the Job is created or resumed.
 
 ### 2.2 Exactly Once Semantics
 
@@ -160,6 +177,10 @@ The default parameters of Routine Load satisfy the vast majority of scenarios. M
 | Small data volume, resource-sensitive | Reduce `desired_concurrent_number`                              |
 | High throughput                   | If batches reach the time limit first, test a longer `max_batch_interval`. |
 
+Since 4.0.3, [adaptive batching](#213-adaptive-batching) already extends the batch time limit to 360 seconds when a Job falls behind. For those batches, only a `max_batch_interval` above 360 seconds has an effect.
+
+In 4.0.3–4.0.8 and 4.1.0–4.1.3, adaptive batching can also extend batches after you shorten `max_batch_interval` for low latency. To avoid this, upgrade to 4.1.4 or later, or lower the FE config `routine_load_adaptive_min_batch_interval_sec`, which affects all Jobs.
+
 ## 4. Common Troubleshooting
 
 <!-- Knowledge type: Troubleshooting -->
@@ -178,7 +199,10 @@ Use `SHOW ROUTINE LOAD\G` to check Task status, focusing on:
 
 **Step 2: Determine Whether the Throughput Limit Has Been Reached**
 
-Search the BE logs for `consumer group done`. A nonpositive `left_time`, `left_rows`, or `left_bytes` indicates that the batch reached its time, message count, or byte limit, respectively. If `eos` is true and all three values are positive, the task ran out of input before reaching a limit.
+Search the BE logs for `consumer group done`:
+
+- A nonpositive `left_time`, `left_rows`, or `left_bytes` indicates that the batch reached its time, message count, or byte limit, respectively.
+- If the line shows `eos: 1` and all three values are positive, the task ended before reaching a limit. Usually it has read all available messages, but consumption may also have failed. If `Lag` is still high, search the same BE log for `consuming failed` with the job ID, and check for `kafka consume failed` around the same time.
 
 ```C++
 consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, received rows=2679540, received bytes=2147484043, eos: 0, left_time: 25996, left_rows: 17320460, left_bytes: -395, blocking get time(us): 949236, blocking put time(us): 28730419, id=69616a41fc064f1e-a93ff0ddd217f0a0, job_id=48121487, txn_id=61763720, label=ods_hq_market_unique_jobs_0-48121487-69616a41fc064f1e-a93ff0ddd217f0a0-61763720, elapse(s)=34
@@ -186,10 +210,12 @@ consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, 
 
 In the example above, `left_bytes: -395` indicates that the batch ended within 34 seconds because `max_batch_size` reached its limit. In this case, you can increase `max_batch_size` appropriately so that a single batch is loaded as fully as possible within `max_batch_interval`, improving throughput.
 
+The `start consumer group` line of the same task shows the limits in use. For example, if `max_batch_interval` is 60 seconds but the line shows `max time(ms): 360000`, [adaptive batching](#213-adaptive-batching) applies.
+
 **Step 3: Increase Concurrency and Throughput**
 
 - Increase `desired_concurrent_number` only if it is below both the subscribed partition count and `max_routine_load_task_concurrent_num`. A single busy partition cannot be split across tasks in the same job.
-- Increase the limit reached first if larger batches can reduce commit overhead. Shortening `max_batch_interval` can reduce latency but increases commit frequency when the time limit ends the batch.
+- Increase the limit reached first if larger batches can reduce commit overhead. While [adaptive batching](#213-adaptive-batching) applies, the new value must exceed the raised limit to have an effect. Shortening `max_batch_interval` can reduce latency but increases commit frequency when the time limit ends the batch.
 
 See [How do I test a throughput change?](../import-way/routine-load-manual.md#how-do-i-test-a-throughput-change) for a concurrency test and a way to measure the result.
 
@@ -219,7 +245,7 @@ It is determined by the following formula: `taskNum = min(topic_partition_num, d
 
 **Q4: When should `max_batch_interval` be increased?**
 
-If batches reach the time limit first, increasing it can reduce commit overhead at the cost of higher latency.
+If batches reach the time limit first, increasing it can reduce commit overhead at the cost of higher latency. While [adaptive batching](#213-adaptive-batching) applies, only values above 360 seconds have an effect.
 
 **Q5: What does the `out of range` error in the log mean?**
 

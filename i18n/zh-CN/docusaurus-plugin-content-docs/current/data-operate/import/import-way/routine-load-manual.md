@@ -121,6 +121,8 @@ Routine Load 的导入具体流程如下图所示：
 | 数据质量问题（超过 `max_filter_ratio` 或 `max_error_number`） | 否 | 排查 `ErrorLogUrls`，调整数据或参数后 `RESUME` |
 | 消费位点越界或 JSON 路径无效 | 否 | 修正位点或 JSON 路径后再恢复作业。 |
 
+如需判断调度器是否会重试已暂停的作业，查看 `ReasonOfStateChanged` 中的错误码，例如 `ErrorReason{code=errCode = 105, msg='...'}`。错误码 100（手动暂停）、102（错误行超限）和 105（需先修复的错误，例如消费位点越界或 JSON 路径无效）不会重试，其他错误码都会重试。
+
 ## 快速上手
 
 <!-- 知识类型: 操作步骤 -->
@@ -388,9 +390,10 @@ FROM KAFKA [data_source_properties]
 | 参数名称 | 默认值 | 动态配置 | FE Master 独有配置 | 参数描述 |
 | -------- | ------ | -------- | ------------------ | -------- |
 | max_routine_load_task_concurrent_num | 256 | 是 | 是 | 限制 Routine Load 的导入作业最大子并发数量。建议维持默认值。设置过大可能导致并发任务数过多，占用集群资源。 |
-| max_routine_load_task_num_per_be | 1024 | 是 | 是 | 每个 BE 限制的最大并发 Routine Load 任务数。`max_routine_load_task_num_per_be` 应该小于 `routine_load_thread_pool_size`。 |
+| max_routine_load_task_num_per_be | 1024 | 是 | 是 | 每个 BE 限制的最大并发 Routine Load 任务数。`max_routine_load_task_num_per_be` 不应超过 BE 配置 `max_routine_load_thread_pool_size`（默认 1024）。 |
 | max_routine_load_job_num | 100 | 是 | 是 | 限制最大 Routine Load 作业数，包括 NEED_SCHEDULE、RUNNING、PAUSED。 |
 | period_of_auto_resume_min | 10（分钟） | 是 | 是 | 距上次自动重试达到该时长后，下次重试将重新计算退避间隔。 |
+| routine_load_adaptive_min_batch_interval_sec | 360（秒） | 是 | 是 | [自适应攒批](../load-best-practices/routine-load-best-practices.md#213-自适应攒批)生效时，批次时间上限的最小值。对所有 Routine Load 作业生效。 |
 
 #### BE 配置参数
 
@@ -1972,7 +1975,7 @@ FROM KAFKA
 
 ### 为什么 Routine Load 停止导入数据？
 
-将下例中的数据库名和作业名替换为实际名称。修改作业前，记录作业 ID、查询时间、`State`、`ReasonOfStateChanged` 和 `OtherMsg`。如有 `FirstErrorMsg`，也请查看首条错误信息。
+将下例中的数据库名和作业名替换为实际名称。修改作业前，记录作业 ID、查询时间、`State`、`ReasonOfStateChanged` 和 `OtherMsg`。同时查看 [`FirstErrorMsg`](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD.md#firsterrormsg-与-othermsg-的区别) 中的首条错误信息。
 
 ```sql
 SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
@@ -1985,7 +1988,7 @@ SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
 | `NEED_SCHEDULE` | 新建或恢复作业后需要等待调度。如果长时间停留在此状态，检查 Doris 能否获取订阅分区的信息，并按作业 ID 查看 FE 调度日志。 |
 | `PAUSED` | [恢复作业](#如何恢复已暂停的作业)前，先查看暂停原因。如有 `ErrorLogUrls`，可通过其中的链接查看错误行样本。 |
 | `RUNNING` | 间隔几个任务周期，对比各分区的 `Progress` 和 `Lag`。`Lag` 为 `-1` 可能表示尚未获取 Kafka 最新位点。 |
-| `STOPPED` | 作业已被停止，无法恢复。新建作业前先核对最后提交的位点。 |
+| `STOPPED` | 作业已被停止，无法恢复。`Progress` 显示各分区最后已消费的位点。如需新建作业继续消费，将 `kafka_offsets` 设为对应值加 1。 |
 | `CANCELLED` | 作业已取消，无法恢复。检查数据库或目标表是否被删除，解决问题后再新建作业。 |
 
 如果作业处于 `RUNNING` 状态，执行以下语句查看各个任务。
@@ -2000,7 +2003,7 @@ SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
 
 ### 如何恢复已暂停的作业？
 
-恢复单表作业需要目标表的 `LOAD_PRIV` 权限，恢复多表作业需要数据库的 `LOAD_PRIV` 权限。调度器可以对临时故障自动重试。手动暂停、错误行超限、JSON 路径无效或消费位点越界时，需要人工处理。
+调度器可以对临时故障自动重试。手动暂停、错误行超限，以及消费位点越界、JSON 路径无效等错误需要人工处理。可根据[自动恢复机制](#自动恢复机制)中的错误码区分。所需权限见[恢复导入作业](#恢复导入作业)。
 
 解决暂停原因后，确认作业仍为 `PAUSED`，再执行以下语句。
 
@@ -2023,7 +2026,9 @@ PROPERTIES ("desired_concurrent_number" = "4");
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
 
-每次只改一个参数，固定输入速率、消息大小、分区分布和集群规格。调整前后分别观察多个批次，比较 `CurrentTaskNum`、任务开始时间和各分区的 `Lag`。用 `Statistic.loadedRows` 的增量除以实际经过的秒数。例如，60 秒新增 60 万行，吞吐量为每秒 1 万行。`loadRowsRate` 和 `receivedBytesRate` 使用累计任务执行时间，且单位不同。
+每次只改一个参数，固定输入速率、消息大小、分区分布和集群规格。调整前后分别观察多个批次，比较 `CurrentTaskNum`、任务开始时间和各分区的 `Lag`。
+
+计算吞吐量时，用 `Statistic.loadedRows` 的增量除以实际经过的秒数。例如，1800 秒新增 1800 万行，吞吐量为每秒 1 万行。`loadedRows` 只在批次提交后增加，[自适应攒批](../load-best-practices/routine-load-best-practices.md#213-自适应攒批)生效时单个批次可长达 6 分钟，采样时间过短会导致误判。不要用 `loadRowsRate` 和 `receivedBytesRate` 对比，它们是作业创建至今的平均值，包含暂停时间。
 
 如果实际启动的任务增加但吞吐量不变，检查分区热点、Kafka 读取速度、网络限制和 BE 写入压力。如果只增加了资源消耗，请恢复原值。将压测结果用于生产前，请在与生产环境相近的负载和集群规格下复测。批次阈值和 BE 日志示例见[数据堆积](../load-best-practices/routine-load-best-practices.md#41-数据堆积)。
 
@@ -2035,6 +2040,8 @@ RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 2. 如有脏数据，检查输入数据和列映射。仅在允许丢弃错误行时才考虑调大 `max_filter_ratio` 与 `max_error_number`；
 3. 如为 Kafka 异常，确认 broker 与 topic 可达后执行 `RESUME ROUTINE LOAD` 恢复。
 
+恢复作业并确认数据继续入表的方法，参见[如何恢复已暂停的作业？](#如何恢复已暂停的作业)
+
 ### 报错 `Offset out of range` 或 `out of range` 怎么处理？
 
 通常是已记录的 offset 在 Kafka 中已被清理（被保留期淘汰）：
@@ -2042,6 +2049,8 @@ RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 1. 若作业仍在运行，先暂停作业 `PAUSE ROUTINE LOAD FOR <job_name>`；
 2. 通过 `ALTER ROUTINE LOAD` 将 `kafka_offsets` 重置为有效位置（如 `OFFSET_BEGINNING` 或具体 offset）。`kafka_partitions` 与 `kafka_offsets` 需一一对应。`OFFSET_BEGINNING` 可能重放已入表的数据，`OFFSET_END` 会跳过积压消息。
 3. 执行 `RESUME ROUTINE LOAD` 恢复作业。
+
+如果 topic 被重建，已记录的 offset 可能大于 Kafka 的最新 offset，此时 `ReasonOfStateChanged` 会显示 `offset set in job: ... is greater than kafka latest offset: ...`。请按相同步骤重置 offset。调度器会自动重试该错误。如果不重置，新 topic 的 offset 超过旧值后，作业会从旧 offset 继续消费，并跳过之前的所有消息。
 
 ### 报错 `Server kafka/xxx@EXAMPLE.COM not found in Kerberos database`？
 
