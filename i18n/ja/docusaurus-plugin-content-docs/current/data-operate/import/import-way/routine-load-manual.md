@@ -575,6 +575,16 @@ Routine Load ジョブには 5 種類の状態があります。各状態の遷�
 | `STOPPED` | ジョブは停止済みで、**再開できません**。 | `STOP ROUTINE LOAD` の実行。 | 終了状態です。 |
 | `CANCELLED` | ジョブはキャンセル済みです。 | データベースやテーブルの削除、またはその他の例外。 | 終了状態です。 |
 
+### インポート時にデータを暗号化する
+
+4.1.3 以降、Routine Load ジョブの `COLUMNS` 句で既存の ENCRYPTKEY を参照できます。ジョブの所有者がその鍵を使用できることを確認してください。この例では、一時列 `tmp_data` がソースデータの三番目のフィールドを受け取ります。ターゲット列 `encrypted_data` には、暗号文が Base64 形式のテキストとして格納されます。
+
+```sql
+COLUMNS(id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key)))
+```
+
+同じ式を [Stream Load の列マッピング](./stream-load-manual.md#reference-an-encryption-key-in-a-column-mapping)でも使用できます。
+
 ## データロードの例 {#import-examples}
 
 <!-- Knowledge type: Procedures + Examples -->

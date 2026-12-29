@@ -145,6 +145,8 @@ ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 
 バージョン 4.1.6 と 4.2.0 では、[spill_aggregation_sink_mem_limit_bytes](../../sql-manual/basic-element/session-variables.md#spill_aggregation_sink_mem_limit_bytes) のデフォルト値が 64 GiB から 64 MiB に引き下げられました。このしきい値は、集約処理でスピルが始まった後にのみ適用されます。アップグレード後に書き込み回数が変わった場合は、セッションで以前の設定値が引き続き使われていないか確認してください。Doris は 4 GiB を超える値を 4 GiB に制限します。
 
+4.1.6 および 4.2.0 以降、FE はスピルのパーティション数、再帰の深さ、バッファサイズ、ソートマージのメモリ予算についても、許容範囲外の値を最も近い境界値に補正します。開発版では、新たに負の値を設定しようとすると拒否され、非負の値のみが補正の対象となります。これらの設定を調整した後、`SHOW VARIABLES LIKE 'spill_%';` を実行して、現在のセッションで有効な値を確認してください。デフォルト値と許容範囲については、[スピル設定](../../sql-manual/basic-element/session-variables.md#spill-settings)を参照してください。
+
 ## スピルの状況を監視する {#monitor-spilling-status}
 
 <!-- Knowledge type: monitoring and operations -->

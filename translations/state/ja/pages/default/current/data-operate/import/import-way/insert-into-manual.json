@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/insert-into-manual.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/insert-into-manual.md",
-    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
-    "sourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "b89218e2f6a9fb3d9b71328293ecbb4dc12993125644a040b7fab264b32b54a4",
     "sourceTechnicalHash": "e95ec6416467deab94dd650ac69d5aed0d40a759dee922e598fe089856f4eeae",
-    "targetHash": "418042e693c1c600014cdd0ec220169c0308f1a6946a96e2b10487afa08ffe2e",
+    "targetHash": "3da019978550fe307e9ad0c08440c8cb0fd66e18f4d59bb19163fe7a3f4f9d45",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-12T00:52:29.987Z",
+    "translatedAt": "2026-12-28T13:09:55.709Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
+      "previousSourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
+      "previousTargetHash": "418042e693c1c600014cdd0ec220169c0308f1a6946a96e2b10487afa08ffe2e",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 341,
+        "ratio": 0.002932551319648094
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "993c694bce4d1b7f814ff38bf8bd66add00ff9773d56e726892e5db1a98e6de8",
-      "targetHash": "418042e693c1c600014cdd0ec220169c0308f1a6946a96e2b10487afa08ffe2e",
+      "sourceHash": "b89218e2f6a9fb3d9b71328293ecbb4dc12993125644a040b7fab264b32b54a4",
+      "targetHash": "3da019978550fe307e9ad0c08440c8cb0fd66e18f4d59bb19163fe7a3f4f9d45",
       "warnings": [],
       "history": [
         {
@@ -35,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/insert-into-manual.md",
-        "blob": "432333532b75611c7386513fe8e9e84a90ce4964"
+        "blob": "e9c31a2472d4b8fc7e21aadf1c5dbb99561f5045"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/insert-into-manual.md",
-        "blob": "21731f8d9afdff58aba44615abd3c7f1268d13c4"
+        "blob": "5e43d6c0cc135e628ec2be58c264676bcea20172"
       }
     }
   }

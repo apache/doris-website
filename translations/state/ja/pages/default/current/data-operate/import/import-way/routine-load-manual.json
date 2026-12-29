@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/routine-load-manual.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/routine-load-manual.md",
-    "sourceCommit": "029c533a9bc8b13c2fb91001b06ad4791500cc91",
-    "sourceHash": "f169c02fbd78c96e5e2056d5a31284ecdb5100799b2aacd4f17469cbf220bb0a",
-    "sourceTechnicalHash": "5cd3f37ed8c1548f6041581b7404a644739e69c4b54f0d486f8d9086879e395a",
-    "targetHash": "4b9812f71d69604616cdac50f39dc11414b417e818fd98426b659882900eb22b",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
+    "sourceTechnicalHash": "c7fd80aab61ba4c1845f878b5d0d1df50d158be1990673ff594dabdeb2ecba1d",
+    "targetHash": "1cf12ca46094f1afe82d23e44a8f7e856efae1a5024d288af8707f7771584cfe",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-17T18:59:34.025Z",
+    "translatedAt": "2026-12-28T13:10:12.255Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
+      "previousSourceHash": "f169c02fbd78c96e5e2056d5a31284ecdb5100799b2aacd4f17469cbf220bb0a",
+      "previousTargetHash": "4b9812f71d69604616cdac50f39dc11414b417e818fd98426b659882900eb22b",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 6,
+        "totalLines": 1631,
+        "ratio": 0.003678724708767627
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f169c02fbd78c96e5e2056d5a31284ecdb5100799b2aacd4f17469cbf220bb0a",
-      "targetHash": "4b9812f71d69604616cdac50f39dc11414b417e818fd98426b659882900eb22b",
+      "sourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
+      "targetHash": "1cf12ca46094f1afe82d23e44a8f7e856efae1a5024d288af8707f7771584cfe",
       "warnings": [],
       "history": [
         {
@@ -35,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/routine-load-manual.md",
-        "blob": "811118add25814edf0608a0e6d0c3294170c65fd"
+        "blob": "99549611e6cfa582bc415fa2a6609c27e2a841fc"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/routine-load-manual.md",
-        "blob": "8ae3c9c3b1164928b2d366a637b0706a0016eaf1"
+        "blob": "027f9d60519154f5a73f5dff864d535cd8d9a448"
       }
     }
   }

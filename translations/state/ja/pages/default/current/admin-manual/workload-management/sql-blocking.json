@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/admin-manual/workload-management/sql-blocking.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/admin-manual/workload-management/sql-blocking.md",
-    "sourceCommit": "825d80e37f4532bd4a336045e2fe31e988819d7f",
-    "sourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
-    "sourceTechnicalHash": "7c8fb5cbfcd91ba9411665eab956a45c855d8e742e1ba0ac49a71e9512febf76",
-    "targetHash": "7ac89cb78de416262f793fd85c31f0e5c16590569cf66b6e038d66c1626c1ce0",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "d3a0484c8cf7698b8d6af0c09d3e40ceb90c7b8615b66dcbcd07e26378078f6d",
+    "sourceTechnicalHash": "a13bc412b7bfe1e8c2ca869ee33d48f18b9563f98b99aadde098432b87f556c4",
+    "targetHash": "5b2f8e6c578aed6e70a8e129921653460b2c0cda72e5cfca4f31189fa1fb25e7",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-21T18:57:35.612Z",
+    "translatedAt": "2026-12-28T13:07:30.790Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
+      "previousSourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
+      "previousTargetHash": "7ac89cb78de416262f793fd85c31f0e5c16590569cf66b6e038d66c1626c1ce0",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 4,
+        "totalLines": 232,
+        "ratio": 0.017241379310344827
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "29900a3e8be68092c1bfaf73dd98f314d268673bfb41050f47627d51dd3a4e54",
-      "targetHash": "7ac89cb78de416262f793fd85c31f0e5c16590569cf66b6e038d66c1626c1ce0",
+      "sourceHash": "d3a0484c8cf7698b8d6af0c09d3e40ceb90c7b8615b66dcbcd07e26378078f6d",
+      "targetHash": "5b2f8e6c578aed6e70a8e129921653460b2c0cda72e5cfca4f31189fa1fb25e7",
       "warnings": [],
       "history": [
         {
@@ -35,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/admin-manual/workload-management/sql-blocking.md",
-        "blob": "3aa8eca0b4331f07a52459be17e603b6d4310158"
+        "blob": "a3d0296c604df90ec9078e9c280904f06658007b"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/admin-manual/workload-management/sql-blocking.md",
-        "blob": "2c18e74ec9c9cc84f78c260cf24d2bc9e01ff429"
+        "blob": "a73be66ce1fbe424b54415e227a8c4407aa23008"
       }
     }
   }
