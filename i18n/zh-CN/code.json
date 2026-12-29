@@ -10625,8 +10625,8 @@
         "description": "Under regular maintenance, with a 4.1.x patch release roughly every month."
     },
     "landing.CommunityRoadmap.012": {
-        "message": "聚焦多模态湖仓和更强搜索能力的功能版本。",
-        "description": "A feature release focused on the multimodal lakehouse and stronger search capabilities."
+        "message": "4.2.0 已发布，后续每月发布一个 4.2.x 补丁版本。",
+        "description": "4.2.0 has been released. A new 4.2.x patch release follows each month."
     },
     "landing.CommunityRoadmap.013": {
         "message": "聚焦实时增量计算的功能版本。",
@@ -10849,8 +10849,8 @@
         "description": "Planned"
     },
     "landing.roadmap.data.012": {
-        "message": "2026 年 11 月",
-        "description": "Nov 2026"
+        "message": "2026 年 12 月",
+        "description": "Dec 2026"
     },
     "landing.roadmap.data.013": {
         "message": "2027 年 2 月",

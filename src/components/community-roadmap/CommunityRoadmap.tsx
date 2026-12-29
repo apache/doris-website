@@ -74,10 +74,10 @@ const RELEASE_PLAN: ReleasePlanEntry[] = [
     },
     {
         version: '4.2',
-        stage: 'planned',
-        status: translate({id: "landing.roadmap.data.011", message: "Planned"}),
-        timing: translate({id: "landing.roadmap.data.012", message: "Nov 2026"}),
-        description: translate({id: "landing.CommunityRoadmap.012", message: "A feature release focused on the multimodal lakehouse and stronger search capabilities."}),
+        stage: 'shipping',
+        status: translate({id: "landing.roadmap.data.009", message: "In maintenance"}),
+        timing: translate({id: "landing.roadmap.data.012", message: "Dec 2026"}),
+        description: translate({id: "landing.CommunityRoadmap.012", message: "4.2.0 has been released. A new 4.2.x patch release follows each month."}),
     },
     {
         version: '5.0',
