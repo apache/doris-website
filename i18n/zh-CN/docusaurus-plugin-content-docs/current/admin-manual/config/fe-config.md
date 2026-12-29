@@ -1377,37 +1377,27 @@ broker scanner 的最大并发数。
 
 #### `period_of_auto_resume_min`
 
-默认值：5（s）
+默认值：10（分钟）
 
 是否可以动态配置：true
 
 是否为 Master FE 节点独有的配置项：true
 
-自动恢复 Routine load 的周期
-
-#### `max_tolerable_backend_down_num`
-
-默认值：0
-
-是否可以动态配置：true
-
-是否为 Master FE 节点独有的配置项：true
-
-只要有一个 BE 宕机，Routine Load 就无法自动恢复
+已暂停的 Routine Load 作业距上次自动重试达到该时长后，下次重试将重新计算退避间隔。同一轮退避中，重试间隔逐步增加，最长为 5 分钟。
 
 #### `max_routine_load_task_num_per_be`
 
-默认值：5
+默认值：1024
 
 是否可以动态配置：true
 
 是否为 Master FE 节点独有的配置项：true
 
-每个 BE 的最大并发例 Routine Load 任务数。这是为了限制发送到 BE 的 Routine Load 任务的数量，并且它也应该小于 BE config `routine_load_thread_pool_size`（默认 10），这是 BE 上的 Routine Load 任务线程池大小。
+每个 BE 的最大并发 Routine Load 任务数。该值不应超过 BE 配置 `max_routine_load_thread_pool_size`（默认 1024），即 BE 上 Routine Load 线程池的最大线程数。
 
 #### `max_routine_load_task_concurrent_num`
 
-默认值：5
+默认值：256
 
 是否可以动态配置：true
 
