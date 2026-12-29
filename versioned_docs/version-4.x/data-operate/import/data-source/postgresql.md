@@ -14,7 +14,7 @@ Doris uses JDBC Catalog to map PostgreSQL as an external catalog, allowing direc
 
 - **Continuously syncing PostgreSQL data via Streaming Job**
 
-Doris uses Streaming Job to continuously sync full and incremental data from PostgreSQL to Doris. By integrating [Flink CDC](https://github.com/apache/flink-cdc) reading capability, Doris keeps the job running, reads WAL from PostgreSQL and writes it to Doris tables with exactly-once semantics. Two modes are supported: SQL Mapping Sync and Auto Table Creation Sync. Available since Doris 4.1.0.
+Doris uses Streaming Job to continuously sync full and incremental data from PostgreSQL to Doris. By integrating [Flink CDC](https://github.com/apache/flink-cdc) reading capability, Doris keeps the job running, reads WAL from PostgreSQL and writes it to Doris tables. Two modes are supported: SQL Mapping Sync and Auto Table Creation Sync. Available since Doris 4.1.0.
 
 - **Loading PostgreSQL data via Flink Doris Connector**
 
@@ -103,7 +103,7 @@ SELECT * FROM doris_db.students;
 Streaming Job continuously reads PostgreSQL WAL via Flink CDC and writes it to Doris. Two modes are supported:
 
 - [PostgreSQL CDC with Auto Table Creation](../import-way/streaming-job/continuous-load-postgresql-database.md): Doris creates downstream tables automatically on first sync (use `include_tables` to sync one, several, or all tables). Provides at-least-once semantics.
-- [PostgreSQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-postgresql-table.md): target table must be pre-created in Doris. Supports flexible column mapping, data transformation, and exactly-once semantics.
+- [PostgreSQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-postgresql-table.md): target table must be pre-created in Doris. Supports flexible column mapping and data transformation. Starting with 4.2.1, the default is at-least-once.
 
 ### Limitations
 

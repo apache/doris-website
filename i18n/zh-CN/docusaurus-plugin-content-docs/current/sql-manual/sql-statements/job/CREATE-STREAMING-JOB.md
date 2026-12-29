@@ -83,7 +83,7 @@ TO DATABASE <target_db> (
 | `offset` | MySQL、PostgreSQL | `latest` | 启动位点。支持 `initial`、`snapshot`、`latest` 和 JSON 精确位点；MySQL 还支持 `earliest`。 |
 | `schema_change_behavior` | MySQL、PostgreSQL、OceanBase | `evolve` | 仅自动建表同步支持。字符串，取值不区分大小写。`evolve` 自动应用支持的列变更，检测到不支持的列或主键变更时暂停；`ignore` 关闭结构同步，需自行维护兼容的目标表。可暂停后通过 `ALTER JOB` 修改。 |
 | `snapshot_split_size` | MySQL、PostgreSQL | `40960`（4.1.4 之前为 `8096`） | 全量切片的大小（行数），必须为正整数。 |
-| `snapshot_parallelism` | MySQL、PostgreSQL、OceanBase | 自动（4.1.5 为 `1`） | 全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，默认按执行 BE 的 CPU 核数自动计算，受 FE 配置的上限约束（默认 16）。详见[快照并行度](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#配置-cdc-驱动和快照并行度)。 |
+| `snapshot_parallelism` | MySQL、PostgreSQL、OceanBase | 自动（4.1.6 前为 `1`） | 全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，默认按执行 BE 的 CPU 核数自动计算，受 FE 配置的上限约束（默认 16）。详见[快照并行度](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#配置-cdc-驱动和快照并行度)。 |
 | `ssl_mode` | MySQL、PostgreSQL | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |
 | `ssl_rootcert` | MySQL、PostgreSQL | - | CA 证书文件，格式为 `FILE:<file_name>`；`ssl_mode=verify-ca` 时必填。 |
 | `server_id` | MySQL | 自动生成 | MySQL CDC reader 的 server ID，支持单值（如 `5400`）或闭区间（如 `5400-5408`）；区间宽度必须大于等于 `snapshot_parallelism`。 |
@@ -275,5 +275,7 @@ SELECT * FROM S3(
 | 参数                                 | 默认值 | 说明                                        |
 | ------------------------------------ | ------ | ------------------------------------------- |
 | max_streaming_job_num              | 1024   | 最大的 Streaming 作业数量                   |
-| job_streaming_task_exec_thread_num | 10     | 用于执行 StreamingTask 的线程数               |
+| job_streaming_task_exec_thread_num | 100 | 数据导入线程数。 |
+| job_streaming_task_consumer_thread_num | 10 | 独立控制线程池的线程数（4.2.1 起）。 |
+| streaming_task_queue_size | 1024 | 控制任务等待队列容量（4.2.1 起）。 |
 | max_streaming_task_show_count      | 100    | StreamingTask 在内存中最多保留的 task 执行记录 |

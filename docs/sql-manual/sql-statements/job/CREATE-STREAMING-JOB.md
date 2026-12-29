@@ -82,7 +82,7 @@ TO DATABASE <target_db> (
 | `table.<table_name>.exclude_columns` | MySQL, PostgreSQL | - | Excludes non-key columns from a source table, separated by commas. |
 | `offset` | MySQL, PostgreSQL | `latest` | Startup offset. Supports `initial`, `snapshot`, `latest`, and exact JSON offsets. MySQL also supports `earliest`. |
 | `snapshot_split_size` | MySQL, PostgreSQL | `40960` (`8096` before 4.1.4) | Full-snapshot split size in rows. Must be a positive integer. |
-| `snapshot_parallelism` | MySQL, PostgreSQL, OceanBase | Automatic (`1` in 4.1.5) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
+| `snapshot_parallelism` | MySQL, PostgreSQL, OceanBase | Automatic (`1` before 4.1.6) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
 | `ssl_mode` | MySQL, PostgreSQL | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |
 | `ssl_rootcert` | MySQL, PostgreSQL | - | CA certificate file in the format `FILE:<file_name>`. Required when `ssl_mode=verify-ca`. |
 | `server_id` | MySQL | Automatically generated | Server ID of the MySQL CDC reader. Supports a single value, such as `5400`, or a closed range, such as `5400-5408`. The range width must be greater than or equal to `snapshot_parallelism`. |
@@ -269,5 +269,7 @@ SELECT * FROM S3(
 | Parameter                             | Default | Description                                 |
 | -------------------------------------- | ------- | ------------------------------------------- |
 | max_streaming_job_num                  | 1024    | Maximum number of Streaming jobs            |
-| job_streaming_task_exec_thread_num     | 10      | Number of threads for StreamingTask         |
+| job_streaming_task_exec_thread_num | 100 | Number of threads that execute data ingestion tasks. |
+| job_streaming_task_consumer_thread_num | 10 | Number of threads in the dedicated control task pool (since 4.2.1). |
+| streaming_task_queue_size | 1024 | Control task queue capacity (since 4.2.1). |
 | max_streaming_task_show_count          | 100     | Max number of StreamingTask records in memory|

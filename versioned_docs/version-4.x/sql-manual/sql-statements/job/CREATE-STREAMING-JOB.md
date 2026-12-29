@@ -79,7 +79,7 @@ TO DATABASE <target_db> (
 | `include_tables` | - | Comma-separated source table names. Omit this property when creating the job to sync all eligible tables. Since 4.2.0, you can [change the list of tables](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#change-include-tables) after an Auto Table Creation Sync job commits an incremental offset and you pause it. |
 | offset         | latest  | `latest`: incremental only (default); `initial`: full + incremental sync   |
 | snapshot_split_size | 40960 (8096 before 4.1.4) | Split size (in rows). During full sync, the table is divided into multiple splits. |
-| `snapshot_parallelism` | Automatic (`1` in 4.1.5) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
+| `snapshot_parallelism` | Automatic (`1` before 4.1.6) | Maximum number of splits a task can schedule concurrently during the snapshot phase. Specify a positive integer. Since 4.1.6 / 4.2.0, Doris calculates the default from the CPU core count of the executing BE, subject to the FE limit (16 by default). See [snapshot parallelism](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#configure-cdc-drivers-and-snapshot-parallelism). |
 
 **5. `<target_db>`** (Multi-table CDC Mode)
 > Doris target database name to import into.
@@ -229,5 +229,7 @@ The user executing this SQL command must have at least the following privileges:
 | Parameter                             | Default | Description                                 |
 | -------------------------------------- | ------- | ------------------------------------------- |
 | max_streaming_job_num                  | 1024    | Maximum number of Streaming jobs            |
-| job_streaming_task_exec_thread_num     | 10      | Number of threads for StreamingTask         |
+| job_streaming_task_exec_thread_num | 100 | Number of threads that execute data ingestion tasks. |
+| job_streaming_task_consumer_thread_num | 10 | Number of threads in the dedicated control task pool (since 4.2.1). |
+| streaming_task_queue_size | 1024 | Control task queue capacity (since 4.2.1). |
 | max_streaming_task_show_count          | 100     | Max number of StreamingTask records in memory|

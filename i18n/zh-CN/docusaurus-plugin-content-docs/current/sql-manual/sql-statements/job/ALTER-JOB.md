@@ -46,6 +46,8 @@ ALTER JOB <job_name>
 自动建表同步不能修改 `jdbc_url`、`database`、`schema`、`exclude_tables`、源端 `offset`、逐表映射参数、`slot_name` 或 `publication_name`。如需重置 CDC 位点，请使用 Job Property `offset`。
 
 CDC Stream TVF 模式不能修改目标表、TVF 类型、`type`、`jdbc_url`、`database`、`schema`、`table`、`snapshot_split_key`、`slot_name` 或 `publication_name`；可通过修改 INSERT SQL 轮换账号密码、驱动或其他可修改参数。
+
+自 4.2.1 起，如果 CDC Stream TVF 作业仍在使用已提交的压缩快照进度，不能将 `skip_snapshot_backfill` 改为 `false`。
 :::
 
 暂停作业后可修改以下数据源参数：

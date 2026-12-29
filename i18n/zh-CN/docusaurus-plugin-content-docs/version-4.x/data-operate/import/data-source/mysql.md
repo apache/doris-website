@@ -14,7 +14,7 @@ Doris 通过 JDBC Catalog 将 MySQL 映射为外部 Catalog，可以直接以 SQ
 
 - **使用 Streaming Job 持续同步 MySQL 数据**
 
-Doris 通过 Streaming Job 将 MySQL 的全量与增量数据持续同步到 Doris 中。Streaming Job 集成了 [Flink CDC](https://github.com/apache/flink-cdc) 的读取能力，提交作业后 Doris 会持续运行任务，从 MySQL 读取 Binlog 并写入到 Doris 表中，支持 exactly-once 语义，分为 SQL 映射同步和自动建表同步两种模式。该方式自 Doris 4.1.0 起支持。
+Doris 通过 Streaming Job 将 MySQL 的全量与增量数据持续同步到 Doris 中。Streaming Job 集成了 [Flink CDC](https://github.com/apache/flink-cdc) 的读取能力，提交作业后 Doris 会持续运行任务，从 MySQL 读取 Binlog 并写入到 Doris 表中，分为 SQL 映射同步和自动建表同步两种模式。该方式自 Doris 4.1.0 起支持。
 
 - **使用 Flink Doris Connector 导入 MySQL 数据**
 
@@ -103,7 +103,7 @@ SELECT * FROM doris_db.students;
 Streaming Job 通过集成 Flink CDC 持续读取 MySQL 的 Binlog 并写入 Doris，支持以下两种模式：
 
 - [MySQL CDC 自动建表同步](../import-way/streaming-job/continuous-load-mysql-database.md)：首次同步时由 Doris 自动建表（通过 `include_tables` 可控制同步一张、多张或全部表），提供 at-least-once 语义。
-- [MySQL CDC SQL 映射同步](../import-way/streaming-job/continuous-load-mysql-table.md)：目标表需预先在 Doris 中创建，支持灵活的列映射和数据转换，提供 exactly-once 语义。
+- [MySQL CDC SQL 映射同步](../import-way/streaming-job/continuous-load-mysql-table.md)：目标表需预先在 Doris 中创建，支持灵活的列映射和数据转换。4.2.1 起默认采用 at-least-once 语义。
 
 ### 使用限制
 

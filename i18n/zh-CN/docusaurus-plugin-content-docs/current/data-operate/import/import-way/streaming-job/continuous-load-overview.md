@@ -72,13 +72,13 @@ SQL 映射同步和自动建表同步是两种**实现机制完全不同**的持
 | 同步范围       | 单张表                                                         | 一张到多张到整库（由 `include_tables` 控制）    |
 | 自动建表       | 需预建                                                         | 首次同步自动创建主键表                         |
 | SQL 灵活表达   | 支持列映射、过滤、转换（SELECT 子句）                          | 支持目标表重命名和排除非主键列；不支持 SQL 表达式、行过滤或数据转换 |
-| 语义保证       | CDC 与 S3 扫描模式为 exactly-once；S3 通知模式为 at-least-once | at-least-once                                  |
+| 语义保证 | CDC 默认 at-least-once（4.2.1 起）。S3 扫描模式为 exactly-once，通知模式为 at-least-once。 | at-least-once |
 | 所需权限       | Load                                                           | Load + Create（自动建表时）                    |
 | 典型适用场景   | 需要 SQL 表达式、类型转换或条件过滤的实时同步                   | 整库或一组表的镜像复制，允许简单的表重命名或列裁剪 |
 
 ### 选型建议
 
-- **需要对数据做 SQL 加工，或 CDC 同步对精确一次语义有严格要求** → 选 **SQL 映射同步**
+- **需要对数据做 SQL 加工** → 选 **SQL 映射同步**
 - **希望 Doris 自动建表、一次配置同步一组表** → 选 **自动建表同步**
 - **数据源是 OceanBase** → 目前仅支持 MySQL 兼容模式下的自动建表同步
 - **数据源是 S3 对象存储** → 只支持 SQL 映射同步（S3 TVF 方式）
@@ -335,7 +335,7 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 
 4.1 系列自 4.1.6 起、4.2 系列自 4.2.0 起，指定 HTTP 或 HTTPS 地址下载 CDC JDBC 驱动需要全局 `ADMIN` 权限。没有该权限时，请使用集群预装的驱动。
 
-在这些版本中，自动建表同步（`FROM ... TO ...`）会按执行 BE 的 CPU 核数自动选择快照并行度。4.1.6 和 4.2.0 将核数除以 2，开发版将核数除以 4，均向下取整且最少为 1。以 8 核 BE 为例，在默认上限下，4.1.6 和 4.2.0 可同时调度 4 个 split，开发版可同时调度 2 个。若希望保持原有的串行调度，在源端属性中设置 `"snapshot_parallelism" = "1"`。这一调整不改变 SQL 映射同步中 CDC Stream TVF 的默认值。
+自 4.2.1 起，自动建表同步（`FROM ... TO ...`）的快照并行度默认为 BE 上 CPU 核数的 1/4，向下取整，最小为 1。要串行调度，请设置 `"snapshot_parallelism" = "1"`。SQL 映射同步的默认并行度仍为 `1`。
 
 ## 通用参数
 
@@ -346,7 +346,9 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | 参数                                 | 默认值 | 说明                                            |
 | ------------------------------------ | ------ | ----------------------------------------------- |
 | max_streaming_job_num                | 1024   | 最大的 Streaming 作业数量                        |
-| job_streaming_task_exec_thread_num   | 10     | 用于执行 StreamingTask 的线程数                  |
+| job_streaming_task_exec_thread_num | 100 | 数据导入线程数。 |
+| job_streaming_task_consumer_thread_num | 10 | 独立控制线程池的线程数（4.2.1 起）。 |
+| streaming_task_queue_size | 1024 | 控制任务等待队列容量（4.2.1 起）。 |
 | max_streaming_task_show_count        | 100    | StreamingTask 在内存中最多保留的 task 执行记录   |
 
 ### Job 通用导入配置参数

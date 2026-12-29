@@ -25,7 +25,7 @@ CDC Stream TVF 单独使用时仅支持增量数据同步，不支持全量快�
 
 1. CDC Stream TVF 单独使用时仅支持增量数据同步；配合 `CREATE JOB ON STREAMING` 使用时支持全量 + 增量同步。
 2. 通常需要配合 `CREATE JOB ON STREAMING` 使用，不建议直接在普通查询中使用。
-3. 将 `skip_snapshot_backfill` 设置为 `true` 时，采用 at-least-once 语义。
+3. 自 4.2.1 起，SQL 映射同步默认跳过快照回填，采用 at-least-once 语义。从全量切换到增量同步时，可能重复处理快照期间的变更。存算分离模式下，开启回填后若快照分片过多，累计位点信息可能超出元数据大小限制，导致提交失败。
 4. 使用 MySQL 时，需要开启 Binlog（`binlog_format=ROW`）。如果显式设置 `server_id` 范围，范围内的 ID 数量不能少于 `snapshot_parallelism`。
 5. 使用 PostgreSQL 时，需要开启逻辑复制（`wal_level=logical`）。用户指定的复制槽和发布必须预先创建，并由用户负责清理。
 6. 使用 `ssl_mode=verify-ca` 时，必须同时设置 `ssl_rootcert`。
@@ -65,7 +65,7 @@ cdc_stream(
 | `offset` | MySQL、PostgreSQL | 是 | - | 启动位点。`initial`：全量 + 增量；`snapshot`：仅全量；`latest`：仅同步启动后的增量；MySQL 还支持 `earliest`。JSON 精确位点示例：MySQL 使用 `{"file":"binlog.000001","pos":"154"}` 或 `{"gtids":"<gtid_set>"}`，PostgreSQL 使用 `{"lsn":"12345678"}`。 |
 | `snapshot_split_size` | MySQL、PostgreSQL | 否 | `40960` | split 的大小（行数）。全量同步时表会被切分成多个 split。必须为正整数。4.1.4 之前的默认值为 `8096`。 |
 | `snapshot_parallelism` | MySQL、PostgreSQL | 否 | `1` | 全量阶段的并行度，即单次 Task 最多调度的 split 数量。必须为正整数。 |
-| `skip_snapshot_backfill` | MySQL、PostgreSQL | 否 | `false` | 是否跳过快照期间的增量回填。设置为 `true` 时采用 at-least-once 语义。 |
+| `skip_snapshot_backfill` | MySQL、PostgreSQL | 否 | `true`（4.2.1 前为 `false`） | 是否跳过快照期间的增量回填。设为 `false` 可开启回填，实现 exactly-once 语义。 |
 | `ssl_mode` | MySQL、PostgreSQL | 否 | `disable` | SSL 模式，可选值为 `disable`、`require`、`verify-ca`。 |
 | `ssl_rootcert` | MySQL、PostgreSQL | 条件必填 | - | CA 证书文件，格式为 `FILE:<file_name>`。`ssl_mode` 为 `verify-ca` 时必填；文件需先通过 [CREATE FILE](../../sql-statements/security/CREATE-FILE.md) 上传。 |
 | `server_id` | MySQL | 否 | 自动生成 | MySQL CDC reader 的 server ID。支持单值（如 `5400`）或闭区间（如 `5400-5408`）；区间宽度必须大于等于 `snapshot_parallelism`。 |

@@ -66,6 +66,7 @@ To read `TINYINT(1)` as `BOOLEAN` or `YEAR` as a date, explicitly set `tinyInt1i
 | `BIT(1)` | `BOOLEAN` | |
 | `BIT(n>1)` | `STRING` | Base64-encoded string |
 | `JSON` | `STRING` | Stored as JSON text |
+| `VECTOR` | `ARRAY<FLOAT>` | Doris 4.2.0 and later support regular columns and `VIRTUAL` and `STORED` generated columns. |
 | `ENUM` | `STRING` | Resolved to the label value |
 | `SET` | `STRING` | Resolved to comma-separated labels |
 | Spatial types (`GEOMETRY`, `POINT`, …) and other types | Not supported | |

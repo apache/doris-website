@@ -10,7 +10,7 @@
         "CDC Stream TVF",
         "Streaming Job",
         "Binlog incremental sync",
-        "exactly-once",
+        "at-least-once",
         "Flink CDC",
         "INSERT INTO SELECT"
     ]
@@ -34,7 +34,6 @@ By integrating the read capability of [Flink CDC](https://github.com/apache/flin
 
 - Continuous sync of a single MySQL table to Doris, where the target table schema is already planned
 - Column pruning, column mapping, field renaming, or data transformation is required during the sync
-- Real-time data integration that requires end-to-end exactly-once semantics
 
 ### Prerequisites
 
@@ -44,7 +43,7 @@ By integrating the read capability of [Flink CDC](https://github.com/apache/flin
 | Table type | The upstream source table must have a primary key; the Doris target table must use the Unique Key model |
 | User privileges | `Load` privilege is required |
 | MySQL configuration | Binlog must be enabled on the MySQL side. See the [Configuration Guide](./continuous-load-overview.md#supported-data-sources-and-sync-modes) |
-| Semantic guarantee | Supports exactly-once semantics |
+| Semantic guarantee | Starting with 4.2.1, the default is at-least-once. |
 
 ## Quick Start
 
@@ -103,7 +102,7 @@ CDC Stream TVF supports the following MySQL data source parameters.
 | `offset` | Yes | - | Startup offset. `initial`: full and incremental sync; `snapshot`: full sync only; `earliest`: start from the earliest available Binlog offset; `latest`: sync only changes after the job starts. You can also specify an exact JSON offset, such as `{"file":"binlog.000001","pos":"154"}` or `{"gtids":"<gtid_set>"}`. |
 | `snapshot_split_size` | No | `40960` | Split size in rows. During full sync, the table is divided into multiple splits. Must be a positive integer. |
 | `snapshot_parallelism` | No | `1` | Parallelism of the full-sync phase, that is, the maximum number of splits scheduled by a Task at one time. Must be a positive integer. |
-| `skip_snapshot_backfill` | No | `false` | Whether to skip Binlog backfill during the snapshot. When set to `true`, at-least-once semantics are used. |
+| `skip_snapshot_backfill` | No | `true` (since 4.2.1) | Whether to skip Binlog backfill during the snapshot. Set to `false` to enable backfill for exactly-once delivery. In compute-storage decoupled mode, commits can fail if backfill is enabled for too many splits. |
 | `server_id` | No | Automatically generated | Server ID of the MySQL CDC reader. Supports a single value, such as `5400`, or a closed range, such as `5400-5408`. The range width must be greater than or equal to `snapshot_parallelism`. |
 | `ssl_mode` | No | `disable` | SSL mode. Valid values are `disable`, `require`, and `verify-ca`. |
 | `ssl_rootcert` | Conditionally required | - | CA certificate file in the format `FILE:<file_name>`. Required when `ssl_mode` is `verify-ca`. Upload the file first using [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md). |

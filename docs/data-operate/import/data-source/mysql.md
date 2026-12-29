@@ -14,7 +14,7 @@ Doris uses JDBC Catalog to map MySQL as an external catalog, allowing direct SQL
 
 - **Continuously syncing MySQL data via Streaming Job**
 
-Doris uses Streaming Job to continuously sync full and incremental data from MySQL to Doris. By integrating [Flink CDC](https://github.com/apache/flink-cdc) reading capability, Doris keeps the job running, reads Binlog from MySQL and writes it to Doris tables with exactly-once semantics. Two modes are supported: SQL Mapping Sync and Auto Table Creation Sync. Available since Doris 4.1.0.
+Doris uses Streaming Job to continuously sync full and incremental data from MySQL to Doris. By integrating [Flink CDC](https://github.com/apache/flink-cdc) reading capability, Doris keeps the job running, reads Binlog from MySQL and writes it to Doris tables. Two modes are supported: SQL Mapping Sync and Auto Table Creation Sync. Available since Doris 4.1.0.
 
 - **Loading MySQL data via Flink Doris Connector**
 
@@ -103,7 +103,7 @@ SELECT * FROM doris_db.students;
 Streaming Job continuously reads MySQL Binlog via Flink CDC and writes it to Doris. Two modes are supported:
 
 - [MySQL CDC with Auto Table Creation](../import-way/streaming-job/continuous-load-mysql-database.md): Doris creates downstream tables automatically on first sync (use `include_tables` to sync one, several, or all tables). Provides at-least-once semantics.
-- [MySQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-mysql-table.md): target table must be pre-created in Doris. Supports flexible column mapping, data transformation, and exactly-once semantics.
+- [MySQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-mysql-table.md): target table must be pre-created in Doris. Supports flexible column mapping and data transformation. Starting with 4.2.1, the default is at-least-once.
 
 ### Limitations
 

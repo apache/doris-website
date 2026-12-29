@@ -10,7 +10,7 @@
         "CDC Stream TVF",
         "Streaming Job",
         "Binlog incremental sync",
-        "exactly-once",
+        "at-least-once",
         "Flink CDC",
         "INSERT INTO SELECT"
     ]
@@ -26,7 +26,7 @@ Doris continuous load is experimental and supported starting with Doris 4.1.5.
 <!-- Knowledge type: Operation steps / Configuration parameters -->
 <!-- Applicable scenario: Real-time sync of a single MySQL table to Doris with column mapping or data transformation -->
 
-SQL Mapping Sync is implemented through Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md), targeting an **existing** Doris table (`INSERT INTO tbl SELECT * FROM cdc_stream(...)`). With the expressive power of Doris SQL, you can perform column mapping, filtering, and data transformation in the sync pipeline, and exactly-once semantics is guaranteed. This is suitable for real-time sync scenarios that require data processing.
+SQL Mapping Sync is implemented through Job + [CDC Stream TVF](../../../../sql-manual/sql-functions/table-valued-functions/cdc-stream.md), targeting an **existing** Doris table (`INSERT INTO tbl SELECT * FROM cdc_stream(...)`). With the expressive power of Doris SQL, you can perform column mapping, filtering, and data transformation in the sync pipeline. This is suitable for real-time sync scenarios that require data processing.
 
 By integrating the read capability of [Flink CDC](https://github.com/apache/flink-cdc), Doris reads the change log (Binlog) from MySQL and completes **full + incremental** sync from source table to target table. If you want Doris to automatically create downstream tables and sync a group of tables on a per-database basis, see [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md).
 
@@ -34,7 +34,6 @@ By integrating the read capability of [Flink CDC](https://github.com/apache/flin
 
 - Continuous sync of a single MySQL table to Doris, where the target table schema is already planned
 - Column pruning, column mapping, field renaming, or data transformation is required during the sync
-- Real-time data integration that requires end-to-end exactly-once semantics
 
 ### Prerequisites
 
@@ -44,7 +43,7 @@ By integrating the read capability of [Flink CDC](https://github.com/apache/flin
 | Table type | Currently only **primary key tables** are supported as the target table |
 | User privileges | `Load` privilege is required |
 | MySQL configuration | Binlog must be enabled on the MySQL side. See the [Configuration Guide](./continuous-load-overview.md) |
-| Semantic guarantee | Supports exactly-once semantics |
+| Semantic guarantee | Starting with 4.2.1, the default is at-least-once. |
 
 ## Quick Start
 
@@ -103,6 +102,7 @@ The MySQL data source parameters supported by CDC Stream TVF are as follows:
 | offset                | latest  | `latest`: incremental sync only; `initial`: full + incremental sync                                                                             |
 | snapshot_split_size   | 40960    | Size of a split (in rows). During full sync, the table is divided into multiple splits for syncing                                              |
 | snapshot_parallelism  | 1       | Parallelism during the full sync stage, that is, the maximum number of splits scheduled per Task                                                |
+| `skip_snapshot_backfill` | `true` (since 4.2.1) | Whether to skip Binlog backfill during the snapshot. Set to `false` to enable backfill for exactly-once delivery. In compute-storage decoupled mode, commits can fail if backfill is enabled for too many splits. |
 
 ### Import Configuration Parameters
 

@@ -119,7 +119,7 @@ PostgreSQL 源端参数用于配置 JDBC 连接、同步范围以及全量切片
 | offset               | latest  | latest: 仅增量同步，initial: 全量 + 增量同步                                                                                                      |
 | `schema_change_behavior` | `evolve` | 可选。 字符串，不区分大小写。`evolve` 自动同步支持的列变更，`ignore` 关闭结构同步。可暂停后通过 `ALTER JOB` 修改；支持范围及暂停处理见 [Schema Change 同步](./schema-change-postgresql.md)。 |
 | snapshot_split_size  | 40960    | split 的大小（行数），全量同步时，表会被切分成多个 split 进行同步                                                                                 |
-| `snapshot_parallelism` | 自动（4.1.5 为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。4.1.6 / 4.2.0 起，未指定时按执行 BE 的 CPU 核数除以 2 向下取整，最少为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。 |
+| `snapshot_parallelism` | 自动（4.1.6 前为 `1`） | 自动建表同步在全量阶段每个 Task 最多并行调度的 split 数，取正整数。自 4.2.1 起，默认为执行任务的 BE 上 CPU 核数的 1/4，向下取整，最小为 1。显式值和自动值均受 FE 参数 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) 限制，默认上限 16。 |
 
 ### Doris 目标库端配置参数
 

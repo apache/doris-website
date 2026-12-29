@@ -56,6 +56,7 @@ cdc_stream(
 | `offset`             | latest  | `latest`：仅增量；`initial`：全量 + 增量；另支持 `snapshot`、`earliest`（仅 MySQL）、或一个 JSON 形式的 binlog/LSN 位点 |
 | `snapshot_split_size`  | 40960（4.1.4 之前为 8096）    | split 的大小（行数），全量同步时表会被切分成多个 split |
 | `snapshot_parallelism` | 1       | 全量阶段的并行度，即单次 Task 最多调度的 split 数量 |
+| `skip_snapshot_backfill` | `true`（4.2.1 前为 `false`） | 是否跳过快照期间的增量回填。设为 `false` 可开启回填，实现 exactly-once 语义。 |
 
 ## 注意事项
 
@@ -63,7 +64,7 @@ cdc_stream(
 2. 通常需要配合 `CREATE JOB ON STREAMING` 使用，不建议直接在普通查询中使用。
 3. 使用 MySQL 类型时，需要在 MySQL 端开启 Binlog（`binlog_format=ROW`）。
 4. 使用 PostgreSQL 类型时，需要开启逻辑复制（`wal_level=logical`）。
-5. 支持 exactly-once 语义。
+5. 自 4.2.1 起，SQL 映射同步默认跳过快照回填，采用 at-least-once 语义。从全量切换到增量同步时，可能重复处理快照期间的变更。存算分离模式下，开启回填后若快照分片过多，累计位点信息可能超出元数据大小限制，导致提交失败。
 
 自 4.1.5 版本起，配合 Streaming Job 使用时，CDC 操作以作业创建者身份检查 Doris 权限，且失败任务不会走普通任务的自动重试流程。详见[持续导入的身份与失败处理](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#cdc-任务身份与失败处理415-起)。
 

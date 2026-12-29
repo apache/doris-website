@@ -52,13 +52,14 @@ cdc_stream(
 | `offset`               | latest  | `latest`: incremental only; `initial`: full + incremental; also supports `snapshot`, `earliest` (MySQL only), or a JSON binlog/LSN position |
 | `snapshot_split_size`  | 40960 (8096 before 4.1.4)    | Split size (in rows). During full sync, the table is divided into multiple splits |
 | `snapshot_parallelism` | 1       | Parallelism during full sync phase, i.e., max splits per task |
+| `skip_snapshot_backfill` | `true` (`false` before 4.2.1) | Whether to skip change log backfill during the snapshot. Set to `false` to enable backfill for exactly-once delivery. |
 
 ## Notes
 
 1. CDC Stream TVF is typically used with `CREATE JOB ON STREAMING` and is not recommended for use in regular queries.
 2. When using the MySQL type, Binlog must be enabled on MySQL (`binlog_format=ROW`).
 3. When using the PostgreSQL type, logical replication must be enabled (`wal_level=logical`).
-4. Supports exactly-once semantics.
+4. Starting with 4.2.1, SQL Mapping Sync skips snapshot backfill by default and provides at-least-once delivery. The job may replay changes made during the snapshot when it switches to incremental sync. In compute-storage decoupled mode, enabling backfill for a large number of splits can cause commits to fail if the combined offsets exceed the metadata size limit.
 
 Since 4.1.5, when used with a Streaming Job, CDC operations check Doris privileges as the job creator, and failed tasks do not use the ordinary automatic task retry path. See [Continuous Load Identity and Failure Handling](../../../data-operate/import/import-way/streaming-job/continuous-load-overview.md#cdc-task-identity-and-failure-handling).
 
