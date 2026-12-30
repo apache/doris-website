@@ -18,7 +18,12 @@ Doris 연속 데이터 적재는 실험적 기능이며 Doris 4.1.5부터 지원
 
 :::
 
-Doris는 **Streaming Job + S3 TVF**를 사용하여 S3 파일을 기존 Doris 테이블에 배치 단위로 적재합니다. 파일 도착 방식과 작업을 계속 실행할지 여부에 따라 순서 기반, 알림 기반 또는 일회성 데이터 적재를 선택합니다. 알림 기반 및 일회성 데이터 적재는 Doris 4.1.6부터 지원됩니다.
+Doris는 **Streaming Job + S3 TVF**를 사용해 S3 파일을 기존 Doris 테이블에 배치 단위로 적재합니다. 파일이 도착하는 방식과 작업을 계속 실행해야 하는지에 따라 순서 기반 데이터 적재, 알림 기반 데이터 적재, 일회성 데이터 적재 중에서 선택하세요. 알림 기반 데이터 적재와 일회성 데이터 적재는 4.1.6(4.1 계열)과 4.2.0(4.2 계열)부터 지원됩니다.
+
+순서 기반 데이터 적재와 일회성 데이터 적재는 S3 테이블 반환 함수를 사용합니다. 다른 [S3 호환 스토리지](../../data-source/s3-compatible.md)의 지원 여부는 해당 스토리지가 객체 목록을 조회하는 방식, 결과를 페이지 단위로 나누는 방식, 지정된 키 다음부터 목록 조회를 재개하는 방식에 따라 달라집니다. 알림 기반 데이터 적재에는 Amazon S3와 Amazon SQS가 필요합니다.
+
+- **Google Cloud Storage** [순서 기반 데이터 적재](./continuous-load-gcs-ordered.md) · [일회성 데이터 적재](./continuous-load-gcs-one-time.md)
+- **Azure Blob Storage (Doris 4.2.0+)** [순서 기반 데이터 적재](./continuous-load-azure-ordered.md) · [일회성 데이터 적재](./continuous-load-azure-one-time.md)
 
 ## 데이터 적재 모드 선택 {#choose-an-ingestion-mode}
 

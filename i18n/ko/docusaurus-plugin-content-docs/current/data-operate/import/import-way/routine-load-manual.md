@@ -575,6 +575,16 @@ Routine Load 작업에는 5가지 상태가 있습니다. 상태 전이는 다�
 | `STOPPED` | 작업이 중지되었으며 **다시 시작할 수 없습니다**. | `STOP ROUTINE LOAD`를 실행했습니다. | 최종 상태입니다. |
 | `CANCELLED` | 작업이 취소되었습니다. | 데이터베이스나 테이블이 삭제되었거나 다른 예외가 발생했습니다. | 최종 상태입니다. |
 
+### 데이터 적재 중 암호화
+
+4.1.3부터 Routine Load 작업의 `COLUMNS` 절에서 기존 ENCRYPTKEY를 참조할 수 있습니다. 작업 소유자에게 해당 키를 사용할 권한이 있는지 확인하세요. 이 예에서는 임시 컬럼 `tmp_data`에 원본 데이터의 세 번째 필드 값이 들어갑니다. 대상 컬럼 `encrypted_data`에는 암호문이 Base64 텍스트로 저장됩니다.
+
+```sql
+COLUMNS(id, name, tmp_data, encrypted_data=TO_BASE64(AES_ENCRYPT(tmp_data, KEY demo.load_key)))
+```
+
+같은 표현식을 [Stream Load column mapping](./stream-load-manual.md#reference-an-encryption-key-in-a-column-mapping)에도 사용할 수 있습니다.
+
 ## 데이터 적재 예제 {#import-examples}
 
 <!-- Knowledge type: Procedures + Examples -->

@@ -2,7 +2,7 @@
 {
     "title": "Google Cloud Storage (GCS)에서 데이터 가져오기",
     "language": "ko",
-    "description": "Google Cloud Storage에서 Apache Doris로 데이터를 가져오는 방법입니다. S3 Load를 사용하면 비동기로, S3 TVF를 사용하면 동기 방식으로 가져올 수 있습니다.",
+    "description": "S3 Load, S3 테이블 반환 함수, Streaming Job을 비교해 Google Cloud Storage에서 Doris로 데이터를 순서대로 적재하거나 한 번만 적재할 때 어떤 방식이 적합한지 살펴봅니다.",
     "keywords": [
         "Google Cloud Storage 데이터 가져오기",
         "GCS에서 Doris로 데이터 가져오기",
@@ -18,21 +18,23 @@
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenario: Importing data from Google Cloud Storage into Apache Doris -->
 
-Apache Doris는 Google Cloud Storage (GCS)에서 파일을 가져올 수 있습니다. 이때 S3 호환 프로토콜로 GCS 버킷에 액세스합니다. 이 문서에서는 두 가지 가져오기 방식과 각 방식의 전체 절차를 설명합니다.
+Apache Doris는 Google Cloud Storage (GCS)에서 파일을 가져올 수 있습니다. 이때 GCS 버킷에 S3 호환 프로토콜로 액세스합니다.
 
 ## 가져오기 방식 선택 {#choosing-an-approach}
 
-Doris는 Google Cloud Storage에서 파일을 가져오는 두 가지 방식을 제공합니다. 데이터 양과 결과가 필요한 시점에 따라 한 가지를 선택하세요.
+파일이 도착하는 방식, 데이터 양, 지연 시간 요구 사항을 고려해 가져오기 방식을 선택하세요.
 
 | 가져오기 방식 | 실행 모드 | 적합한 상황 | 참고 문서 |
 |---------|---------|---------|---------|
 | S3 Load | 비동기 | 대규모 배치 데이터 가져오기, 장시간 실행되는 작업 | [Broker Load Manual](../import-way/broker-load-manual.md) |
 | S3 TVF(테이블 함수) | 동기 | 소규모 배치 데이터 가져오기, 즉석 쿼리, 빠른 검증 | 이 문서 |
+| Streaming Job | 비동기 배치 | 객체를 사전식 순서로 지속적으로 적재하거나 정해진 파일 집합을 백필하는 작업 | [Ordered ingestion](../import-way/streaming-job/continuous-load-gcs-ordered.md) · [One-time ingestion](../import-way/streaming-job/continuous-load-gcs-one-time.md) |
 
 권장 사항
 
 - 데이터 양이 많거나 작업을 백그라운드에서 실행해야 하는 경우 **S3 Load**를 사용하세요.
 - 결과가 즉시 필요하거나 `INSERT INTO ... SELECT`와 함께 사용하려는 경우 **S3 TVF**를 사용하세요.
+- 데이터가 계속 들어오거나 배치 단위로 백필해야 하는 경우 **Streaming Job**을 사용하세요. 아래의 S3 Load 및 TVF 예제에서는 HMAC 키를 사용합니다. Streaming Job 가이드에서는 GCP IAM을 사용합니다.
 
 ## 사전 준비 {#prerequisites}
 

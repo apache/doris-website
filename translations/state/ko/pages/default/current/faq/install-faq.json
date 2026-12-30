@@ -8,38 +8,46 @@
     "sourceLocale": "en",
     "sourcePath": "docs/faq/install-faq.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/faq/install-faq.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "90fb6c11e2ec0ae6ac973761434fccb6d0112a8c3ff7160fc288b39f3847bb3a",
-    "sourceTechnicalHash": "c48e9e8176c8c36a85a7900e8fd43251223c16d591915a6b30c59baa3dc6cb3e",
-    "targetHash": "67d47e8bc16db6d11983f1e9b22d17acbd2ac32df0fa2809e003b593c93cc8a5",
+    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
+    "sourceHash": "6d2792c768db81a23f52c1b1c5b869a82ba1d93959ea3d210cbd1d8d486e92c1",
+    "sourceTechnicalHash": "7b83d296689114578fe64ef94fe35df9043949b7785cb3d296f35619bc627dc7",
+    "targetHash": "3e9545e516e43bf998d4e086f2fc2ede3f508372850346cb131fb1061d74c05e",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:05:00.745Z",
+    "translatedAt": "2026-12-29T03:25:07.579Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
-      "attempts": 2,
+      "previousSourceHash": "90fb6c11e2ec0ae6ac973761434fccb6d0112a8c3ff7160fc288b39f3847bb3a",
+      "previousTargetHash": "67d47e8bc16db6d11983f1e9b22d17acbd2ac32df0fa2809e003b593c93cc8a5",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 194,
+        "ratio": 0.005154639175257732
+      },
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "90fb6c11e2ec0ae6ac973761434fccb6d0112a8c3ff7160fc288b39f3847bb3a",
-      "targetHash": "67d47e8bc16db6d11983f1e9b22d17acbd2ac32df0fa2809e003b593c93cc8a5",
+      "sourceHash": "6d2792c768db81a23f52c1b1c5b869a82ba1d93959ea3d210cbd1d8d486e92c1",
+      "targetHash": "3e9545e516e43bf998d4e086f2fc2ede3f508372850346cb131fb1061d74c05e",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 3: expected [\"inlineCode\",null,null,\"tabletNum\"]; received [\"inlineCode\",null,null,\"show backends\"]\nprotected node 4: expected [\"inlineCode\",null,null,\"show backends\"]; received [\"inlineCode\",null,null,\"tabletNum\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/faq/install-faq.md",
+        "blob": "1363940461dd7123614bb0481e82d59523865284"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/faq/install-faq.md",
+        "blob": "b3ba6a2fe6f4e84a36e7e832d249de95adc02603"
+      }
     }
   }
 }
