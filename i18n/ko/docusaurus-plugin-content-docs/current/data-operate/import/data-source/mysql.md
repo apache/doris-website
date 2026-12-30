@@ -14,7 +14,7 @@ Doris는 JDBC Catalog를 사용해 MySQL을 외부 Catalog로 매핑합니다. �
 
 - **Streaming Job으로 MySQL 데이터 지속 동기화**
 
-Doris는 Streaming Job을 사용해 MySQL의 전체 데이터와 증분 데이터를 Doris로 지속적으로 동기화합니다. Doris는 [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 통합해 작업을 계속 실행합니다. 작업이 실행되는 동안 MySQL에서 Binlog를 읽어 정확히 한 번 처리 시맨틱으로 Doris 테이블에 기록합니다. 지원하는 모드는 SQL 매핑 동기화와 테이블 자동 생성 동기화 두 가지입니다. Doris 4.1.0부터 사용할 수 있습니다.
+Doris는 Streaming Job을 사용해 MySQL의 전체 데이터와 증분 데이터를 Doris로 지속적으로 동기화합니다. Doris는 [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 통합해 작업을 계속 실행하면서 MySQL에서 Binlog를 읽어 Doris 테이블에 기록합니다. 지원하는 모드는 SQL 매핑 동기화와 테이블 자동 생성 동기화 두 가지입니다. Doris 4.1.0부터 사용할 수 있습니다.
 
 - **Flink Doris Connector로 MySQL 데이터 적재**
 
@@ -103,7 +103,7 @@ SELECT * FROM doris_db.students;
 Streaming Job은 Flink CDC를 통해 MySQL의 Binlog를 지속적으로 읽어 Doris에 기록합니다. 다음 두 가지 모드를 지원합니다.
 
 - [테이블 자동 생성 방식의 MySQL CDC](../import-way/streaming-job/continuous-load-mysql-database.md)에서는 첫 동기화 시 Doris가 대상 테이블을 자동으로 생성합니다. `include_tables`를 사용해 테이블 한 개, 여러 개 또는 전체를 동기화할 수 있습니다. 최소 한 번 처리 시맨틱을 제공합니다.
-- [SQL 매핑 방식의 MySQL CDC](../import-way/streaming-job/continuous-load-mysql-table.md)를 사용하려면 Doris에서 대상 테이블을 미리 생성해야 합니다. 유연한 컬럼 매핑과 데이터 변환, 정확히 한 번 처리 시맨틱을 지원합니다.
+- [SQL 매핑 방식의 MySQL CDC](../import-way/streaming-job/continuous-load-mysql-table.md)를 사용하려면 Doris에서 대상 테이블을 미리 생성해야 합니다. 유연한 컬럼 매핑과 데이터 변환을 지원합니다. 4.2.1부터는 최소 한 번 처리 시맨틱이 기본값입니다.
 
 ### 제약 사항 {#limitations}
 

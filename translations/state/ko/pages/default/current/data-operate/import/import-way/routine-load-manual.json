@@ -8,29 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/routine-load-manual.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/data-operate/import/import-way/routine-load-manual.md",
-    "sourceCommit": "059e3b0a5d45d2da0612861c5fdf591e09bbc0f4",
-    "sourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
-    "sourceTechnicalHash": "c7fd80aab61ba4c1845f878b5d0d1df50d158be1990673ff594dabdeb2ecba1d",
-    "targetHash": "1884696ee41bf587652fe1ec89ea4de18933f0c6cbc13f2a00ed565523552ad1",
+    "sourceCommit": "c46fdc5f06c5ba804916c3220ecba399093faa36",
+    "sourceHash": "45b21532f71417ea959390458cf7dcab9189b0fbef3e5cee47372175b8876d52",
+    "sourceTechnicalHash": "8d2ade751525be60cc2fc3901d2768cd632a2a7a9ef341103ece04e7255be24b",
+    "targetHash": "a057140ebfc1d848dd241b002361988c3b5bffd958fbe7fd24125e6c1d57c308",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-29T03:09:36.170Z",
+    "translatedAt": "2026-12-30T14:01:06.517Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "f169c02fbd78c96e5e2056d5a31284ecdb5100799b2aacd4f17469cbf220bb0a",
-      "previousTargetHash": "534d51a27234c256c04cf44f8c11bd1043a4b38c001740bc87ccdfaa585c2151",
+      "previousSourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
+      "previousTargetHash": "1884696ee41bf587652fe1ec89ea4de18933f0c6cbc13f2a00ed565523552ad1",
       "mode": "incremental",
       "reason": "source-change-within-50-percent",
       "sourceChange": {
-        "changedLines": 6,
-        "totalLines": 1631,
-        "ratio": 0.003678724708767627
+        "changedLines": 63,
+        "totalLines": 1676,
+        "ratio": 0.03758949880668258
       },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
-      "targetHash": "1884696ee41bf587652fe1ec89ea4de18933f0c6cbc13f2a00ed565523552ad1",
+      "sourceHash": "45b21532f71417ea959390458cf7dcab9189b0fbef3e5cee47372175b8876d52",
+      "targetHash": "a057140ebfc1d848dd241b002361988c3b5bffd958fbe7fd24125e6c1d57c308",
       "warnings": [],
       "history": [
         {
@@ -42,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/routine-load-manual.md",
-        "blob": "99549611e6cfa582bc415fa2a6609c27e2a841fc"
+        "blob": "d6e74ca12edeb7def580bccf1d7f63ac025f3687"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/routine-load-manual.md",
-        "blob": "027f9d60519154f5a73f5dff864d535cd8d9a448"
+        "blob": "6d42b629bea131e8b392cc672e0f64d24b4179a8"
       }
     }
   }

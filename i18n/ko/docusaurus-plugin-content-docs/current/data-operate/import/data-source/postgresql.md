@@ -14,7 +14,7 @@ Doris는 JDBC Catalog를 사용해 PostgreSQL을 외부 Catalog로 매핑하므�
 
 - **Streaming Job을 통한 PostgreSQL 데이터의 지속 동기화**
 
-Doris는 Streaming Job을 사용해 PostgreSQL의 전체 데이터와 증분 데이터를 Doris로 지속적으로 동기화합니다. [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 통합해 작업을 계속 실행하면서 PostgreSQL에서 WAL을 읽고 변경 사항을 Doris 테이블에 정확히 한 번 기록합니다. SQL 매핑 동기화와 테이블 자동 생성 동기화의 두 가지 모드를 지원합니다. Doris 4.1.0부터 사용할 수 있습니다.
+Doris는 Streaming Job을 사용해 PostgreSQL의 전체 데이터와 증분 데이터를 Doris로 지속적으로 동기화합니다. [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 통합해 작업을 계속 실행하면서 PostgreSQL에서 WAL을 읽고 그 내용을 Doris 테이블에 기록합니다. SQL 매핑 동기화와 테이블 자동 생성 동기화의 두 가지 모드를 지원합니다. Doris 4.1.0부터 사용할 수 있습니다.
 
 - **Flink Doris Connector를 통한 PostgreSQL 데이터 적재**
 
@@ -102,8 +102,8 @@ SELECT * FROM doris_db.students;
 
 Streaming Job은 Flink CDC를 통해 PostgreSQL의 WAL을 지속적으로 읽고 변경 사항을 Doris에 기록합니다. 지원하는 모드는 두 가지입니다.
 
-- [PostgreSQL CDC 테이블 자동 생성 동기화](../import-way/streaming-job/continuous-load-postgresql-database.md)에서는 처음 동기화할 때 Doris가 대상 테이블을 자동으로 생성합니다. `include_tables`를 사용해 테이블 하나, 여러 테이블 또는 모든 테이블을 동기화할 수 있습니다. 변경 사항을 최소 한 번 처리하는 것을 보장합니다.
-- [PostgreSQL CDC SQL 매핑 동기화](../import-way/streaming-job/continuous-load-postgresql-table.md)를 사용하려면 Doris에서 대상 테이블을 미리 생성해야 합니다. 열을 유연하게 매핑하고 데이터를 변환할 수 있으며, 변경 사항을 정확히 한 번 처리하는 것을 보장합니다.
+- [PostgreSQL CDC with Auto Table Creation](../import-way/streaming-job/continuous-load-postgresql-database.md)에서는 처음 동기화할 때 Doris가 대상 테이블을 자동으로 생성합니다. `include_tables`를 사용해 테이블 하나, 여러 테이블 또는 모든 테이블을 동기화할 수 있습니다. 변경 사항이 최소 한 번 처리되도록 보장합니다.
+- [PostgreSQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-postgresql-table.md)을 사용하려면 Doris에서 대상 테이블을 미리 생성해야 합니다. 열을 유연하게 매핑하고 데이터를 변환할 수 있습니다. 4.2.1부터는 변경 사항이 최소 한 번 처리되도록 보장하는 방식이 기본입니다.
 
 ### 제한 사항 {#limitations}
 
