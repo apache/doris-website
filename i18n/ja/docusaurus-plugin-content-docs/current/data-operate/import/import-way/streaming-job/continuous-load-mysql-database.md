@@ -86,7 +86,7 @@ TO DATABASE target_test_db (
 
 上の例で指定した項目の意味は以下のとおりです。
 
-- `database` は同期元の MySQL データベースを指定します。`include_tables` は同期対象のテーブルを限定します。複数のテーブルを指定する場合は、名前をカンマで区切ります。空欄にすると、データベース全体を同期します。
+- `database` は同期元の MySQL データベースを指定します。`include_tables` には、同期対象のテーブル名をカンマ区切りで指定します。データベース全体を同期する場合は、ジョブ作成時にこのプロパティを省略します。
 - `offset = "initial"` を指定すると、最初に全量データで初期化してから増分同期に切り替わります。増分データだけを同期する場合は `latest` に変更します。
 - `TO DATABASE target_test_db` は同期先の Doris データベースを指定します。`table.create.properties.*` を使って、自動作成されるテーブルのプロパティ（レプリカ数など）を設定します。
 
@@ -124,7 +124,7 @@ CanceledTaskCount: 0
 
 ### ステップ 3　データロードジョブを変更する {#step-3-modify-the-load-job}
 
-アカウントの認証情報をローテーションする場合など、データソースの接続情報を更新するには `ALTER JOB` を使用します。
+認証情報をローテーションする場合など、データソースの接続設定を更新するには、ジョブを一時停止し、ステータスが `PAUSED` であることを確認してから `ALTER JOB` を実行します。
 
 ```sql
 ALTER JOB <job_name>
@@ -137,6 +137,19 @@ TO DATABASE target_test_db
 
 一時停止、再開、削除、タスクの表示など、ジョブの一般的な操作については、[継続データロードの概要](./continuous-load-overview.md)を参照してください。
 
+### 同期対象のテーブルを変更する
+
+4.2.0 以降は、ジョブが増分オフセットをコミットした後にジョブを一時停止すると、`include_tables` を変更できます。上記のジョブに `payment_info` を追加する場合は、新しい一覧にも `user_info` と `order_info` を含めます。[steps for changing CDC tables](./continuous-load-overview.md#change-include-tables) に従って、オフセットを確認し、ジョブを一時停止して、実行中のタスクが完了するまで待ちます。その後、同期対象のテーブルをすべて含む一覧を送信します。
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+ジョブを再開すると、一覧にあるテーブルのみが同期されます。一覧に残したテーブルは、コミット済みの増分オフセットから同期を続けます。新たに追加したテーブルについては、Doris がそれぞれ最初にスナップショットを取得します。
+
 ## データソースのパラメータ {#data-source-parameters}
 
 <!-- Knowledge type: Configuration parameters -->
@@ -146,7 +159,7 @@ MySQL の同期元（`FROM MYSQL`）では、以下のパラメータを使用�
 | パラメータ | 必須 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
 | `jdbc_url` | はい | - | MySQL の JDBC 接続文字列。 |
-| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパス。ファイル名、ローカルの絶対パス、HTTP URL を指定できます。詳しくは [JDBC Catalog の概要](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)を参照してください。 |
+| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパス。ファイル名、ローカルの絶対パス、HTTP URL を指定できます。詳しくは [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) を参照してください。4.1.6 / 4.2.0 以降、HTTP および HTTPS の URL を指定するにはグローバルな `ADMIN` 権限が必要です。この権限がない場合は、事前にインストールされたドライバーを使用してください。 |
 | `driver_class` | はい | - | JDBC ドライバーのクラス名。たとえば `com.mysql.cj.jdbc.Driver` を指定します。 |
 | `user` | はい | - | 同期元データベースの同期アカウントのユーザー名。末尾の `@host` は省略します。 |
 | `password` | はい | - | 同じ同期アカウントのパスワード。 |
@@ -156,8 +169,8 @@ MySQL の同期元（`FROM MYSQL`）では、以下のパラメータを使用�
 | `table.<table_name>.target_table` | いいえ | 同期元テーブル名 | 同期元テーブルに対応する Doris の同期先テーブル名を指定します。`<table_name>` は同期元テーブル名です。 |
 | `table.<table_name>.exclude_columns` | いいえ | - | 同期しない同期元の列をカンマ区切りで指定します。指定する列は実在する必要があり、主キー列は指定できません。 |
 | `offset` | いいえ | `latest` | 開始オフセット。`initial` は全量同期と増分同期を行います。`earliest` は利用可能な最も古い Binlog オフセットから開始します。`latest` はジョブ開始後の変更のみを同期します。`{"file":"binlog.000001","pos":"154"}` や `{"gtids":"<gtid_set>"}` のように、JSON で正確なオフセットを指定することもできます。全量同期のみを行う `snapshot` も使用できます。 |
-| `snapshot_split_size` | いいえ | `40960` | スプリットのサイズ（行数）。全量同期時に、テーブルは複数のスプリットに分割されます。正の整数を指定する必要があります。 |
-| `snapshot_parallelism` | いいえ | `1` | 全量同期フェーズの並列度。Task が一度にスケジュールできるスプリット数の上限です。正の整数を指定する必要があります。 |
+| `snapshot_split_size` | いいえ | `40960` | スプリットのサイズ（行数）。全量同期時に、テーブルは複数のスプリットに分割されます。正の整数を指定してください。 |
+| `snapshot_parallelism` | いいえ | 自動（4.1.6 より前は `1`） | スナップショットフェーズで、テーブル自動作成同期のタスクが同時にスケジュールできるスプリット数の上限。正の整数を指定してください。4.2.1 以降は、タスクを実行する BE の CPU コア数の四分の一を求め、小数点以下を切り捨てた値がデフォルトです。最小値は 1 です。FE パラメータ [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) により、明示的に指定した値と自動で決まる値の両方に、デフォルトで 16 の上限が適用されます。`server_id` を指定して `snapshot_parallelism` を省略した場合、自動で決まる値には、利用可能な ID の数による上限も適用されます。 |
 | `server_id` | いいえ | 自動生成 | MySQL CDC リーダーのサーバー ID。`5400` のような単一の値、または `5400-5408` のような閉区間を指定できます。範囲の幅は `snapshot_parallelism` 以上である必要があります。 |
 | `ssl_mode` | いいえ | `disable` | SSL モード。指定できる値は `disable`、`require`、`verify-ca` です。 |
 | `ssl_rootcert` | 条件付きで必須 | - | `FILE:<file_name>` 形式の CA 証明書ファイル。`ssl_mode` が `verify-ca` の場合に必須です。あらかじめ [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md) を使ってファイルをアップロードしてください。 |

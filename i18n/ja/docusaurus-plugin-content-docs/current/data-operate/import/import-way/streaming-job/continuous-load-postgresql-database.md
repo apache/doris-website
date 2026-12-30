@@ -85,6 +85,19 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 
 一時停止、再開、削除、タスクの表示など、その他の一般的な操作については、[継続データロードの概要](./continuous-load-overview.md)を参照してください。
 
+### 同期対象テーブルの変更
+
+4.2.0 以降では、ジョブが増分オフセットをコミットした後にジョブを一時停止すると、`include_tables` を変更できます。`payments` を、上記で使用した `public` スキーマに作成します。パブリケーションを自分で管理している場合は、まずそのパブリケーションに `payments` を追加します。[steps for changing CDC tables](./continuous-load-overview.md#change-include-tables) に従って、オフセットを確認し、ジョブを一時停止して、実行中のタスクが完了するまで待ちます。その後、同期対象となるすべてのテーブルの一覧を送信します。
+
+```sql
+ALTER JOB test_postgres_job
+FROM POSTGRES ("include_tables" = "test_tbls,payments")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'test_postgres_job';
+```
+
+ジョブを再開すると、一覧に含まれるテーブルだけが同期されます。引き続き同期対象となるテーブルは、コミット済みの増分オフセットから同期を再開します。Doris は、新たに追加された各テーブルについて、まずスナップショットを取得します。
+
 ## パラメーターリファレンス {#parameter-reference}
 
 <!-- Knowledge type: Configuration parameters -->
@@ -96,23 +109,23 @@ PostgreSQL 側のパラメーターでは、JDBC 接続、同期範囲、全量�
 | パラメーター | 必須 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
 | `jdbc_url` | はい | - | PostgreSQL の JDBC 接続文字列です。 |
-| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパスです。ファイル名、ローカルの絶対パス、または HTTP URL を指定できます。詳細は [JDBC カタログの概要](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)を参照してください。 |
+| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパスです。ファイル名、ローカルの絶対パス、または HTTP URL を指定できます。詳細は [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) を参照してください。4.1.6 / 4.2.0 以降、HTTP および HTTPS の URL を指定するにはグローバルの `ADMIN` 権限が必要です。この権限がない場合は、事前にインストールされたドライバーを使用してください。 |
 | `driver_class` | はい | - | JDBC ドライバーのクラス名です。たとえば、`org.postgresql.Driver` を指定できます。 |
 | `user` | はい | - | 同期元のデータベースにある同期アカウントのユーザー名です。 |
 | `password` | はい | - | 同じ同期アカウントのパスワードです。 |
-| `database` | はい | - | PostgreSQL のデータベース名です。JDBC URL 内のデータベース名と一致させてください。長さの上限は 63 バイト（UTF-8 エンコード後）です。 |
+| `database` | はい | - | PostgreSQL のデータベース名です。JDBC URL 内のデータベース名と一致している必要があります。長さの上限は 63 バイト（UTF-8 エンコード後）です。 |
 | `schema` | はい | - | スキーマ名です。 |
 | `include_tables` | いいえ | - | 同期するテーブル名をカンマ区切りで指定します。未設定の場合は、スキーマ内のすべてのテーブルを同期します。 |
 | `exclude_tables` | いいえ | - | 同期対象から外すテーブル名をカンマ区切りで指定します。`include_tables` が未設定の場合にのみ有効です。 |
-| `table.<table_name>.target_table` | いいえ | ソーステーブル名 | ソーステーブルに対応する Doris 側の同期先テーブル名を指定します。`<table_name>` にはソーステーブル名を指定します。 |
+| `table.<table_name>.target_table` | いいえ | ソーステーブル名 | ソーステーブルに対応する Doris 側の同期先テーブル名を指定します。`<table_name>` はソーステーブル名です。 |
 | `table.<table_name>.exclude_columns` | いいえ | - | 同期対象から外すソーステーブルの列をカンマ区切りで指定します。指定できるのは実在する列だけで、主キー列は除外できません。 |
-| `offset` | いいえ | `latest` | 同期開始時のオフセットです。`initial` は全量データと増分データを同期し、`latest` はジョブの起動後に発生した変更だけを同期します。`{"lsn":"12345678"}` のように、JSON でオフセットを正確に指定することもできます。`snapshot` を指定すると全量同期のみを実行します。PostgreSQL は `earliest` に対応していません。 |
+| `offset` | いいえ | `latest` | 同期開始時のオフセットです。`initial` は全量同期と増分同期を行い、`latest` はジョブの開始後に発生した変更のみを同期します。`{"lsn":"12345678"}` のように、JSON でオフセットを正確に指定することもできます。`snapshot` を指定すると全量同期のみを実行します。PostgreSQL は `earliest` に対応していません。 |
 | `snapshot_split_size` | いいえ | `40960` | 分割ごとの行数です。全量同期時に、テーブルを複数に分割します。正の整数を指定してください。 |
-| `snapshot_parallelism` | いいえ | `1` | 全量同期フェーズの並列度です。タスクが一度にスケジュールする分割の最大数を表します。正の整数を指定してください。 |
+| `snapshot_parallelism` | いいえ | 自動（`1` は 4.1.6 より前のデフォルト値） | スナップショットフェーズで、テーブルの自動作成を伴う同期タスクが同時にスケジュールできる分割の最大数です。正の整数を指定してください。4.2.1 以降のデフォルト値は、タスクを実行する BE の CPU コア数の四分の一を小数点以下切り捨てした値で、最小値は 1 です。FE パラメーター [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism) は、明示的に指定した値と自動で決まる値の両方に適用される上限を設定します。デフォルトの上限は 16 です。 |
 | `slot_name` | いいえ | `doris_cdc_<job_id>` | 論理レプリケーションスロット名です。使用できるのは小文字、数字、アンダースコアのみで、先頭に数字は使用できません。最大 63 文字です。カスタムスロットは事前に作成する必要があり、Doris による削除の対象外です。 |
 | `publication_name` | いいえ | `doris_pub_<job_id>` | パブリケーション名です。命名規則は `slot_name` と同じです。カスタムパブリケーションは事前に作成し、同期対象のテーブルをすべて含める必要があります。Doris による削除の対象外です。 |
 | `ssl_mode` | いいえ | `disable` | SSL モードです。指定できる値は `disable`、`require`、`verify-ca` です。 |
-| `ssl_rootcert` | 条件付きで必須 | - | `FILE:<file_name>` 形式の CA 証明書ファイルです。`ssl_mode` が `verify-ca` の場合は必須です。事前に [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md) でファイルをアップロードしてください。 |
+| `ssl_rootcert` | 条件付きで必須 | - | `FILE:<file_name>` 形式の CA 証明書ファイルです。`ssl_mode` が `verify-ca` の場合は必須です。あらかじめ [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md) でファイルをアップロードしてください。 |
 
 `include_tables` と `exclude_tables` の両方が設定されている場合は、`include_tables` が優先されます。以下の `FROM POSTGRES` のパラメーター設定例では、`orders` と `customers` を同期し、`orders` のデータを `ods_orders` に書き込み、キー以外の列 `internal_note` を同期対象から外します。また、事前に作成した論理レプリケーションリソースを使用し、CA 検証を行います。
 
@@ -194,7 +207,7 @@ TO DATABASE <target_db> (
 
 **Q5：全量同期フェーズをスキップして、増分データだけを同期するにはどうすればよいですか？**
 
-`offset` を `latest` に設定します。ジョブは最新の増分変更のみを取り込み、全量データによる初期化は実行しません。
+`offset` を `latest` に設定してジョブを作成すると、作成時に指定したテーブルについては増分変更のみが同期されます。4.2.0 以降、Doris は後から `ALTER JOB` で追加した各テーブルのフルスナップショットを取得します。
 
 ## 関連ドキュメント {#related-docs}
 

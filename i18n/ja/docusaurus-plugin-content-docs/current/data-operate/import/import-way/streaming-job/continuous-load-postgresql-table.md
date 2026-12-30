@@ -3,14 +3,14 @@
     "title": "SQL マッピングによる PostgreSQL CDC",
     "language": "ja",
     "sidebar_label": "SQL マッピング同期",
-    "description": "Doris のジョブと CDC Stream TVF を使用して、PostgreSQL のテーブルを Doris に継続的に同期します。列マッピング、データ変換、exactly-once セマンティクスをサポートします。",
+    "description": "Doris のジョブと CDC Stream TVF を使用して、PostgreSQL のテーブルを Doris に継続的に同期します。列マッピングとデータ変換に対応しています。",
     "keywords": [
         "PostgreSQL CDC",
         "PostgreSQL リアルタイム同期",
         "Doris CDC Stream",
         "WAL 増分同期",
         "Flink CDC",
-        "exactly-once",
+        "at-least-once",
         "ストリーミングジョブ",
         "SQL マッピング同期"
     ]
@@ -34,7 +34,6 @@ Doris は [Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能
 
 -   単一のテーブルをデータウェアハウスにリアルタイムで取り込む際に、書き込み前に列の絞り込み、フィルタリング、または式による変換が必要な場合。
 -   同期先の Doris テーブルがすでに存在し、SQL でフィールドのマッピングを明示的に制御したい場合。
--   高い整合性が求められ、exactly-once セマンティクスが必要な場合。
 
 ### 前提条件 {#prerequisites}
 
@@ -47,10 +46,10 @@ Doris は [Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能
 
 ### 注意事項 {#notes}
 
--   exactly-once セマンティクスをサポートしています。
+-   4.2.1 以降のデフォルトは at-least-once です。
 -   現在、同期をサポートしているのは主キーテーブルのみです。
 -   `Load` 権限が必要です。
--   PostgreSQL 側で論理レプリケーションを有効にする必要があります。[設定ガイド](./continuous-load-overview.md#supported-data-sources-and-sync-modes)を参照してください。
+-   PostgreSQL 側で論理レプリケーションを有効にする必要があります。[Configuration Guide](./continuous-load-overview.md#supported-data-sources-and-sync-modes)を参照してください。
 
 ## クイックスタート {#quick-start}
 
@@ -103,7 +102,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | --- | --- | --- | --- |
 | `type` | はい | - | データソースのタイプです。`postgres` を指定します。 |
 | `jdbc_url` | はい | - | PostgreSQL の JDBC 接続文字列です。 |
-| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパスです。ファイル名、ローカルの絶対パス、HTTP URL を指定できます。詳細は [JDBC Catalog の概要](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)を参照してください。 |
+| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパスです。ファイル名、ローカルの絶対パス、HTTP URL を指定できます。詳細は [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)を参照してください。4.1.6 / 4.2.0 以降、HTTP および HTTPS の URL を指定するにはグローバルな `ADMIN` 権限が必要です。この権限がない場合は、事前にインストールされたドライバーを使用してください。 |
 | `driver_class` | はい | - | JDBC ドライバーのクラス名です。たとえば `org.postgresql.Driver` を指定します。 |
 | `user` | はい | - | ソースデータベースの同期アカウントのユーザー名です。 |
 | `password` | はい | - | 同じ同期アカウントのパスワードです。 |
@@ -113,7 +112,7 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | `offset` | はい | - | 起動時のオフセットです。`initial` では全量同期と増分同期を行い、`snapshot` では全量同期のみを行います。`latest` ではジョブの開始後に発生した変更のみを同期します。JSON で `{"lsn":"12345678"}` のようにオフセットを明示することもできます。PostgreSQL は `earliest` をサポートしていません。 |
 | `snapshot_split_size` | いいえ | `40960` | スプリットのサイズを行数で指定します。全量同期時には、テーブルが複数のスプリットに分割されます。正の整数を指定してください。 |
 | `snapshot_parallelism` | いいえ | `1` | 全量同期フェーズの並列度です。タスクが一度にスケジュールするスプリット数の上限を指定します。正の整数を指定してください。 |
-| `skip_snapshot_backfill` | いいえ | `false` | スナップショット中の WAL のバックフィルをスキップするかどうかを指定します。`true` に設定すると、at-least-once セマンティクスが適用されます。 |
+| `skip_snapshot_backfill` | いいえ | `true`（4.2.1 以降） | スナップショット中の WAL のバックフィルをスキップするかどうかを指定します。exactly-once 配信を行うには、`false` に設定してバックフィルを有効にします。コンピュートとストレージを分離した構成では、バックフィルを有効にするスプリットが多すぎると、コミットに失敗することがあります。 |
 | `slot_name` | いいえ | `doris_cdc_<job_id>` | 論理レプリケーションスロット名です。名前に使用できるのは小文字の英字、数字、アンダースコアのみです。先頭に数字は使用できず、長さは 63 文字までです。カスタムスロットは事前に作成する必要があり、Doris による削除の対象外です。 |
 | `publication_name` | いいえ | `doris_pub_<job_id>` | パブリケーション名です。命名規則は `slot_name` と同じです。カスタムパブリケーションは事前に作成し、現在のソーステーブルを含める必要があります。Doris による削除の対象外です。 |
 | `ssl_mode` | いいえ | `disable` | SSL モードです。有効な値は `disable`、`require`、`verify-ca` です。 |

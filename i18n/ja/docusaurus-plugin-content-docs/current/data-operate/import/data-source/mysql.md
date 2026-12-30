@@ -14,7 +14,7 @@ Doris は JDBC Catalog を使用して MySQL を外部カタログとしてマ�
 
 - **Streaming Job を使用した MySQL データの継続同期**
 
-Doris は Streaming Job を使用して、MySQL の全量データと増分データを Doris に継続的に同期します。[Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能を組み込むことで、Doris はジョブを継続して実行し、MySQL の Binlog を読み取って、exactly-once セマンティクスで Doris のテーブルに書き込みます。SQL マッピング同期と自動テーブル作成同期の二つのモードをサポートしています。Doris 4.1.0 以降で利用できます。
+Doris は Streaming Job を使用して、MySQL の全量データと増分データを Doris に継続的に同期します。[Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能を組み込み、ジョブを継続して実行しながら、MySQL の Binlog を読み取って Doris のテーブルに書き込みます。SQL マッピング同期と自動テーブル作成同期の二つのモードをサポートしています。Doris 4.1.0 以降で利用できます。
 
 - **Flink Doris Connector を使用した MySQL データのロード**
 
@@ -102,8 +102,8 @@ SELECT * FROM doris_db.students;
 
 Streaming Job は Flink CDC を介して MySQL の Binlog を継続的に読み取り、Doris に書き込みます。次の二つのモードをサポートしています。
 
-- [MySQL CDC による自動テーブル作成同期](../import-way/streaming-job/continuous-load-mysql-database.md)：最初の同期時に、Doris が同期先のテーブルを自動的に作成します。`include_tables` を使用して、テーブルを一つだけ同期するか、複数またはすべてのテーブルを同期するかを指定できます。at-least-once セマンティクスを提供します。
-- [SQL マッピングによる MySQL CDC](../import-way/streaming-job/continuous-load-mysql-table.md)：ターゲットテーブルは Doris で事前に作成しておく必要があります。柔軟な列マッピング、データ変換、exactly-once セマンティクスをサポートしています。
+- [MySQL CDC with Auto Table Creation](../import-way/streaming-job/continuous-load-mysql-database.md)：最初の同期時に、Doris が同期先のテーブルを自動的に作成します。`include_tables` を使用して、一つのテーブル、複数のテーブル、またはすべてのテーブルを同期対象に指定できます。at-least-once セマンティクスを提供します。
+- [MySQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-mysql-table.md)：同期先のテーブルは Doris で事前に作成しておく必要があります。柔軟な列マッピングとデータ変換をサポートしています。4.2.1 以降、デフォルトのセマンティクスは at-least-once です。
 
 ### 制限事項 {#limitations}
 

@@ -3,7 +3,7 @@
     "title": "継続データロードの概要",
     "language": "ja",
     "sidebar_label": "概要",
-    "description": "Doris の Streaming Job で利用できる MySQL、PostgreSQL、OceanBase、S3 などのデータソースと、同期モード、整合性セマンティクス、ジョブの状態、共通パラメータ、運用コマンドについて説明します。",
+    "description": "MySQL、PostgreSQL、OceanBase、S3、Google Cloud Storage、Azure Blob Storage で利用できる Doris の Streaming Job のモードを比較し、ジョブの監視方法と管理方法を説明します。",
     "keywords": [
         "Doris 継続データロード",
         "Streaming Job",
@@ -11,6 +11,8 @@
         "PostgreSQL リアルタイム同期",
         "OceanBase リアルタイム同期",
         "S3 継続データロード",
+        "Google Cloud Storage",
+        "Azure Blob Storage",
         "SQL マッピング同期",
         "テーブル自動作成同期",
         "exactly-once",
@@ -42,14 +44,16 @@ Doris では、**Streaming Job** を使って複数のデータソースから D
 
 ## サポートするデータソースと同期モード {#supported-data-sources-and-sync-modes}
 
-継続データロードでは、以下のデータソースと同期モードをサポートします。S3 の通知による取り込みと一回限りの取り込みは、Doris 4.1.6 以降でサポートされます。
+継続データロードでは、以下のデータソースと同期モードをサポートします。S3 の通知による取り込みと一回限りの取り込みは、4.1.6（4.1 系）および 4.2.0（4.2 系）からサポートされます。
 
 | データソース | 対応バージョン | SQL マッピング同期 | テーブル自動作成同期 | 設定ガイド |
 | :---------- | :----------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| MySQL | 5.6, 5.7, 8.0.x | [MySQL CDC の SQL マッピング同期](./continuous-load-mysql-table.md) | [MySQL CDC のテーブル自動作成同期](./continuous-load-mysql-database.md) | [汎用 MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) |
-| PostgreSQL | 14, 15, 16, 17 | [PostgreSQL CDC の SQL マッピング同期](./continuous-load-postgresql-table.md) | [PostgreSQL CDC のテーブル自動作成同期](./continuous-load-postgresql-database.md) | [汎用 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) |
+| MySQL | 5.6, 5.7, 8.0.x | [MySQL CDC の SQL マッピング同期](./continuous-load-mysql-table.md) | [MySQL CDC のテーブル自動作成同期](./continuous-load-mysql-database.md) | [汎用 MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) · [Google Cloud SQL for MySQL](./prerequisites/cloud-sql-mysql.md) |
+| PostgreSQL | 14, 15, 16, 17 | [PostgreSQL CDC の SQL マッピング同期](./continuous-load-postgresql-table.md) | [PostgreSQL CDC のテーブル自動作成同期](./continuous-load-postgresql-database.md) | [汎用 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
 | OceanBase | MySQL 互換モード | - | [OceanBase CDC のテーブル自動作成同期](./continuous-load-oceanbase-database.md) | - |
 | S3 | - | [S3 の継続データロード](./continuous-load-s3.md) | - | - |
+| Google Cloud Storage | - | [順序付き取り込み](./continuous-load-gcs-ordered.md) · [一回限りの取り込み](./continuous-load-gcs-one-time.md) | - | [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) |
+| Azure Blob Storage | Doris 4.2.0+ | [順序付き取り込み](./continuous-load-azure-ordered.md) · [一回限りの取り込み](./continuous-load-azure-one-time.md) | - | [Azure Blob の接続設定](../../../../lakehouse/storages/azure-blob.md) |
 
 ソース側の列のデータ型と Doris のデータ型の対応については、[MySQL](./data-type-mapping-mysql.md)、[PostgreSQL](./data-type-mapping-postgresql.md)、[OceanBase](./data-type-mapping-oceanbase.md) のデータ型マッピングを参照してください。
 
@@ -68,16 +72,17 @@ SQL マッピング同期とテーブル自動作成同期は、**内部の仕�
 | 同期範囲 | 単一のテーブル | 単一のテーブルから複数のテーブル、データベース全体まで（`include_tables` で制御） |
 | テーブルの自動作成 | テーブルの事前作成が必要 | 初回の同期時に主キーテーブルを自動作成 |
 | SQL の柔軟性 | 列のマッピング、フィルタリング、変換に対応（SELECT 句） | 同期先テーブルの名前変更や非キー列の除外に対応。SQL 式、行のフィルタリング、データ変換には非対応 |
-| 保証されるセマンティクス | exactly-once | at-least-once |
+| 保証されるセマンティクス | CDC のデフォルトは 4.2.1 以降 at-least-once。S3 スキャンでは exactly-once、S3 通知では at-least-once が適用される。 | at-least-once |
 | 必要な権限 | Load | Load + Create（テーブルを自動作成する場合） |
 | 主な用途 | SQL 式、型変換、条件によるフィルタリングが必要なリアルタイム同期 | データベース全体やテーブル群のミラー複製。同期先テーブルの単純な名前変更や列の絞り込みが可能 |
 
 ### 選定の目安 {#selection-recommendations}
 
-- **データに SQL 処理を適用する必要がある場合や、exactly-once セマンティクスを厳密に求める場合** → **SQL マッピング同期**を選択します。
+- **SQL でデータを変換する必要がある場合** → **SQL マッピング同期**を選択します。
 - **Doris にテーブルを自動作成させ、一つの設定でテーブル群を同期したい場合** → **テーブル自動作成同期**を選択します。
 - **データソースが OceanBase の場合** → 現時点では、MySQL 互換モードでのテーブル自動作成同期のみをサポートします。
 - **データソースが S3 オブジェクトストレージの場合** → S3 TVF を使用する SQL マッピング同期のみをサポートします。
+- **Google Cloud Storage と Azure Blob Storage** は、オブジェクト名が辞書順で昇順になる場合に順序付き取り込みをサポートします。対象ファイルが決まっている場合やバックフィルを行う場合は、一回限りの取り込みを使用します。どちらのデータソースも通知による取り込みには対応していません。
 
 ## ジョブの状態遷移 {#job-state-transitions}
 
@@ -93,8 +98,8 @@ Streaming Job は、実行中に以下の状態の間を遷移します。**SQL 
 | :----------- | :----------------------------------------------------------------------------------------------------------------------- |
 | **PENDING** | ジョブは作成済みで、サブタスクはまだスケジュールされていません。次のスケジューリングで `StreamingTask` が作成されるのを待っています。 |
 | **RUNNING** | サブタスクが作成され、実行中です。ソースから増分データを読み取り、Doris に書き込んでいます。 |
-| **FINISHED** | ソースのデータをすべて読み取り、ジョブが終了した状態です。S3 TVF ジョブは、すべてのファイルのデータロードが完了するとこの状態になります。 |
-| **PAUSED** | サブタスクが失敗し、ジョブが自動で一時停止されて `failReason` が記録されます。原因は `ErrorMsg` フィールドで確認できます。確認には `select * from jobs(...)` を実行します。 |
+| **FINISHED** | ソースのデータをすべて読み取り、ジョブが終了した状態です。`ONE_TIME` ジョブは最後のバッチがコミットされると終了します。`ORDERED_LIST` ジョブと `NOTIFICATION` ジョブは、新しいファイルがなくても実行を続けます。 |
+| **PAUSED** | サブタスクが失敗し、ジョブが自動で一時停止されて `failReason` が記録されます。原因は `ErrorMsg` フィールドに表示されます。このフィールドは `select * from jobs(...)` で確認できます。 |
 
 ### 自動復旧（autoResume） {#automatic-recovery-autoresume}
 
@@ -192,6 +197,68 @@ PAUSE JOB WHERE jobname = <job_name>;
 RESUME JOB WHERE jobName = <job_name>;
 ```
 
+### CDC ジョブの同期対象テーブルを変更する {#change-include-tables}
+
+4.2.0 以降は、MySQL、PostgreSQL、または OceanBase のテーブル自動作成同期ジョブを一時停止して [ALTER JOB](../../../../sql-manual/sql-statements/job/ALTER-JOB.md) を実行し、ジョブを再作成せずに `include_tables` を変更できます。これにより、ジョブが同期するソーステーブルが変わります。列の追加や削除については、対象データソースのスキーマ変更ガイドを参照してください。CDC Stream TVF を使用する SQL マッピング同期ジョブでは、この方法で同期対象のテーブルを変更できません。
+
+:::caution 同期するテーブルをすべて指定してください
+
+`include_tables` には、空でないカンマ区切りの文字列を指定する必要があります。引き続き同期するテーブルも含め、**変更後に同期するすべてのテーブル**を列挙してください。カンマの後に空白を入れないでください。ジョブがもともとデータベース全体を同期していた場合でも、リストを明示すると、同期対象はリストに記載したテーブルに限られます。空文字列を指定しても、データベース全体の同期には戻せません。
+
+:::
+
+#### テーブルを追加する
+
+この例で使用する `multi_table_sync` は、[MySQL クイックスタート](./continuous-load-mysql-database.md#quick-start)のジョブです。このジョブは、すでに `user_info` と `order_info` を同期しています。`payment_info` を追加するには、まず同じソースデータベースに主キー付きで作成します。ソース側のアカウントがこのテーブルとその変更を読み取れることを確認してください。同期先データベースに対する `LOAD` 権限が必要です。Doris が同期先テーブルを作成する場合は、テーブルの作成権限も必要です。
+
+1. **ジョブが増分オフセットをコミット済みであることを確認します。** ジョブがフルスナップショットから始まる場合は、フルスナップショットが完了し、増分同期が始まるまで待ちます。ソーステーブルにテスト行を挿入し、変更が Doris に反映され、`CurrentOffset` が進むことを確認します。MySQL の場合は、binlog ファイルと位置を確認します。同期先テーブルに行が存在するだけでは、オフセットがコミット済みかどうかは判断できません。
+
+   ```sql
+   SELECT Name, Status, CurrentOffset, ErrorMsg
+   FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   ```
+
+2. **ジョブを一時停止し、実行中のタスクが完了するまで待ちます。** 最初のクエリで `PAUSED` が、二番目のクエリで `0` が返ることを確認します。
+
+   ```sql
+   PAUSE JOB WHERE jobname = 'multi_table_sync';
+   SELECT Status FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   SELECT COUNT(*) FROM tasks("type" = "insert")
+   WHERE JobName = 'multi_table_sync' AND Status = 'RUNNING';
+   ```
+
+3. **新しいリストを指定してジョブを再開します。** 元のジョブと同じソースの種類と同期先データベースを指定します。
+
+   ```sql
+   ALTER JOB multi_table_sync
+   FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+   TO DATABASE target_test_db;
+
+   RESUME JOB WHERE jobname = 'multi_table_sync';
+   ```
+
+4. **結果を確認します。** 手順 1 のクエリを再実行し、ジョブの状態とオフセットを確認します。Doris がフルスナップショットを取得するのは、新しいテーブルだけです。ジョブの作成時に `offset="latest"` を指定していても、スナップショットには新しいテーブルの既存の行が含まれます。増分同期が再開したら、新しいテーブルと引き続き同期するテーブルにテスト行を挿入し、Doris 側で対応する行を確認します。
+
+#### テーブルを同期対象から外して再追加する
+
+`order_info` の同期を停止するには、増分同期が再開するまで待ってから、手順 2 を繰り返します。ジョブが一時停止していることを確認したら、次のステートメントを実行します。
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+Doris は同期先テーブルと既存のデータを保持したまま、`order_info` への変更の同期を停止します。テーブルを再追加すると、Doris は既存の同期先テーブルを事前に空にせず、新しいスナップショットからそのテーブルにデータロードします。同期対象から外している間にソースで行が削除された場合は、その行が同期先に残っていないか確認してください。
+
+#### 制約とトラブルシューティング
+
+- `Cannot alter include_tables before an incremental offset is committed` と表示された場合は、元のジョブを再開します。増分オフセットがコミットされるまで待ち、再度一時停止してからリストを変更します。一時停止と追加のスナップショットの取得に必要な期間、ソースログを保持してください。
+- 同じステートメントでテーブルリストの変更と `offset` のリセットを行うことはできません。ジョブの `exclude_tables`、ソースデータベース、スキーマ、テーブルごとのマッピングは固定です。
+- 増分同期が再開するまでは、テーブルを追加できますが、今回追加したテーブルを同期対象から外すことはできません。同じテーブルの組み合わせを再度指定すると、スナップショット取得の進捗が保持されます。
+- PostgreSQL の場合、Doris は、自身が管理するデフォルトのパブリケーションに含まれていないソーステーブルを追加します。パブリケーションを自分で管理している場合は、先に新しいテーブルを追加してください。この場合、Doris は同期対象のテーブルがパブリケーションに含まれているかどうかだけを確認します。同期リストからテーブルを外しても、パブリケーションからは削除されません。
+
 ### データロードジョブを削除する {#delete-a-load-job}
 
 次のコマンドで、指定したジョブを完全に削除します。削除後、そのジョブはスケジューリングされなくなります。
@@ -236,11 +303,11 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | --- | --- |
 | `doris_fe_streaming_job_per_job_scanned_rows` | スキャンした行の総数。 |
 | `doris_fe_streaming_job_per_job_filtered_rows` | フィルタリングで除外された行の総数。 |
-| `doris_fe_streaming_job_per_job_load_bytes` | ロードしたデータの総バイト数。 |
+| `doris_fe_streaming_job_per_job_load_bytes` | データロードの総バイト数。 |
 | `doris_fe_streaming_job_per_job_succeed_task_count` | 成功したタスクの総数。 |
 | `doris_fe_streaming_job_per_job_failed_task_count` | 失敗したタスクの総数。 |
-| `doris_fe_streaming_job_per_job_lag_bytes` | 最後に正常に計測できた CDC ログの処理待ちバイト数。`LagBytes` に対応します。この値は `jobs()` で確認できます。フルスナップショットの段階や S3 からの取り込みなど、有効な計測値がない場合は `-1` になります。 |
-| `doris_fe_streaming_job_per_job_lag_messages` | [S3 通知による取り込み](./continuous-load-s3-notification.md)でのみ利用できます（4.1.6 以降）。`EndOffset.lagMessages` に対応します。SQS の可視メッセージ数が取得できない場合、FE はこのメトリクスを出力しません。 |
+| `doris_fe_streaming_job_per_job_lag_bytes` | 最後に正常に計測できた CDC ログの処理待ちバイト数。`LagBytes` に対応します。この値は `jobs()` で確認できます。`-1` は、フルスナップショットの取得中や S3 からの取り込みなどで有効な計測値が得られていないことを示します。 |
+| `doris_fe_streaming_job_per_job_lag_messages` | [S3 通知による取り込み](./continuous-load-s3-notification.md)でのみ利用できます（4.1.6 / 4.2.0 以降）。`EndOffset.lagMessages` に対応します。SQS の可視メッセージ数を取得できない場合、FE はこのメトリクスを出力しません。 |
 | `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | 最後にコミットされたバッチのソースイベント時刻（Unix 秒）。取得できない場合は `0` になります。 |
 | `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | 最後に成功したタスクの完了時刻（Unix 秒）。成功したタスクが記録されていない場合は `0` になります。 |
 
@@ -262,6 +329,12 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | `doris_fe_streaming_job_get_meta_latency` | ソースのメタデータ取得にかかった合計時間（ミリ秒）。 |
 | `doris_fe_streaming_job_get_meta_fail_count` | ジョブの一時停止につながったソースメタデータの取得失敗回数。 |
 
+## CDC ドライバーとスナップショットの並列度を設定する
+
+4.1.6（4.1 系）および 4.2.0（4.2 系）以降では、HTTP または HTTPS の URL から CDC JDBC ドライバーをダウンロードするには、グローバルな `ADMIN` 権限が必要です。この権限がない場合は、クラスターにあらかじめインストールされているドライバーを使用してください。
+
+4.2.1 以降、テーブル自動作成同期（`FROM ... TO ...`）のデフォルトのスナップショット並列度は、スナップショットタスクを実行する BE の CPU コア数の四分の一です。小数点以下は切り捨て、最小値は 1 です。スプリットを一つずつスケジュールするには、`"snapshot_parallelism" = "1"` を設定します。SQL マッピング同期のデフォルト値は引き続き `1` です。
+
 ## 共通パラメータ {#common-parameters}
 
 <!-- Knowledge type: Configuration parameters -->
@@ -271,7 +344,9 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | パラメータ | デフォルト値 | 説明 |
 | ------------------------------------ | ------- | ------------------------------------------------- |
 | max_streaming_job_num | 1024 | Streaming ジョブの最大数 |
-| job_streaming_task_exec_thread_num | 10 | StreamingTask の実行に使用するスレッド数 |
+| job_streaming_task_exec_thread_num | 100 | データ取り込みタスクを実行するスレッド数。 |
+| job_streaming_task_consumer_thread_num | 10 | 制御タスク専用プールのスレッド数（4.2.1 以降）。 |
+| streaming_task_queue_size | 1024 | 制御タスク用キューの容量（4.2.1 以降）。 |
 | max_streaming_task_show_count | 100 | メモリに保持する StreamingTask の実行記録の最大件数 |
 
 ### ジョブ共通のデータロード設定パラメータ {#job-common-load-configuration-parameters}
