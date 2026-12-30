@@ -49,6 +49,8 @@ SET external_scan_consistent_hash_spread_num = 0;
 
 ## split 수 제한 {#split-count-limit}
 
+4.2.0에서 `num_partitions_in_batch_mode`와 `num_files_in_batch_mode`의 기본값이 `1024`에서 `1`로 변경되었습니다. 이 임계값은 Doris가 스캔 범위를 배치 단위로 가져오기 시작하는 시점을 결정합니다. 쿼리가 읽을 수 있는 전체 파일 수는 이 임계값의 제한을 받지 않습니다. 자세한 내용은 [external table scan session variables](../../sql-manual/basic-element/session-variables.md#num_partitions_in_batch_mode)를 참조하세요.
+
 외부 테이블(Hive, Iceberg, Paimon 등)을 쿼리할 때 Doris는 병렬 처리를 위해 파일을 여러 split으로 나눕니다. 일부 상황에서는, 특히 작은 파일이 많을 때 split이 지나치게 많이 생성되어 다음과 같은 문제가 발생할 수 있습니다.
 
 1. 메모리 부담: split이 너무 많으면 FE 메모리를 상당량 소비합니다
@@ -79,26 +81,16 @@ SET max_file_split_num = 0;
 
 File Scanner V2는 외부 테이블 파일을 스캔하는 새로운 실행 엔진입니다. Parquet, ORC, CSV, JSON 형식뿐 아니라 Hive, Iceberg, Paimon, Hudi 등의 테이블 형식에 대한 읽기도 지원합니다. 기존 스캐너에 비해 데이터 프루닝, 동시 분할 처리 및 메모리 사용이 개선되었습니다.
 
-`enable_file_scanner_v2` 세션 변수로 제어합니다.
-
-- 유형: `boolean`
-- 기본값: `true`(기본적으로 활성화됨)
-- 설명: 활성화하면 `FileScanNode`는 지원되는 쿼리 스캔에 File Scanner V2를 사용합니다. JDBC Catalog 및 Iceberg 시스템 테이블 등의 경우에는 기존 스캔 경로를 계속 사용합니다.
-
-쿼리 문제가 새 스캐너와 관련이 있다고 의심되면 일시적으로 비활성화하여 비교할 수 있습니다.
-
-```sql
-SET enable_file_scanner_v2 = false;
-```
+4.2.0에서 `enable_file_scanner_v2` 세션 변수는 이 스캐너의 사용 여부를 제어하며, 기본값은 `true`입니다. 개발 버전에서는 파일 스캔에 항상 File Scanner V2를 사용합니다. 이 변수를 `false`로 설정해도 이전 스캐너로 되돌릴 수 없으며, 벡터 검색이 동작하지 않을 수 있습니다. 기본값을 유지하세요.
 
 ### 데이터 프루닝 동작 {#data-pruning-behavior}
 
-File Scanner V2는 **안전한 파티션 프루닝과 표현식 ZoneMap 프루닝을 항상 수행**하며, 더 이상 아래 세션 변수의 제어를 받지 않습니다. 이 두 변수는 기존 스캐너에만 영향을 주며, 기존 스캐너는 계속 해당 설정을 따릅니다.
+File Scanner V2는 **안전한 파티션 프루닝과 표현식 ZoneMap 프루닝을 항상 수행**하며, 더 이상 아래 세션 변수의 제어를 받지 않습니다.
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `enable_runtime_filter_partition_prune` | `true` | Runtime Filter 파티션 프루닝의 활성화 여부. File Scanner V2는 안전한 파티션 프루닝을 항상 활성화하므로 `false`로 설정해도 영향을 받지 않음 |
-| `enable_expr_zonemap_filter` | `true` | 표현식 ZoneMap 필터링의 활성화 여부. File Scanner V2는 안전한 표현식 ZoneMap 필터링을 항상 활성화함 |
+| `enable_expr_zonemap_filter` | `true` (`false`는 4.2.0 이전 기본값) | 표현식 ZoneMap 필터링의 활성화 여부. File Scanner V2는 안전한 표현식 ZoneMap 필터링을 항상 활성화함 |
 
 ## Merge IO 최적화 {#merge-io-optimization}
 

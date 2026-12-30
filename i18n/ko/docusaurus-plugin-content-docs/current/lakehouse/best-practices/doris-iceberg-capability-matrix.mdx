@@ -8,10 +8,12 @@
 
 다음 표는 Doris에서 현재 사용할 수 있는 Iceberg Catalog 기능을 요약합니다. 행은 기능 영역별로 묶여 있으며, 백엔드 열은 Doris가 해당 메타데이터 서비스를 사용할 때 각 작업을 사용할 수 있는지 보여 줍니다. ✅는 Doris가 해당 작업을 지원함을, ❌는 현재 지원하지 않음을 나타냅니다.
 
+5.0.0부터 Iceberg HMS Catalog는 방언 모드에서만 `ALTER_VIEW`를 지원합니다. 지원 범위는 [add or replace Doris SQL in an Iceberg view](../catalogs/iceberg-catalog.mdx#add-doris-sql-to-view)에 설명된 작업으로 한정됩니다.
+
 <table>
   <thead>
     <tr>
-      <th>기능 분류</th>
+      <th>기능 범주</th>
       <th>작업</th>
       <th>REST</th>
       <th>HMS</th>
@@ -380,7 +382,7 @@
     <tr>
       <td><code>ALTER_VIEW</code></td>
       <td align="center">❌</td>
-      <td align="center">❌</td>
+      <td align="center">✅ (방언 모드에서만)</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
       <td align="center">❌</td>
