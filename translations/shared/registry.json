@@ -121,8 +121,9 @@
     "homepage.navbar.starLabel": "Star Apache Doris on GitHub ({stars} stars)",
     "homepage.navbar.032": "Star",
     "homepage.navbar.033": "DOWNLOAD",
-    "homepage.navbar.034": "Close navigation menu",
-    "homepage.navbar.035": "Open navigation menu",
+    "homepage.navbar.mainLabel": "Main",
+    "homepage.navbar.closeMenu": "Close navigation menu",
+    "homepage.navbar.openMenu": "Open navigation menu",
     "homepage.navbar.036": "Community Awards",
     "homepage.navbar.037": "Year in Review",
     "homepage.nudge.benefit1": "Talk with Doris users and developers.",
@@ -180,7 +181,7 @@
     "theme.SearchPage.noResultsText": "No documents were found",
     "theme.SearchPage.searchSource": "Search the source documents"
   },
-  "sourceHash": "72b69b2090d9029ff1d6a53d017990a4b0adefb1d226c872c97d01c3e9b098da",
+  "sourceHash": "278215012562e9e62da0db576ae61080b865bc6fb2a43d60eda7f62e3d25ff19",
   "entryFiles": [
     "src/components/home-next/NavbarNext.tsx",
     "src/components/home-next/SlackCommunityNudge.tsx",

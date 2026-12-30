@@ -3629,10 +3629,13 @@
   "homepage.navbar.033": {
     "message": "Скачать"
   },
-  "homepage.navbar.034": {
+  "homepage.navbar.mainLabel": {
+    "message": "Главное меню"
+  },
+  "homepage.navbar.closeMenu": {
     "message": "Закрыть меню навигации"
   },
-  "homepage.navbar.035": {
+  "homepage.navbar.openMenu": {
     "message": "Открыть меню навигации"
   },
   "homepage.navbar.036": {

@@ -3629,10 +3629,13 @@
   "homepage.navbar.033": {
     "message": "다운로드"
   },
-  "homepage.navbar.034": {
+  "homepage.navbar.mainLabel": {
+    "message": "주 메뉴"
+  },
+  "homepage.navbar.closeMenu": {
     "message": "탐색 메뉴 닫기"
   },
-  "homepage.navbar.035": {
+  "homepage.navbar.openMenu": {
     "message": "탐색 메뉴 열기"
   },
   "homepage.navbar.036": {

@@ -161,10 +161,13 @@
     "homepage.navbar.033": {
         "message": "下载"
     },
-    "homepage.navbar.034": {
+    "homepage.navbar.mainLabel": {
+        "message": "主菜单"
+    },
+    "homepage.navbar.closeMenu": {
         "message": "关闭导航菜单"
     },
-    "homepage.navbar.035": {
+    "homepage.navbar.openMenu": {
         "message": "打开导航菜单"
     },
     "homepage.navbar.036": {

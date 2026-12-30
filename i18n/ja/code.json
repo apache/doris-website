@@ -3829,10 +3829,13 @@
   "homepage.navbar.033": {
     "message": "ダウンロード"
   },
-  "homepage.navbar.034": {
+  "homepage.navbar.mainLabel": {
+    "message": "メインメニュー"
+  },
+  "homepage.navbar.closeMenu": {
     "message": "ナビゲーションを閉じる"
   },
-  "homepage.navbar.035": {
+  "homepage.navbar.openMenu": {
     "message": "ナビゲーションを開く"
   },
   "homepage.navbar.036": {
