@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/best-practices/optimization.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/best-practices/optimization.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "c53aaaf922aa1bc4bf3e8f40cab393e0e9187b4ca6ce19bbfaac80040d03160c",
-    "sourceTechnicalHash": "d612df0a3f2514f5aee51f07b5b76cca6a2912d166072d5ff1a9c263bead09f1",
-    "targetHash": "53321c5185bb913eac37fd0291b803808006f7996dfc7f92d98c1a25b16f893b",
+    "sourceCommit": "c46fdc5f06c5ba804916c3220ecba399093faa36",
+    "sourceHash": "45b3bbd4facf191dbe5bfe9506561fa6fe49951e4ac368108ea680eecaae230f",
+    "sourceTechnicalHash": "6394769f1dfdd3c432f41924d09dbab7a0602b00a4284456c611e5ef3e6b5f10",
+    "targetHash": "a80fe581d6114f13e12b84ee0064ca3ed634d28377ec974ac6a0295f96e89f8b",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:54:33.139Z",
+    "translatedAt": "2026-12-30T16:28:59.207Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "c53aaaf922aa1bc4bf3e8f40cab393e0e9187b4ca6ce19bbfaac80040d03160c",
+      "previousTargetHash": "53321c5185bb913eac37fd0291b803808006f7996dfc7f92d98c1a25b16f893b",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 11,
+        "totalLines": 119,
+        "ratio": 0.09243697478991597
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "c53aaaf922aa1bc4bf3e8f40cab393e0e9187b4ca6ce19bbfaac80040d03160c",
-      "targetHash": "53321c5185bb913eac37fd0291b803808006f7996dfc7f92d98c1a25b16f893b",
+      "sourceHash": "45b3bbd4facf191dbe5bfe9506561fa6fe49951e4ac368108ea680eecaae230f",
+      "targetHash": "a80fe581d6114f13e12b84ee0064ca3ed634d28377ec974ac6a0295f96e89f8b",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/lakehouse/best-practices/optimization.md",
+        "blob": "1d75dd2f01d70237c495fd0243d29e0c057ec46e"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/best-practices/optimization.md",
+        "blob": "4d5fc4eddb7a93e3684e540626d1f1f363f23e53"
+      }
     }
   }
 }
