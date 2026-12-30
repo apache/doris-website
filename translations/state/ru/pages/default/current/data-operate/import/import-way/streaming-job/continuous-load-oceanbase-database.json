@@ -8,35 +8,33 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database.md",
-    "sourceCommit": "b43359138c7074bdac36c381ea30180bc312e92a",
-    "sourceHash": "6fb56dbf89ef45bcb044f0ca25f3943c081d8de4b4188eac3244908d912617aa",
-    "sourceTechnicalHash": "225696700c349676eced1428f8cefab1aa3c4bf39f6bdfdb43238e8bab2b13af",
-    "targetHash": "e3a068e071b3806b56f8deb76b9274452ec02a793a47b0538980edbac2f90d94",
+    "sourceCommit": "cbfb570d2d2aefc112082776db7b304a639cb921",
+    "sourceHash": "5002243e64c56f35b6b5d6f3dfee6b34bcd49a798acb8edd25e20f02f04af0e3",
+    "sourceTechnicalHash": "9fea8c3aa49d980341dd4775e6c832ff3e528f76e264219d7f1661efc70e1fc0",
+    "targetHash": "18430631622dfa571527af44aa693503a91a51aee8b676930a9644566e6e4a28",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-03T22:06:54.057Z",
+    "translatedAt": "2026-12-29T04:32:15.245Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "previousSourceHash": "6fb56dbf89ef45bcb044f0ca25f3943c081d8de4b4188eac3244908d912617aa",
+      "previousTargetHash": "e3a068e071b3806b56f8deb76b9274452ec02a793a47b0538980edbac2f90d94",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 11,
+        "totalLines": 168,
+        "ratio": 0.06547619047619048
+      },
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6fb56dbf89ef45bcb044f0ca25f3943c081d8de4b4188eac3244908d912617aa",
-      "targetHash": "e3a068e071b3806b56f8deb76b9274452ec02a793a47b0538980edbac2f90d94",
+      "sourceHash": "5002243e64c56f35b6b5d6f3dfee6b34bcd49a798acb8edd25e20f02f04af0e3",
+      "targetHash": "18430631622dfa571527af44aa693503a91a51aee8b676930a9644566e6e4a28",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 1: expected [\"html\",null,null,\"<!-- Knowledge type: Procedure + Configuration parameters -->\"]; received [\"html\",null,null,\"<!-- Тип знаний: процедура + параметры конфигурации -->\"]\nprotected node 2: expected [\"html\",null,null,\"<!-- Applicable scenario: Mirror an OceanBase database in MySQL compatibility mode to Doris -->\"]; received [\"html\",null,null,\"<!-- Сценарий применения: зеркальная синхронизация базы данных OceanBase в режиме совместимости MySQL с Doris -->\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database.md",
-        "blob": "eaf23f02783a09e440cf81a4e1817389c65094e0"
+        "blob": "1ed2e00820ffb88f8d91cd7199c5edef7a45f633"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/continuous-load-oceanbase-database.md",
-        "blob": "ef24d76c844088cf587e3383c46873ff2e279ddd"
+        "blob": "85f65fe8c1e065606c9882cdd4d921c93f3d830d"
       }
     }
   }

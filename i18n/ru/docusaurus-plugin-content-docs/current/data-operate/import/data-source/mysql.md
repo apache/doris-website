@@ -14,7 +14,7 @@ Doris подключает MySQL как внешний Catalog через JDBC C
 
 - **Непрерывная синхронизация данных MySQL через Streaming Job**
 
-Streaming Job обеспечивает непрерывную полную и инкрементальную синхронизацию данных из MySQL в Doris. Благодаря встроенному механизму чтения [Flink CDC](https://github.com/apache/flink-cdc) Doris поддерживает непрерывную работу задания, читает Binlog из MySQL и записывает данные в таблицы Doris с семантикой exactly-once. Поддерживаются два режима — синхронизация с сопоставлением через SQL и синхронизация с автоматическим созданием таблиц. Эта возможность доступна начиная с Doris 4.1.0.
+Doris использует Streaming Job для непрерывной полной и инкрементальной синхронизации данных из MySQL в Doris. Благодаря интеграции с [Flink CDC](https://github.com/apache/flink-cdc) Doris поддерживает непрерывную работу задания, читает Binlog из MySQL и записывает данные в таблицы Doris. Поддерживаются два режима — синхронизация с сопоставлением через SQL и синхронизация с автоматическим созданием таблиц. Эта возможность доступна начиная с Doris 4.1.0.
 
 - **Загрузка данных MySQL через Flink Doris Connector**
 
@@ -102,8 +102,8 @@ SELECT * FROM doris_db.students;
 
 Streaming Job непрерывно читает Binlog MySQL через Flink CDC и записывает данные в Doris. Поддерживаются два режима.
 
-- [MySQL CDC с автоматическим созданием таблиц](../import-way/streaming-job/continuous-load-mysql-database.md) — Doris автоматически создаёт целевые таблицы при первой синхронизации. Используйте `include_tables`, чтобы синхронизировать одну, несколько или все таблицы. Этот режим обеспечивает семантику at-least-once.
-- [MySQL CDC с сопоставлением через SQL](../import-way/streaming-job/continuous-load-mysql-table.md) — целевую таблицу нужно заранее создать в Doris. Этот режим поддерживает гибкое сопоставление столбцов, преобразование данных и семантику exactly-once.
+- [MySQL CDC with Auto Table Creation](../import-way/streaming-job/continuous-load-mysql-database.md) — Doris автоматически создаёт целевые таблицы при первой синхронизации. Используйте `include_tables`, чтобы синхронизировать одну, несколько или все таблицы. Этот режим обеспечивает семантику at-least-once.
+- [MySQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-mysql-table.md) — целевую таблицу нужно заранее создать в Doris. Этот режим поддерживает гибкое сопоставление столбцов и преобразование данных. Начиная с версии 4.2.1 по умолчанию используется семантика at-least-once.
 
 ### Ограничения {#limitations}
 
