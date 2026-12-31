@@ -110,16 +110,18 @@ Routine Load는 Kafka 토픽의 데이터를 지속적으로 소비해 Doris에 
 
 <!-- Knowledge type: State machine / Operations rules -->
 
-Routine Load는 작업의 고가용성을 위해 자동 복구 메커니즘을 제공합니다. 작업이 예기치 않게 일시 중지되면 Routine Load Scheduler 스레드가 자동 복구를 시도합니다. Kafka 측에 예기치 않은 장애가 발생하거나 그 밖의 이유로 작업을 진행할 수 없는 경우, Kafka가 복구되면 수동 개입 없이 데이터 적재 작업을 정상적으로 이어갈 수 있습니다.
+Routine Load는 작업의 고가용성을 위해 자동 복구 메커니즘을 제공합니다. 작업이 예기치 않게 일시 중지되면 Routine Load Scheduler 스레드가 작업을 자동으로 복구하려고 시도합니다. 일시적인 Kafka 장애가 해소되면 수동 개입 없이 작업이 재개될 수 있습니다.
 
 다음 표에서 자동 복구가 가능한 경우와 수동 조치가 필요한 경우를 확인할 수 있습니다.
 
 | 일시 중지 원인 | 자동 복구 | 권장 조치 |
 | -------------- | ------------ | -------- |
-| Kafka 브로커에 일시적으로 연결할 수 없거나 네트워크가 불안정함 | 예 | 스케줄러가 `period_of_auto_resume_min` 간격으로 자동 재시도합니다. |
-| 사용자가 직접 `PAUSE ROUTINE LOAD`를 실행함 | 아니요 | `RESUME ROUTINE LOAD`를 직접 실행합니다. |
-| 데이터 품질 문제(`max_filter_ratio` 또는 `max_error_number` 초과) | 아니요 | `ErrorLogUrls`를 조사하고 데이터나 파라미터를 조정한 다음 `RESUME`으로 작업을 재개합니다. |
-| 데이터베이스나 테이블이 삭제되는 등 복구할 수 없는 메타데이터 예외가 발생함 | 아니요 | 테이블을 다시 생성하거나 작업을 다시 만듭니다. |
+| Kafka 브로커에 일시적으로 연결할 수 없거나 네트워크 지터가 발생함 | 예 | 스케줄러가 대기 시간을 최대 5분까지 점차 늘리며 재시도합니다. |
+| 사용자가 `PAUSE ROUTINE LOAD`를 직접 실행함 | 아니요 | `RESUME ROUTINE LOAD`를 직접 실행하세요. |
+| 데이터 품질 문제(`max_filter_ratio` 또는 `max_error_number` 초과) | 아니요 | `ErrorLogUrls`를 확인하고 데이터나 파라미터를 조정한 뒤 `RESUME`을 실행하세요. |
+| 오프셋이 범위를 벗어났거나 JSON 경로가 잘못됨 | 아니요 | 오프셋이나 JSON 경로를 수정한 뒤 작업을 재개하세요. |
+
+스케줄러가 일시 중지된 작업을 재시도할지 확인하려면 `ReasonOfStateChanged`의 오류 코드를 확인하세요. 예를 들어 `ErrorReason{code=errCode = 105, msg='...'}`와 같이 표시됩니다. 스케줄러는 오류 코드가 100(수동 일시 중지), 102(오류 행이 너무 많음), 105(범위를 벗어난 오프셋이나 잘못된 JSON 경로처럼 먼저 해결해야 하는 오류)인 경우 작업을 재시도하지 않습니다. 그 밖의 모든 오류 코드에서는 작업을 재시도합니다.
 
 ## 빠른 시작 {#quick-start}
 
@@ -290,6 +292,8 @@ mysql> SHOW ROUTINE LOAD TASK WHERE jobname = 'example_routine_load_csv';
 mysql> SHOW ROUTINE LOAD TASK FOR testdb.example_routine_load_csv;
 ```
 
+새 행이 나타나지 않으면 [작업 상태와 진행 상황을 확인하세요](#why-did-routine-load-stop-loading-data). 행이 적재되는데도 지연이 커지면 [설정 변경이 처리량에 미치는 영향을 테스트하세요](#how-do-i-test-a-throughput-change).
+
 ### 데이터 적재 작업 일시 중지 {#pause-an-import-job}
 
 [PAUSE ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/PAUSE-ROUTINE-LOAD) 명령으로 데이터 적재 작업을 일시 중지할 수 있습니다. 작업은 종료되지 않고 `PAUSED` 상태로 전환됩니다. `RESUME ROUTINE LOAD` 명령으로 작업을 다시 실행할 수 있습니다.
@@ -300,11 +304,15 @@ PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
 
 ### 데이터 적재 작업 재개 {#resume-an-import-job}
 
+단일 테이블 작업을 재개하려면 대상 테이블에 대한 `LOAD_PRIV` 권한이 필요합니다. 다중 테이블 작업을 재개하려면 데이터베이스에 대한 `LOAD_PRIV` 권한이 필요합니다.
+
 `PAUSED` 상태의 데이터 적재 작업은 [RESUME ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/RESUME-ROUTINE-LOAD) 명령으로 재개할 수 있습니다.
 
 ```sql
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
+
+데이터 적재가 재개되었는지 확인하려면 [일시 중지된 작업은 어떻게 재개하나요?](#how-do-i-resume-a-paused-job)를 참조하세요.
 
 ### 데이터 적재 작업 수정 {#modify-an-import-job}
 
@@ -381,11 +389,11 @@ FROM KAFKA [data_source_properties]
 
 | 파라미터 | 기본값 | 동적 변경 가능 | FE Master 전용 | 설명 |
 | -------- | ------ | -------- | ------------------ | -------- |
-| max_routine_load_task_concurrent_num | 256 | 예 | 예 | Routine Load 데이터 적재 작업에서 동시에 실행할 수 있는 하위 태스크 수의 상한을 지정합니다. 기본값을 유지하는 것이 좋습니다. 값을 너무 크게 설정하면 동시 실행 태스크가 지나치게 많아져 클러스터 리소스를 소모할 수 있습니다. |
-| max_routine_load_task_num_per_be | 1024 | 예 | 예 | BE별로 동시에 실행할 수 있는 Routine Load 태스크의 최대 수입니다. `max_routine_load_task_num_per_be`는 `routine_load_thread_pool_size`보다 작아야 합니다. |
-| max_routine_load_job_num | 100 | 예 | 예 | NEED_SCHEDULED, RUNNING, PAUSE 상태의 작업을 포함해 Routine Load 작업의 최대 수를 제한합니다. |
-| max_tolerable_backend_down_num | 0 | 예 | 예 | BE가 하나라도 중단되면 Routine Load는 자동으로 복구할 수 없습니다. 특정 조건을 충족하면 Doris는 PAUSED 상태인 태스크를 다시 스케줄링해 RUNNING 상태로 전환할 수 있습니다. 값이 0이면 모든 BE 노드가 동작 중일 때만 다시 스케줄링할 수 있습니다. |
-| period_of_auto_resume_min | 5(분) | 예 | 예 | Routine Load의 자동 복구 시도 간격입니다. |
+| max_routine_load_task_concurrent_num | 256 | 예 | 예 | Routine Load 데이터 적재 작업에서 동시에 실행할 수 있는 하위 태스크 수를 제한합니다. 기본값을 유지하는 것이 좋습니다. 값을 너무 크게 설정하면 동시 실행 태스크가 지나치게 많아져 클러스터 리소스가 소모될 수 있습니다. |
+| max_routine_load_task_num_per_be | 1024 | 예 | 예 | 각 BE에서 동시에 실행할 수 있는 Routine Load 태스크의 최대 수입니다. `max_routine_load_task_num_per_be`는 BE 설정 `max_routine_load_thread_pool_size`의 값(기본값 1024)을 초과해서는 안 됩니다. |
+| max_routine_load_job_num | 100 | 예 | 예 | NEED_SCHEDULE, RUNNING, PAUSED 상태의 작업을 포함해 Routine Load 작업의 최대 수를 제한합니다. |
+| period_of_auto_resume_min | 10 (분) | 예 | 예 | 마지막 자동 재시도 이후 이 시간이 지나면 다음 재시도부터 새 백오프 시퀀스가 시작됩니다. |
+| routine_load_adaptive_min_batch_interval_sec | 360 (초) | 예 | 예 | [적응형 배치 처리](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching)가 적용될 때의 최소 배치 처리 시간입니다. 모든 Routine Load 작업에 영향을 줍니다. |
 
 #### BE 설정 파라미터 {#be-configuration-parameters}
 
@@ -458,24 +466,24 @@ PROPERTIES ("<key1>" = "<value1>"[, "<key2>" = "<value2>" ...])
 
 | 파라미터 | 설명 |
 | ---- | ---- |
-| desired_concurrent_number | <p>기본값은 256입니다.</p><p>단일 데이터 적재 태스크의 목표 동시 실행 수입니다. 데이터를 적재할 때 하위 태스크의 실제 동시 실행 수는 목표값과 다를 수 있습니다. 실제 동시 실행 수는 다음 식으로 계산합니다.</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`</p><p>- `topic_partition_num`은 Kafka 토픽의 파티션 수입니다.</p><p>- `desired_concurrent_number`는 이 파라미터의 값입니다.</p><p>- `max_routine_load_task_concurrent_num`은 FE에서 설정한 Routine Load 태스크의 최대 병렬도입니다.</p> |
-| max_batch_interval | 각 하위 태스크의 최대 실행 시간입니다. 단위는 초이며, 값은 0보다 커야 합니다. 기본값은 60입니다. `max_batch_interval`, `max_batch_rows`, `max_batch_size`는 하위 태스크의 실행 한도를 구성합니다. 이 중 어느 하나라도 한도에 도달하면 데이터 적재 하위 태스크가 종료되고 새 하위 태스크가 생성됩니다. |
-| max_batch_rows | 각 하위 태스크가 읽을 수 있는 최대 행 수입니다. 200000 이상이어야 합니다. 기본값은 20000000입니다. `max_batch_interval`, `max_batch_rows`, `max_batch_size`는 하위 태스크의 실행 한도를 구성합니다. 이 중 어느 하나라도 한도에 도달하면 데이터 적재 하위 태스크가 종료되고 새 하위 태스크가 생성됩니다. |
-| max_batch_size | 각 하위 태스크가 읽을 수 있는 최대 바이트 수입니다. 단위는 바이트이며, 범위는 100 MB부터 10 GB까지(104857600~10737418240바이트, 양 끝값 포함)입니다. 기본값은 1 GB입니다. `max_batch_interval`, `max_batch_rows`, `max_batch_size`는 하위 태스크의 실행 한도를 구성합니다. 이 중 어느 하나라도 한도에 도달하면 데이터 적재 하위 태스크가 종료되고 새 하위 태스크가 생성됩니다. |
+| desired_concurrent_number | <p>기본값은 256입니다.</p><p>작업의 목표 동시 실행 수는 기본적으로 FE 설정 `max_routine_load_task_concurrent_num`의 값을 따릅니다. 스케줄러는 다음 식으로 태스크 수를 계산합니다.</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`</p><p>- `topic_partition_num`은 작업이 구독하는 Kafka 파티션의 수입니다.</p><p>- `desired_concurrent_number`는 이 파라미터의 값입니다.</p><p>- `max_routine_load_task_concurrent_num`은 FE에서 설정한 Routine Load 태스크의 최대 병렬도입니다.</p> |
+| max_batch_interval | 각 하위 태스크가 데이터를 소비할 수 있는 최대 시간입니다. 단위는 초이며, 값은 0보다 커야 합니다. 기본값은 60입니다. `max_batch_interval`, `max_batch_rows`, `max_batch_size`는 하위 태스크의 실행 한도를 정합니다. 이 중 어느 하나라도 한도에 도달하면 데이터 적재 하위 태스크가 종료되고 새 하위 태스크가 생성됩니다. |
+| max_batch_rows | 각 하위 태스크가 읽을 수 있는 최대 Kafka 메시지 수입니다. 200000 이상이어야 합니다. 기본값은 20000000입니다. `max_batch_interval`, `max_batch_rows`, `max_batch_size`는 하위 태스크의 실행 한도를 정합니다. 이 중 어느 하나라도 한도에 도달하면 데이터 적재 하위 태스크가 종료되고 새 하위 태스크가 생성됩니다. |
+| max_batch_size | 각 하위 태스크가 읽을 수 있는 최대 바이트 수입니다. 단위는 바이트이며, 범위는 100 MB부터 10 GB까지(104857600~10737418240바이트, 양 끝값 포함)입니다. 기본값은 1 GB입니다. `max_batch_interval`, `max_batch_rows`, `max_batch_size`는 하위 태스크의 실행 한도를 정합니다. 이 중 어느 하나라도 한도에 도달하면 데이터 적재 하위 태스크가 종료되고 새 하위 태스크가 생성됩니다. |
 | max_error_number | 샘플링 윈도우에서 허용하는 최대 오류 행 수입니다. 0 이상이어야 합니다. 기본값은 0이며, 오류 행을 허용하지 않습니다. 샘플링 윈도우는 `max_batch_rows * 10`입니다. 샘플링 윈도우의 오류 행 수가 `max_error_number`를 초과하면 Routine Load 작업이 일시 중지됩니다. 이때는 데이터 품질 문제를 수동으로 확인해야 합니다. 데이터 품질 문제는 `ErrorLogUrls` 필드에서 확인할 수 있습니다. 이 필드는 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 명령의 결과에 표시됩니다. where 조건으로 제외된 행은 오류 행으로 집계하지 않습니다. |
-| strict_mode | 엄격 모드를 활성화할지 지정합니다. 기본적으로 비활성화되어 있습니다. 엄격 모드는 데이터를 적재할 때 컬럼 타입 변환에 엄격한 필터링을 적용합니다. 활성화하면 원본에서 널이 아니었던 값이 컬럼 타입 변환 후 NULL이 된 경우 해당 데이터를 필터링합니다.<p>필터링 정책은 다음과 같습니다.</p><p>- 함수 변환으로 생성된 파생 컬럼에는 엄격 모드가 영향을 주지 않습니다.</p><p>- 컬럼 타입을 변환해야 할 때 타입이 잘못된 데이터는 필터링됩니다. 필터링된 데이터는 `ErrorLogUrls`에서 확인할 수 있습니다. 이 필드는 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 명령의 결과에 표시됩니다.</p><p>- 적재할 컬럼 타입에 범위 제한이 있고, 원본 데이터가 타입 변환은 통과하지만 범위 제한을 충족하지 못하는 경우에는 엄격 모드가 영향을 주지 않습니다. 예를 들어 타입이 `decimal(1,0)`이고 원본 데이터가 10이면, 타입 변환은 통과하지만 컬럼에 선언된 범위를 벗어납니다. 자세한 내용은 [엄격 모드](../../../data-operate/import/handling-messy-data#strict-mode-strict_mode)를 참조하세요.</p> |
+| strict_mode | 엄격 모드를 활성화할지 지정합니다. 기본적으로 비활성화되어 있습니다. 엄격 모드는 데이터를 적재할 때 컬럼 타입 변환에 엄격한 필터링을 적용합니다. 이 모드를 활성화하면 원래 널이 아니었던 값이 컬럼 타입 변환 후 NULL이 될 때 해당 데이터를 필터링합니다.<p>필터링 정책은 다음과 같습니다.</p><p>- 함수로 변환해 생성한 파생 컬럼에는 엄격 모드가 영향을 주지 않습니다.</p><p>- 컬럼 타입을 변환해야 할 때 타입이 잘못된 데이터는 필터링됩니다. 필터링된 데이터는 `ErrorLogUrls`에서 확인할 수 있습니다. 이 필드는 [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) 명령의 결과에 표시됩니다.</p><p>- 적재할 컬럼 타입에 범위 제한이 있고 원본 데이터가 타입 변환은 통과하지만 범위 제한을 충족하지 못하는 경우에는 엄격 모드가 영향을 주지 않습니다. 예를 들어 타입이 `decimal(1,0)`이고 원본 데이터가 10이면 타입 변환은 통과하지만 컬럼에 선언된 범위를 벗어납니다. 자세한 내용은 [엄격 모드](../../../data-operate/import/handling-messy-data#strict-mode-strict_mode)를 참조하세요.</p> |
 | timezone | 데이터 적재 작업에서 사용할 시간대를 지정합니다. 기본값은 세션의 시간대 파라미터입니다. 이 파라미터는 데이터 적재에 사용되는 모든 시간대 관련 함수의 결과에 영향을 줍니다. |
 | format | 적재할 데이터의 형식을 지정합니다. 기본값은 CSV이며 JSON 형식도 지원합니다. |
-| jsonpaths | 적재할 데이터가 JSON 형식이면 `jsonpaths`로 JSON 데이터에서 추출할 필드를 지정할 수 있습니다. 예를 들어 `"jsonpaths" = "[\"$.userid\",\"$.username\",\"$.age\",\"$.city\"]"`로 설정합니다. |
-| json_root | 적재할 데이터가 JSON 형식이면 `json_root`로 JSON 데이터의 루트 노드를 지정할 수 있습니다. Doris는 `json_root`로 지정한 루트 노드에서 요소를 추출해 파싱합니다. 기본값은 비어 있습니다. 예를 들어 `"json_root" = "$.RECORDS"`로 설정합니다. |
-| strip_outer_array | 적재할 데이터가 JSON 형식일 때 `strip_outer_array`를 true로 설정하면 JSON 데이터를 배열로 처리하고 각 요소를 행 하나로 해석합니다. 기본값은 false입니다. Kafka의 JSON 데이터는 배열로 전달되는 경우가 많으며, 이때 최상위 요소는 대괄호 `[]`로 둘러싸여 있습니다. 이 경우 `"strip_outer_array" = "true"`로 지정할 수 있습니다. 예를 들어 다음 데이터는 두 행으로 파싱됩니다. `[{"user_id":1,"name":"Emily","age":25},{"user_id":2,"name":"Benjamin","age":35}]` |
+| jsonpaths | 적재할 데이터가 JSON 형식이면 `jsonpaths`로 JSON 데이터에서 추출할 필드를 지정할 수 있습니다. 예를 들어 `"jsonpaths" = "[\"$.userid\",\"$.username\",\"$.age\",\"$.city\"]"`로 설정할 수 있습니다. |
+| json_root | 적재할 데이터가 JSON 형식이면 `json_root`로 JSON 데이터의 루트 노드를 지정할 수 있습니다. Doris는 `json_root`로 지정한 루트 노드에서 요소를 추출해 파싱합니다. 기본값은 비어 있습니다. 예를 들어 `"json_root" = "$.RECORDS"`로 설정할 수 있습니다. |
+| strip_outer_array | 적재할 데이터가 JSON 형식일 때 `strip_outer_array`를 true로 설정하면 JSON 데이터를 배열로 처리하고 각 요소를 행 하나로 해석합니다. 기본값은 false입니다. Kafka의 JSON 데이터는 배열로 전달되는 경우가 많으며, 이때 가장 바깥쪽은 대괄호 `[]`로 둘러싸여 있습니다. 이 경우 `"strip_outer_array" = "true"`로 지정할 수 있습니다. 예를 들어 다음 데이터는 두 행으로 파싱됩니다. `[{"user_id":1,"name":"Emily","age":25},{"user_id":2,"name":"Benjamin","age":35}]` |
 | send_batch_parallelism | 배치 데이터를 전송할 때의 병렬도를 설정합니다. 병렬도 값이 BE 설정 `max_send_batch_parallelism_per_job`을 초과하면 코디네이터 역할을 하는 BE는 `max_send_batch_parallelism_per_job`의 값을 사용합니다. |
-| load_to_single_tablet | 태스크가 데이터를 해당 파티션의 태블릿 하나에만 적재할 수 있도록 합니다. 기본값은 false입니다. 랜덤 버킷팅을 사용하는 OLAP 테이블에 데이터를 적재할 때만 설정할 수 있습니다. |
-| partial_columns | 부분 컬럼 업데이트를 활성화할지 지정합니다. 기본값은 false입니다. 테이블이 Unique 모델이고 Merge on Write를 사용할 때만 이 파라미터를 설정할 수 있습니다. 단일 스트림 다중 테이블 적재에서는 이 파라미터를 지원하지 않습니다. 자세한 내용은 [부분 컬럼 업데이트](../../../data-operate/update/partial-column-update.md)를 참조하세요. |
-| unique_key_update_mode | Unique Key 테이블의 업데이트 모드를 지정합니다. Doris 4.0.4부터 4.0 계열에서 지원하며, 4.1.0 이상에서도 지원합니다. 선택 가능한 값은 다음과 같습니다.<ul><li>`UPSERT`(기본값)는 전체 행을 삽입하거나 업데이트하는 표준 모드입니다.</li><li>`UPDATE_FIXED_COLUMNS`는 모든 행에서 동일한 컬럼을 업데이트하는 부분 컬럼 업데이트 모드입니다. `partial_columns=true`와 같습니다.</li><li>`UPDATE_FLEXIBLE_COLUMNS`는 행마다 서로 다른 컬럼을 업데이트할 수 있는 유연한 부분 컬럼 업데이트 모드입니다. JSON 형식이 필요하며 테이블에 `enable_unique_key_skip_bitmap_column=true`가 설정되어 있어야 합니다. `jsonpaths`, `fuzzy_parse` 또는 `COLUMNS` 절과 함께 사용할 수 없습니다.</li></ul>자세한 내용은 [부분 컬럼 업데이트](../../../data-operate/update/partial-column-update#flexible-column-update)를 참조하세요. |
-| partial_update_new_key_behavior | Unique Merge on Write 테이블에서 부분 컬럼 업데이트를 수행할 때 새로 삽입할 행을 처리하는 방식입니다. 두 가지 값인 `APPEND` 및 `ERROR`를 지원합니다.<br/>- `APPEND`는 새 행의 삽입을 허용합니다.<br/>- `ERROR`는 새 행을 삽입하려 하면 적재를 실패 처리하고 오류를 보고합니다. |
-| max_filter_ratio | 샘플링 윈도우에서 허용하는 최대 필터링 비율입니다. 0 이상 1 이하여야 합니다. 기본값은 1.0이며 모든 오류 행을 허용합니다. 샘플링 윈도우는 `max_batch_rows * 10`입니다. 샘플링 윈도우에서 전체 행 수에 대한 오류 행 수의 비율이 `max_filter_ratio`를 초과하면 Routine Load 작업이 일시 중지됩니다. 이때는 데이터 품질 문제를 수동으로 확인해야 합니다. where 조건으로 제외된 행은 오류 행으로 집계하지 않습니다. |
-| enclose | 필드의 양쪽을 감싸는 인용 문자를 지정합니다. CSV 필드에 행 구분자나 컬럼 구분자가 포함된 경우, 데이터가 의도치 않게 잘리는 것을 방지하도록 단일 바이트 문자를 인용 문자로 지정할 수 있습니다. 예를 들어 컬럼 구분자가 `,`이고 인용 문자가 `'`이면, `a,'b,c'`에서 `b,c`는 필드 하나로 파싱됩니다. |
+| load_to_single_tablet | 태스크의 데이터를 해당 파티션의 태블릿 하나에만 적재할 수 있게 합니다. 기본값은 false입니다. 랜덤 버킷팅을 사용하는 OLAP 테이블에 데이터를 적재할 때만 설정할 수 있습니다. |
+| partial_columns | 부분 컬럼 업데이트를 활성화할지 지정합니다. 기본값은 false입니다. 테이블이 Unique 모델이고 Merge on Write를 사용할 때만 이 파라미터를 설정할 수 있습니다. 단일 스트림 다중 테이블 데이터 적재에서는 이 파라미터를 지원하지 않습니다. 자세한 내용은 [부분 컬럼 업데이트](../../../data-operate/update/partial-column-update.md)를 참조하세요. |
+| unique_key_update_mode | Unique Key 테이블의 업데이트 모드를 지정합니다. Doris 4.0.4를 시작으로 4.0 계열에서 지원되며, 4.1.0 이상에서도 사용할 수 있습니다. 선택 가능한 값은 다음과 같습니다.<ul><li>`UPSERT`(기본값)는 전체 행을 삽입하거나 업데이트하는 표준 모드입니다.</li><li>`UPDATE_FIXED_COLUMNS`는 모든 행에서 동일한 컬럼을 업데이트하는 부분 컬럼 업데이트 모드입니다. `partial_columns=true`와 같습니다.</li><li>`UPDATE_FLEXIBLE_COLUMNS`는 행마다 서로 다른 컬럼을 업데이트할 수 있는 유연한 부분 컬럼 업데이트 모드입니다. JSON 형식이 필요하며 테이블에 `enable_unique_key_skip_bitmap_column=true`가 설정되어 있어야 합니다. `jsonpaths`, `fuzzy_parse` 또는 `COLUMNS` 절과 함께 사용할 수 없습니다.</li></ul>자세한 내용은 [부분 컬럼 업데이트](../../../data-operate/update/partial-column-update#flexible-column-update)를 참조하세요. |
+| partial_update_new_key_behavior | Unique Merge on Write 테이블에서 부분 컬럼 업데이트를 수행할 때 새로 삽입할 행을 처리하는 방식입니다. 두 가지 값인 `APPEND`와 `ERROR`를 지원합니다.<br/>- `APPEND`는 새 행의 삽입을 허용합니다.<br/>- `ERROR`는 새 행을 삽입하려 하면 데이터 적재를 실패 처리하고 오류를 보고합니다. |
+| max_filter_ratio | 샘플링 윈도우에서 허용하는 최대 필터링 비율입니다. 0 이상 1 이하여야 합니다. 기본값은 1.0입니다. 필터링 비율이 한도 이내여도 오류 행 수가 `max_error_number`(기본값 `0`)를 초과하면 작업이 일시 중지될 수 있습니다. 샘플링 윈도우는 `max_batch_rows * 10`입니다. 샘플링 윈도우에서 전체 행 수에 대한 오류 행 수의 비율이 `max_filter_ratio`를 초과하면 Routine Load 작업이 일시 중지됩니다. 이때는 데이터 품질 문제를 수동으로 확인해야 합니다. where 조건으로 제외된 행은 오류 행으로 집계하지 않습니다. |
+| enclose | 필드를 감싸는 인용 문자를 지정합니다. CSV 필드에 행 구분자나 컬럼 구분자가 포함되면, 데이터가 의도치 않게 잘리는 것을 방지하기 위해 단일 바이트 문자를 인용 문자로 지정할 수 있습니다. 예를 들어 컬럼 구분자가 `,`이고 인용 문자가 `'`이면 `a,'b,c'`에서 `b,c`는 필드 하나로 파싱됩니다. |
 | escape | 이스케이프 문자를 지정합니다. 필드 안에서 인용 문자와 동일한 문자를 이스케이프할 때 사용합니다. 예를 들어 데이터가 `a,'b,'c'`이고 인용 문자가 `'`일 때 `b,'c`를 필드 하나로 파싱하려면, 단일 바이트 이스케이프 문자(예를 들어 `\`)를 지정하고 데이터를 `a,'b,\'c'`로 변경해야 합니다. |
 
 #### data_source_properties 절 {#data_source_properties-clause}
@@ -569,9 +577,9 @@ Routine Load 작업에는 5가지 상태가 있습니다. 상태 전이는 다�
 
 | 상태 | 의미 | 전이 조건 | 가능한 다음 상태 |
 | ---- | ---- | -------- | -------------- |
-| `NEED_SCHEDULE` | 작업이 스케줄링을 기다리고 있습니다. | `CREATE ROUTINE LOAD` 또는 `RESUME ROUTINE LOAD` 실행 직후의 초기 상태입니다. | `RUNNING` |
-| `RUNNING` | 작업을 실행 중이며 Kafka 데이터를 지속적으로 소비하고 있습니다. | 스케줄링에 성공하면 이 상태로 전환됩니다. | `PAUSED` / `STOPPED` |
-| `PAUSED` | 작업이 일시 중지되어 있으며 재개할 수 있습니다. | 사용자가 `PAUSE ROUTINE LOAD`를 실행했거나 예외로 인해 작업이 자동으로 일시 중지되었습니다. | `NEED_SCHEDULE`(수동 `RESUME` 또는 자동 복구) / `CANCELLED` |
+| `NEED_SCHEDULE` | 작업이 스케줄링을 기다리고 있습니다. | `CREATE ROUTINE LOAD` 또는 `RESUME ROUTINE LOAD` 실행 직후의 초기 상태입니다. | `RUNNING` / `PAUSED` / `STOPPED` / `CANCELLED` |
+| `RUNNING` | 작업에 태스크가 할당된 상태입니다. 데이터가 소비되고 있는지는 진행 상황을 확인하세요. | 스케줄러가 작업을 태스크로 나눴습니다. | `NEED_SCHEDULE` / `PAUSED` / `STOPPED` / `CANCELLED` |
+| `PAUSED` | 작업이 일시 중지되었으며 종료되지는 않았습니다. | 사용자가 `PAUSE ROUTINE LOAD`를 실행했거나 예외로 인해 작업이 자동으로 일시 중지되었습니다. | `NEED_SCHEDULE` (수동 `RESUME` 또는 자동 복구) / `STOPPED` / `CANCELLED` |
 | `STOPPED` | 작업이 중지되었으며 **다시 시작할 수 없습니다**. | `STOP ROUTINE LOAD`를 실행했습니다. | 최종 상태입니다. |
 | `CANCELLED` | 작업이 취소되었습니다. | 데이터베이스나 테이블이 삭제되었거나 다른 예외가 발생했습니다. | 최종 상태입니다. |
 
@@ -1965,21 +1973,84 @@ FROM KAFKA
 <!-- Knowledge type: FAQ / Troubleshooting -->
 <!-- Applicable scenarios: Troubleshooting / Error diagnosis -->
 
+### Routine Load가 데이터 적재를 중단한 이유는 무엇인가요?
+
+예시의 데이터베이스 이름과 작업 이름을 실제 사용 중인 이름으로 바꾸세요. 변경하기 전에 작업 ID, 시각, `State`, `ReasonOfStateChanged`, `OtherMsg`를 기록하세요. [`FirstErrorMsg`](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD.md#firsterrormsg-versus-othermsg)도 확인하세요.
+
+```sql
+SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+작업이 표시되지 않으면 `SHOW ALL ROUTINE LOAD FOR testdb.example_routine_load_csv;`를 사용해 보존된 작업 이력까지 조회하세요.
+
+| 상태 | 확인할 사항 |
+| --- | --- |
+| `NEED_SCHEDULE` | 작업을 생성하거나 재개한 직후에는 정상적인 상태입니다. 이 상태가 계속되면 Doris가 구독 대상 파티션을 찾을 수 있는지 확인하고, 작업 ID로 FE 스케줄링 로그를 살펴보세요. |
+| `PAUSED` | 일시 중지 사유를 확인하고, 거부된 행이 있다면 `ErrorLogUrls`에서 확인한 뒤 [작업을 재개하세요](#how-do-i-resume-a-paused-job). |
+| `RUNNING` | 여러 태스크 주기에 걸쳐 파티션별 `Progress`와 `Lag`를 비교하세요. 지연 값이 `-1`이면 Kafka의 최신 오프셋을 가져올 수 없는 상태일 수 있습니다. |
+| `STOPPED` | 작업이 중지되었으며 재개할 수 없습니다. `Progress`에는 각 파티션에서 마지막으로 소비한 오프셋이 표시됩니다. 새 작업에서 이어서 소비하려면 `kafka_offsets`를 각 오프셋에 1을 더한 값으로 설정하세요. |
+| `CANCELLED` | 작업을 재개할 수 없습니다. 데이터베이스나 대상 테이블이 삭제되었는지 확인하세요. 원인을 해결한 후 새 작업을 만드세요. |
+
+작업이 `RUNNING` 상태이면 개별 태스크를 살펴보세요.
+
+```sql
+SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
+```
+
+- **오프셋이 그대로입니다.** 작업이 최신 오프셋까지 소비한 상태라면 프로듀서가 의도한 토픽에 데이터를 쓰고 있는지 확인하세요. 읽을 수 있는 메시지가 남아 있다면 태스크 시작 시각(`ExecuteStartTime`)과 할당된 BE(`BeId`)를 확인하고, `Statistic.abortedTaskNum`이 계속 증가하는지 살펴보세요.
+- **오프셋은 증가하지만 `Statistic.loadedRows`는 그대로입니다.** `errorRows`와 `unselectedRows`를 `Statistic`에서 확인하세요. 컬럼 매핑과 `WHERE` 필터도 확인하세요.
+- **행은 적재되지만 지연이 커집니다.** [설정 변경이 처리량에 미치는 영향을 테스트하기](#how-do-i-test-a-throughput-change) 전에 파티션별 입력 속도와 소비 속도를 비교하세요.
+
+### 일시 중지된 작업은 어떻게 재개하나요?
+
+일시적인 장애가 발생하면 스케줄러가 작업을 재시도할 수 있습니다. 수동으로 일시 중지한 경우, 오류 한도를 초과한 경우, 또는 범위를 벗어난 오프셋이나 잘못된 JSON 경로 등의 오류가 발생한 경우에는 수동 개입이 필요합니다. 어느 경우에 해당하는지 판단하려면 [자동 복구 메커니즘](#auto-recovery-mechanism)에 설명된 대로 오류 코드를 확인하세요. 필요한 권한은 [데이터 적재 작업 재개](#resume-an-import-job)를 참조하세요.
+
+원인을 해결한 뒤 작업이 여전히 `PAUSED` 상태인지 확인하고 다음 문을 실행하세요.
+
+```sql
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+조건에 맞는 새 데이터가 들어오면 `Progress`와 `Statistic.loadedRows`가 증가하고 예상한 레코드가 테이블에 나타나는지 확인하세요. 작업을 재개해도 이미 커밋된 배치에서 거부된 행은 다시 처리되지 않습니다. 작업이 다시 일시 중지되면 새 중지 사유를 이전 사유와 비교하고 페이로드, 테이블 스키마 또는 Kafka 접근에 변경 사항이 있는지 확인하세요.
+
+### 설정 변경이 처리량에 미치는 영향은 어떻게 확인하나요?
+
+작업이 트래픽이 많은 Kafka 파티션 네 개에서 데이터를 소비하고, FE 한도인 `max_routine_load_task_concurrent_num`이 네 개 이상이라고 가정해 보겠습니다. `desired_concurrent_number`를 두 개에서 네 개로 늘리면 태스크가 추가될 수 있습니다. 네 개에서 여덟 개로 늘려도 태스크는 추가되지 않습니다.
+
+`JobProperties`에서 원래 값을 확인해 기록해 두세요. 작업을 잠시 일시 중지할 시간을 정하고 각 문을 하나씩 실행하세요. 작업이 이미 일시 중지되어 있으면 `PAUSE`를 건너뛰세요. `PAUSED` 상태인지 확인한 뒤 `ALTER`를 실행하고, 변경에 성공하면 작업을 재개하세요.
+
+```sql
+PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
+ALTER ROUTINE LOAD FOR testdb.example_routine_load_csv
+PROPERTIES ("desired_concurrent_number" = "4");
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+한 번에 설정 하나만 변경하세요. 입력 속도, 메시지 크기, 파티션 분포, 클러스터 규모를 일정하게 유지하세요. 변경 전후에 각각 여러 배치에 걸쳐 `CurrentTaskNum`, 태스크 시작 시각, 파티션별 `Lag`를 비교하세요.
+
+처리량을 계산하려면 `Statistic.loadedRows`의 증가분을 경과 시간(초)으로 나누세요. 예를 들어 18,000,000행이 1,800초 동안 추가되었다면 처리량은 10,000행/초입니다. `loadedRows`는 배치가 커밋될 때만 증가합니다. [적응형 배치 처리](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching)가 적용되면 배치 하나에 6분이 걸릴 수 있으므로, 측정 시간이 짧으면 처리량을 잘못 판단할 수 있습니다. 이 비교에는 `loadRowsRate`나 `receivedBytesRate`를 사용하지 마세요. 두 값은 작업이 생성된 이후의 평균이며, 일시 중지된 시간도 포함합니다.
+
+실행되는 태스크가 늘었는데도 처리량이 그대로라면 부하가 집중된 파티션, 느린 Kafka 읽기 속도, 네트워크 한계, BE 쓰기 부하를 확인하세요. 태스크를 늘려도 리소스 사용량만 증가한다면 원래 설정으로 되돌리세요. 실제 운영 규모에서 결과를 검증하세요. 배치 한도와 BE 로그 예시는 [데이터 적체](../load-best-practices/routine-load-best-practices.md#41-data-backlog)를 참조하세요.
+
 ### Routine Load 작업이 자동으로 PAUSED 상태가 되면 어떻게 하나요? {#what-should-i-do-if-a-routine-load-job-automatically-enters-the-paused-state}
 
 주된 원인은 데이터 품질 문제나 Kafka 측 예외입니다.
 
-1. `SHOW ROUTINE LOAD FOR <job_name>`을 실행해 `ReasonOfStateChanged`와 `ErrorLogUrls`를 확인합니다.
-2. 불량 데이터가 원인이면 `max_filter_ratio`와 `max_error_number`를 적절히 높입니다.
-3. Kafka 예외가 원인이면 브로커와 토픽에 접근할 수 있는지 확인한 다음 `RESUME ROUTINE LOAD`를 실행해 복구합니다.
+1. `SHOW ROUTINE LOAD FOR <job_name>`을 실행해 `ReasonOfStateChanged`와 `ErrorLogUrls`를 확인하세요.
+2. 데이터 품질에 문제가 있다면 입력 데이터와 컬럼 매핑을 확인하세요. 일부 행이 거부되어도 괜찮은 경우에만 `max_filter_ratio`와 `max_error_number`를 높이세요.
+3. Kafka 예외가 발생했다면 브로커와 토픽에 접근할 수 있는지 확인한 뒤 `RESUME ROUTINE LOAD`를 실행해 작업을 복구하세요.
+
+작업을 재개하고 데이터가 다시 적재되는지 확인하려면 [일시 중지된 작업은 어떻게 재개하나요?](#how-do-i-resume-a-paused-job)를 참조하세요.
 
 ### `Offset out of range` 또는 `out of range` 오류는 어떻게 해결하나요? {#how-to-handle-the-offset-out-of-range-or-out-of-range-error}
 
 이 오류는 일반적으로 Kafka의 보존 정책에 따라 기록된 오프셋이 이미 삭제되었음을 뜻합니다.
 
-1. `PAUSE ROUTINE LOAD FOR <job_name>`을 실행해 작업을 일시 중지합니다.
-2. `ALTER ROUTINE LOAD`로 `kafka_offsets`를 유효한 위치(`OFFSET_BEGINNING`이나 특정 오프셋)로 다시 설정합니다.
-3. `RESUME ROUTINE LOAD`를 실행해 작업을 복구합니다.
+1. 작업이 실행 중이면 `PAUSE ROUTINE LOAD FOR <job_name>`으로 일시 중지하세요.
+2. `ALTER ROUTINE LOAD`를 사용해 `kafka_offsets`를 유효한 위치(예를 들어 `OFFSET_BEGINNING` 또는 특정 오프셋)로 재설정하세요. `kafka_partitions`와 `kafka_offsets`가 서로 대응하도록 설정하세요. `OFFSET_BEGINNING`을 사용하면 이미 적재된 레코드가 다시 처리될 수 있으며, `OFFSET_END`를 사용하면 적체된 데이터를 건너뜁니다.
+3. `RESUME ROUTINE LOAD`를 실행해 작업을 복구하세요.
+
+토픽을 다시 생성한 경우 기록된 오프셋이 Kafka의 최신 오프셋보다 클 수 있습니다. 이 경우 `ReasonOfStateChanged`에 `offset set in job: ... is greater than kafka latest offset: ...`가 표시됩니다. 같은 절차에 따라 오프셋을 재설정하세요. 스케줄러는 이 오류가 발생하면 자동으로 재시도합니다. 오프셋을 재설정하지 않으면 새 토픽의 최신 오프셋이 기존 오프셋을 넘어섰을 때 작업이 기존 오프셋부터 소비를 이어가며, 그보다 앞선 메시지는 모두 건너뜁니다.
 
 ### `Server kafka/xxx@EXAMPLE.COM not found in Kerberos database` 오류는 어떻게 해결하나요? {#server-kafkaxxxexamplecom-not-found-in-kerberos-database}
 
@@ -1997,7 +2068,7 @@ BE에 신뢰할 수 있는 CA 인증서가 설정되지 않은 경우 `"property
 min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)
 ```
 
-Kafka 토픽의 파티션 수와 FE 설정 `max_routine_load_task_concurrent_num`을 확인하세요.
+작업이 구독하는 Kafka 파티션 수와 FE 설정 `max_routine_load_task_concurrent_num`을 확인하세요.
 
 ### 이전 Kafka 버전(< 0.10.0.0)은 어떻게 사용하나요? {#how-to-use-an-older-kafka-version--01000}
 

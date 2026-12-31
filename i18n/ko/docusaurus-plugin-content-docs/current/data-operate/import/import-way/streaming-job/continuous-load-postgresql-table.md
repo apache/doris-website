@@ -3,14 +3,14 @@
     "title": "SQL 매핑을 사용한 PostgreSQL CDC",
     "language": "ko",
     "sidebar_label": "SQL 매핑 동기화",
-    "description": "Doris 작업과 CDC Stream TVF를 사용해 PostgreSQL 테이블을 Doris로 지속적으로 동기화합니다. 열 매핑과 데이터 변환을 지원하며, 정확히 한 번 처리를 보장합니다.",
+    "description": "Doris 작업과 CDC Stream TVF를 사용해 PostgreSQL 테이블을 Doris로 지속적으로 동기화합니다. 열 매핑과 데이터 변환을 지원합니다.",
     "keywords": [
         "PostgreSQL CDC",
         "PostgreSQL 실시간 동기화",
         "Doris CDC Stream",
         "WAL 증분 동기화",
         "Flink CDC",
-        "정확히 한 번 처리",
+        "최소 한 번 처리",
         "스트리밍 작업",
         "SQL 매핑 동기화"
     ]
@@ -34,7 +34,6 @@ Doris는 [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 �
 
 -   단일 테이블을 데이터 웨어하우스에 실시간으로 적재하면서, 쓰기 전에 필요한 열만 선택하거나 데이터를 필터링하거나 표현식으로 변환해야 하는 경우.
 -   다운스트림 Doris 테이블이 이미 존재하며, SQL로 필드 매핑을 명시적으로 제어하려는 경우.
--   일관성 요구 사항이 엄격해 정확히 한 번 처리가 필요한 경우.
 
 ### 사전 요구 사항 {#prerequisites}
 
@@ -47,10 +46,10 @@ Doris는 [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 �
 
 ### 참고 사항 {#notes}
 
--   정확히 한 번 처리를 지원합니다.
+-   4.2.1부터 기본 동작은 최소 한 번 처리입니다.
 -   현재 기본 키 테이블만 동기화할 수 있습니다.
 -   `Load` 권한이 필요합니다.
--   PostgreSQL에서 논리 복제를 활성화해야 합니다. 자세한 내용은 [설정 가이드](./continuous-load-overview.md#supported-data-sources-and-sync-modes)를 참조하세요.
+-   PostgreSQL에서 논리 복제를 활성화해야 합니다. 자세한 내용은 [Configuration Guide](./continuous-load-overview.md#supported-data-sources-and-sync-modes)를 참조하세요.
 
 ## 빠른 시작 {#quick-start}
 
@@ -103,22 +102,22 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 | --- | --- | --- | --- |
 | `type` | 예 | - | 데이터 소스 유형입니다. `postgres`로 설정합니다. |
 | `jdbc_url` | 예 | - | PostgreSQL JDBC 연결 문자열입니다. |
-| `driver_url` | 예 | - | JDBC 드라이버 JAR 파일의 경로입니다. 파일 이름, 로컬 절대 경로 또는 HTTP URL을 사용할 수 있습니다. 자세한 내용은 [JDBC Catalog 개요](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)를 참조하세요. |
+| `driver_url` | 예 | - | JDBC 드라이버 JAR 파일의 경로입니다. 파일 이름, 로컬 절대 경로 또는 HTTP URL을 사용할 수 있습니다. 자세한 내용은 [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)를 참조하세요. 4.1.6 / 4.2.0부터 HTTP 및 HTTPS URL을 사용하려면 전역 `ADMIN` 권한이 필요합니다. 이 권한이 없으면 미리 설치된 드라이버를 사용하세요. |
 | `driver_class` | 예 | - | JDBC 드라이버 클래스 이름입니다. 예를 들어 `org.postgresql.Driver`를 사용할 수 있습니다. |
-| `user` | 예 | - | 원본 데이터베이스의 동기화 계정 사용자 이름입니다. |
+| `user` | 예 | - | 원본 데이터베이스에 있는 동기화 계정의 사용자 이름입니다. |
 | `password` | 예 | - | 같은 동기화 계정의 비밀번호입니다. |
-| `database` | 아니요 | JDBC URL에 지정된 데이터베이스 이름 | PostgreSQL 데이터베이스 이름입니다. 명시적으로 설정하면 JDBC URL에 지정된 데이터베이스 이름을 덮어씁니다. 길이 제한은 63바이트이며, UTF-8로 인코딩한 결과를 기준으로 합니다. |
+| `database` | 아니요 | JDBC URL에 지정된 데이터베이스 이름 | PostgreSQL 데이터베이스 이름입니다. 명시적으로 설정하면 JDBC URL에 지정된 데이터베이스 이름을 덮어씁니다. 길이는 63바이트를 초과할 수 없으며, UTF-8 인코딩 결과를 기준으로 합니다. |
 | `schema` | 예 | - | 스키마 이름입니다. |
 | `table` | 예 | - | 동기화할 테이블의 이름입니다. SQL 매핑 작업마다 원본 테이블 하나를 지원합니다. |
 | `offset` | 예 | - | 시작 오프셋입니다. `initial`은 전체 동기화와 증분 동기화를 수행하고, `snapshot`은 전체 동기화만 수행하며, `latest`는 작업 시작 이후의 변경 사항만 동기화합니다. `{"lsn":"12345678"}`과 같이 JSON으로 정확한 오프셋을 지정할 수도 있습니다. PostgreSQL에서는 `earliest`를 지원하지 않습니다. |
 | `snapshot_split_size` | 아니요 | `40960` | 분할 단위의 크기이며, 행 수로 지정합니다. 전체 동기화 중에는 테이블을 여러 분할 단위로 나눕니다. 양의 정수여야 합니다. |
 | `snapshot_parallelism` | 아니요 | `1` | 전체 동기화 단계의 병렬 처리 수준입니다. 태스크가 한 번에 스케줄링할 수 있는 분할 단위의 최대 개수를 나타냅니다. 양의 정수여야 합니다. |
-| `skip_snapshot_backfill` | 아니요 | `false` | 스냅샷 중 WAL 백필을 건너뛸지 지정합니다. `true`로 설정하면 최소 한 번 처리 방식이 적용됩니다. |
-| `slot_name` | 아니요 | `doris_cdc_<job_id>` | 논리 복제 슬롯 이름입니다. 소문자, 숫자, 밑줄만 사용할 수 있으며, 숫자로 시작할 수 없고 최대 63자까지 허용됩니다. 사용자 지정 슬롯은 미리 생성해야 하며 Doris에서 삭제하지 않습니다. |
-| `publication_name` | 아니요 | `doris_pub_<job_id>` | 논리 복제 발행(publication) 이름입니다. 이름 지정 규칙은 `slot_name`과 같습니다. 사용자 지정 발행은 미리 생성해야 하고 현재 원본 테이블을 포함해야 하며, Doris에서 삭제하지 않습니다. |
+| `skip_snapshot_backfill` | 아니요 | `true` (4.2.1부터) | 스냅샷 중 WAL 백필을 건너뛸지 지정합니다. 데이터를 정확히 한 번 전달하려면 `false`로 설정해 백필을 활성화합니다. 컴퓨팅과 스토리지가 분리된 모드에서는 너무 많은 분할 단위에 백필을 활성화하면 커밋이 실패할 수 있습니다. |
+| `slot_name` | 아니요 | `doris_cdc_<job_id>` | 논리 복제 슬롯 이름입니다. 소문자, 숫자, 밑줄만 사용할 수 있으며, 숫자로 시작할 수 없고 최대 63자까지 허용됩니다. 사용자 지정 슬롯은 미리 생성해야 하며 Doris는 이 슬롯을 삭제하지 않습니다. |
+| `publication_name` | 아니요 | `doris_pub_<job_id>` | 논리 복제 발행(publication) 이름입니다. 이름 지정 규칙은 `slot_name`과 같습니다. 사용자 지정 발행은 미리 생성해야 하며 현재 원본 테이블을 포함해야 합니다. Doris는 이 발행을 삭제하지 않습니다. |
 | `ssl_mode` | 아니요 | `disable` | SSL 모드입니다. 허용되는 값은 `disable`, `require`, `verify-ca`입니다. |
-| `ssl_rootcert` | 조건부 필수 | - | `FILE:<file_name>` 형식으로 지정하는 CA 인증서 파일입니다. `ssl_mode`가 `verify-ca`일 때 필수입니다. 먼저 [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md)을 사용해 파일을 업로드하세요. |
-| `include_delete_sign` | 아니요 | `false` | TVF에서 `__DORIS_DELETE_SIGN__` 열을 추가로 출력할지 지정합니다. 업스트림의 DELETE 작업을 Doris 기본 키 테이블의 삭제 작업으로 동기화하려면 `true`로 설정합니다. |
+| `ssl_rootcert` | 조건부 필수 | - | `FILE:<file_name>` 형식의 CA 인증서 파일입니다. `ssl_mode`가 `verify-ca`일 때 필수입니다. 먼저 [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md)을 사용해 파일을 업로드하세요. |
+| `include_delete_sign` | 아니요 | `false` | TVF에서 `__DORIS_DELETE_SIGN__` 열을 추가로 출력할지 지정합니다. 업스트림의 DELETE 작업을 Doris 기본 키 테이블에 삭제로 반영하려면 `true`로 설정합니다. |
 
 `include_delete_sign`을 활성화하려면 대상 테이블이 Merge-on-Write Unique Key 테이블이어야 합니다. 다음 예와 같이 `__DORIS_DELETE_SIGN__` 열을 INSERT 대상 열 목록과 SELECT 목록에 모두 명시적으로 매핑해야 합니다.
 

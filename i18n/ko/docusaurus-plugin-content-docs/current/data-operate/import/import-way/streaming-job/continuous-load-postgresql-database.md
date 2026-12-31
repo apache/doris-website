@@ -85,6 +85,19 @@ select * from jobs("type"="insert") where ExecuteType = "STREAMING";
 
 일시 중지, 재개, 삭제, 태스크 조회 등 일반적인 작업은 [지속적 데이터 적재 개요](./continuous-load-overview.md)를 참고하세요.
 
+### 동기화 대상 테이블 변경
+
+4.2.0부터는 작업이 증분 오프셋을 커밋한 뒤 작업을 일시 중지하면 `include_tables`를 변경할 수 있습니다. `payments` 테이블을 위에서 사용한 `public` 스키마에 생성합니다. 퍼블리케이션을 직접 관리하는 경우 먼저 `payments`를 해당 퍼블리케이션에 추가합니다. [steps for changing CDC tables](./continuous-load-overview.md#change-include-tables)에 따라 오프셋을 확인하고 작업을 일시 중지한 뒤, 실행 중인 태스크가 끝날 때까지 기다립니다. 그런 다음 동기화할 테이블의 전체 목록을 제출합니다.
+
+```sql
+ALTER JOB test_postgres_job
+FROM POSTGRES ("include_tables" = "test_tbls,payments")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'test_postgres_job';
+```
+
+작업을 재개하면 목록에 있는 테이블만 동기화합니다. 목록에 남아 있는 기존 테이블은 커밋된 증분 오프셋부터 동기화를 이어갑니다. Doris는 새로 추가된 테이블마다 먼저 스냅샷을 생성합니다.
+
 ## 매개변수 참조 {#parameter-reference}
 
 <!-- Knowledge type: Configuration parameters -->
@@ -96,7 +109,7 @@ PostgreSQL 소스 매개변수는 JDBC 연결, 동기화 범위, 전체 스냅�
 | 매개변수 | 필수 여부 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `jdbc_url` | 예 | - | PostgreSQL JDBC 연결 문자열입니다. |
-| `driver_url` | 예 | - | JDBC 드라이버 JAR 파일의 경로입니다. 파일 이름, 로컬 절대 경로 또는 HTTP URL을 사용할 수 있습니다. 자세한 내용은 [JDBC Catalog 개요](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)를 참고하세요. |
+| `driver_url` | 예 | - | JDBC 드라이버 JAR 파일의 경로입니다. 파일 이름, 로컬 절대 경로 또는 HTTP URL을 사용할 수 있습니다. 자세한 내용은 [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)를 참고하세요. 4.1.6 / 4.2.0부터 HTTP 및 HTTPS URL을 사용하려면 전역 `ADMIN` 권한이 필요합니다. 이 권한이 없으면 사전 설치된 드라이버를 사용하세요. |
 | `driver_class` | 예 | - | JDBC 드라이버 클래스 이름입니다. 예를 들어 `org.postgresql.Driver`를 사용할 수 있습니다. |
 | `user` | 예 | - | 소스 데이터베이스에 있는 동기화 계정의 사용자 이름입니다. |
 | `password` | 예 | - | 같은 동기화 계정의 비밀번호입니다. |
@@ -108,7 +121,7 @@ PostgreSQL 소스 매개변수는 JDBC 연결, 동기화 범위, 전체 스냅�
 | `table.<table_name>.exclude_columns` | 아니요 | - | 동기화에서 제외할 소스 열을 쉼표로 구분해 지정합니다. 소스 테이블에 존재하는 열만 지정할 수 있으며, 기본 키 열은 제외할 수 없습니다. |
 | `offset` | 아니요 | `latest` | 시작 오프셋입니다. `initial`은 전체 및 증분 동기화를 수행하고, `latest`는 작업 시작 이후의 변경 사항만 동기화합니다. `{"lsn":"12345678"}`처럼 정확한 JSON 오프셋을 지정할 수도 있습니다. 전체 동기화만 수행하려면 `snapshot`을 사용할 수 있습니다. PostgreSQL에서는 `earliest`를 지원하지 않습니다. |
 | `snapshot_split_size` | 아니요 | `40960` | 분할 단위당 행 수입니다. 전체 동기화 시 테이블을 여러 단위로 나눕니다. 양의 정수여야 합니다. |
-| `snapshot_parallelism` | 아니요 | `1` | 전체 동기화 단계의 병렬 처리 수준으로, Task가 한 번에 스케줄링할 수 있는 분할 단위의 최대 개수입니다. 양의 정수여야 합니다. |
+| `snapshot_parallelism` | 아니요 | 자동 (`1`은 4.1.6 이전 버전의 기본값) | 스냅샷 단계에서 자동 테이블 생성 동기화 태스크가 동시에 스케줄링할 수 있는 분할 단위의 최대 개수입니다. 양의 정수를 지정합니다. 4.2.1부터는 태스크를 실행하는 BE의 CPU 코어 수의 사분의 일을 내림한 값이 기본값이며, 최솟값은 1입니다. FE 매개변수 [streaming_cdc_max_snapshot_parallelism](../../../../admin-manual/config/fe-config.md#streaming_cdc_max_snapshot_parallelism)은 명시적으로 지정한 값과 자동으로 결정된 값 모두의 상한을 기본적으로 16으로 제한합니다. |
 | `slot_name` | 아니요 | `doris_cdc_<job_id>` | 논리 복제 슬롯 이름입니다. 소문자, 숫자, 밑줄만 사용할 수 있고, 첫 문자는 숫자일 수 없으며, 최대 길이는 63자입니다. 사용자 지정 슬롯은 미리 생성해야 하며 Doris가 삭제하지 않습니다. |
 | `publication_name` | 아니요 | `doris_pub_<job_id>` | 퍼블리케이션 이름입니다. 이름 지정 규칙은 `slot_name`과 같습니다. 사용자 지정 퍼블리케이션은 미리 생성해야 하고 동기화 대상 테이블을 모두 포함해야 하며, Doris가 삭제하지 않습니다. |
 | `ssl_mode` | 아니요 | `disable` | SSL 모드입니다. `disable`, `require`, `verify-ca`를 사용할 수 있습니다. |
@@ -194,7 +207,7 @@ TO DATABASE <target_db> (
 
 **Q5: 전체 동기화 단계를 건너뛰고 증분 데이터만 동기화하려면 어떻게 해야 하나요?**
 
-`offset`을 `latest`로 설정합니다. 그러면 작업은 최신 증분 변경 사항만 읽고 전체 초기화는 수행하지 않습니다.
+작업을 생성할 때 `offset`을 `latest`로 설정하면 처음에 지정한 테이블의 증분 변경 사항만 동기화합니다. 4.2.0부터는 이 설정을 사용하더라도 이후 `ALTER JOB`으로 추가하는 모든 테이블에 대해 Doris가 전체 스냅샷을 생성합니다.
 
 ## 관련 문서 {#related-docs}
 

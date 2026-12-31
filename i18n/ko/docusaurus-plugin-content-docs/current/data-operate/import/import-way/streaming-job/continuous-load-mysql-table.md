@@ -10,7 +10,7 @@
         "CDC Stream TVF",
         "스트리밍 작업",
         "Binlog 증분 동기화",
-        "exactly-once",
+        "at-least-once",
         "Flink CDC",
         "INSERT INTO SELECT"
     ]
@@ -34,7 +34,6 @@ Doris는 [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 �
 
 - 대상 테이블의 스키마를 미리 설계한 상태에서 단일 MySQL 테이블을 Doris에 지속적으로 동기화하는 경우
 - 동기화 중에 불필요한 열 제외, 열 매핑, 필드 이름 변경 또는 데이터 변환이 필요한 경우
-- 전 구간에 걸쳐 exactly-once 시맨틱을 보장해야 하는 실시간 데이터 통합
 
 ### 사전 요구 사항 {#prerequisites}
 
@@ -43,8 +42,8 @@ Doris는 [Flink CDC](https://github.com/apache/flink-cdc)의 읽기 기능을 �
 | Doris 버전 | 4.1.5 이상 |
 | 테이블 유형 | 업스트림 소스 테이블에는 기본 키가 있어야 합니다. Doris 대상 테이블은 Unique Key 모델을 사용해야 합니다. |
 | 사용자 권한 | `Load` 권한이 필요합니다. |
-| MySQL 설정 | MySQL에서 Binlog를 활성화해야 합니다. [설정 가이드](./continuous-load-overview.md#supported-data-sources-and-sync-modes)를 참고하세요. |
-| 처리 보장 | exactly-once 시맨틱을 지원합니다. |
+| MySQL 설정 | MySQL에서 Binlog를 활성화해야 합니다. [Configuration Guide](./continuous-load-overview.md#supported-data-sources-and-sync-modes)를 참고하세요. |
+| 처리 보장 | 4.2.1부터는 at-least-once가 기본입니다. |
 
 ## 빠른 시작 {#quick-start}
 
@@ -94,17 +93,17 @@ CDC Stream TVF는 다음 MySQL 데이터 소스 매개변수를 지원합니다.
 | --- | --- | --- | --- |
 | `type` | 필수 | - | 데이터 소스 유형입니다. `mysql`로 설정합니다. |
 | `jdbc_url` | 필수 | - | MySQL JDBC 연결 문자열입니다. |
-| `driver_url` | 필수 | - | JDBC 드라이버 JAR 파일의 경로입니다. 파일 이름, 로컬 절대 경로 또는 HTTP URL을 지원합니다. 자세한 내용은 [JDBC Catalog 개요](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)를 참고하세요. |
+| `driver_url` | 필수 | - | JDBC 드라이버 JAR 파일의 경로입니다. 파일 이름, 로컬 절대 경로 또는 HTTP URL을 지원합니다. 자세한 내용은 [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)를 참고하세요. 4.1.6 / 4.2.0부터는 HTTP 및 HTTPS URL을 사용하려면 전역 `ADMIN` 권한이 필요합니다. 이 권한이 없으면 미리 설치된 드라이버를 사용하세요. |
 | `driver_class` | 필수 | - | JDBC 드라이버 클래스 이름입니다. 예를 들어 `com.mysql.cj.jdbc.Driver`를 사용할 수 있습니다. |
 | `user` | 필수 | - | 소스 데이터베이스의 동기화 계정 사용자 이름입니다. `@host` 접미사는 생략하세요. |
 | `password` | 필수 | - | 같은 동기화 계정의 비밀번호입니다. |
 | `database` | 필수 | - | MySQL 데이터베이스 이름입니다. |
 | `table` | 필수 | - | 동기화할 테이블의 이름입니다. 각 SQL 매핑 작업은 소스 테이블을 하나만 지원합니다. |
-| `offset` | 필수 | - | 시작 오프셋입니다. `initial`은 전체 및 증분 데이터를 동기화합니다. `snapshot`은 전체 데이터만 동기화합니다. `earliest`는 사용 가능한 가장 이른 Binlog 오프셋에서 시작합니다. `latest`는 작업 시작 이후의 변경 사항만 동기화합니다. `{"file":"binlog.000001","pos":"154"}` 또는 `{"gtids":"<gtid_set>"}`처럼 JSON으로 오프셋을 정확히 지정할 수도 있습니다. |
-| `snapshot_split_size` | 선택 | `40960` | 분할당 행 수입니다. 전체 동기화 중에는 테이블을 여러 부분으로 나눕니다. 양의 정수여야 합니다. |
+| `offset` | 필수 | - | 시작 오프셋입니다. `initial`은 전체 및 증분 동기화를 수행합니다. `snapshot`은 전체 동기화만 수행합니다. `earliest`는 사용 가능한 가장 이른 Binlog 오프셋에서 시작합니다. `latest`는 작업 시작 이후의 변경 사항만 동기화합니다. `{"file":"binlog.000001","pos":"154"}` 또는 `{"gtids":"<gtid_set>"}`처럼 JSON으로 정확한 오프셋을 지정할 수도 있습니다. |
+| `snapshot_split_size` | 선택 | `40960` | 분할당 행 수입니다. 전체 동기화 중에는 테이블을 여러 분할로 나눕니다. 양의 정수여야 합니다. |
 | `snapshot_parallelism` | 선택 | `1` | 전체 동기화 단계의 병렬도입니다. Task가 한 번에 스케줄링할 수 있는 최대 분할 수를 뜻합니다. 양의 정수여야 합니다. |
-| `skip_snapshot_backfill` | 선택 | `false` | 스냅샷을 생성하는 동안 Binlog 백필을 건너뛸지 지정합니다. `true`로 설정하면 at-least-once 시맨틱을 적용합니다. |
-| `server_id` | 선택 | 자동 생성 | MySQL CDC 리더의 서버 ID입니다. `5400`과 같은 단일 값이나 `5400-5408`과 같은 닫힌 범위를 지원합니다. 범위의 너비는 `snapshot_parallelism` 이상이어야 합니다. |
+| `skip_snapshot_backfill` | 선택 | `true` (4.2.1부터) | 스냅샷을 생성하는 동안 Binlog 백필을 건너뛸지 지정합니다. `false`로 설정하면 백필을 활성화해 exactly-once 전달을 보장할 수 있습니다. 컴퓨팅과 스토리지가 분리된 모드에서는 너무 많은 분할에 백필을 활성화하면 커밋이 실패할 수 있습니다. |
+| `server_id` | 선택 | 자동 생성 | MySQL CDC 리더의 서버 ID입니다. `5400`과 같은 단일 값이나 `5400-5408`과 같이 양 끝값을 포함하는 범위를 지원합니다. 범위의 너비는 `snapshot_parallelism` 이상이어야 합니다. |
 | `ssl_mode` | 선택 | `disable` | SSL 모드입니다. `disable`, `require`, `verify-ca`를 사용할 수 있습니다. |
 | `ssl_rootcert` | 조건부 필수 | - | `FILE:<file_name>` 형식의 CA 인증서 파일입니다. `ssl_mode`가 `verify-ca`이면 필수입니다. 먼저 [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md)로 파일을 업로드하세요. |
 | `include_delete_sign` | 선택 | `false` | TVF에서 `__DORIS_DELETE_SIGN__` 열도 출력할지 지정합니다. `true`로 설정하면 업스트림의 DELETE 작업이 Doris 기본 키 테이블의 삭제 작업으로 반영됩니다. |

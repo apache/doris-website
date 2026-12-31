@@ -44,13 +44,13 @@ MySQL 데이터 소스로 Streaming Job을 생성하거나 `cdc_stream()` 테이
 
 | MySQL 유형 | Doris 유형 | 참고 |
 | --- | --- | --- |
-| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | `TINYINT`(값은 `1` / `0`)로 매핑됩니다. 자세한 이유는 [JDBC URL 매개변수 정규화](#jdbc-url-parameter-normalization)를 참조하세요. |
+| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | `TINYINT`(값은 `1` / `0`)로 매핑됩니다. 그 이유는 [JDBC URL Parameter Normalization](#jdbc-url-parameter-normalization)을 참조하세요. |
 | `TINYINT` | `TINYINT` | `UNSIGNED` → `SMALLINT` |
 | `SMALLINT` | `SMALLINT` | `UNSIGNED` → `INT` |
 | `MEDIUMINT` | `INT` | `UNSIGNED` → `INT` |
 | `INT` | `INT` | `UNSIGNED` → `BIGINT` |
 | `BIGINT` | `BIGINT` | `UNSIGNED` → `LARGEINT` |
-| `YEAR` | `SMALLINT` | 날짜 대신 정수 연도로 읽으며, MySQL에서 연도가 `0000`이면 `0`으로 유지됩니다. |
+| `YEAR` | `SMALLINT` | 날짜 변환 없이 연도를 정수로 읽습니다. MySQL에서 연도가 영(`0000`)이면 `0`으로 유지됩니다. |
 | `FLOAT` / `FLOAT UNSIGNED` | `FLOAT` | |
 | `DOUBLE` / `DOUBLE UNSIGNED` | `DOUBLE` | |
 | `DECIMAL(p,s)` | `DECIMAL(p,s)` / `STRING` | 정밀도가 38을 초과하면 `STRING`으로 매핑됩니다. |
@@ -58,14 +58,15 @@ MySQL 데이터 소스로 Streaming Job을 생성하거나 `cdc_stream()` 테이
 | `DATE` | `DATE` | |
 | `DATETIME` | `DATETIME(s)` | 마이크로초 스케일(0–6)을 유지합니다. |
 | `TIMESTAMP` | `DATETIME(s)` | 서버 시간대를 기준으로 정규화됩니다. |
-| `TIME` | `STRING` | 문자열로 직렬화됩니다(예: `12:34:56.000000`). |
-| `CHAR(n)` | `CHAR` / `VARCHAR` | UTF-8을 지원하기 위해 길이를 3배로 늘립니다. 늘어난 길이가 255를 초과하면 `VARCHAR`로 매핑됩니다. |
-| `VARCHAR(n)` | `VARCHAR` / `STRING` | UTF-8을 지원하기 위해 길이를 3배로 늘립니다. 늘어난 길이가 65533을 초과하면 `STRING`으로 매핑됩니다. |
+| `TIME` | `STRING` | 문자열로 직렬화됩니다. 예를 들어 `12:34:56.000000`과 같은 형식입니다. |
+| `CHAR(n)` | `CHAR` / `VARCHAR` | 길이를 ×3으로 조정해 UTF-8을 지원합니다. 조정된 길이가 255를 초과하면 `VARCHAR`로 매핑됩니다. |
+| `VARCHAR(n)` | `VARCHAR` / `STRING` | 길이를 ×3으로 조정해 UTF-8을 지원합니다. 조정된 길이가 65533을 초과하면 `STRING`으로 매핑됩니다. |
 | `TINYTEXT` / `TEXT` / `MEDIUMTEXT` / `LONGTEXT` | `STRING` | |
 | `BINARY` / `VARBINARY` / `TINYBLOB` / `BLOB` / `MEDIUMBLOB` / `LONGBLOB` | `STRING` | Base64로 인코딩된 문자열 |
 | `BIT(1)` | `BOOLEAN` | |
 | `BIT(n>1)` | `STRING` | Base64로 인코딩된 문자열 |
 | `JSON` | `STRING` | JSON 텍스트로 저장됩니다. |
+| `VECTOR` | `ARRAY<FLOAT>` | Doris 4.2.0 이상에서는 일반 컬럼과 `VIRTUAL` 및 `STORED` 생성 컬럼을 지원합니다. |
 | `ENUM` | `STRING` | 레이블 값으로 변환됩니다. |
 | `SET` | `STRING` | 쉼표로 구분된 레이블로 변환됩니다. |
-| 공간 유형(`GEOMETRY`, `POINT` 등) 및 기타 유형 | 지원되지 않음 | |
+| 공간 유형(`GEOMETRY`, `POINT`, …) 및 기타 유형 | 지원되지 않음 | |

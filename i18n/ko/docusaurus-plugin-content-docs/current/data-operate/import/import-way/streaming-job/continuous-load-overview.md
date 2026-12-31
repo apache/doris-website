@@ -3,7 +3,7 @@
     "title": "지속적 데이터 적재 개요",
     "language": "ko",
     "sidebar_label": "개요",
-    "description": "MySQL, PostgreSQL, OceanBase, S3 등 Doris Streaming Job에서 지원하는 데이터 소스와 동기화 모드, 일관성 보장, 작업 상태, 공통 매개변수 및 운영 명령을 알아봅니다.",
+    "description": "MySQL, PostgreSQL, OceanBase, S3, Google Cloud Storage, Azure Blob Storage에서 사용할 수 있는 Doris Streaming Job 모드를 비교하고 작업을 모니터링하고 관리하는 방법을 알아봅니다.",
     "keywords": [
         "Doris 지속적 데이터 적재",
         "Streaming Job",
@@ -11,6 +11,8 @@
         "PostgreSQL 실시간 동기화",
         "OceanBase 실시간 동기화",
         "S3 지속적 데이터 적재",
+        "Google Cloud Storage",
+        "Azure Blob Storage",
         "SQL 매핑 동기화",
         "자동 테이블 생성 동기화",
         "exactly-once",
@@ -42,14 +44,16 @@ Doris는 **Streaming Job**을 통해 여러 데이터 소스의 데이터를 Dor
 
 ## 지원되는 데이터 소스와 동기화 모드 {#supported-data-sources-and-sync-modes}
 
-지속적 데이터 적재는 아래 데이터 소스와 동기화 모드를 지원합니다. S3 알림 기반 적재와 일회성 적재는 Doris 4.1.6부터 지원됩니다.
+지속적 데이터 적재는 다음 데이터 소스와 동기화 모드를 지원합니다. S3 알림 기반 적재와 일회성 적재는 4.1.6(4.1 계열) 및 4.2.0(4.2 계열)부터 지원됩니다.
 
 | 데이터 소스 | 지원 버전 | SQL 매핑 동기화 | 자동 테이블 생성 동기화 | 구성 가이드 |
 | :--- | :--- | :--- | :--- | :--- |
-| MySQL | 5.6, 5.7, 8.0.x | [SQL 매핑을 사용하는 MySQL CDC](./continuous-load-mysql-table.md) | [자동 테이블 생성을 사용하는 MySQL CDC](./continuous-load-mysql-database.md) | [일반 MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) |
-| PostgreSQL | 14, 15, 16, 17 | [SQL 매핑을 사용하는 PostgreSQL CDC](./continuous-load-postgresql-table.md) | [자동 테이블 생성을 사용하는 PostgreSQL CDC](./continuous-load-postgresql-database.md) | [일반 PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) |
-| OceanBase | MySQL 호환 모드 | - | [자동 테이블 생성을 사용하는 OceanBase CDC](./continuous-load-oceanbase-database.md) | - |
-| S3 | - | [S3 지속적 데이터 적재](./continuous-load-s3.md) | - | - |
+| MySQL | 5.6, 5.7, 8.0.x | [MySQL CDC with SQL Mapping](./continuous-load-mysql-table.md) | [MySQL CDC with Auto Table Creation](./continuous-load-mysql-database.md) | [Generic MySQL](./prerequisites/generic-mysql.md) · [Amazon RDS MySQL](./prerequisites/amazon-rds-mysql.md) · [Amazon Aurora MySQL](./prerequisites/amazon-aurora-mysql.md) · [Azure MySQL](./prerequisites/azure-mysql.md) · [Google Cloud SQL for MySQL](./prerequisites/cloud-sql-mysql.md) |
+| PostgreSQL | 14, 15, 16, 17 | [PostgreSQL CDC with SQL Mapping](./continuous-load-postgresql-table.md) | [PostgreSQL CDC with Auto Table Creation](./continuous-load-postgresql-database.md) | [Generic PostgreSQL](./prerequisites/generic-postgresql.md) · [Amazon RDS PostgreSQL](./prerequisites/amazon-rds-postgresql.md) · [Amazon Aurora PostgreSQL](./prerequisites/amazon-aurora-postgresql.md) · [Azure PostgreSQL](./prerequisites/azure-postgresql.md) · [Google Cloud SQL for PostgreSQL](./prerequisites/cloud-sql-postgresql.md) |
+| OceanBase | MySQL 호환 모드 | - | [OceanBase CDC with Auto Table Creation](./continuous-load-oceanbase-database.md) | - |
+| S3 | - | [S3 Continuous Load](./continuous-load-s3.md) | - | - |
+| Google Cloud Storage | - | [Ordered ingestion](./continuous-load-gcs-ordered.md) · [One-time ingestion](./continuous-load-gcs-one-time.md) | - | [GCP IAM](../../../../lakehouse/storages/gcs.md#gcp-iam) |
+| Azure Blob Storage | Doris 4.2.0+ | [Ordered ingestion](./continuous-load-azure-ordered.md) · [One-time ingestion](./continuous-load-azure-one-time.md) | - | [Azure Blob connection settings](../../../../lakehouse/storages/azure-blob.md) |
 
 업스트림의 열 데이터 타입이 Doris 데이터 타입에 어떻게 매핑되는지는 [MySQL](./data-type-mapping-mysql.md), [PostgreSQL](./data-type-mapping-postgresql.md), [OceanBase](./data-type-mapping-oceanbase.md)의 데이터 타입 매핑 문서를 참조하세요.
 
@@ -65,19 +69,20 @@ SQL 매핑 동기화와 자동 테이블 생성 동기화는 **내부 동작 방
 | :--- | :--- | :--- |
 | 내부 동작 방식 | 작업 + TVF (`INSERT INTO tbl SELECT * FROM tvf()`) | 작업 + 데이터베이스 전체를 대상으로 하는 네이티브 DDL (`FROM src TO DATABASE db`) |
 | 대상 단위 | 기존 Doris 테이블 | Doris 데이터베이스 컨테이너 |
-| 동기화 범위 | 단일 테이블 | 테이블 하나부터 여러 테이블 또는 데이터베이스 전체까지 (`include_tables`로 제어) |
+| 동기화 범위 | 단일 테이블 | 테이블 하나, 여러 테이블 또는 데이터베이스 전체(`include_tables`로 제어) |
 | 자동 테이블 생성 | 테이블을 미리 생성해야 함 | 첫 동기화 시 기본 키 테이블을 자동으로 생성 |
-| SQL 활용 범위 | 열 매핑, 필터링, 변환 지원(SELECT 절) | 대상 테이블 이름 변경 및 키에 포함되지 않는 열 제외를 지원합니다. SQL 표현식, 행 필터링, 데이터 변환은 지원하지 않습니다. |
-| 보장하는 처리 의미론 | exactly-once | at-least-once |
-| 필요 권한 | Load | Load + Create(자동으로 테이블을 생성하는 경우) |
-| 대표 사용 사례 | SQL 표현식, 타입 변환 또는 조건부 필터링이 필요한 실시간 동기화 | 전체 데이터베이스 또는 테이블 그룹의 미러 복제. 대상 테이블 이름 변경이나 열 제외와 같은 간단한 조정이 가능합니다. |
+| SQL 활용 범위 | 열 매핑, 필터링, 변환 지원(SELECT 절) | 대상 테이블 이름 변경과 키에 포함되지 않는 열 제외를 지원합니다. SQL 표현식, 행 필터링, 데이터 변환은 지원하지 않습니다. |
+| 보장하는 처리 의미론 | CDC는 4.2.1부터 기본적으로 at-least-once를 보장합니다. S3 스캔은 exactly-once를 보장하고 S3 알림은 at-least-once를 보장합니다. | at-least-once |
+| 필요 권한 | Load | Load + Create(테이블을 자동으로 생성하는 경우) |
+| 대표 사용 사례 | SQL 표현식, 타입 변환 또는 조건부 필터링이 필요한 실시간 동기화 | 데이터베이스 전체 또는 테이블 그룹의 미러 복제. 대상 테이블 이름 변경이나 열 제외와 같은 간단한 조정이 가능합니다. |
 
 ### 방식 선택 기준 {#selection-recommendations}
 
-- **데이터에 SQL 처리를 적용해야 하거나 exactly-once 보장이 엄격하게 요구되는 경우** -> **SQL 매핑 동기화**를 선택합니다.
-- **Doris가 테이블을 자동으로 생성하고 한 번의 구성으로 테이블 그룹을 동기화해야 하는 경우** -> **자동 테이블 생성 동기화**를 선택합니다.
+- **SQL로 데이터를 변환해야 하는 경우** -> **SQL 매핑 동기화**를 선택합니다.
+- **Doris가 테이블을 자동으로 생성하고 하나의 구성으로 테이블 그룹을 동기화하도록 하려는 경우** -> **자동 테이블 생성 동기화**를 선택합니다.
 - **데이터 소스가 OceanBase인 경우** -> 현재 MySQL 호환 모드에서 자동 테이블 생성 동기화만 지원됩니다.
 - **데이터 소스가 S3 객체 스토리지인 경우** -> S3 TVF를 사용하는 SQL 매핑 동기화만 지원됩니다.
+- **Google Cloud Storage 및 Azure Blob Storage**는 객체 이름이 사전식 순서에 따라 증가하는 경우 순서 기반 적재를 지원합니다. 적재할 파일 집합이 정해져 있거나 백필이 필요한 경우에는 일회성 적재를 사용합니다. 어느 소스도 알림 기반 적재를 지원하지 않습니다.
 
 ## 작업 상태 전환 {#job-state-transitions}
 
@@ -91,9 +96,9 @@ Streaming Job은 실행 중 아래 상태를 오갑니다. **SQL 매핑 동기�
 
 | 상태 | 의미 |
 | :--- | :--- |
-| **PENDING** | 작업이 생성되었으며, 하위 작업의 스케줄링을 기다리는 중입니다. 다음 스케줄링 주기에 `StreamingTask`를 생성합니다. |
+| **PENDING** | 작업은 생성되었으며, 아직 하위 작업이 스케줄링되지 않은 상태입니다. 다음 스케줄링 주기에 `StreamingTask`를 생성합니다. |
 | **RUNNING** | 하위 작업이 생성되어 실행 중입니다. 소스에서 증분 데이터를 읽어 Doris에 씁니다. |
-| **FINISHED** | 소스 데이터를 모두 읽어 작업이 종료된 상태입니다. S3 TVF 작업은 모든 파일을 적재한 뒤 이 상태로 전환됩니다. |
+| **FINISHED** | 소스 데이터를 모두 처리하여 작업이 종료된 상태입니다. `ONE_TIME` 작업은 마지막 배치가 커밋된 후 종료됩니다. `ORDERED_LIST` 및 `NOTIFICATION` 작업은 새 파일이 없어도 계속 실행됩니다. |
 | **PAUSED** | 하위 작업이 실패하여 작업이 자동으로 일시 중지되고 `failReason`이 기록됩니다. `ErrorMsg` 필드에서 원인을 확인할 수 있습니다. 이 필드는 `select * from jobs(...)`의 결과에 포함됩니다. |
 
 ### 자동 복구(autoResume) {#automatic-recovery-autoresume}
@@ -192,6 +197,68 @@ PAUSE JOB WHERE jobname = <job_name>;
 RESUME JOB WHERE jobName = <job_name>;
 ```
 
+### CDC 작업에서 동기화할 테이블 변경 {#change-include-tables}
+
+4.2.0부터는 MySQL, PostgreSQL 또는 OceanBase의 자동 테이블 생성 동기화 작업을 일시 중지한 뒤 [ALTER JOB](../../../../sql-manual/sql-statements/job/ALTER-JOB.md)으로 `include_tables`를 변경할 수 있습니다. 이렇게 하면 작업을 다시 생성하지 않고도 동기화할 소스 테이블을 바꿀 수 있습니다. 열 추가나 삭제에 대해서는 해당 데이터 소스의 스키마 변경 가이드를 참조하세요. CDC Stream TVF를 사용하는 SQL 매핑 동기화 작업에서는 이 방식으로 테이블을 변경할 수 없습니다.
+
+:::caution 전체 테이블 목록을 지정하세요
+
+`include_tables`는 쉼표로 구분된 비어 있지 않은 문자열이어야 합니다. 계속 동기화할 테이블을 포함하여 **변경 후 동기화할 모든 테이블**을 나열하세요. 쉼표 뒤에는 공백을 넣지 마세요. 기존 작업이 데이터베이스 전체를 동기화했더라도 목록을 명시하면 목록에 있는 테이블만 동기화합니다. 빈 문자열로는 데이터베이스 전체 동기화를 복원할 수 없습니다.
+
+:::
+
+#### 테이블 추가
+
+이 예제에서 사용하는 `multi_table_sync`는 [MySQL quick start](./continuous-load-mysql-database.md#quick-start)에서 구성한 작업입니다. 이 작업은 이미 `user_info`와 `order_info`를 동기화하고 있습니다. `payment_info`를 추가하려면 먼저 같은 소스 데이터베이스에 기본 키가 있는 이 테이블을 생성하세요. 소스 계정이 해당 테이블과 변경 내역을 읽을 수 있는지 확인하세요. 대상 데이터베이스에 대한 `LOAD` 권한이 필요하며, Doris가 대상 테이블을 생성해야 하는 경우에는 테이블 생성 권한도 필요합니다.
+
+1. **작업이 증분 오프셋을 커밋했는지 확인하세요.** 작업이 전체 스냅샷으로 시작하는 경우, 스냅샷이 끝나고 증분 동기화가 시작될 때까지 기다리세요. 소스 테이블에 테스트 행을 삽입한 뒤 변경 사항이 Doris에 반영되고 `CurrentOffset`이 앞으로 이동했는지 확인하세요. MySQL의 경우 binlog 파일과 위치를 확인하세요. 대상 테이블에 행이 있다는 사실만으로는 오프셋이 커밋되었는지 확인할 수 없습니다.
+
+   ```sql
+   SELECT Name, Status, CurrentOffset, ErrorMsg
+   FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   ```
+
+2. **작업을 일시 중지하고 실행 중인 하위 작업이 완료될 때까지 기다리세요.** 첫 번째 쿼리는 `PAUSED`를, 두 번째 쿼리는 `0`을 반환해야 합니다.
+
+   ```sql
+   PAUSE JOB WHERE jobname = 'multi_table_sync';
+   SELECT Status FROM jobs("type" = "insert") WHERE Name = 'multi_table_sync';
+   SELECT COUNT(*) FROM tasks("type" = "insert")
+   WHERE JobName = 'multi_table_sync' AND Status = 'RUNNING';
+   ```
+
+3. **새 목록을 제출하고 작업을 재개하세요.** 기존 작업과 동일한 소스 유형과 대상 데이터베이스를 사용하세요.
+
+   ```sql
+   ALTER JOB multi_table_sync
+   FROM MYSQL ("include_tables" = "user_info,order_info,payment_info")
+   TO DATABASE target_test_db;
+
+   RESUME JOB WHERE jobname = 'multi_table_sync';
+   ```
+
+4. **결과를 확인하세요.** 1단계의 쿼리를 다시 실행하여 작업 상태와 오프셋을 확인하세요. Doris는 새 테이블에 대해서만 전체 스냅샷을 생성합니다. 작업을 `offset="latest"`로 생성했더라도 스냅샷에는 새 테이블의 기존 행이 포함됩니다. 증분 동기화가 재개되면 새 테이블과 동기화를 유지한 테이블에 테스트 행을 삽입한 뒤 Doris에서 해당 행을 확인하세요.
+
+#### 테이블 제거 및 다시 추가
+
+`order_info`의 동기화를 중단하려면 증분 동기화가 재개될 때까지 기다린 뒤 2단계를 반복하세요. 작업이 일시 중지되었는지 확인한 뒤 아래 명령문을 실행하세요.
+
+```sql
+ALTER JOB multi_table_sync
+FROM MYSQL ("include_tables" = "user_info,payment_info")
+TO DATABASE target_test_db;
+RESUME JOB WHERE jobname = 'multi_table_sync';
+```
+
+Doris는 대상 테이블과 기존 데이터를 유지한 채 `order_info`의 변경 사항 동기화를 중단합니다. 테이블을 다시 추가하면 Doris는 기존 대상 테이블의 데이터를 먼저 지우지 않고 새 스냅샷 데이터를 해당 테이블에 적재합니다. 테이블이 동기화에서 제외된 동안 소스에서 삭제된 행이 있다면 대상 테이블에 해당 행이 남아 있는지 확인하세요.
+
+#### 제한 사항 및 문제 해결
+
+- `Cannot alter include_tables before an incremental offset is committed`가 표시되면 기존 작업을 재개하세요. 작업이 증분 오프셋을 커밋할 때까지 기다린 뒤 목록을 변경하기 전에 작업을 다시 일시 중지하세요. 일시 중지 기간과 추가 스냅샷에 걸리는 시간을 감안해 소스 로그를 충분히 오래 보존하세요.
+- 같은 문에서 테이블 목록을 변경하면서 `offset`을 재설정할 수 없습니다. 작업의 `exclude_tables`, 소스 데이터베이스, 스키마, 테이블별 매핑은 그대로 유지됩니다.
+- 증분 동기화가 재개되기 전에는 테이블을 더 추가할 수 있지만, 이번 변경에서 추가한 테이블은 제거할 수 없습니다. 같은 테이블 집합을 다시 제출하면 스냅샷 진행 상태가 유지됩니다.
+- PostgreSQL의 경우 Doris는 자신이 관리하는 기본 publication에 누락된 소스 테이블을 추가합니다. publication을 직접 관리하는 경우 새 테이블을 먼저 추가하세요. Doris는 publication에 필요한 테이블이 포함되어 있는지만 확인합니다. 동기화 목록에서 테이블을 제거해도 publication에서는 제거되지 않습니다.
+
 ### 데이터 적재 작업 삭제 {#delete-a-load-job}
 
 지정한 작업을 영구적으로 삭제합니다. 삭제된 작업은 더 이상 스케줄링되지 않습니다.
@@ -239,8 +306,8 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | `doris_fe_streaming_job_per_job_load_bytes` | 적재한 데이터의 총 바이트 수입니다. |
 | `doris_fe_streaming_job_per_job_succeed_task_count` | 성공한 하위 작업의 총수입니다. |
 | `doris_fe_streaming_job_per_job_failed_task_count` | 실패한 하위 작업의 총수입니다. |
-| `doris_fe_streaming_job_per_job_lag_bytes` | CDC 로그에서 마지막으로 정상 측정한 적체량을 바이트 단위로 나타냅니다. `LagBytes`는 `jobs()`에서 이 지표에 해당하는 열입니다. 값이 `-1`이면 전체 스냅샷을 처리하거나 S3에서 데이터를 적재하는 경우처럼 유효한 측정값을 확인할 수 없음을 뜻합니다. |
-| `doris_fe_streaming_job_per_job_lag_messages` | [S3 알림 기반 적재](./continuous-load-s3-notification.md)에만 적용되며, 4.1.6부터 지원됩니다. `EndOffset.lagMessages`에 해당합니다. SQS 가시 메시지 수를 확인할 수 없으면 FE는 이 지표를 내보내지 않습니다. |
+| `doris_fe_streaming_job_per_job_lag_bytes` | 마지막으로 정상 측정한 CDC 로그 적체량을 바이트 단위로 나타냅니다. 이 지표에 해당하는 `LagBytes` 열은 `jobs()`에서 확인할 수 있습니다. 값이 `-1`이면 전체 스냅샷을 처리 중이거나 S3에서 데이터를 적재하는 경우처럼 유효한 측정값이 없음을 뜻합니다. |
+| `doris_fe_streaming_job_per_job_lag_messages` | [S3 notification ingestion](./continuous-load-s3-notification.md)에만 적용되며, 4.1.6 / 4.2.0부터 지원됩니다. `EndOffset.lagMessages`에 해당합니다. SQS에서 가시 상태인 메시지 수를 확인할 수 없으면 FE는 이 지표를 내보내지 않습니다. |
 | `doris_fe_streaming_job_per_job_last_source_event_timestamp_seconds` | 가장 최근에 커밋한 배치의 소스 이벤트 시각을 Unix 시간(초 단위)으로 나타냅니다. 값이 `0`이면 이 시각을 확인할 수 없음을 뜻합니다. |
 | `doris_fe_streaming_job_per_job_last_task_success_time_seconds` | 마지막으로 성공한 하위 작업의 완료 시각을 Unix 시간(초 단위)으로 나타냅니다. 값이 `0`이면 성공한 하위 작업이 기록되지 않았음을 뜻합니다. |
 
@@ -262,6 +329,12 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | `doris_fe_streaming_job_get_meta_latency` | 소스 메타데이터를 가져오는 데 걸린 총시간(밀리초)입니다. |
 | `doris_fe_streaming_job_get_meta_fail_count` | 소스 메타데이터를 가져오지 못해 작업이 일시 중지된 횟수입니다. |
 
+## CDC 드라이버 및 스냅샷 병렬도 구성
+
+4.1.6(4.1 계열) 및 4.2.0(4.2 계열)부터는 HTTP 또는 HTTPS URL에서 CDC JDBC 드라이버를 다운로드하려면 전역 `ADMIN` 권한이 필요합니다. 이 권한이 없으면 클러스터에 미리 설치된 드라이버를 사용하세요.
+
+4.2.1부터 자동 테이블 생성 동기화(`FROM ... TO ...`)의 기본 스냅샷 병렬도는 스냅샷 작업을 실행하는 BE의 CPU 코어 수의 사분의 일을 내림한 값이며, 최솟값은 1입니다. 한 번에 스플릿 하나만 스케줄링하려면 `"snapshot_parallelism" = "1"`로 설정하세요. SQL 매핑 동기화의 기본값은 여전히 `1`입니다.
+
 ## 공통 매개변수 {#common-parameters}
 
 <!-- Knowledge type: Configuration parameters -->
@@ -271,7 +344,9 @@ doris_fe_job{type="STREAMING_JOB", state="ABNORMAL_PAUSED"} > 0
 | 매개변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | max_streaming_job_num | 1024 | Streaming Job의 최대 개수 |
-| job_streaming_task_exec_thread_num | 10 | StreamingTask 실행에 사용하는 스레드 수 |
+| job_streaming_task_exec_thread_num | 100 | 데이터 적재 작업을 실행하는 스레드 수 |
+| job_streaming_task_consumer_thread_num | 10 | 전용 제어 작업 풀의 스레드 수(4.2.1부터) |
+| streaming_task_queue_size | 1024 | 제어 작업 큐의 용량(4.2.1부터) |
 | max_streaming_task_show_count | 100 | 메모리에 보관하는 StreamingTask 실행 기록의 최대 개수 |
 
 ### 데이터 적재 작업의 공통 구성 매개변수 {#job-common-load-configuration-parameters}
