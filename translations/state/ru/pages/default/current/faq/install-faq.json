@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/faq/install-faq.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/faq/install-faq.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "90fb6c11e2ec0ae6ac973761434fccb6d0112a8c3ff7160fc288b39f3847bb3a",
-    "sourceTechnicalHash": "c48e9e8176c8c36a85a7900e8fd43251223c16d591915a6b30c59baa3dc6cb3e",
-    "targetHash": "5e35d8075e4b0a54c38c357e797a9fc538703b96c65a29312e8231d8aa4b9301",
+    "sourceCommit": "300ae35b8b40e08b172722c6bca6a45bee3cbcf4",
+    "sourceHash": "6d2792c768db81a23f52c1b1c5b869a82ba1d93959ea3d210cbd1d8d486e92c1",
+    "sourceTechnicalHash": "7b83d296689114578fe64ef94fe35df9043949b7785cb3d296f35619bc627dc7",
+    "targetHash": "e97831788759729f083f18a9bd0b17139984be9543eb2cbe8e10f1b3002b0a2a",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:30:04.530Z",
+    "translatedAt": "2026-12-30T03:12:20.031Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "90fb6c11e2ec0ae6ac973761434fccb6d0112a8c3ff7160fc288b39f3847bb3a",
+      "previousTargetHash": "5e35d8075e4b0a54c38c357e797a9fc538703b96c65a29312e8231d8aa4b9301",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 194,
+        "ratio": 0.005154639175257732
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "90fb6c11e2ec0ae6ac973761434fccb6d0112a8c3ff7160fc288b39f3847bb3a",
-      "targetHash": "5e35d8075e4b0a54c38c357e797a9fc538703b96c65a29312e8231d8aa4b9301",
+      "sourceHash": "6d2792c768db81a23f52c1b1c5b869a82ba1d93959ea3d210cbd1d8d486e92c1",
+      "targetHash": "e97831788759729f083f18a9bd0b17139984be9543eb2cbe8e10f1b3002b0a2a",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/faq/install-faq.md",
+        "blob": "1363940461dd7123614bb0481e82d59523865284"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/faq/install-faq.md",
+        "blob": "b3ba6a2fe6f4e84a36e7e832d249de95adc02603"
+      }
     }
   }
 }

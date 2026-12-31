@@ -44,28 +44,29 @@
 
 | Тип MySQL | Тип Doris | Примечания |
 | --- | --- | --- |
-| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | Сопоставляется с `TINYINT` (значения `1` / `0`). Причина описана в разделе [Нормализация параметров JDBC URL](#jdbc-url-parameter-normalization) |
+| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | Сопоставляется с `TINYINT` (значения `1` / `0`). Причина описана в разделе [JDBC URL Parameter Normalization](#jdbc-url-parameter-normalization) |
 | `TINYINT` | `TINYINT` | `UNSIGNED` → `SMALLINT` |
 | `SMALLINT` | `SMALLINT` | `UNSIGNED` → `INT` |
 | `MEDIUMINT` | `INT` | `UNSIGNED` → `INT` |
 | `INT` | `INT` | `UNSIGNED` → `BIGINT` |
 | `BIGINT` | `BIGINT` | `UNSIGNED` → `LARGEINT` |
-| `YEAR` | `SMALLINT` | Значение считывается как целое число, обозначающее год, а не как дата; нулевой год MySQL (`0000`) сохраняется как `0` |
+| `YEAR` | `SMALLINT` | Год считывается как целое число без преобразования в дату. Нулевой год MySQL (`0000`) сохраняется как `0` |
 | `FLOAT` / `FLOAT UNSIGNED` | `FLOAT` | |
 | `DOUBLE` / `DOUBLE UNSIGNED` | `DOUBLE` | |
-| `DECIMAL(p,s)` | `DECIMAL(p,s)` / `STRING` | При точности выше 38 сопоставляется с `STRING` |
-| `DECIMAL(p,s) UNSIGNED` | `DECIMAL(p+1,s)` / `STRING` | Точность увеличивается на 1; при точности выше 38 сопоставляется с `STRING` |
+| `DECIMAL(p,s)` | `DECIMAL(p,s)` / `STRING` | При точности выше 38 используется тип `STRING` |
+| `DECIMAL(p,s) UNSIGNED` | `DECIMAL(p+1,s)` / `STRING` | Точность увеличивается на 1. Если полученная точность выше 38, используется тип `STRING` |
 | `DATE` | `DATE` | |
-| `DATETIME` | `DATETIME(s)` | Сохраняется точность до микросекунд (0–6) |
+| `DATETIME` | `DATETIME(s)` | Сохраняется число знаков в дробной части секунды (0–6) |
 | `TIMESTAMP` | `DATETIME(s)` | Приводится к часовому поясу сервера |
 | `TIME` | `STRING` | Сериализуется в строку, например `12:34:56.000000` |
-| `CHAR(n)` | `CHAR` / `VARCHAR` | Длина умножается на 3 для UTF-8; при значении выше 255 используется `VARCHAR` |
-| `VARCHAR(n)` | `VARCHAR` / `STRING` | Длина умножается на 3 для UTF-8; при значении выше 65533 используется `STRING` |
+| `CHAR(n)` | `CHAR` / `VARCHAR` | Длина умножается на 3 для UTF-8. Если полученная длина превышает 255, используется тип `VARCHAR` |
+| `VARCHAR(n)` | `VARCHAR` / `STRING` | Длина умножается на 3 для UTF-8. Если полученная длина превышает 65533, используется тип `STRING` |
 | `TINYTEXT` / `TEXT` / `MEDIUMTEXT` / `LONGTEXT` | `STRING` | |
 | `BINARY` / `VARBINARY` / `TINYBLOB` / `BLOB` / `MEDIUMBLOB` / `LONGBLOB` | `STRING` | Строка в кодировке Base64 |
 | `BIT(1)` | `BOOLEAN` | |
 | `BIT(n>1)` | `STRING` | Строка в кодировке Base64 |
-| `JSON` | `STRING` | Хранится как текст JSON |
+| `JSON` | `STRING` | Хранится в виде текста JSON |
+| `VECTOR` | `ARRAY<FLOAT>` | Начиная с Doris 4.2.0 поддерживаются обычные столбцы и генерируемые столбцы `VIRTUAL` и `STORED`. |
 | `ENUM` | `STRING` | Преобразуется в значение метки |
-| `SET` | `STRING` | Преобразуется в метки, разделённые запятыми |
+| `SET` | `STRING` | Преобразуется в строку с метками, разделёнными запятыми |
 | Пространственные типы (`GEOMETRY`, `POINT`, …) и другие типы | Не поддерживаются | |
