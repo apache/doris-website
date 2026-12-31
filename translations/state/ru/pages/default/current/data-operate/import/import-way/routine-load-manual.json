@@ -8,33 +8,42 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/routine-load-manual.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/data-operate/import/import-way/routine-load-manual.md",
-    "sourceCommit": "cbfb570d2d2aefc112082776db7b304a639cb921",
-    "sourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
-    "sourceTechnicalHash": "c7fd80aab61ba4c1845f878b5d0d1df50d158be1990673ff594dabdeb2ecba1d",
-    "targetHash": "fd21803946f41b699046e7bcb31c0ae595c36e525005c5ffe0b099bb5f0ff77c",
+    "sourceCommit": "c46fdc5f06c5ba804916c3220ecba399093faa36",
+    "sourceHash": "45b21532f71417ea959390458cf7dcab9189b0fbef3e5cee47372175b8876d52",
+    "sourceTechnicalHash": "8d2ade751525be60cc2fc3901d2768cd632a2a7a9ef341103ece04e7255be24b",
+    "targetHash": "23d03203cf53772a2065ac37ba72ab74888053f6d2656b64a64f809e56cbb0f5",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-29T04:20:22.990Z",
+    "translatedAt": "2026-12-30T16:24:12.025Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "f169c02fbd78c96e5e2056d5a31284ecdb5100799b2aacd4f17469cbf220bb0a",
-      "previousTargetHash": "fcebab0a5c2915546069012ec77d440487a5732c54d20191f56a3c55cef78702",
+      "previousSourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
+      "previousTargetHash": "fd21803946f41b699046e7bcb31c0ae595c36e525005c5ffe0b099bb5f0ff77c",
       "mode": "incremental",
       "reason": "source-change-within-50-percent",
       "sourceChange": {
-        "changedLines": 6,
-        "totalLines": 1631,
-        "ratio": 0.003678724708767627
+        "changedLines": 63,
+        "totalLines": 1676,
+        "ratio": 0.03758949880668258
       },
-      "attempts": 1,
+      "attempts": 2,
       "acceptedWithWarnings": false,
-      "sourceHash": "14e4fe56eae9accc34cae2e964ad5f876209898c402d2e814ca8f0cf4170611a",
-      "targetHash": "fd21803946f41b699046e7bcb31c0ae595c36e525005c5ffe0b099bb5f0ff77c",
+      "sourceHash": "45b21532f71417ea959390458cf7dcab9189b0fbef3e5cee47372175b8876d52",
+      "targetHash": "23d03203cf53772a2065ac37ba72ab74888053f6d2656b64a64f809e56cbb0f5",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
+          "issues": [
+            {
+              "check": "protected-content",
+              "message": "Restore protected source content:\nprotected node 447: expected [\"inlineCode\",null,null,\"ErrorLogUrls\"]; received [\"link\",\"#how-do-i-resume-a-paused-job\",null]\nprotected node 448: expected [\"link\",\"#how-do-i-resume-a-paused-job\",null]; received [\"inlineCode\",null,null,\"ErrorLogUrls\"]\nprotected node 478: expected [\"inlineCode\",null,null,\"PAUSED\"]; received [\"inlineCode\",null,null,\"ALTER\"]"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
           "issues": []
         }
       ]
@@ -42,11 +51,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/routine-load-manual.md",
-        "blob": "99549611e6cfa582bc415fa2a6609c27e2a841fc"
+        "blob": "d6e74ca12edeb7def580bccf1d7f63ac025f3687"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/routine-load-manual.md",
-        "blob": "027f9d60519154f5a73f5dff864d535cd8d9a448"
+        "blob": "6d42b629bea131e8b392cc672e0f64d24b4179a8"
       }
     }
   }

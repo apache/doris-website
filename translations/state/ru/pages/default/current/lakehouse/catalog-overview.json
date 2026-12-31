@@ -8,66 +8,45 @@
     "sourceLocale": "en",
     "sourcePath": "docs/lakehouse/catalog-overview.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/lakehouse/catalog-overview.md",
-    "sourceCommit": "af18139fb593de5bf9970531ca7e6474533b3fe6",
-    "sourceHash": "23fb0e4fb051e2be8fcd559ebf21d7561ff76d1d028e36d103c02308df2c9df4",
-    "sourceTechnicalHash": "1c5994dbee9a96eb78cb2e2e621046505894fb370db52957ddf97c8b9a2eb028",
-    "targetHash": "2e8ac6bf42ec015bab6f99d11b2ef6d2b12477577487258c1651c2e5c89fe635",
+    "sourceCommit": "c46fdc5f06c5ba804916c3220ecba399093faa36",
+    "sourceHash": "879cea297030b5063f1e1abbc72edf23dfbe2a72414762b6ffdb1f9f8f23fc2f",
+    "sourceTechnicalHash": "8f36a4233a78666a01639f88dbc80064e148ba47c30c6e8c6d2feec53accef08",
+    "targetHash": "ebded1b35c03c48018d36ddf01c0d101b9f05805595e7f6673a1de96234ed7a3",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-11-24T08:14:04.699Z",
+    "translatedAt": "2026-12-30T16:31:52.916Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
+      "previousSourceHash": "23fb0e4fb051e2be8fcd559ebf21d7561ff76d1d028e36d103c02308df2c9df4",
+      "previousTargetHash": "2e8ac6bf42ec015bab6f99d11b2ef6d2b12477577487258c1651c2e5c89fe635",
       "mode": "full",
-      "reason": "chinese-reference-changed",
-      "attempts": 3,
-      "acceptedWithWarnings": true,
-      "sourceHash": "23fb0e4fb051e2be8fcd559ebf21d7561ff76d1d028e36d103c02308df2c9df4",
-      "targetHash": "2e8ac6bf42ec015bab6f99d11b2ef6d2b12477577487258c1651c2e5c89fe635",
-      "warnings": [
-        {
-          "check": "protected-content",
-          "message": "Restore protected source content:\nprotected node 114: expected [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']); \\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]; received [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']);\\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]"
-        }
-      ],
+      "reason": "baseline-blocks-do-not-align",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 265,
+        "ratio": 0.0037735849056603774
+      },
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "879cea297030b5063f1e1abbc72edf23dfbe2a72414762b6ffdb1f9f8f23fc2f",
+      "targetHash": "ebded1b35c03c48018d36ddf01c0d101b9f05805595e7f6673a1de96234ed7a3",
+      "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 114: expected [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']); \\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]; received [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']);\\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 114: expected [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']); \\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]; received [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']);\\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 3,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nprotected node 114: expected [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']); \\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]; received [\"code\",\"sql\",null,\"-- Rename a catalog\\nALTER CATALOG iceberg_catalog RENAME iceberg_catalog2;\\n\\n-- Modify properties of a catalog\\nALTER CATALOG iceberg_catalog SET PROPERTIES ('key1' = 'value1' [, 'key' = 'value2']);\\n\\n-- Modify the comment of a catalog\\nALTER CATALOG iceberg_catalog MODIFY COMMENT 'my iceberg catalog';\"]"
-            }
-          ]
+          "issues": []
         }
       ]
     },
     "sourceRevisions": {
       "en": {
         "path": "docs/lakehouse/catalog-overview.md",
-        "blob": "0eda7c8630208bb9cde6789aa6fa88d234cc2236"
+        "blob": "622329654b7dc7b2d4208a07b3dfaea40d9f68e8"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/lakehouse/catalog-overview.md",
-        "blob": "816f6c2142597bf830b8b0ff18816cb4b76fc601"
+        "blob": "32ccf316471aef5db7bbc059ca8b95df6c81fd20"
       }
     }
   }
