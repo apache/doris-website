@@ -37,7 +37,7 @@
 
 ## 版本与镜像来源
 
-本章使用 [VeloDB FDB Operator 仓库提供的部署样例](https://github.com/velodb/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb)。CRD 来自同一仓库的 [config/crd/bases](https://github.com/velodb/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/crd/bases) 目录，与本章使用的 Operator v2.35.0 配套。为保证每次下载的内容一致，本章的下载地址固定到 `branch-2.35.0` 分支上的提交 `d062b417991432f511bf907ba8649bf919ebc17d`。兼容版本及部署定制说明可查看[样例指南](https://github.com/velodb/fdb-kubernetes-operator/blob/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb/README.md)。部署样例使用的镜像如下：
+本章使用 [VeloDB FDB Operator 仓库提供的部署样例](https://github.com/velodb-dev/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb)。CRD 来自同一仓库的 [config/crd/bases](https://github.com/velodb-dev/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/crd/bases) 目录，与本章使用的 Operator v2.35.0 配套。为保证每次下载的内容一致，本章的下载地址固定到 `branch-2.35.0` 分支上的提交 `d062b417991432f511bf907ba8649bf919ebc17d`。兼容版本及部署定制说明可查看[样例指南](https://github.com/velodb-dev/fdb-kubernetes-operator/blob/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb/README.md)。部署样例使用的镜像如下：
 
 | 组件 | 版本 | VeloDB 镜像 |
 | --- | --- | --- |
@@ -99,8 +99,8 @@ kubectl --kubeconfig "$KUBECONFIG" get storageclass
 
 ```shell
 FDB_REF=d062b417991432f511bf907ba8649bf919ebc17d
-FDB_CRDS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
-FDB_ASSETS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
+FDB_CRDS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
+FDB_ASSETS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
 mkdir -p fdb-install && cd fdb-install
 for resource in clusters backups restores; do
   curl -fSL "$FDB_CRDS/apps.foundationdb.org_foundationdb${resource}.yaml" -o "fdb-${resource}-crd.yaml"

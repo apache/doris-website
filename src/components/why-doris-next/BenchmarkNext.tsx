@@ -667,7 +667,7 @@ const REPRO_STEPS: ReproStep[] = [
         promptLine: 'user@bench ~ %',
         file: 'shell',
         lines: [
-            { p: '$ ', cmd: 'git clone', arg: 'https://github.com/velodb/benchmarks' },
+            { p: '$ ', cmd: 'git clone', arg: 'https://github.com/velodb-dev/benchmarks' },
             { c: "Cloning into 'benchmarks'…" },
             { c: 'remote: Enumerating objects: 1,842, done.' },
             { c: 'Receiving objects: 100% (1,842/1,842), 4.21 MiB | 8.32 MiB/s, done.' },
@@ -745,7 +745,7 @@ function ReproSection(): JSX.Element {
                             {translate({ id: "marketing.benchmarks.051", message: "How we measure" })}</span>
                         <a
                             className="b-method-link"
-                            href="https://github.com/velodb/benchmarks#readme"
+                            href="https://github.com/velodb-dev/benchmarks#readme"
                             target="_blank"
                             rel="noopener noreferrer"
                         >

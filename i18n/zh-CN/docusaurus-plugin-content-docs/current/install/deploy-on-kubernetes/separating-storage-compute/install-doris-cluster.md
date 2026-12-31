@@ -42,7 +42,7 @@
 | FoundationDB | 7.3.69 | 镜像 `velodb/fdb-kubernetes-monitor:7.3.69` |
 
 :::info FoundationDB 部署文件的来源
-第 1 步使用的 FDB CRD、FDB Operator 部署清单、集群样例和镜像均由 VeloDB 发布，下载地址固定到 [velodb/fdb-kubernetes-operator](https://github.com/velodb/fdb-kubernetes-operator) 仓库中的提交 `d062b417991432f511bf907ba8649bf919ebc17d`，以保证每次下载的内容一致。如果只能使用 Apache Doris 发布的制品，请改为[接入已有的 FoundationDB](#use-existing-fdb)。
+第 1 步使用的 FDB CRD、FDB Operator 部署清单、集群样例和镜像均由 VeloDB 发布，下载地址固定到 [velodb-dev/fdb-kubernetes-operator](https://github.com/velodb-dev/fdb-kubernetes-operator) 仓库中的提交 `d062b417991432f511bf907ba8649bf919ebc17d`，以保证每次下载的内容一致。如果只能使用 Apache Doris 发布的制品，请改为[接入已有的 FoundationDB](#use-existing-fdb)。
 :::
 
 ## 第 1 步：部署 FoundationDB
@@ -60,8 +60,8 @@
 
 ```shell
 FDB_REF=d062b417991432f511bf907ba8649bf919ebc17d
-FDB_CRDS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
-FDB_ASSETS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
+FDB_CRDS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
+FDB_ASSETS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
 mkdir -p fdb-install && cd fdb-install
 for resource in clusters backups restores; do
   curl -fsSL "${FDB_CRDS}/apps.foundationdb.org_foundationdb${resource}.yaml" -o "fdb-${resource}-crd.yaml"
