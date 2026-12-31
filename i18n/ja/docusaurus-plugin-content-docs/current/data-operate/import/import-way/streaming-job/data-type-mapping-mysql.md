@@ -44,13 +44,13 @@ MySQL をデータソースとする Streaming Job を作成するときや、`c
 
 | MySQL の型 | Doris の型 | 備考 |
 | --- | --- | --- |
-| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | `TINYINT`（値は `1` / `0`）にマッピングされます。この動作の理由については [JDBC URL パラメータの正規化](#jdbc-url-parameter-normalization)を参照してください |
+| `BOOLEAN` / `TINYINT(1)` | `TINYINT` | `TINYINT`（値は `1` / `0`）にマッピングされます。この理由については [JDBC URL Parameter Normalization](#jdbc-url-parameter-normalization) を参照してください |
 | `TINYINT` | `TINYINT` | `UNSIGNED` → `SMALLINT` |
 | `SMALLINT` | `SMALLINT` | `UNSIGNED` → `INT` |
 | `MEDIUMINT` | `INT` | `UNSIGNED` → `INT` |
 | `INT` | `INT` | `UNSIGNED` → `BIGINT` |
 | `BIGINT` | `BIGINT` | `UNSIGNED` → `LARGEINT` |
-| `YEAR` | `SMALLINT` | 値は年を表す整数として読み取ります。MySQL で年が `0000` の場合は `0` として保持します |
+| `YEAR` | `SMALLINT` | 値は日付に変換せず、年を表す整数として読み取ります。MySQL で年が `0000` の場合は `0` として保持します |
 | `FLOAT` / `FLOAT UNSIGNED` | `FLOAT` | |
 | `DOUBLE` / `DOUBLE UNSIGNED` | `DOUBLE` | |
 | `DECIMAL(p,s)` | `DECIMAL(p,s)` / `STRING` | 精度が 38 を超える場合は `STRING` にマッピングされます |
@@ -59,13 +59,14 @@ MySQL をデータソースとする Streaming Job を作成するときや、`c
 | `DATETIME` | `DATETIME(s)` | 小数秒の精度（0–6 桁）を保持します |
 | `TIMESTAMP` | `DATETIME(s)` | サーバーのタイムゾーンに正規化されます |
 | `TIME` | `STRING` | 文字列にシリアライズされます（`12:34:56.000000` など） |
-| `CHAR(n)` | `CHAR` / `VARCHAR` | UTF-8 に合わせて長さを 3 倍にし、255 を超える場合は `VARCHAR` にマッピングします |
-| `VARCHAR(n)` | `VARCHAR` / `STRING` | UTF-8 に合わせて長さを 3 倍にし、65533 を超える場合は `STRING` にマッピングします |
+| `CHAR(n)` | `CHAR` / `VARCHAR` | 長さを 3 倍にして UTF-8 に対応します。拡張後の長さが 255 を超える場合は `VARCHAR` にマッピングされます |
+| `VARCHAR(n)` | `VARCHAR` / `STRING` | 長さを 3 倍にして UTF-8 に対応します。拡張後の長さが 65533 を超える場合は `STRING` にマッピングされます |
 | `TINYTEXT` / `TEXT` / `MEDIUMTEXT` / `LONGTEXT` | `STRING` | |
 | `BINARY` / `VARBINARY` / `TINYBLOB` / `BLOB` / `MEDIUMBLOB` / `LONGBLOB` | `STRING` | Base64 でエンコードした文字列 |
 | `BIT(1)` | `BOOLEAN` | |
 | `BIT(n>1)` | `STRING` | Base64 でエンコードした文字列 |
 | `JSON` | `STRING` | JSON テキストとして格納されます |
+| `VECTOR` | `ARRAY<FLOAT>` | Doris 4.2.0 以降では、通常の列に加え、`VIRTUAL` および `STORED` の生成列をサポートします。 |
 | `ENUM` | `STRING` | 対応するラベルに変換されます |
 | `SET` | `STRING` | ラベルをカンマで区切った文字列に変換されます |
 | 空間型（`GEOMETRY`、`POINT` など）およびその他の型 | サポート対象外 | |

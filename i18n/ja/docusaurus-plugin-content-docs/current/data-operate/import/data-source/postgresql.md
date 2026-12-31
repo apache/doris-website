@@ -14,7 +14,7 @@ Doris は JDBC Catalog を使って PostgreSQL を外部カタログとしてマ
 
 - **Streaming Job を使った PostgreSQL データの継続同期**
 
-Doris は Streaming Job を使って、PostgreSQL の全量データと増分データを Doris に継続的に同期します。[Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能を組み込むことで、Doris はジョブを継続して実行し、PostgreSQL から WAL を読み取って、読み取ったデータを exactly-once セマンティクスで Doris のテーブルに書き込みます。SQL マッピングによる同期とテーブル自動作成による同期の二つのモードをサポートします。Doris 4.1.0 以降で利用できます。
+Doris は Streaming Job を使って、PostgreSQL の全量データと増分データを Doris に継続的に同期します。[Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能を組み込むことで、Doris はジョブを継続して実行し、PostgreSQL から WAL を読み取って、そのデータを Doris のテーブルに書き込みます。SQL マッピングによる同期とテーブル自動作成による同期の二つのモードをサポートします。Doris 4.1.0 以降で利用できます。
 
 - **Flink Doris Connector を使った PostgreSQL からのデータロード**
 
@@ -102,8 +102,8 @@ SELECT * FROM doris_db.students;
 
 Streaming Job は Flink CDC を介して PostgreSQL の WAL を継続的に読み取り、Doris に書き込みます。次の二つのモードをサポートします。
 
-- [テーブル自動作成による PostgreSQL CDC 同期](../import-way/streaming-job/continuous-load-postgresql-database.md)では、初回同期時に Doris が同期先テーブルを自動的に作成します。`include_tables` を使って、一つのテーブル、複数のテーブル、またはすべてのテーブルを同期できます。このモードは at-least-once セマンティクスを提供します。
-- [SQL マッピングによる PostgreSQL CDC 同期](../import-way/streaming-job/continuous-load-postgresql-table.md)では、同期先テーブルを Doris で事前に作成する必要があります。このモードは柔軟な列マッピング、データ変換、exactly-once セマンティクスをサポートします。
+- [PostgreSQL CDC with Auto Table Creation](../import-way/streaming-job/continuous-load-postgresql-database.md)では、初回同期時に Doris が同期先テーブルを自動的に作成します。`include_tables` を使って、一つのテーブル、複数のテーブル、またはすべてのテーブルを同期できます。このモードは at-least-once セマンティクスを提供します。
+- [PostgreSQL CDC with SQL Mapping](../import-way/streaming-job/continuous-load-postgresql-table.md)では、同期先テーブルを Doris で事前に作成する必要があります。このモードは柔軟な列マッピングとデータ変換をサポートします。4.2.1 以降、デフォルトのセマンティクスは at-least-once です。
 
 ### 制限事項 {#limitations}
 

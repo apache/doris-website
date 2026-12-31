@@ -10,7 +10,7 @@
         "CDC Stream TVF",
         "Streaming Job",
         "Binlog 増分同期",
-        "exactly-once",
+        "at-least-once",
         "Flink CDC",
         "INSERT INTO SELECT"
     ]
@@ -34,7 +34,6 @@ Doris は [Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能
 
 - MySQL の単一テーブルを、スキーマが設計済みの Doris テーブルへ継続的に同期する場合
 - 同期中に列の絞り込み、列のマッピング、フィールド名の変更、データ変換が必要な場合
-- エンドツーエンドで exactly-once セマンティクスが必要なリアルタイムのデータ統合
 
 ### 前提条件 {#prerequisites}
 
@@ -43,8 +42,8 @@ Doris は [Flink CDC](https://github.com/apache/flink-cdc) の読み取り機能
 | Doris のバージョン | 4.1.5 以降 |
 | テーブルの種類 | 上流の同期元テーブルには主キーが必要です。Doris の同期先テーブルには Unique Key モデルを使用する必要があります。 |
 | ユーザー権限 | `Load` 権限が必要です。 |
-| MySQL の設定 | MySQL 側で Binlog を有効にする必要があります。[設定ガイド](./continuous-load-overview.md#supported-data-sources-and-sync-modes)を参照してください。 |
-| セマンティクスの保証 | exactly-once セマンティクスをサポートします。 |
+| MySQL の設定 | MySQL 側で Binlog を有効にする必要があります。[Configuration Guide](./continuous-load-overview.md#supported-data-sources-and-sync-modes) を参照してください。 |
+| セマンティクスの保証 | 4.2.1 以降のデフォルトは at-least-once です。 |
 
 ## クイックスタート {#quick-start}
 
@@ -94,7 +93,7 @@ CDC Stream TVF は、以下の MySQL データソースパラメーターをサ�
 | --- | --- | --- | --- |
 | `type` | はい | - | データソースの種類です。`mysql` を指定します。 |
 | `jdbc_url` | はい | - | MySQL の JDBC 接続文字列です。 |
-| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパスです。ファイル名、ローカルの絶対パス、または HTTP URL を指定できます。詳細は [JDBC カタログの概要](../../../../lakehouse/catalogs/jdbc-catalog-overview.md)を参照してください。 |
+| `driver_url` | はい | - | JDBC ドライバーの JAR ファイルへのパスです。ファイル名、ローカルの絶対パス、または HTTP URL を指定できます。詳細は [JDBC Catalog Overview](../../../../lakehouse/catalogs/jdbc-catalog-overview.md) を参照してください。4.1.6 / 4.2.0 以降、HTTP および HTTPS の URL を指定するにはグローバル `ADMIN` 権限が必要です。この権限がない場合は、事前にインストールされているドライバーを使用してください。 |
 | `driver_class` | はい | - | JDBC ドライバーのクラス名です。例えば `com.mysql.cj.jdbc.Driver` を指定します。 |
 | `user` | はい | - | 同期元データベースの同期用アカウントのユーザー名です。末尾の `@host` は省略します。 |
 | `password` | はい | - | 同じ同期用アカウントのパスワードです。 |
@@ -103,7 +102,7 @@ CDC Stream TVF は、以下の MySQL データソースパラメーターをサ�
 | `offset` | はい | - | 開始オフセットです。`initial` は全量同期と増分同期を行い、`snapshot` は全量同期のみを行います。`earliest` は利用可能な最も古い Binlog オフセットから開始し、`latest` はジョブの起動後に発生した変更のみを同期します。`{"file":"binlog.000001","pos":"154"}` や `{"gtids":"<gtid_set>"}` のように、JSON 形式で正確なオフセットを指定することもできます。 |
 | `snapshot_split_size` | いいえ | `40960` | スプリットのサイズを行数で指定します。全量同期時はテーブルを複数のスプリットに分割します。正の整数を指定してください。 |
 | `snapshot_parallelism` | いいえ | `1` | 全量同期フェーズの並列度です。タスクが一度にスケジュールするスプリット数の上限を指定します。正の整数を指定してください。 |
-| `skip_snapshot_backfill` | いいえ | `false` | スナップショット取得時に Binlog のバックフィルをスキップするかどうかを指定します。`true` に設定すると、at-least-once セマンティクスが適用されます。 |
+| `skip_snapshot_backfill` | いいえ | `true`（4.2.1 以降） | スナップショット取得時に Binlog のバックフィルをスキップするかどうかを指定します。exactly-once 配信を行うには、`false` に設定してバックフィルを有効にします。コンピュートとストレージを分離したモードでは、バックフィルを有効にしたスプリットが多すぎると、コミットに失敗することがあります。 |
 | `server_id` | いいえ | 自動生成 | MySQL CDC リーダーのサーバー ID です。`5400` のような単一の値、または `5400-5408` のような閉区間を指定できます。範囲の幅は `snapshot_parallelism` 以上である必要があります。 |
 | `ssl_mode` | いいえ | `disable` | SSL モードです。指定できる値は `disable`、`require`、`verify-ca` です。 |
 | `ssl_rootcert` | 条件付きで必須 | - | CA 証明書ファイルを `FILE:<file_name>` 形式で指定します。`ssl_mode` が `verify-ca` の場合に必須です。先に [CREATE FILE](../../../../sql-manual/sql-statements/security/CREATE-FILE.md) でファイルをアップロードしてください。 |

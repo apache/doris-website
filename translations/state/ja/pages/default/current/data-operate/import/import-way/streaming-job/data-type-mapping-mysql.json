@@ -8,35 +8,33 @@
     "sourceLocale": "en",
     "sourcePath": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
-    "sourceCommit": "56cf4b3ea4610dc9b037e7f08fabe2cb2628aa36",
-    "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
-    "sourceTechnicalHash": "4f98665b9652503fffff02ddc8c8ff7038cbd90f0d476184bd5998d85450647b",
-    "targetHash": "51a95882c4b2aeedeb6bde2cdab113675277d3236a074115b5adaa3b34e89aa7",
+    "sourceCommit": "c46fdc5f06c5ba804916c3220ecba399093faa36",
+    "sourceHash": "813780e748e457d3552daa0b865d5a6923b40e83e7845b7f600798148518ff12",
+    "sourceTechnicalHash": "b17461f8c45531609b30d1d874599f43c53b1ebcbe6697dac9b8c2bf6e826f64",
+    "targetHash": "56b334011ee72c7bca7e37b05d9e0062addea391a9656afec235d8b5c9100d27",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-12T00:56:56.893Z",
+    "translatedAt": "2026-12-30T04:55:17.193Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
-      "attempts": 2,
+      "previousSourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
+      "previousTargetHash": "51a95882c4b2aeedeb6bde2cdab113675277d3236a074115b5adaa3b34e89aa7",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 56,
+        "ratio": 0.017857142857142856
+      },
+      "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "d4762804c722a968aaf5b0e76f30e6c10628cfe1ca3d30e88820d4b8435b23d4",
-      "targetHash": "51a95882c4b2aeedeb6bde2cdab113675277d3236a074115b5adaa3b34e89aa7",
+      "sourceHash": "813780e748e457d3552daa0b865d5a6923b40e83e7845b7f600798148518ff12",
+      "targetHash": "56b334011ee72c7bca7e37b05d9e0062addea391a9656afec235d8b5c9100d27",
       "warnings": [],
       "history": [
         {
           "attempt": 1,
-          "issues": [
-            {
-              "check": "protected-content",
-              "message": "Restore protected source content:\nnumeric values: expected [\"0\",\"1\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]; received [\"0\",\"1\",\"2\",\"255\",\"3\",\"3\",\"38\",\"38\",\"4.1.5\",\"6\",\"64\",\"64\",\"65533\",\"8\",\"8\",\"8\"]\nprotected node 8: expected [\"inlineCode\",null,null,\"TINYINT\"]; received [\"inlineCode\",null,null,\"BOOLEAN\"]\nprotected node 9: expected [\"inlineCode\",null,null,\"1\"]; received [\"inlineCode\",null,null,\"true\"]"
-            }
-          ]
-        },
-        {
-          "attempt": 2,
           "issues": []
         }
       ]
@@ -44,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
-        "blob": "107038dee6487dc2641ab829f374f58a71b5af89"
+        "blob": "5ed72b4fa39ffa47e08e72a80c1ae371ac31d220"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/data-operate/import/import-way/streaming-job/data-type-mapping-mysql.md",
-        "blob": "b351b86b5302d924f2ce5a22af4e4f7aab6749fc"
+        "blob": "95a3e8b528bd47fb2afb760b8503bdf6b6622d4c"
       }
     }
   }

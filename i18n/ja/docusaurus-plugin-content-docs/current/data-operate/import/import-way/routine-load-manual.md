@@ -110,16 +110,18 @@ Routine Load は、Kafka トピックから継続的にデータをコンシュ�
 
 <!-- Knowledge type: State machine / Operations rules -->
 
-Routine Load には、ジョブの可用性を高めるための自動復旧機能があります。ジョブが予期せず一時停止すると、Routine Load Scheduler スレッドがジョブの自動復旧を試みます。Kafka 側の予期しない障害などで処理を続行できなくなった場合も、Kafka が復旧すれば、手動介入なしでデータロードジョブが通常どおり実行を再開できます。
+Routine Load には、ジョブの高可用性を確保するための自動復旧機能があります。ジョブが予期せず一時停止すると、Routine Load Scheduler スレッドがジョブの自動復旧を試みます。Kafka で一時的な障害が発生した場合、障害の解消後に手動介入なしでジョブが再開することがあります。
 
 次の表に、自動復旧するケースと手動での対応が必要なケースを示します。
 
 | 一時停止の原因 | 自動復旧 | 推奨される対応 |
 | -------------- | ------------ | -------- |
-| Kafka ブローカーに一時的に接続できない、またはネットワークの遅延に揺らぎがある | はい | スケジューラーが `period_of_auto_resume_min` の間隔で自動的に再試行します。 |
-| ユーザーが手動で `PAUSE ROUTINE LOAD` を実行した | いいえ | 手動で `RESUME ROUTINE LOAD` を実行します。 |
-| データ品質の問題（`max_filter_ratio` または `max_error_number` を超過） | いいえ | `ErrorLogUrls` で原因を調べ、データまたはパラメーターを調整してから `RESUME` を実行します。 |
-| データベースやテーブルの削除など、復旧できないメタデータの異常 | いいえ | テーブルまたはジョブを作成し直します。 |
+| Kafka ブローカーに一時的に接続できない、またはネットワークにジッターが発生している | はい | スケジューラーは、待機時間を最長 5 分まで段階的に延ばしながら再試行します。 |
+| ユーザーが `PAUSE ROUTINE LOAD` を手動で実行した | いいえ | `RESUME ROUTINE LOAD` を手動で実行してください。 |
+| データ品質の問題（`max_filter_ratio` または `max_error_number` を超過） | いいえ | `ErrorLogUrls` でエラーの内容を調べ、データまたはパラメーターを調整してから `RESUME` を実行してください。 |
+| オフセットが範囲外、または JSON パスが無効 | いいえ | オフセットまたは JSON パスを修正してから再開してください。 |
+
+スケジューラーが一時停止中のジョブを再試行するかどうかは、`ReasonOfStateChanged` に表示されるエラーコードで判断できます。表示例は `ErrorReason{code=errCode = 105, msg='...'}` です。スケジューラーは、コード 100（手動で一時停止）、102（エラー行が多すぎる）、105（オフセットが範囲外、JSON パスが無効など、先に修正が必要なエラー）では再試行しません。それ以外のコードではすべて再試行します。
 
 ## クイックスタート {#quick-start}
 
@@ -290,6 +292,8 @@ mysql> SHOW ROUTINE LOAD TASK WHERE jobname = 'example_routine_load_csv';
 mysql> SHOW ROUTINE LOAD TASK FOR testdb.example_routine_load_csv;
 ```
 
+新しい行が追加されない場合は、[check the job state and progress](#why-did-routine-load-stop-loading-data) の手順でジョブの状態と進捗を確認してください。行がロードされても遅延が拡大する場合は、[test a throughput change](#how-do-i-test-a-throughput-change) の手順で設定変更がスループットに与える影響を検証してください。
+
 ### データロードジョブの一時停止 {#pause-an-import-job}
 
 [PAUSE ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/PAUSE-ROUTINE-LOAD) コマンドでデータロードジョブを一時停止できます。一時停止したジョブは `PAUSED` 状態に移行し、終了せずに保持されます。`RESUME ROUTINE LOAD` コマンドで再開できます。
@@ -300,11 +304,15 @@ PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
 
 ### データロードジョブの再開 {#resume-an-import-job}
 
+単一テーブルのジョブを再開するには、対象テーブルに対する `LOAD_PRIV` 権限が必要です。複数テーブルのジョブでは、データベースに対する `LOAD_PRIV` 権限が必要です。
+
 `PAUSED` 状態のデータロードジョブは、[RESUME ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/RESUME-ROUTINE-LOAD) コマンドで再開できます。
 
 ```sql
 RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
 ```
+
+データロードが再開したことを確認するには、[How do I resume a paused job?](#how-do-i-resume-a-paused-job) を参照してください。
 
 ### データロードジョブの変更 {#modify-an-import-job}
 
@@ -381,11 +389,11 @@ FROM KAFKA [data_source_properties]
 
 | パラメーター | デフォルト値 | 動的変更 | FE Master のみ | 説明 |
 | -------- | ------ | -------- | ------------------ | -------- |
-| max_routine_load_task_concurrent_num | 256 | はい | はい | Routine Load のデータロードジョブで同時に実行できるサブタスク数の上限です。デフォルト値の使用を推奨します。値が大きすぎると、同時実行されるタスクが増えすぎてクラスターのリソースを消費するおそれがあります。 |
-| max_routine_load_task_num_per_be | 1024 | はい | はい | 各 BE で同時に実行できる Routine Load タスク数の上限です。`max_routine_load_task_num_per_be` は `routine_load_thread_pool_size` より小さくしてください。 |
-| max_routine_load_job_num | 100 | はい | はい | Routine Load ジョブ数の上限です。NEED_SCHEDULED、RUNNING、PAUSE 状態のジョブが含まれます。 |
-| max_tolerable_backend_down_num | 0 | はい | はい | BE が一つでも停止していると、Routine Load は自動復旧できません。所定の条件を満たすと、Doris は PAUSED 状態のタスクを再スケジュールして RUNNING 状態に移行できます。値が 0 の場合は、すべての BE ノードが稼働している場合にのみ再スケジュールできます。 |
-| period_of_auto_resume_min | 5 (分) | はい | はい | Routine Load の自動復旧の間隔です。 |
+| max_routine_load_task_concurrent_num | 256 | はい | はい | Routine Load のデータロードジョブで同時に実行できるサブタスク数の上限です。デフォルト値の使用を推奨します。設定値が大きすぎると、同時実行されるタスクが増えすぎてクラスターのリソースを消費するおそれがあります。 |
+| max_routine_load_task_num_per_be | 1024 | はい | はい | 各 BE で同時に実行できる Routine Load タスク数の上限です。`max_routine_load_task_num_per_be` は、BE 設定の `max_routine_load_thread_pool_size`（デフォルト値は 1024）以下にしてください。 |
+| max_routine_load_job_num | 100 | はい | はい | Routine Load ジョブ数の上限です。NEED_SCHEDULE、RUNNING、PAUSED 状態のジョブが含まれます。 |
+| period_of_auto_resume_min | 10 (分) | はい | はい | 前回の自動再試行からこの時間が経過すると、次の再試行ではバックオフを最初からやり直します。 |
+| routine_load_adaptive_min_batch_interval_sec | 360 (秒) | はい | はい | [adaptive batching](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching) が適用される場合のバッチ処理時間の下限です。すべての Routine Load ジョブに適用されます。 |
 
 #### BE の設定パラメーター {#be-configuration-parameters}
 
@@ -458,25 +466,25 @@ PROPERTIES ("<key1>" = "<value1>"[, "<key2>" = "<value2>" ...])
 
 | パラメーター | 説明 |
 | ---- | ---- |
-| desired_concurrent_number | <p>デフォルト値は 256 です。</p><p>単一のデータロードタスクの希望同時実行数です。データロード時に、サブタスクの実際の同時実行数が指定した値と異なる場合があります。実際の同時実行数は次の式で求めます。</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`</p><p>- `topic_partition_num` は Kafka トピックのパーティション数です。</p><p>- `desired_concurrent_number` はこのパラメーターの値です。</p><p>- `max_routine_load_task_concurrent_num` は FE で設定された Routine Load タスクの最大並列数です。</p> |
-| max_batch_interval | 各サブタスクの最大実行時間を秒単位で指定します。0 より大きい値を指定する必要があります。デフォルト値は 60 です。`max_batch_interval`、`max_batch_rows`、`max_batch_size` はサブタスクの実行上限を定めます。いずれか一つの上限に達すると、データロードのサブタスクが終了し、新しいサブタスクが生成されます。 |
-| max_batch_rows | 各サブタスクが読み取れる最大行数です。200000 以上である必要があります。デフォルト値は 20000000 です。`max_batch_interval`、`max_batch_rows`、`max_batch_size` はサブタスクの実行上限を定めます。いずれか一つの上限に達すると、データロードのサブタスクが終了し、新しいサブタスクが生成されます。 |
-| max_batch_size | 各サブタスクが読み取れる最大バイト数です。単位はバイトで、範囲は 100 MB から 10 GB（104857600 から 10737418240 バイト、両端を含む）、デフォルト値は 1 GB です。`max_batch_interval`、`max_batch_rows`、`max_batch_size` はサブタスクの実行上限を定めます。いずれか一つの上限に達すると、データロードのサブタスクが終了し、新しいサブタスクが生成されます。 |
-| max_error_number | サンプリングウィンドウ内で許容されるエラー行数の上限です。0 以上である必要があります。デフォルト値は 0 で、エラー行を許容しません。サンプリングウィンドウは `max_batch_rows * 10` です。ウィンドウ内のエラー行数が `max_error_number` を超えると、Routine Load ジョブは一時停止します。データ品質の問題は手動で調査する必要があります。調査には `ErrorLogUrls` フィールドを使用します。このフィールドは [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) コマンドで確認できます。WHERE 条件で除外された行は、エラー行としてカウントされません。 |
-| strict_mode | 厳格モードを有効にするかどうかを指定します。デフォルトでは無効です。厳格モードでは、データロード時の列の型変換で厳密なフィルタリングを行います。有効にすると、変換前に NULL でなかった値が列の型変換後に NULL になった場合、その値はフィルタリングで除外されます。<p>フィルタリングの規則は次のとおりです。</p><p>- 厳格モードは派生列（関数で変換して生成する列）には影響しません。</p><p>- 列の型変換が必要な場合、型が正しくないデータは除外されます。確認先は `ErrorLogUrls` フィールドに表示されます。このフィールドは [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) で確認できます。</p><p>- ロード先の列の型に値の範囲制限があり、元のデータが型変換には成功しても範囲制限を満たさない場合、厳格モードは影響しません。たとえば、型が `decimal(1,0)` で元のデータが 10 の場合、型変換には成功しますが、列で宣言された範囲には収まりません。詳細は [Strict Mode](../../../data-operate/import/handling-messy-data#strict-mode-strict_mode) を参照してください。</p> |
+| desired_concurrent_number | <p>デフォルト値は 256 です。</p><p>ジョブの希望同時実行数のデフォルト値は、FE の設定 `max_routine_load_task_concurrent_num` の値です。スケジューラーは次の式でタスク数を求めます。</p><p>`min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)`</p><p>- `topic_partition_num` は、ジョブがサブスクライブしている Kafka パーティションの数です。</p><p>- `desired_concurrent_number` は、このパラメーターの値です。</p><p>- `max_routine_load_task_concurrent_num` は、FE で設定された Routine Load タスクの最大並列数です。</p> |
+| max_batch_interval | 各サブタスクがデータをコンシュームする時間の上限を秒単位で指定します。0 より大きい値を指定する必要があります。デフォルト値は 60 です。`max_batch_interval`、`max_batch_rows`、`max_batch_size` がサブタスクの実行上限を定めます。いずれか一つの上限に達すると、データロードのサブタスクが終了し、新しいサブタスクが生成されます。 |
+| max_batch_rows | 各サブタスクが読み取れる Kafka メッセージ数の上限です。200000 以上である必要があります。デフォルト値は 20000000 です。`max_batch_interval`、`max_batch_rows`、`max_batch_size` がサブタスクの実行上限を定めます。いずれか一つの上限に達すると、データロードのサブタスクが終了し、新しいサブタスクが生成されます。 |
+| max_batch_size | 各サブタスクが読み取れる最大バイト数です。単位はバイトで、範囲は 100 MB から 10 GB（104857600 から 10737418240 バイト、両端を含む）、デフォルト値は 1 GB です。`max_batch_interval`、`max_batch_rows`、`max_batch_size` がサブタスクの実行上限を定めます。いずれか一つの上限に達すると、データロードのサブタスクが終了し、新しいサブタスクが生成されます。 |
+| max_error_number | サンプリングウィンドウ内で許容されるエラー行数の上限です。0 以上である必要があります。デフォルト値は 0 で、エラー行を許容しません。サンプリングウィンドウは `max_batch_rows * 10` です。ウィンドウ内のエラー行数が `max_error_number` を超えると、Routine Load ジョブは一時停止します。データ品質の問題は手動で調査する必要があります。調査には `ErrorLogUrls` フィールドを使用します。このフィールドは [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) コマンドの結果に含まれます。WHERE 条件で除外された行は、エラー行としてカウントされません。 |
+| strict_mode | 厳格モードを有効にするかどうかを指定します。デフォルトでは無効です。厳格モードでは、データロード時の列の型変換に対して厳密なフィルタリングを行います。有効にすると、変換前に NULL でなかった値が列の型変換後に NULL になった場合、その値はフィルタリングで除外されます。<p>フィルタリングの規則は次のとおりです。</p><p>- 厳格モードは派生列（関数で変換して生成する列）には影響しません。</p><p>- 列の型変換が必要な場合、型が正しくないデータは除外されます。除外されたデータは `ErrorLogUrls` から確認できます。このフィールドは [SHOW ROUTINE LOAD](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD) の結果に含まれます。</p><p>- ロード先の列の型に値の範囲制限があり、元のデータが型変換に成功しても範囲制限を満たさない場合、厳格モードは影響しません。たとえば、型が `decimal(1,0)` で元のデータが 10 の場合、型変換には成功しますが、列で宣言された範囲には収まりません。詳細は [Strict Mode](../../../data-operate/import/handling-messy-data#strict-mode-strict_mode) を参照してください。</p> |
 | timezone | データロードジョブで使用するタイムゾーンを指定します。デフォルトはセッションのタイムゾーンパラメーターの値です。このパラメーターは、データロードに関わるすべてのタイムゾーン関連関数の結果に影響します。 |
-| format | ロードするデータの形式を指定します。デフォルトは CSV です。JSON 形式もサポートします。 |
+| format | ロードするデータの形式を指定します。デフォルトは CSV です。JSON 形式もサポートされています。 |
 | jsonpaths | ロードするデータが JSON 形式の場合、`jsonpaths` で JSON データから抽出するフィールドを指定できます。設定例は `"jsonpaths" = "[\"$.userid\",\"$.username\",\"$.age\",\"$.city\"]"` です。 |
 | json_root | ロードするデータが JSON 形式の場合、`json_root` で JSON データのルートノードを指定できます。Doris は `json_root` で指定したルートノードから要素を抽出し、解析します。デフォルトは空です。設定例は `"json_root" = "$.RECORDS"` です。 |
 | strip_outer_array | ロードするデータが JSON 形式の場合に `strip_outer_array` を true に設定すると、JSON データを配列として扱い、各要素を一行として処理します。デフォルトは false です。Kafka の JSON データは配列になっていることが多く、その場合、最外層は角括弧 `[]` で囲まれています。この場合は `"strip_outer_array" = "true"` を指定できます。たとえば、次のデータは二行として解析されます。`[{"user_id":1,"name":"Emily","age":25},{"user_id":2,"name":"Benjamin","age":35}]` |
 | send_batch_parallelism | バッチデータ送信時の並列度を指定します。指定した並列度が BE 設定の `max_send_batch_parallelism_per_job` を超える場合、コーディネーターを担当する BE は `max_send_batch_parallelism_per_job` の値を使用します。 |
 | load_to_single_tablet | タスクのデータを、対応するパーティション内の単一のタブレットにのみロードできます。デフォルトは false です。このパラメーターは、ランダムバケット方式の OLAP テーブルにデータをロードする場合にのみ設定できます。 |
-| partial_columns | 部分列更新を有効にするかどうかを指定します。デフォルトは false です。このパラメーターを設定できるのは、テーブルが Unique モデルで Merge on Write を使用している場合に限られます。単一ストリームから複数テーブルへのデータロードでは、このパラメーターをサポートしていません。詳細は [Partial Column Update](../../../data-operate/update/partial-column-update.md) を参照してください。 |
-| unique_key_update_mode | Unique Key テーブルの更新モードを指定します（4.0 系列では Doris 4.0.4 以降でサポートし、以降の系列では 4.1.0 からサポートします）。次のオプションを指定できます。<ul><li>`UPSERT`（デフォルト）は、行全体を標準の方法で挿入または更新します。</li><li>`UPDATE_FIXED_COLUMNS` は、すべての行で同じ列を更新する部分列更新です。`partial_columns=true` と同じです。</li><li>`UPDATE_FLEXIBLE_COLUMNS` は、行ごとに異なる列を更新できる柔軟な部分列更新です。JSON 形式を使用し、テーブルに `enable_unique_key_skip_bitmap_column=true` を設定する必要があります。`jsonpaths`、`fuzzy_parse`、`COLUMNS` 句とは併用できません。</li></ul>詳細は [Partial Column Update](../../../data-operate/update/partial-column-update#flexible-column-update) を参照してください。 |
-| partial_update_new_key_behavior | Unique モデルの Merge on Write テーブルで部分列更新を行う際に、新規行の挿入をどう扱うかを指定します。`APPEND` と `ERROR` の二種類があります。<br/>- `APPEND` は新規行の挿入を許可します。<br/>- `ERROR` は、新規行を挿入しようとするとデータロードを失敗させ、エラーを報告します。 |
-| max_filter_ratio | サンプリングウィンドウ内で許容されるフィルタリング率の上限です。0 以上 1 以下である必要があります。デフォルト値は 1.0 で、エラー行がどの割合で含まれていても許容します。サンプリングウィンドウは `max_batch_rows * 10` です。ウィンドウ内のエラー行数を総行数で割った値が `max_filter_ratio` を超えると、Routine Load ジョブは一時停止します。データ品質の問題は手動で調査する必要があります。WHERE 条件で除外された行は、エラー行としてカウントされません。 |
+| partial_columns | 部分列更新を有効にするかどうかを指定します。デフォルトは false です。このパラメーターを設定できるのは、テーブルが Unique モデルで Merge on Write を使用している場合に限られます。単一ストリームから複数テーブルへのデータロードでは、このパラメーターはサポートされていません。詳細は [Partial Column Update](../../../data-operate/update/partial-column-update.md) を参照してください。 |
+| unique_key_update_mode | Unique Key テーブルの更新モードを指定します（Doris 4.0.4 以降の 4.0 系列、および 4.1.0 以降でサポートされます）。次のオプションを指定できます。<ul><li>`UPSERT`（デフォルト）は、行全体の標準的な挿入または更新を行います。</li><li>`UPDATE_FIXED_COLUMNS` は、すべての行で同じ列を更新する部分列更新です。`partial_columns=true` と同じです。</li><li>`UPDATE_FLEXIBLE_COLUMNS` は、行ごとに異なる列を更新できる柔軟な部分列更新です。JSON 形式を使用し、テーブルに `enable_unique_key_skip_bitmap_column=true` を設定する必要があります。`jsonpaths`、`fuzzy_parse`、`COLUMNS` 句とは併用できません。</li></ul>詳細は [Partial Column Update](../../../data-operate/update/partial-column-update#flexible-column-update) を参照してください。 |
+| partial_update_new_key_behavior | Unique モデルの Merge on Write テーブルで部分列更新を行う際に、新規行の挿入をどう扱うかを指定します。`APPEND` と `ERROR` の二種類があります。<br/>- `APPEND` は新規行の挿入を許可します。<br/>- `ERROR` では、新規行を挿入しようとするとデータロードが失敗し、エラーが報告されます。 |
+| max_filter_ratio | サンプリングウィンドウ内で許容されるフィルタリング率の上限です。0 以上 1 以下である必要があります。デフォルト値は 1.0 です。エラー行数が `max_error_number`（デフォルト値は `0`）を超えると、ジョブが一時停止することがあります。サンプリングウィンドウは `max_batch_rows * 10` です。ウィンドウ内のエラー行数を総行数で割った値が `max_filter_ratio` を超えると、Routine Load ジョブは一時停止します。データ品質の問題は手動で調査する必要があります。WHERE 条件で除外された行は、エラー行としてカウントされません。 |
 | enclose | 囲み文字を指定します。CSV データのフィールドに行や列の区切り文字が含まれる場合、単一バイトの囲み文字を指定すると、フィールドが意図せず分割されるのを防げます。たとえば、列の区切り文字が `,` で囲み文字が `'` の場合、データ `a,'b,c'` のうち `b,c` は単一のフィールドとして解析されます。 |
-| escape | エスケープ文字を指定します。フィールド内で囲み文字と同じ文字をエスケープするために使用します。たとえば、データ `a,'b,'c'` の囲み文字が `'` で、`b,'c` を単一のフィールドとして解析するには、単一バイトのエスケープ文字（`\` など）を指定し、データを `a,'b,\'c'` に変更する必要があります。 |
+| escape | エスケープ文字を指定します。フィールド内で囲み文字と同じ文字をエスケープするために使います。たとえば、データ `a,'b,'c'` の囲み文字が `'` のとき、`b,'c` を単一のフィールドとして解析するには、単一バイトのエスケープ文字（`\` など）を指定し、データを `a,'b,\'c'` に変更する必要があります。 |
 
 #### data_source_properties 句 {#data_source_properties-clause}
 
@@ -569,9 +577,9 @@ Routine Load ジョブには 5 種類の状態があります。各状態の遷�
 
 | 状態 | 意味 | 遷移のきっかけ | 遷移先の候補 |
 | ---- | ---- | -------- | -------------- |
-| `NEED_SCHEDULE` | ジョブはスケジュール待ちです。 | `CREATE ROUTINE LOAD` または `RESUME ROUTINE LOAD` 実行後の初期状態です。 | `RUNNING` |
-| `RUNNING` | ジョブが実行中で、Kafka から継続的にデータをコンシュームしています。 | スケジューリングが成功すると、この状態になります。 | `PAUSED` / `STOPPED` |
-| `PAUSED` | ジョブは一時停止中で、終了せずに保持されています。 | 手動で `PAUSE ROUTINE LOAD` を実行するか、例外発生時に自動で一時停止します。 | `NEED_SCHEDULE`（手動での `RESUME` または自動復旧） / `CANCELLED` |
+| `NEED_SCHEDULE` | ジョブはスケジュール待ちです。 | `CREATE ROUTINE LOAD` または `RESUME ROUTINE LOAD` 実行後の初期状態です。 | `RUNNING` / `PAUSED` / `STOPPED` / `CANCELLED` |
+| `RUNNING` | ジョブのタスクが作成されています。データをコンシュームしているかどうかは進捗で確認してください。 | スケジューラーがジョブをタスクに分割すると、この状態になります。 | `NEED_SCHEDULE` / `PAUSED` / `STOPPED` / `CANCELLED` |
+| `PAUSED` | ジョブは一時停止中で、終了せずに保持されています。 | 手動で `PAUSE ROUTINE LOAD` を実行するか、例外発生時に自動で一時停止します。 | `NEED_SCHEDULE`（手動での `RESUME` または自動復旧） / `STOPPED` / `CANCELLED` |
 | `STOPPED` | ジョブは停止済みで、**再開できません**。 | `STOP ROUTINE LOAD` の実行。 | 終了状態です。 |
 | `CANCELLED` | ジョブはキャンセル済みです。 | データベースやテーブルの削除、またはその他の例外。 | 終了状態です。 |
 
@@ -1965,21 +1973,84 @@ FROM KAFKA
 <!-- Knowledge type: FAQ / Troubleshooting -->
 <!-- Applicable scenarios: Troubleshooting / Error diagnosis -->
 
+### Routine Load のデータロードが止まったのはなぜですか？
+
+この例のデータベース名とジョブ名は、実際の名前に置き換えてください。変更を加える前に、ジョブ ID、時刻、`State`、`ReasonOfStateChanged`、`OtherMsg` を記録してください。[`FirstErrorMsg`](../../../sql-manual/sql-statements/data-modification/load-and-export/SHOW-ROUTINE-LOAD.md#firsterrormsg-versus-othermsg) も確認してください。
+
+```sql
+SHOW ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+ジョブが表示されない場合は、`SHOW ALL ROUTINE LOAD FOR testdb.example_routine_load_csv;` を実行し、保持されている履歴も含めて確認してください。
+
+| 状態 | 確認事項 |
+| --- | --- |
+| `NEED_SCHEDULE` | ジョブの作成直後や再開直後であれば正常です。この状態が続く場合は、Doris がサブスクライブ対象のパーティションを検出できるか確認し、FE のスケジューリングログで該当するジョブ ID の記録を調べてください。 |
+| `PAUSED` | ジョブを再開する前に、一時停止の理由を確認し、`ErrorLogUrls` で拒否された行がないか調べてください。再開手順は [resume the job](#how-do-i-resume-a-paused-job) を参照してください。 |
+| `RUNNING` | パーティションごとに `Progress` と `Lag` を複数のタスクサイクルにわたって比較してください。遅延が `-1` の場合は、Kafka の最新オフセットを取得できていない可能性があります。 |
+| `STOPPED` | 停止済みのジョブは再開できません。`Progress` には、各パーティションで最後にコンシュームしたオフセットが表示されます。新しいジョブで処理を続けるには、`kafka_offsets` に各オフセットに 1 を加えた値を指定してください。 |
+| `CANCELLED` | このジョブは再開できません。データベースまたは対象テーブルが削除されていないか確認してください。原因を解消してから新しいジョブを作成してください。 |
+
+`RUNNING` 状態のジョブでは、個々のタスクを調べてください。
+
+```sql
+SHOW ROUTINE LOAD TASK FROM testdb WHERE JobName = 'example_routine_load_csv';
+```
+
+- **オフセットが進まない場合。** ジョブが最新のオフセットまで追いついている場合は、プロデューサーが想定どおりのトピックに書き込んでいるか確認してください。読み取り可能なメッセージが残っている場合は、タスクの開始時刻（`ExecuteStartTime`）と割り当て先の BE（`BeId`）を確認し、`Statistic.abortedTaskNum` が増え続けていないか調べてください。
+- **オフセットは進むものの、`Statistic.loadedRows` が増えない場合。** `errorRows` と `unselectedRows` の値を `Statistic` で確認してください。列マッピングと `WHERE` フィルターも見直してください。
+- **行がロードされても遅延が拡大する場合。** パーティションごとに入力レートとコンシュームレートを比較してから、[testing a throughput change](#how-do-i-test-a-throughput-change) の手順で設定変更の影響を検証してください。
+
+### 一時停止したジョブを再開するにはどうすればよいですか？
+
+一時的な障害であれば、スケジューラーが再試行できます。手動で一時停止した場合、エラーのしきい値を超えた場合、オフセットが範囲外にある場合や JSON パスが無効な場合などは、手動での対応が必要です。再試行の対象かどうかは、[Auto-Recovery Mechanism](#auto-recovery-mechanism) の説明に従ってエラーコードを確認してください。必要な権限については、[Resume an Import Job](#resume-an-import-job) を参照してください。
+
+一時停止の原因を解消し、ジョブが引き続き `PAUSED` 状態にあることを確認してから、次のステートメントを実行してください。
+
+```sql
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+条件に合う新しい入力データを使い、`Progress` が進み、`Statistic.loadedRows` が増え、想定どおりのレコードがテーブルに追加されることを確認してください。ジョブを再開しても、コミット済みのバッチで拒否された行は再処理されません。ジョブが再び一時停止した場合は、今回と前回の停止理由を比較し、ペイロード、テーブルスキーマ、Kafka へのアクセスに変化がないか確認してください。
+
+### 設定変更がスループットに与える影響をどう検証しますか？
+
+ジョブが負荷の高い Kafka パーティションを四つコンシュームしており、FE の上限 `max_routine_load_task_concurrent_num` が四以上だとします。`desired_concurrent_number` を二から四に引き上げると、タスクが増えることがあります。四から八に引き上げても、タスクは増えません。
+
+変更前の値を `JobProperties` で確認し、控えておいてください。短時間の一時停止を計画し、ステートメントを一つずつ実行してください。すでに一時停止中であれば `PAUSE` は省略します。`PAUSED` 状態であることを確認してから `ALTER` を実行し、変更が成功したらジョブを再開してください。
+
+```sql
+PAUSE ROUTINE LOAD FOR testdb.example_routine_load_csv;
+ALTER ROUTINE LOAD FOR testdb.example_routine_load_csv
+PROPERTIES ("desired_concurrent_number" = "4");
+RESUME ROUTINE LOAD FOR testdb.example_routine_load_csv;
+```
+
+設定は一つずつ変更してください。入力レート、メッセージサイズ、パーティション間のデータ分布、クラスターの規模は固定してください。変更前後で、`CurrentTaskNum`、タスクの開始時刻、パーティションごとの `Lag` を複数のバッチにわたって比較してください。
+
+スループットは、`Statistic.loadedRows` の増加分を経過秒数で割って求めます。たとえば、18,000,000 行の増加に 1,800 秒かかった場合、スループットは 10,000 rows/s です。`loadedRows` が増えるのは、バッチがコミットされたときだけです。一つのバッチに 6 分かかることもある [adaptive batching](../load-best-practices/routine-load-best-practices.md#213-adaptive-batching) の適用時は、短時間の測定結果だけでは判断を誤るおそれがあります。この比較には `loadRowsRate` や `receivedBytesRate` を使わないでください。これらは、一時停止していた時間も含めたジョブ作成時からの平均値です。
+
+タスクが増えてもスループットが変わらない場合は、特定のパーティションへの負荷集中、Kafka からの読み取りの遅延、ネットワークの制約、BE の書き込み負荷を確認してください。タスクを増やした結果、リソース使用量だけが増えた場合は、元の設定に戻してください。本番環境と同じ規模で結果を確認してください。バッチの上限と BE ログの例については、[Data Backlog](../load-best-practices/routine-load-best-practices.md#41-data-backlog) を参照してください。
+
 ### Routine Load ジョブが自動的に PAUSED 状態になった場合はどうすればよいですか？ {#what-should-i-do-if-a-routine-load-job-automatically-enters-the-paused-state}
 
 主な原因は、データ品質の問題か Kafka 側の異常です。
 
-1. `SHOW ROUTINE LOAD FOR <job_name>` を実行して、`ReasonOfStateChanged` と `ErrorLogUrls` を確認します。
-2. 不正なデータが原因の場合は、必要に応じて `max_filter_ratio` と `max_error_number` を引き上げます。
-3. Kafka 側の異常が原因の場合は、ブローカーとトピックにアクセスできることを確認してから、`RESUME ROUTINE LOAD` を実行してジョブを再開します。
+1. `SHOW ROUTINE LOAD FOR <job_name>` を実行し、`ReasonOfStateChanged` と `ErrorLogUrls` を確認してください。
+2. データ品質に問題がある場合は、入力データと列マッピングを確認してください。拒否される行があっても差し支えない場合に限り、`max_filter_ratio` と `max_error_number` を引き上げてください。
+3. Kafka 側で例外が発生した場合は、ブローカーとトピックにアクセスできることを確認してから `RESUME ROUTINE LOAD` を実行し、ジョブを復旧してください。
+
+ジョブを再開し、データロードが再開したことを確認するには、[How do I resume a paused job?](#how-do-i-resume-a-paused-job) を参照してください。
 
 ### `Offset out of range` または `out of range` エラーにはどう対処しますか？ {#how-to-handle-the-offset-out-of-range-or-out-of-range-error}
 
 通常は、記録済みのオフセットが保持ポリシーによって Kafka からすでに削除されていることを示します。
 
-1. `PAUSE ROUTINE LOAD FOR <job_name>` を実行してジョブを一時停止します。
-2. `ALTER ROUTINE LOAD` を使い、`kafka_offsets` を有効な位置（`OFFSET_BEGINNING` や具体的なオフセット値など）に設定し直します。
-3. `RESUME ROUTINE LOAD` を実行してジョブを再開します。
+1. ジョブが実行中の場合は、`PAUSE ROUTINE LOAD FOR <job_name>` で一時停止してください。
+2. `ALTER ROUTINE LOAD` を使って、`kafka_offsets` を有効な位置（`OFFSET_BEGINNING` や具体的なオフセットなど）にリセットしてください。`kafka_partitions` の指定を `kafka_offsets` の指定に対応させてください。`OFFSET_BEGINNING` ではロード済みのレコードを再び読み込むことがあります。`OFFSET_END` では未処理のデータをスキップします。
+3. `RESUME ROUTINE LOAD` を実行してジョブを復旧してください。
+
+トピックを作り直した場合、記録されているオフセットが Kafka の最新オフセットを上回ることがあります。その場合、`ReasonOfStateChanged` に `offset set in job: ... is greater than kafka latest offset: ...` と表示されます。同じ手順でオフセットをリセットしてください。スケジューラーはこのエラーに対して自動的に再試行します。オフセットをリセットしない場合、新しいトピックの最新オフセットが記録されていたオフセットを超えた時点で、ジョブは以前のオフセットから処理を再開し、それより前のメッセージをすべてスキップします。
 
 ### `Server kafka/xxx@EXAMPLE.COM not found in Kerberos database` が表示された場合はどうすればよいですか？ {#server-kafkaxxxexamplecom-not-found-in-kerberos-database}
 
@@ -1997,7 +2068,7 @@ BE 側で信頼済み CA 証明書が設定されていない場合は、`"prope
 min(topic_partition_num, desired_concurrent_number, max_routine_load_task_concurrent_num)
 ```
 
-Kafka トピックのパーティション数と FE 設定の `max_routine_load_task_concurrent_num` を確認してください。
+ジョブがサブスクライブしている Kafka パーティションの数と、FE 設定の `max_routine_load_task_concurrent_num` を確認してください。
 
 ### 古い Kafka バージョン（< 0.10.0.0）を使用するにはどうすればよいですか？ {#how-to-use-an-older-kafka-version--01000}
 
