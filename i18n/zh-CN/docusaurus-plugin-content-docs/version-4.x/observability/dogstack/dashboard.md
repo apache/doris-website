@@ -70,7 +70,7 @@ DOG Stack 使用 Doris 作为统一的存储后端。Doris 兼容 MySQL 协议�
 
 ## **导入预置 Dashboard**
 
-我们提供了 4 个 [预置 Dashboard](https://github.com/velodb/ai-observe-stack/tree/master/grafana-dashboard)，覆盖常见的可观测场景：
+我们提供了 4 个 [预置 Dashboard](https://github.com/velodb-dev/ai-observe-stack/tree/master/grafana-dashboard)，覆盖常见的可观测场景：
 
 | Dashboard          | 文件名                              | 监控内容                                       |
 | ------------------ | ----------------------------------- | ---------------------------------------------- |

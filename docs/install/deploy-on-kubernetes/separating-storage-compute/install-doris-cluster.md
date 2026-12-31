@@ -42,7 +42,7 @@ This document uses the following versions as examples:
 | FoundationDB | 7.3.69 | Image `velodb/fdb-kubernetes-monitor:7.3.69` |
 
 :::info Source of the FoundationDB deployment files
-The FDB CRDs, FDB Operator manifest, cluster example, and images used in Step 1 are published by VeloDB. The download URLs are pinned to commit `d062b417991432f511bf907ba8649bf919ebc17d` of the [velodb/fdb-kubernetes-operator](https://github.com/velodb/fdb-kubernetes-operator) repository so that every download returns the same content. If you can only use artifacts published by Apache Doris, [use an existing FoundationDB](#use-existing-fdb) instead.
+The FDB CRDs, FDB Operator manifest, cluster example, and images used in Step 1 are published by VeloDB. The download URLs are pinned to commit `d062b417991432f511bf907ba8649bf919ebc17d` of the [velodb-dev/fdb-kubernetes-operator](https://github.com/velodb-dev/fdb-kubernetes-operator) repository so that every download returns the same content. If you can only use artifacts published by Apache Doris, [use an existing FoundationDB](#use-existing-fdb) instead.
 :::
 
 ## Step 1: Deploy FoundationDB
@@ -60,8 +60,8 @@ This step uses a single-replica FDB cluster as an example. It requests 4.4 CPU /
 
 ```shell
 FDB_REF=d062b417991432f511bf907ba8649bf919ebc17d
-FDB_CRDS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
-FDB_ASSETS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
+FDB_CRDS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
+FDB_ASSETS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
 mkdir -p fdb-install && cd fdb-install
 for resource in clusters backups restores; do
   curl -fsSL "${FDB_CRDS}/apps.foundationdb.org_foundationdb${resource}.yaml" -o "fdb-${resource}-crd.yaml"

@@ -36,7 +36,7 @@ specific language governing permissions and limitations
 under the License.
 -->
 
-[dbt-for-apache-doris](https://github.com/velodb/dbt-for-apache-doris) 1.1.0 was released on August 12, 2026. It targets dbt Core 1.12, manages Apache Doris asynchronous materialized views through the standard dbt `materialized_view` materialization, and covers the everyday workflows: Table, View, Incremental, Snapshot, Seed, and Data Test.
+[dbt-for-apache-doris](https://github.com/velodb-dev/dbt-for-apache-doris) 1.1.0 was released on August 12, 2026. It targets dbt Core 1.12, manages Apache Doris asynchronous materialized views through the standard dbt `materialized_view` materialization, and covers the everyday workflows: Table, View, Incremental, Snapshot, Seed, and Data Test.
 
 ```bash
 python -m pip install "dbt-for-apache-doris==1.1.0"
@@ -134,9 +134,9 @@ Each demo starts from a business question:
 
 > The demos are selected and adapted from the Snowflake Labs [`data-eng-bench`](https://github.com/Snowflake-Labs/data-eng-bench) scenarios (the original project is licensed under the Apache License 2.0). We rewrote the profiles, SQL, fixtures, verifiers, and notebooks for Apache Doris and `dbt-for-apache-doris`.
 >
-> Demo repository: [https://github.com/velodb/dbt-for-apache-doris/tree/main/examples](https://github.com/velodb/dbt-for-apache-doris/tree/main/examples)
+> Demo repository: [https://github.com/velodb-dev/dbt-for-apache-doris/tree/main/examples](https://github.com/velodb-dev/dbt-for-apache-doris/tree/main/examples)
 
-Two of them are walked through below. For the other three, customer geography analysis, ad data integration, and customer history tracking, the [Doris dbt demos README](https://github.com/velodb/dbt-for-apache-doris/tree/main/examples/doris-demos) has the business description, the model list, and the exact commands.
+Two of them are walked through below. For the other three, customer geography analysis, ad data integration, and customer history tracking, the [Doris dbt demos README](https://github.com/velodb-dev/dbt-for-apache-doris/tree/main/examples/doris-demos) has the business description, the model list, and the exact commands.
 
 ### 2.1 Demo 01: Order summary and asynchronous materialized views
 
@@ -178,12 +178,12 @@ Run it again with no new data and nothing moves. `incremental_daily_sales` holds
 | Window functions | `order_version_history` uses `row_number()` and `lead()` inside Doris to mark the current version of each order and compute `valid_from` / `valid_to`. The version history is auditable, and no external program is involved |
 | Online schema change | The model sets `on_schema_change='append_new_columns'`. When an upstream model adds a column, the adapter syncs the table structure with `ALTER TABLE ... ADD COLUMN` and waits for the change to finish, so the incremental table never needs a rebuild |
 
-All five demos run as JupyterLab notebooks, one step per cell, so you can stop at any cell and look at what Doris wrote. They live in the repository's `examples/` directory, with [`examples/doris-demos`](https://github.com/velodb/dbt-for-apache-doris/tree/main/examples/doris-demos) as the entry point; its README has the full run instructions.
+All five demos run as JupyterLab notebooks, one step per cell, so you can stop at any cell and look at what Doris wrote. They live in the repository's `examples/` directory, with [`examples/doris-demos`](https://github.com/velodb-dev/dbt-for-apache-doris/tree/main/examples/doris-demos) as the entry point; its README has the full run instructions.
 
 ## Links
 
-- GitHub repository: [https://github.com/velodb/dbt-for-apache-doris](https://github.com/velodb/dbt-for-apache-doris)
-- 1.1.0 release: [https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.0](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.0)
+- GitHub repository: [https://github.com/velodb-dev/dbt-for-apache-doris](https://github.com/velodb-dev/dbt-for-apache-doris)
+- 1.1.0 release: [https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.0](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.0)
 - PyPI: [https://pypi.org/project/dbt-for-apache-doris/1.1.0/](https://pypi.org/project/dbt-for-apache-doris/1.1.0/)
-- Demo entry point: [https://github.com/velodb/dbt-for-apache-doris/tree/main/examples/doris-demos](https://github.com/velodb/dbt-for-apache-doris/tree/main/examples/doris-demos)
+- Demo entry point: [https://github.com/velodb-dev/dbt-for-apache-doris/tree/main/examples/doris-demos](https://github.com/velodb-dev/dbt-for-apache-doris/tree/main/examples/doris-demos)
 - Apache Doris all-in-one image: [https://doris.apache.org/community/developer-guide/all-in-one-image](https://doris.apache.org/community/developer-guide/all-in-one-image)

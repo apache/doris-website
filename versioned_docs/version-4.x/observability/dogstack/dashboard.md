@@ -70,7 +70,7 @@ If you have not configured a data source yet, follow these steps:
 
 ## **Importing prebuilt dashboards**
 
-We provide 4 [prebuilt dashboards](https://github.com/velodb/ai-observe-stack/tree/master/grafana-dashboard) covering common observability scenarios:
+We provide 4 [prebuilt dashboards](https://github.com/velodb-dev/ai-observe-stack/tree/master/grafana-dashboard) covering common observability scenarios:
 
 | Dashboard          | File                                | What it monitors                                |
 | ------------------ | ----------------------------------- | ---------------------------------------------- |

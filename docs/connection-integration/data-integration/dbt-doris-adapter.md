@@ -30,7 +30,7 @@ Source data must already be queryable through Doris, either in Internal Catalog 
 
 :::caution
 
-`dbt-for-apache-doris` is provided and maintained by VeloDB. It is not part of the Apache Doris project and is not released or endorsed by the Apache Doris community. Evaluate the adapter before using it in production, verify the integrity of the package and its release information, and follow the license of the third-party project. Report adapter issues to the [`dbt-for-apache-doris` project](https://github.com/velodb/dbt-for-apache-doris/issues).
+`dbt-for-apache-doris` is provided and maintained by VeloDB. It is not part of the Apache Doris project and is not released or endorsed by the Apache Doris community. Evaluate the adapter before using it in production, verify the integrity of the package and its release information, and follow the license of the third-party project. Report adapter issues to the [`dbt-for-apache-doris` project](https://github.com/velodb-dev/dbt-for-apache-doris/issues).
 
 :::
 
@@ -48,15 +48,15 @@ Source data must already be queryable through Doris, either in Internal Catalog 
 
 | Version |
 | --- |
-| [1.1.1](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1) |
-| [1.1.0](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.0) |
+| [1.1.1](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1) |
+| [1.1.0](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.0) |
 
 <!-- Knowledge Type: Operational Steps -->
 <!-- Use Case: Adapter installation / Installation verification -->
 
 ## Installation
 
-The following commands use the published [`v1.1.1` release](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1) as an installation example. To install another release, replace the version in the `pip` requirement.
+The following commands use the published [`v1.1.1` release](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1) as an installation example. To install another release, replace the version in the `pip` requirement.
 
 Install the adapter from PyPI in an isolated Python environment:
 
@@ -295,7 +295,7 @@ Iceberg `merge`, `microbatch`, and partitioned Seed reload require a Doris relea
 
 The adapter rejects model or column `constraints` declarations before writing a Table, View, Incremental, or MV target. Model contracts still check column names and types. Use `data_tests` such as `not_null` to check data after writing; these do not create database-enforced constraints.
 
-The [five runnable Doris demos](https://github.com/velodb/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos) cover models, tests, cross-database sources, incremental processing, snapshots, and asynchronous materialized views. The demo setup defaults to `dbt-for-apache-doris==1.1.1`.
+The [five runnable Doris demos](https://github.com/velodb-dev/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos) cover models, tests, cross-database sources, incremental processing, snapshots, and asynchronous materialized views. The demo setup defaults to `dbt-for-apache-doris==1.1.1`.
 
 <!-- Knowledge Type: Capability Reference / Configuration Parameters / Architecture Decision -->
 <!-- Use Case: Materialization selection / Incremental processing / Materialized views -->

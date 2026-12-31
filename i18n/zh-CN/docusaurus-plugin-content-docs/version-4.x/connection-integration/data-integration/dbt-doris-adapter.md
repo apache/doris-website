@@ -33,7 +33,7 @@
 
 :::caution
 
-`dbt-for-apache-doris` 由 VeloDB 提供和维护。它不属于 Apache Doris 项目，也不由 Apache Doris 社区发布或背书。生产使用前，请自行评估 Adapter，核验安装包完整性及发布信息，并遵守第三方项目许可证。Adapter 问题请反馈至 [`dbt-for-apache-doris` 项目](https://github.com/velodb/dbt-for-apache-doris/issues)。
+`dbt-for-apache-doris` 由 VeloDB 提供和维护。它不属于 Apache Doris 项目，也不由 Apache Doris 社区发布或背书。生产使用前，请自行评估 Adapter，核验安装包完整性及发布信息，并遵守第三方项目许可证。Adapter 问题请反馈至 [`dbt-for-apache-doris` 项目](https://github.com/velodb-dev/dbt-for-apache-doris/issues)。
 
 :::
 
@@ -51,15 +51,15 @@
 
 | 版本 |
 | --- |
-| [1.1.1](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1) |
-| [1.1.0](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.0) |
+| [1.1.1](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1) |
+| [1.1.0](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.0) |
 
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: Adapter 安装 / 安装结果验证 -->
 
 ## 安装 dbt-for-apache-doris
 
-以下命令以已发布的 [`v1.1.1`](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1) 为安装示例。安装其他版本时，请替换 `pip` 依赖中的版本号。
+以下命令以已发布的 [`v1.1.1`](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1) 为安装示例。安装其他版本时，请替换 `pip` 依赖中的版本号。
 
 建议在独立的 Python 虚拟环境中从 PyPI 安装 Adapter：
 
@@ -302,7 +302,7 @@ Iceberg 的 `merge`、`microbatch` 和分区 Seed 常规重载需要支持原生
 
 Adapter 会在写入 Table、View、Incremental 或 MV 目标前拒绝 Model 或字段上的 `constraints` 声明。Model Contract 仍会校验字段名称和类型。`not_null` 等 `data_tests` 可在写入后校验数据，但不会创建数据库约束。
 
-[五个可运行的 Doris Demo](https://github.com/velodb/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos) 展示了 Model、测试、跨 Database Source、增量处理、Snapshot 和异步物化视图。Demo 环境默认安装 `dbt-for-apache-doris==1.1.1`。
+[五个可运行的 Doris Demo](https://github.com/velodb-dev/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos) 展示了 Model、测试、跨 Database Source、增量处理、Snapshot 和异步物化视图。Demo 环境默认安装 `dbt-for-apache-doris==1.1.1`。
 
 <!-- 知识类型: 能力定义 / 配置参数 / 架构选型决策 -->
 <!-- 适用场景: Materialization 选型 / 增量加工 / 物化视图 -->
