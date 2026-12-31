@@ -38,6 +38,8 @@ Doris 持续导入支持 Amazon Aurora MySQL-Compatible Edition **5.6、5.7、8.
 | Binlog 是否开启 | `log_bin = ON` | `SHOW VARIABLES LIKE 'log_bin';` |
 | Binlog 格式 | `binlog_format = ROW` | `SHOW VARIABLES LIKE 'binlog_format';` |
 | Binlog 行镜像 | `binlog_row_image = FULL` | `SHOW VARIABLES LIKE 'binlog_row_image';` |
+| JSON 部分更新（MySQL 8.0.3 及以上） | `binlog_row_value_options = ''`（空字符串，默认值） | `SHOW VARIABLES LIKE 'binlog_row_value_options';` |
+| Binlog 事务压缩（MySQL 8.0.20 及以上） | `binlog_transaction_compression = OFF`（默认值） | `SHOW VARIABLES LIKE 'binlog_transaction_compression';` |
 | 同步用户 | 存在专用账户并具备复制权限 | 执行 `SHOW GRANTS FOR ...;` |
 | Binlog 保留时间 | 不少于 72 小时 | `CALL mysql.rds_show_configuration;` |
 
@@ -48,19 +50,23 @@ Doris 持续导入支持 Amazon Aurora MySQL-Compatible Edition **5.6、5.7、8.
 连接到 **Aurora 写入实例**，执行以下 SQL 检查 Binlog 状态：
 
 ```sql
--- Check if binlog is enabled
-SHOW VARIABLES LIKE 'log_bin';
-
--- Check binlog format
-SHOW VARIABLES LIKE 'binlog_format';
-
--- Check binlog row image
-SHOW VARIABLES LIKE 'binlog_row_image';
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+    'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris 持续导入不支持 Binlog 中的压缩事务和 JSON 部分更新，可能跳过这些变更而不报错。启用 `PARTIAL_JSON` 后，即使 `binlog_row_image = FULL`，MySQL 也可能只记录 JSON 值中发生变化的部分。
+
+这两个参数的全局值和各写入会话的值都应保持 MySQL 默认值。`SHOW SESSION VARIABLES` 只显示当前连接的设置，请在写入源表的会话中执行。旧版 MySQL 不会返回尚未引入的参数。
 
 根据返回结果选择后续路径：
 
-- 若 `log_bin = ON`、`binlog_format = ROW`、`binlog_row_image = FULL` 三者全部满足，**可直接跳到** [步骤四：创建同步用户](#步骤四创建同步用户)。
+- 若当前版本适用的 Binlog 参数均符合清单要求，可直接跳到[步骤四：创建同步用户](#步骤四创建同步用户)。
 - 否则，继续 [步骤二](#步骤二配置集群参数组) 通过集群参数组开启 Binlog。
 
 ## 步骤二：配置集群参数组
@@ -79,7 +85,7 @@ Aurora MySQL 不能直接修改运行参数，必须通过 **DB Cluster Paramete
 5. 搜索 `binlog_row_image`，将值设置为 `FULL`。
 6. 点击 **Save Changes** 保存。
 
-需要修改的关键参数汇总如下：
+Binlog 格式和行镜像的设置如下。
 
 | 参数名 | 推荐值 | 说明 |
 | :--- | :--- | :--- |
@@ -99,7 +105,7 @@ Aurora MySQL 不能直接修改运行参数，必须通过 **DB Cluster Paramete
 修改 `binlog_format` 参数需要重启 Aurora 写入实例才能生效。请在业务低峰期进行操作。
 :::
 
-重启完成后，重新执行 [步骤一](#步骤一检查当前-binlog-配置) 中的 SQL 进行确认，三项参数均应符合期望值。
+重启完成后，重新执行 [步骤一](#步骤一检查当前-binlog-配置) 中的 SQL 进行确认，当前版本适用的 Binlog 参数均应符合清单要求。
 
 ## 步骤四：创建同步用户
 

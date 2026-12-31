@@ -30,6 +30,8 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 | `log_bin` | `ON` |
 | `binlog_format` | `ROW` |
 | `binlog_row_image` | `FULL` |
+| `binlog_row_value_options`（MySQL 8.0.3 及以上） | `''`（空字符串，默认值） |
+| `binlog_transaction_compression`（MySQL 8.0.20 及以上） | `OFF`（默认值） |
 | 同步用户 | 有源库 `SELECT` 权限和全局 `REPLICATION SLAVE`、`REPLICATION CLIENT` 权限 |
 | Binlog 保留时间 | 覆盖预期的最长中断时间和同步延迟 |
 | 网络和 TLS | Doris FE 和 BE 上的 CDC Client 可通过 TLS 访问源实例的 `3306` 端口。使用公网时，在 [Azure 防火墙](https://learn.microsoft.com/zh-cn/azure/mysql/security/security-how-to-manage-firewall-portal)中放行其出口 IP。使用私网时，检查路由和 DNS。 |
@@ -39,9 +41,20 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 新建 MySQL 连接，检查参数的生效值。
 
 ```sql
-SHOW GLOBAL VARIABLES WHERE Variable_name IN ('log_bin', 'binlog_format', 'binlog_row_image', 'binlog_expire_logs_seconds');
-SHOW SESSION VARIABLES LIKE 'binlog_row_image';
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+    'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression',
+    'binlog_expire_logs_seconds'
+);
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris 持续导入不支持 Binlog 中的压缩事务和 JSON 部分更新，可能跳过这些变更而不报错。启用 `PARTIAL_JSON` 后，即使 `binlog_row_image = FULL`，MySQL 也可能只记录 JSON 值中发生变化的部分。
+
+这两个参数的全局值和各写入会话的值都应保持 MySQL 默认值。`SHOW SESSION VARIABLES` 只显示当前连接的设置，请在写入源表的会话中执行。旧版 MySQL 不会返回尚未引入的参数。
 
 预期 `log_bin = ON`、`binlog_format = ROW`，且全局和新会话的 `binlog_row_image` 均为 `FULL`。
 
@@ -52,7 +65,7 @@ SHOW SESSION VARIABLES LIKE 'binlog_row_image';
 
     ![Azure MySQL 服务器参数页面，显示 binlog_row_image 设置为 full 和保存按钮](/images/next/data-operate/streaming-job/azure-mysql-binlog-settings.png)
 
-3. 重新连接 MySQL，再次检查全局和新会话的 `binlog_row_image`。
+3. 重新连接 MySQL，再次执行步骤一的检查。
 
 具体操作见[配置服务器参数](https://learn.microsoft.com/zh-cn/azure/mysql/flexible-server/how-to-configure-server-parameters-portal)。
 

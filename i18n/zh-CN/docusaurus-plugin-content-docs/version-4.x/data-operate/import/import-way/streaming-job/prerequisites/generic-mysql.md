@@ -26,6 +26,8 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 | 检查项 | 要求 |
 | --- | --- |
 | Binlog | `log_bin = ON`、`binlog_format = ROW`、`binlog_row_image = FULL` |
+| JSON 部分更新（MySQL 8.0.3 及以上） | `binlog_row_value_options = ''`（空字符串，默认值） |
+| Binlog 事务压缩（MySQL 8.0.20 及以上） | `binlog_transaction_compression = OFF`（默认值） |
 | Binlog 保留时间 | 覆盖预期的最长中断时间和同步延迟 |
 | 同步用户 | 有源库的 `SELECT` 权限以及全局 `REPLICATION SLAVE`、`REPLICATION CLIENT` 权限 |
 | 源表 | 每张待同步的表都有主键 |
@@ -33,16 +35,23 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 
 ## 步骤一：检查当前 Binlog 配置
 
-新建 MySQL 连接并执行以下 SQL。
+在 MySQL 源库执行以下 SQL。
 
 ```sql
-SHOW GLOBAL VARIABLES
-WHERE Variable_name IN (
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
     'server_id', 'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression',
     'binlog_expire_logs_seconds', 'expire_logs_days'
 );
-SHOW SESSION VARIABLES WHERE Variable_name IN ('binlog_format', 'binlog_row_image');
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris 持续导入不支持 Binlog 中的压缩事务和 JSON 部分更新，可能跳过这些变更而不报错。启用 `PARTIAL_JSON` 后，即使 `binlog_row_image = FULL`，MySQL 也可能只记录 JSON 值中发生变化的部分。
+
+这两个参数的全局值和各写入会话的值都应保持 MySQL 默认值。`SHOW SESSION VARIABLES` 只显示当前连接的设置，请在写入源表的会话中执行。旧版 MySQL 不会返回尚未引入的参数。
 
 确认 `server_id` 非零，且在复制拓扑中唯一。`binlog_format` 的全局值和会话值均应为 `ROW`，`binlog_row_image` 的全局值和会话值均应为 `FULL`。
 
@@ -58,9 +67,11 @@ binlog_format = ROW
 binlog_row_image = FULL
 ```
 
+如果配置文件启用了 `PARTIAL_JSON` 或事务压缩，请移除相应配置以恢复默认值。
+
 在同一段配置 Binlog 保留时间。以保留 3 天为例，MySQL 8.0 及以上使用 `binlog_expire_logs_seconds = 259200`，MySQL 5.6 和 5.7 使用 `expire_logs_days = 3`。实际保留时间应覆盖预期的最长中断时间和同步延迟。如果已保存的位点所在文件被清理，Doris 将无法从该位点恢复。参见 [MySQL Binlog 参数](https://dev.mysql.com/doc/refman/8.4/en/replication-options-binary-log.html)。
 
-在维护窗口重启 MySQL 以应用配置文件，再执行步骤一的查询。运行期间修改全局 `binlog_format` 或 `binlog_row_image` 时，新会话会使用修改后的值。如果通过这种方式生效且未重启，请重新建立已有的写入连接。
+在维护窗口重启 MySQL 以应用配置文件，再执行步骤一的查询。如果在运行期间修改全局设置，请重新建立已有的写入连接并核对会话值。
 
 ## 步骤三：创建同步用户
 

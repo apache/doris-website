@@ -30,6 +30,8 @@ This guide prepares Azure Database for MySQL Flexible Server as a source for Dor
 | `log_bin` | `ON` |
 | `binlog_format` | `ROW` |
 | `binlog_row_image` | `FULL` |
+| `binlog_row_value_options` (MySQL 8.0.3 and later) | `''` (empty string, default) |
+| `binlog_transaction_compression` (MySQL 8.0.20 and later) | `OFF` (default) |
 | Sync user | `SELECT` on the source database and global `REPLICATION SLAVE` and `REPLICATION CLIENT` privileges |
 | Binlog retention | Covers the longest expected interruption and replication lag |
 | Network and TLS | The Doris FE and the CDC Client on the BE can reach the source on port `3306` over TLS. For public access, allow their outbound IP addresses in the [Azure firewall](https://learn.microsoft.com/en-us/azure/mysql/security/security-how-to-manage-firewall-portal). For private access, verify routing and DNS. |
@@ -39,9 +41,20 @@ This guide prepares Azure Database for MySQL Flexible Server as a source for Dor
 Open a new MySQL connection and check the effective values.
 
 ```sql
-SHOW GLOBAL VARIABLES WHERE Variable_name IN ('log_bin', 'binlog_format', 'binlog_row_image', 'binlog_expire_logs_seconds');
-SHOW SESSION VARIABLES LIKE 'binlog_row_image';
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+    'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression',
+    'binlog_expire_logs_seconds'
+);
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris continuous load may silently skip unsupported binlog events such as compressed transactions and partial JSON updates. With `PARTIAL_JSON` enabled, MySQL can log just the changes to a JSON value even when `binlog_row_image = FULL`.
+
+Keep both options at their MySQL defaults globally and in all writer sessions. Run `SHOW SESSION VARIABLES` on each writer connection to check its settings. Older MySQL versions omit variables they do not support.
 
 Expect `log_bin = ON` and `binlog_format = ROW`. The global and session `binlog_row_image` values should both be `FULL`.
 
@@ -52,7 +65,7 @@ Expect `log_bin = ON` and `binlog_format = ROW`. The global and session `binlog_
 
     ![Azure MySQL Server parameters showing binlog_row_image set to full and the Save button](/images/next/data-operate/streaming-job/azure-mysql-binlog-settings.png)
 
-3. Open a new MySQL connection and check the global and session values for `binlog_row_image` again.
+3. Reconnect and repeat the checks in Step 1.
 
 For details, see [Configure server parameters](https://learn.microsoft.com/en-us/azure/mysql/flexible-server/how-to-configure-server-parameters-portal).
 

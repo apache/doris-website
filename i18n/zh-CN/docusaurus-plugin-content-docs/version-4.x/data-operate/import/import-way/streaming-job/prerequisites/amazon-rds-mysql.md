@@ -38,6 +38,8 @@ Doris 持续导入支持从 Amazon RDS MySQL 同步数据，兼容版本包括 *
 | `log_bin` | `ON` | Binlog 已开启 |
 | `binlog_format` | `ROW` | 以行模式记录变更 |
 | `binlog_row_image` | `FULL` | 记录完整的行镜像 |
+| `binlog_row_value_options` | `''`（空字符串，默认值） | JSON 部分更新（MySQL 8.0.3 及以上） |
+| `binlog_transaction_compression` | `OFF`（默认值） | Binlog 事务压缩（MySQL 8.0.20 及以上） |
 | 同步用户 | 已创建 | 拥有 `SELECT`、`REPLICATION SLAVE`、`REPLICATION CLIENT` 权限 |
 | Binlog 保留时间 | 至少 72 小时 | 防止日志过早清理导致同步中断 |
 
@@ -50,19 +52,23 @@ Doris 持续导入支持从 Amazon RDS MySQL 同步数据，兼容版本包括 *
 连接到 RDS 实例后执行以下 SQL：
 
 ```sql
--- Check if binlog is enabled
-SHOW VARIABLES LIKE 'log_bin';
-
--- Check binlog format
-SHOW VARIABLES LIKE 'binlog_format';
-
--- Check binlog row image
-SHOW VARIABLES LIKE 'binlog_row_image';
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+    'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris 持续导入不支持 Binlog 中的压缩事务和 JSON 部分更新，可能跳过这些变更而不报错。启用 `PARTIAL_JSON` 后，即使 `binlog_row_image = FULL`，MySQL 也可能只记录 JSON 值中发生变化的部分。
+
+这两个参数的全局值和各写入会话的值都应保持 MySQL 默认值。`SHOW SESSION VARIABLES` 只显示当前连接的设置，请在写入源表的会话中执行。旧版 MySQL 不会返回尚未引入的参数。
 
 **判断方式**：
 
--   若 `log_bin = ON`、`binlog_format = ROW`、`binlog_row_image = FULL`，则无需额外配置，可直接跳至 [步骤四：创建同步用户](#步骤四创建同步用户)。
+-   若当前版本适用的 Binlog 参数均符合清单要求，可直接跳至[步骤四：创建同步用户](#步骤四创建同步用户)。
 -   若任一项不满足，请继续执行步骤二与步骤三。
 
 ## 步骤二：创建并配置参数组
@@ -81,7 +87,7 @@ SHOW VARIABLES LIKE 'binlog_row_image';
 5.  同样搜索 `binlog_row_image`，将值设置为 `FULL`。
 6.  点击 **Save Changes** 保存。
 
-需要修改的参数汇总如下：
+Binlog 格式和行镜像的设置如下。
 
 | 参数名 | 目标值 | 作用 |
 | --- | --- | --- |
