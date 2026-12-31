@@ -64,8 +64,8 @@ Routine Load는 두 단계의 스케줄링 모델을 사용합니다.
 | 상태 | 의미 |
 | -------------- | ---------------------------------------------------------------- |
 | NEED_SCHEDULE | 최초 스케줄링을 기다리거나 재스케줄링이 필요한 상태 |
-| RUNNING | 정상적으로 데이터를 소비하는 상태 |
-| PAUSED | 사용자 요청 또는 예외로 일시 중지된 상태로, 자동 재개 가능 |
+| RUNNING | Task가 생성된 상태. 데이터 소비 여부는 진행 상황에서 확인할 수 있음 |
+| PAUSED | 사용자 요청 또는 예외로 일시 중지된 상태. 자동 재개 여부는 일시 중지 원인에 따라 달라짐 |
 | CANCELLED | 데이터베이스 또는 테이블 삭제와 같은 복구 불가능한 오류로 종료된 상태 |
 | STOPPED | 수동으로 중지되어 복구할 수 없는 상태 |
 
@@ -73,7 +73,7 @@ Routine Load는 두 단계의 스케줄링 모델을 사용합니다.
 
 스케줄링 스레드는 매 스케줄링 주기(10s)마다 Job 상태에 따라 다음 작업을 수행합니다.
 
-- **NEED_SCHEDULE:** 토픽 메타데이터(파티션 수, 시작 오프셋)를 가져오고, 다음 공식에 따라 Task를 분할한 뒤 `needScheduleTasksQueue`에 넣어 Task 스케줄링 스레드가 스케줄링을 시작할 때까지 대기시킵니다.
+- **NEED_SCHEDULE:** 토픽 메타데이터(파티션 수, 시작 오프셋)를 가져오고, 다음 공식에 따라 Job을 Task로 나눈 뒤 `needScheduleTasksQueue`에 넣어 Task 스케줄링 스레드가 스케줄링을 시작할 때까지 대기시킵니다.
 
     ```Plain
     taskNum = min(topic_partition_num,
@@ -83,13 +83,13 @@ Routine Load는 두 단계의 스케줄링 모델을 사용합니다.
 
 - **RUNNING:** 토픽 메타데이터를 주기적으로 가져오며, 파티션 수가 변경되면 즉시 재스케줄링합니다.
 
-- **PAUSED:** Job의 고가용성을 보장하기 위해 자동 재개 메커니즘을 사용합니다. 예기치 않게 일시 중지되면 Routine Load Scheduler 스레드가 Job의 자동 재개를 시도합니다. Kafka의 예기치 않은 중단이나 그 밖의 원인으로 Kafka가 작동하지 않는 경우, 자동 재개 메커니즘은 Kafka가 복구된 후 수동 개입 없이 데이터 적재 Job이 정상적으로 계속 실행되도록 합니다. 단, 다음 세 가지 경우에는 Job이 자동으로 재개되지 **않습니다**.
+- **PAUSED:** Job의 고가용성을 보장하기 위해 자동 재개 메커니즘을 사용합니다. 예기치 않게 일시 중지되면 Routine Load Scheduler 스레드가 Job의 자동 재개를 시도합니다. Kafka의 일시적인 장애가 해소되면 수동 개입 없이 Job이 재개될 수 있습니다. 다음 세 가지 경우에는 Job이 자동으로 재개되지 **않습니다**.
 
     1. 사용자가 `PAUSE ROUTINE LOAD` 명령을 수동으로 실행한 경우.
-    2. 데이터 품질 문제가 있는 경우.
-    3. 데이터베이스 또는 테이블 삭제처럼 자동으로 복구할 수 없는 경우.
+    2. Job이 `max_error_number` 또는 `max_filter_ratio`로 설정한 한도를 초과한 경우.
+    3. 오프셋이 범위를 벗어났거나 JSON 경로가 유효하지 않은 경우처럼 자동으로 복구할 수 없는 경우.
 
-    이 세 가지 경우를 제외하면 일시 중지된 모든 Job은 자동 재개를 시도합니다.
+    `ReasonOfStateChanged`에서 이 경우에 해당하는 오류 코드는 각각 100, 102, 105입니다. 그 외의 오류 코드로 일시 중지된 Job은 자동 재개를 시도합니다.
 
 - **CANCELLED / STOPPED:** 일정 시간이 지난 후 리소스를 회수합니다.
 
@@ -113,12 +113,26 @@ Task 스케줄링은 다음 조건 중 하나를 충족해야 합니다.
 
 다음 조건 중 하나라도 충족되면 현재 Task가 종료됩니다.
 
-- `max_batch_interval`에 설정된 시간에 도달한 경우.
-- `max_batch_rows`에 설정된 행 수에 도달한 경우.
-- `max_batch_size`에 설정된 바이트 크기에 도달한 경우.
-- Kafka EOF를 읽어 스트림 끝에 도달한 경우.
+- 경과 시간이 `max_batch_interval`에 도달합니다.
+- Kafka 메시지 수가 `max_batch_rows`에 도달합니다.
+- 바이트 크기가 `max_batch_size`에 도달합니다.
+- Kafka에서 EOF를 읽어 스트림의 끝까지 소비합니다.
+
+Job의 데이터 소비가 밀리면 Doris는 앞의 세 가지 한도를 높일 수 있습니다. [Adaptive Batching](#213-adaptive-batching)을 참조하세요.
 
 Task가 종료되면 트랜잭션을 커밋하고, 즉시 새 Task를 생성하여 다음 스케줄링을 기다리는 큐에 넣습니다. 이를 통해 데이터를 지속적으로 소비합니다.
+
+#### 2.1.3 적응형 배치
+
+Job의 데이터 소비가 밀리면 Doris는 Task의 한도를 높여 트랜잭션마다 더 많은 데이터를 적재하도록 합니다. Task에 할당된 Kafka 파티션의 소비 지연량 합계가 `max_batch_rows`와 메시지 20,000,000개 중 더 큰 값을 초과하면 적응형 배치가 적용됩니다.
+
+| 한도 | 적용값 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 시간 | `max_batch_interval`과 FE 설정 `routine_load_adaptive_min_batch_interval_sec`(기본값 360초) 중 더 큰 값 |
+| Kafka 메시지 수 | `max_batch_rows`와 20,000,000 중 더 큰 값 |
+| 바이트 | `max_batch_size`와 1 GB 중 더 큰 값 |
+
+FE 기본 설정에서는 적응형 배치가 적용되는 동안 `max_batch_interval`을 360초 미만으로 설정해도 효과가 없습니다.
 
 ### 2.2 Exactly Once 시맨틱 {#22-exactly-once-semantics}
 
@@ -152,11 +166,13 @@ Routine Load는 "소비 진행 상황 영속화"와 "커밋 검증"이라는 두
 
 Routine Load의 기본 매개변수는 대부분의 시나리오에 적합합니다. 수동 튜닝은 다음 세 가지 대표적인 시나리오에서만 필요합니다.
 
-| 시나리오 | 권장 매개변수 변경 사항 |
+| 시나리오 | 권장 파라미터 변경 |
 | --------------------------------- | ------------------------------------------------------------------- |
-| 낮은 지연 시간이 필요한 경우 | `max_batch_interval`을 기본값인 60s보다 작게 설정 |
-| 데이터량이 적고 리소스 사용량에 민감한 경우 | `desired_concurrent_number`를 줄임 |
-| 높은 처리량이 필요한 경우 | `max_batch_interval`을 기본값인 60s에서 120-180s로 늘림 |
+| 낮은 지연 시간이 필요한 경우 | `max_batch_interval`을 기본값인 60s보다 낮춥니다. |
+| 데이터량이 적고 리소스 사용량에 민감한 경우 | `desired_concurrent_number`를 낮춥니다. |
+| 높은 처리량이 필요한 경우 | 배치가 시간 한도에 먼저 도달하면 `max_batch_interval`을 늘려 테스트합니다. |
+
+[Adaptive batching](#213-adaptive-batching)은 Job의 데이터 소비가 밀리면 배치 시간 한도를 360초로 늘립니다. 이렇게 한도가 이미 높아진 배치에서는 `max_batch_interval`을 360초보다 크게 설정해야 효과가 있습니다.
 
 ## 4. 일반적인 문제 해결 {#4-common-troubleshooting}
 
@@ -176,7 +192,10 @@ Routine Load의 기본 매개변수는 대부분의 시나리오에 적합합니
 
 **단계 2: 처리량 한도 도달 여부 확인**
 
-BE 로그를 통해 처리량 한도에 도달했는지 확인합니다. `consumer group done` 로그 항목을 검색하세요. `left_time / left_rows / left_bytes` 값은 어떤 임계값에 먼저 도달했는지 보여 주므로, 이에 따라 `max_batch_size` 또는 `max_batch_rows`를 늘릴 수 있습니다.
+BE 로그에서 `consumer group done`을 검색합니다.
+
+- `left_time`, `left_rows`, `left_bytes` 중 양수가 아닌 값이 있으면 배치가 각각 시간, 메시지 수, 바이트 한도에 도달했음을 뜻합니다.
+- 로그 줄에 `eos: 1`이 표시되고 세 값이 모두 양수이면 Task가 한도에 도달하기 전에 종료된 것입니다. 대개 읽을 수 있는 메시지를 모두 읽은 경우이지만, 데이터 소비에 실패했을 수도 있습니다. `Lag`가 여전히 높으면 같은 BE 로그에서 해당 Job ID와 함께 기록된 `consuming failed`를 검색하고, 비슷한 시각에 `kafka consume failed`가 기록되었는지도 확인합니다.
 
 ```C++
 consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, received rows=2679540, received bytes=2147484043, eos: 0, left_time: 25996, left_rows: 17320460, left_bytes: -395, blocking get time(us): 949236, blocking put time(us): 28730419, id=69616a41fc064f1e-a93ff0ddd217f0a0, job_id=48121487, txn_id=61763720, label=ods_hq_market_unique_jobs_0-48121487-69616a41fc064f1e-a93ff0ddd217f0a0-61763720, elapse(s)=34
@@ -184,10 +203,14 @@ consumer group done: 894fc32d5b9d3e93-7387a02da6dafd88. consume time(ms)=34004, 
 
 위 예시에서 `left_bytes: -395`는 `max_batch_size`가 한도에 도달하여 배치가 34초 내에 종료되었음을 나타냅니다. 이 경우 `max_batch_size`를 적절히 늘려 `max_batch_interval` 내에 단일 배치에서 가능한 한 많은 데이터를 적재하면 처리량을 높일 수 있습니다.
 
+같은 Task의 `start consumer group` 로그 줄에서 적용된 한도를 확인할 수 있습니다. 예를 들어 `max_batch_interval`이 60초인데 해당 줄에 `max time(ms): 360000`이 표시되면 [adaptive batching](#213-adaptive-batching)이 적용된 것입니다.
+
 **단계 3: 동시 실행 수 및 처리량 늘리기**
 
-- `desired_concurrent_number`를 토픽의 파티션 수에 맞게 늘립니다.
-- `max_batch_interval`(예: 120s에서 180s로), `max_batch_size` 또는 `max_batch_rows`를 적절히 늘려 트랜잭션당 데이터량과 배치당 데이터량을 늘리고 트랜잭션 오버헤드를 줄입니다.
+- `desired_concurrent_number`는 현재 값이 구독 중인 파티션 수와 `max_routine_load_task_concurrent_num`보다 모두 작을 때만 늘립니다. 데이터가 몰리는 파티션 하나를 같은 Job 내의 여러 Task로 나누어 처리할 수는 없습니다.
+- 배치 크기를 늘려 커밋 오버헤드를 줄일 수 있다면, 먼저 도달한 한도를 높입니다. [adaptive batching](#213-adaptive-batching)이 적용되는 동안에는 새 값이 이미 높아진 한도를 초과해야 효과가 있습니다. `max_batch_interval`을 줄이면 지연 시간을 낮출 수 있지만, 배치가 시간 한도에 도달해 종료되는 경우에는 커밋 빈도가 높아집니다.
+
+동시성을 테스트하고 그 결과를 측정하는 방법은 [How do I test a throughput change?](../import-way/routine-load-manual.md#how-do-i-test-a-throughput-change)를 참조하세요.
 
 ### 4.2 예기치 않은 Task 일시 중지 {#42-task-unexpectedly-paused}
 
@@ -207,7 +230,7 @@ Routine Load에는 자동 재개 메커니즘이 내장되어 있어, 예기치 
 
 **Q2: PAUSED 상태의 Job은 자동으로 재개되나요?**
 
-예기치 않은 일시 중지는 대부분 자동으로 재개됩니다. 다만 다음 세 가지 경우에는 자동으로 재개되지 **않습니다**. `PAUSE ROUTINE LOAD`를 수동으로 실행한 경우, 데이터 품질 문제가 있는 경우, 데이터베이스 또는 테이블 삭제와 같은 복구 불가능한 오류가 발생한 경우입니다.
+스케줄러는 일시적인 장애가 발생하면 재시도할 수 있습니다. Job을 수동으로 일시 중지했거나 오류 임계값을 초과했거나, 오프셋이나 JSON 경로가 유효하지 않은 등의 오류가 발생했다면 개입이 필요합니다.
 
 **Q3: Task 수는 무엇으로 결정되나요?**
 
@@ -215,7 +238,7 @@ Routine Load에는 자동 재개 메커니즘이 내장되어 있어, 예기치 
 
 **Q4: `max_batch_interval`은 언제 늘려야 하나요?**
 
-높은 처리량이 필요한 시나리오에서는 기본값인 60s에서 120s-180s로 늘리면 트랜잭션당 데이터량을 늘릴 수 있습니다. 이를 통해 트랜잭션 오버헤드를 줄이고 전체 처리량을 높일 수 있습니다.
+배치가 시간 한도에 먼저 도달한다면 이 값을 늘려 커밋 오버헤드를 줄일 수 있지만, 지연 시간은 길어집니다. [adaptive batching](#213-adaptive-batching)이 적용되는 동안에는 360초를 초과하는 값만 효과가 있습니다.
 
 **Q5: 로그의 `out of range` 오류는 무엇을 의미하나요?**
 
