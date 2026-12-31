@@ -15,7 +15,9 @@ Open `/community/awards/2026/#github/morningman` to check a personal card. The d
 
 ## Updating the roster
 
-The contributor snapshot covers merged pull requests across 16 repositories from January 1 through December 23, 2026 at 06:15 UTC, excluding automated accounts. Each badge has its own link, even when a person appears in more than one section. Preserve the existing role and handle slugs when editing display text. Lists sort by displayed name, using GitHub logins for members and contributors.
+The snapshot includes authors of pull requests merged into any branch of `apache/doris` or the 15 `apache/doris-*` repositories from January 1 through December 31, 2026 at 23:17 UTC. It excludes automated accounts and counts each GitHub login once, ignoring case. Keep the [year in review](../../../blog/apache-doris-2026-year-in-review.md) and the [recap map](../../community-recap/2026/places.json) in sync with the roster.
+
+Each badge has its own link, even when a person appears in more than one section. Preserve the existing role and handle slugs when editing display text. Lists sort by displayed name, using GitHub logins for members and contributors.
 
 - `roster.json` holds public display data and explicit image positions. A member's `id` is their Apache ID. Their `login` looks up their avatar in the `github` contributor list. For members outside that snapshot, set `avatar` on the member without adding a contributor.
 - Check new members against [Doris board reports](https://www.apache.org/foundation/board/minutes/Doris.html), [ASF project metrics](https://projects.apache.org/metrics/project.html?id=doris) and the [ASF roster](https://people.apache.org/committers-by-project.html#doris). The metrics alone miss existing ASF committers who join Doris, including `zhengshengjun` in September 2026. Use the [committee roster](https://whimsy.apache.org/public/committee-info.json) for PMC appointments.

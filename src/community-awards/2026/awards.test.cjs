@@ -55,10 +55,10 @@ test('all recognitions have unique, role-specific links and the expected badges'
         'pmc-member': 1,
         committer: 20,
         'active-contributor-2026': 104,
-        contributor: 263,
+        contributor: 272,
     });
     assert.equal(shareKey(people.find(p => p.git && p.id === 'morningman')), 'contributor/morningman');
-    assert.equal(new Set(ids.map(s => s.toLowerCase())).size, 263);
+    assert.equal(new Set(ids.map(s => s.toLowerCase())).size, ids.length);
     assert.equal(new Set(members.map(m => m.id)).size, members.length);
     members.forEach(({ login, id, avatar }, i) => {
         const member = people[firstMember + i];
@@ -72,6 +72,15 @@ test('all recognitions have unique, role-specific links and the expected badges'
             assert.equal(member.avatar, avatar);
         }
     });
+});
+
+test('the year in review links to every contributor in the same order as the awards directory', () => {
+    const article = fs.readFileSync(path.join(root, 'blog/apache-doris-2026-year-in-review.md'), 'utf8');
+    const heading = `### Thank You to All ${ids.length} Contributors`;
+    assert.ok(article.includes(heading));
+    const section = article.slice(article.indexOf(heading));
+    const profiles = Array.from(section.matchAll(/\[([\w-]+)\]\(https:\/\/github\.com\/\1\)/g), match => match[1]);
+    assert.deepEqual(profiles, ids);
 });
 
 test('all five lists are alphabetical by displayed name and open the matching recognition', () => {
@@ -154,7 +163,7 @@ test('portrait positions resolve to complete, non-overlapping image tiles', asyn
         if (entries.has(tile)) assert.equal(entries.get(tile), name);
         entries.set(tile, name);
     }
-    assert.equal(entries.size, 381);
+    assert.equal(entries.size, 390);
 });
 
 test('portraits, company marks, crew and partners resolve with or without the trailing slash', () => {
@@ -216,7 +225,7 @@ test('the initial HTML contains the complete roster, individual partners and onl
     assert.equal($('#members .member').length, members.length);
     assert.match($('#members .intro').text(), /new PMC member and 20 new committers/);
     assert.equal($('#voices .voice').length, 104);
-    assert.equal($('#contributors .contributor').length, 263);
+    assert.equal($('#contributors .contributor').length, ids.length);
     const partners = $('#partners .partner-mark');
     assert.equal(partners.length, 60);
     for (const attr of ['aria-label', 'href']) {
@@ -253,7 +262,7 @@ test('the initial HTML contains the complete roster, individual partners and onl
         assert.ok(!assets.has(tile.src), 'Only individual portraits should ship to browsers');
         avatars.add(tile.url);
     }
-    assert.equal(avatars.size, 381);
+    assert.equal(avatars.size, 390);
     for (const [url, size] of [['assets/github-0.webp', 160], ['assets/portrait-111.webp', 272]]) {
         const image = await loadImage(assets.get(url));
         assert.equal(image.width, size);

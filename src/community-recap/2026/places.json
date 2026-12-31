@@ -36,6 +36,7 @@
     {"name":"Montreal","lat":45.5,"lon":-73.57,"country":"Canada","contributor":true,"dates":[]},
     {"name":"Phoenix","lat":33.45,"lon":-112.07,"country":"United States","contributor":true,"dates":[]},
     {"name":"Pilani","lat":28.37,"lon":75.6,"country":"India","contributor":true,"dates":[]},
+    {"name":"Pimpri-Chinchwad","lat":18.62,"lon":73.8,"country":"India","contributor":true,"dates":[]},
     {"name":"Pune","lat":18.52,"lon":73.86,"country":"India","contributor":true,"dates":[]},
     {"name":"San Francisco","lat":37.77,"lon":-122.42,"country":"United States","contributor":true,"dates":["02-11","05-20","06-23"]},
     {"name":"São Paulo","lat":-23.55,"lon":-46.63,"country":"Brazil","contributor":true,"dates":[]},

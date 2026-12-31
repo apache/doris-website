@@ -1,6 +1,6 @@
 ---
 title: 'Apache Doris 2026 Year in Review'
-summary: 'See what 263 contributors built across 30 releases, from trace search to lakehouse updates.'
+summary: 'See what 272 contributors built across 30 releases, from trace search to lakehouse updates.'
 description: 'Explore Apache Doris 4.1 and 4.2, hybrid search, real-time ingestion, Iceberg and Paimon updates, and stories from the Doris community in 23 cities.'
 picked: "true"
 order: "1"
@@ -38,7 +38,7 @@ under the License.
 
 *What we built together*
 
-In 2026, **263 people** had pull requests merged into the Apache Doris repositories. Many more gave talks, organized meetups, and helped newcomers get started. Together we published **30 releases** and met in person in **23 cities**, from Singapore in January to Astana and Chongqing in December.
+In 2026, **272 people** had pull requests merged into the Apache Doris repositories. Many more gave talks, organized meetups, and helped newcomers get started. Together we published **30 releases** and met in person in **23 cities**, from Singapore in January to Astana and Chongqing in December.
 
 ## What Is Apache Doris
 
@@ -275,13 +275,13 @@ For details on each version, see the [release notes](https://doris.apache.org/re
 
 ## A Truly Global Community
 
-Contributors listed **41 places in 19 countries** on their public GitHub profiles.
+Contributors listed **42 places in 19 countries** on their public GitHub profiles.
 
-![Contributors listed 41 places in 19 countries on GitHub. In-person events took place in 23 cities.](/images/blogs/apache-doris-2026-year-in-review/community-map.jpg)
+![Contributors listed 42 places in 19 countries on GitHub. In-person events took place in 23 cities.](/images/blogs/apache-doris-2026-year-in-review/community-map-42.jpg)
 
 - **Americas** · San Francisco, Los Angeles, Irvine, Las Vegas, Cedar City, Phoenix, Cambridge (Massachusetts), Vancouver, Toronto, Montreal, Campeche, São Paulo, Argentina
 - **Europe** · London, Berlin, Copenhagen, Stockholm, Grenoble, Málaga, Istanbul
-- **Central, South, and Southeast Asia** · Bukhara, Delhi, Gurugram, Pilani, Pune, Hyderabad, Bengaluru, Bangkok, Ho Chi Minh City, Singapore, Indonesia
+- **Central, South, and Southeast Asia** · Bukhara, Delhi, Gurugram, Pilani, Pimpri-Chinchwad, Pune, Hyderabad, Bengaluru, Bangkok, Ho Chi Minh City, Singapore, Indonesia
 - **East Asia** · Beijing, Shanghai, Hangzhou, Suzhou, Wuhu, Wuhan, Chengdu, Xi'an, Shenzhen, Guangzhou
 
 We held Doris meetups and joined events hosted by other communities, including Apache Polaris and AWS user groups. We also held a hackathon at Community Over Code in Glasgow.
@@ -304,11 +304,11 @@ The [2026 Community Awards](/community/awards/2026/) celebrate the people who wr
 
 Once your first contribution is merged, you are an Apache Doris Contributor and can claim a [community badge](https://doris.apache.org/community/how-to-contribute/community-badges/). People who contribute over a long time may be invited to become a Committer or a PMC member.
 
-### Thank You to All 263 Contributors
+### Thank You to All 272 Contributors
 
-![Pip presents a thank-you note to all 263 Apache Doris contributors.](/images/blogs/apache-doris-2026-year-in-review/contributors.jpg)
+![Pip presents a thank-you note to all 272 Apache Doris contributors.](/images/blogs/apache-doris-2026-year-in-review/contributors-272.jpg)
 
-Thank you to everyone who had a pull request merged into an Apache Doris repository in 2026. Find all 263 contributors in the [Community Awards gallery](/community/awards/2026/#contributors) or select a name below to visit their GitHub profile.
+Thank you to everyone who had a pull request merged into an Apache Doris repository in 2026. Find all 272 contributors in the [Community Awards gallery](/community/awards/2026/#contributors) or select a name below to visit their GitHub profile.
 
 [0AyanamiRei](https://github.com/0AyanamiRei) · [924060929](https://github.com/924060929)
 
@@ -318,13 +318,13 @@ Thank you to everyone who had a pull request merged into an Apache Doris reposit
 
 [caidashi](https://github.com/caidashi) · [CalvinKirs](https://github.com/CalvinKirs) · [cambyzju](https://github.com/cambyzju) · [caoliang-web](https://github.com/caoliang-web) · [catpineapple](https://github.com/catpineapple) · [cheonsija](https://github.com/cheonsija) · [ChetanChekuri](https://github.com/ChetanChekuri) · [ChocZoe](https://github.com/ChocZoe) · [chrislusf](https://github.com/chrislusf) · [codeDing18](https://github.com/codeDing18) · [Cq-study](https://github.com/Cq-study) · [csun5285](https://github.com/csun5285) · [curiosity-hyf](https://github.com/curiosity-hyf)
 
-[dataroaring](https://github.com/dataroaring) · [deardeng](https://github.com/deardeng) · [dewanshshekhar](https://github.com/dewanshshekhar) · [dh-cloud](https://github.com/dh-cloud) · [diggle1](https://github.com/diggle1) · [driskell](https://github.com/driskell) · [dtkavin](https://github.com/dtkavin) · [dzr171712](https://github.com/dzr171712)
+[daluan217](https://github.com/daluan217) · [dataroaring](https://github.com/dataroaring) · [deardeng](https://github.com/deardeng) · [dewanshshekhar](https://github.com/dewanshshekhar) · [dh-cloud](https://github.com/dh-cloud) · [diggle1](https://github.com/diggle1) · [driskell](https://github.com/driskell) · [dtkavin](https://github.com/dtkavin) · [dzr171712](https://github.com/dzr171712)
 
-[ecniiv](https://github.com/ecniiv) · [eldenmoon](https://github.com/eldenmoon) · [englefly](https://github.com/englefly) · [EscaperLL](https://github.com/EscaperLL) · [Ezequie1Sc](https://github.com/Ezequie1Sc)
+[ecniiv](https://github.com/ecniiv) · [eldenmoon](https://github.com/eldenmoon) · [englefly](https://github.com/englefly) · [eric666666](https://github.com/eric666666) · [EscaperLL](https://github.com/EscaperLL) · [Ezequie1Sc](https://github.com/Ezequie1Sc)
 
 [FANNG1](https://github.com/FANNG1) · [fcuello-fudo](https://github.com/fcuello-fudo) · [feiniaofeiafei](https://github.com/feiniaofeiafei) · [felix021](https://github.com/felix021) · [felixwluo](https://github.com/felixwluo) · [figurant](https://github.com/figurant) · [foxtail463](https://github.com/foxtail463) · [freemandealer](https://github.com/freemandealer) · [FreeOnePlus](https://github.com/FreeOnePlus)
 
-[Gabriel39](https://github.com/Gabriel39) · [gary-cloud](https://github.com/gary-cloud) · [gauri-i](https://github.com/gauri-i) · [gavinchou](https://github.com/gavinchou) · [gnehil](https://github.com/gnehil) · [gohalo](https://github.com/gohalo) · [guptashivam04](https://github.com/guptashivam04) · [guyuemiaoshou](https://github.com/guyuemiaoshou)
+[Gabriel39](https://github.com/Gabriel39) · [gary-cloud](https://github.com/gary-cloud) · [gauravkangale](https://github.com/gauravkangale) · [gauri-i](https://github.com/gauri-i) · [gavinchou](https://github.com/gavinchou) · [gnehil](https://github.com/gnehil) · [gohalo](https://github.com/gohalo) · [guptashivam04](https://github.com/guptashivam04) · [guyuemiaoshou](https://github.com/guyuemiaoshou)
 
 [hacklu-tu](https://github.com/hacklu-tu) · [hailcpy](https://github.com/hailcpy) · [hakanuzum](https://github.com/hakanuzum) · [hankkyy](https://github.com/hankkyy) · [HappenLee](https://github.com/HappenLee) · [Hastyshell](https://github.com/Hastyshell) · [heguanhui](https://github.com/heguanhui) · [hello-stephen](https://github.com/hello-stephen) · [heroyin](https://github.com/heroyin) · [hfxsd](https://github.com/hfxsd) · [HonestManXin](https://github.com/HonestManXin) · [hoshinojyunn](https://github.com/hoshinojyunn) · [HSn0918](https://github.com/HSn0918) · [huangkevin-apr](https://github.com/huangkevin-apr) · [hubgeter](https://github.com/hubgeter) · [Humbedooh](https://github.com/Humbedooh) · [hutiefang76](https://github.com/hutiefang76) · [hyongtao-code](https://github.com/hyongtao-code)
 
@@ -336,29 +336,29 @@ Thank you to everyone who had a pull request merged into an Apache Doris reposit
 
 [Larborator](https://github.com/Larborator) · [laskoviymishka](https://github.com/laskoviymishka) · [lazerg](https://github.com/lazerg) · [lemire](https://github.com/lemire) · [LemonCL](https://github.com/LemonCL) · [leooo2025](https://github.com/leooo2025) · [lets-order-some-fries](https://github.com/lets-order-some-fries) · [LGDHuaOPER](https://github.com/LGDHuaOPER) · [LIANG751234313](https://github.com/LIANG751234313) · [liaoxin01](https://github.com/liaoxin01) · [linrrzqqq](https://github.com/linrrzqqq) · [liujiwen-up](https://github.com/liujiwen-up) · [liutang123](https://github.com/liutang123) · [LompleZ](https://github.com/LompleZ) · [loyvon](https://github.com/loyvon) · [lsy3993](https://github.com/lsy3993) · [LuciferYang](https://github.com/LuciferYang) · [LuGuangming](https://github.com/LuGuangming) · [luwei16](https://github.com/luwei16) · [LYF234](https://github.com/LYF234) · [lzydmxy](https://github.com/lzydmxy)
 
-[Manas756](https://github.com/Manas756) · [manesioz](https://github.com/manesioz) · [marcoma2018](https://github.com/marcoma2018) · [MarkLee131](https://github.com/MarkLee131) · [matanper](https://github.com/matanper) · [MaxonT](https://github.com/MaxonT) · [MaxwellM34](https://github.com/MaxwellM34) · [Mesut-Doner](https://github.com/Mesut-Doner) · [minKasent](https://github.com/minKasent) · [MoanasDaddyXu](https://github.com/MoanasDaddyXu) · [morningman](https://github.com/morningman) · [morrySnow](https://github.com/morrySnow) · [mortalBibo](https://github.com/mortalBibo) · [mpanichella](https://github.com/mpanichella) · [mrhhsg](https://github.com/mrhhsg) · [Mryange](https://github.com/Mryange) · [MukundaKatta](https://github.com/MukundaKatta) · [mxw-sec](https://github.com/mxw-sec) · [mymeiyi](https://github.com/mymeiyi)
+[Manas756](https://github.com/Manas756) · [manesioz](https://github.com/manesioz) · [marcoma2018](https://github.com/marcoma2018) · [MarkLee131](https://github.com/MarkLee131) · [matanper](https://github.com/matanper) · [MaxonT](https://github.com/MaxonT) · [MaxwellM34](https://github.com/MaxwellM34) · [Mesut-Doner](https://github.com/Mesut-Doner) · [Mikkey-f](https://github.com/Mikkey-f) · [minKasent](https://github.com/minKasent) · [MoanasDaddyXu](https://github.com/MoanasDaddyXu) · [morningman](https://github.com/morningman) · [morrySnow](https://github.com/morrySnow) · [mortalBibo](https://github.com/mortalBibo) · [mpanichella](https://github.com/mpanichella) · [mrhhsg](https://github.com/mrhhsg) · [Mryange](https://github.com/Mryange) · [MukundaKatta](https://github.com/MukundaKatta) · [mxw-sec](https://github.com/mxw-sec) · [mymeiyi](https://github.com/mymeiyi)
 
 [ninedata-cloud](https://github.com/ninedata-cloud) · [nooneuse](https://github.com/nooneuse) · [nsivarajan](https://github.com/nsivarajan) · [NUAAwqy](https://github.com/NUAAwqy)
 
-[officialasishkumar](https://github.com/officialasishkumar) · [OIiveirra](https://github.com/OIiveirra) · [Owen-CH-Leung](https://github.com/Owen-CH-Leung)
+[officialasishkumar](https://github.com/officialasishkumar) · [ohye3166](https://github.com/ohye3166) · [OIiveirra](https://github.com/OIiveirra) · [Owen-CH-Leung](https://github.com/Owen-CH-Leung)
 
 [pardofeli-s](https://github.com/pardofeli-s) · [perkolatte](https://github.com/perkolatte) · [pingchunzhang](https://github.com/pingchunzhang) · [plchy2](https://github.com/plchy2) · [py023](https://github.com/py023) · [pzhdfy](https://github.com/pzhdfy)
 
 [qinchencq](https://github.com/qinchencq) · [QuakeWang](https://github.com/QuakeWang) · [qzsee](https://github.com/qzsee)
 
-[radnov](https://github.com/radnov) · [raghav-reglobe](https://github.com/raghav-reglobe) · [Ragnaroos](https://github.com/Ragnaroos) · [Rango-2017](https://github.com/Rango-2017) · [re20052](https://github.com/re20052) · [RiseOfPrime](https://github.com/RiseOfPrime) · [RoanHeNaN](https://github.com/RoanHeNaN) · [Ruffianjiang](https://github.com/Ruffianjiang) · [ruoyue1024](https://github.com/ruoyue1024) · [Ryan19929](https://github.com/Ryan19929)
+[radnov](https://github.com/radnov) · [raghav-reglobe](https://github.com/raghav-reglobe) · [Ragnaroos](https://github.com/Ragnaroos) · [Rango-2017](https://github.com/Rango-2017) · [re20052](https://github.com/re20052) · [Ripening](https://github.com/Ripening) · [RiseOfPrime](https://github.com/RiseOfPrime) · [RoanHeNaN](https://github.com/RoanHeNaN) · [Ruffianjiang](https://github.com/Ruffianjiang) · [ruoyue1024](https://github.com/ruoyue1024) · [Ryan19929](https://github.com/Ryan19929)
 
-[sahildevgon](https://github.com/sahildevgon) · [Sallery-X](https://github.com/Sallery-X) · [Sbaia](https://github.com/Sbaia) · [seawinde](https://github.com/seawinde) · [Shekharrajak](https://github.com/Shekharrajak) · [shuaiqidexiaosu](https://github.com/shuaiqidexiaosu) · [shuke987](https://github.com/shuke987) · [sishuoyang](https://github.com/sishuoyang) · [sjyango](https://github.com/sjyango) · [SLoeuillet](https://github.com/SLoeuillet) · [smith1000](https://github.com/smith1000) · [sollhui](https://github.com/sollhui) · [spaces-X](https://github.com/spaces-X) · [Standing-Man](https://github.com/Standing-Man) · [starocean999](https://github.com/starocean999) · [stevenpall](https://github.com/stevenpall) · [stinger1206](https://github.com/stinger1206) · [Subham-KRLX](https://github.com/Subham-KRLX) · [SudharsanK2308](https://github.com/SudharsanK2308) · [sufan721](https://github.com/sufan721) · [suichuan689](https://github.com/suichuan689) · [suxiaogang223](https://github.com/suxiaogang223)
+[sahildevgon](https://github.com/sahildevgon) · [Sallery-X](https://github.com/Sallery-X) · [Sbaia](https://github.com/Sbaia) · [sdk2](https://github.com/sdk2) · [seawinde](https://github.com/seawinde) · [Shekharrajak](https://github.com/Shekharrajak) · [shuaiqidexiaosu](https://github.com/shuaiqidexiaosu) · [shuke987](https://github.com/shuke987) · [sishuoyang](https://github.com/sishuoyang) · [sjyango](https://github.com/sjyango) · [SLoeuillet](https://github.com/SLoeuillet) · [smith1000](https://github.com/smith1000) · [sollhui](https://github.com/sollhui) · [spaces-X](https://github.com/spaces-X) · [Standing-Man](https://github.com/Standing-Man) · [starocean999](https://github.com/starocean999) · [stevenpall](https://github.com/stevenpall) · [stinger1206](https://github.com/stinger1206) · [Subham-KRLX](https://github.com/Subham-KRLX) · [SudharsanK2308](https://github.com/SudharsanK2308) · [sufan721](https://github.com/sufan721) · [suichuan689](https://github.com/suichuan689) · [suxiaogang223](https://github.com/suxiaogang223)
 
 [Tan-JiaLiang](https://github.com/Tan-JiaLiang) · [Tech-Circle-48](https://github.com/Tech-Circle-48) · [thecatontheflat](https://github.com/thecatontheflat) · [tomz-alt](https://github.com/tomz-alt) · [tonsV2](https://github.com/tonsV2) · [tonywasson](https://github.com/tonywasson) · [TsukiokaKogane](https://github.com/TsukiokaKogane) · [tuantran0910](https://github.com/tuantran0910)
 
-[u70b3](https://github.com/u70b3) · [uchenily](https://github.com/uchenily) · [Userwhite](https://github.com/Userwhite)
+[u70b3](https://github.com/u70b3) · [uchenily](https://github.com/uchenily) · [unconsolable](https://github.com/unconsolable) · [Userwhite](https://github.com/Userwhite)
 
 [vajaw](https://github.com/vajaw) · [Vallishp](https://github.com/Vallishp) · [vchag](https://github.com/vchag) · [VictorMoni](https://github.com/VictorMoni) · [vitvara](https://github.com/vitvara)
 
 [w41ter](https://github.com/w41ter) · [wangzhaobo957-cloud](https://github.com/wangzhaobo957-cloud) · [wenzhenghu](https://github.com/wenzhenghu) · [wrlcke](https://github.com/wrlcke) · [wushilin](https://github.com/wushilin) · [wy471x](https://github.com/wy471x) · [wyxxxcat](https://github.com/wyxxxcat) · [wzz6423](https://github.com/wzz6423)
 
-[xiaohao66109](https://github.com/xiaohao66109) · [xiaokang](https://github.com/xiaokang) · [xiedeyantu](https://github.com/xiedeyantu) · [xinxingi](https://github.com/xinxingi) · [xuchenhao](https://github.com/xuchenhao) · [xxiao2018](https://github.com/xxiao2018) · [xxntti3n](https://github.com/xxntti3n) · [xy720](https://github.com/xy720) · [xylaaaaa](https://github.com/xylaaaaa)
+[xiaoaiaxss](https://github.com/xiaoaiaxss) · [xiaohao66109](https://github.com/xiaohao66109) · [xiaokang](https://github.com/xiaokang) · [xiedeyantu](https://github.com/xiedeyantu) · [xinxingi](https://github.com/xinxingi) · [xuchenhao](https://github.com/xuchenhao) · [xxiao2018](https://github.com/xxiao2018) · [xxntti3n](https://github.com/xxntti3n) · [xy720](https://github.com/xy720) · [xylaaaaa](https://github.com/xylaaaaa)
 
 [yang1666204](https://github.com/yang1666204) · [YangShaw](https://github.com/YangShaw) · [YanzhiJin5](https://github.com/YanzhiJin5) · [yiguolei](https://github.com/yiguolei) · [yoock](https://github.com/yoock) · [youcare7](https://github.com/youcare7) · [yraivo](https://github.com/yraivo) · [yuanyuan8983](https://github.com/yuanyuan8983) · [yujun777](https://github.com/yujun777) · [Yukang-Lian](https://github.com/Yukang-Lian) · [Yulei-Yang](https://github.com/Yulei-Yang) · [yx-keith](https://github.com/yx-keith) · [yy782](https://github.com/yy782)
 
