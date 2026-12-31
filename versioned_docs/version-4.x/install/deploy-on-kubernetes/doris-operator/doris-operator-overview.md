@@ -105,3 +105,4 @@ If you are new to Doris Operator, read this group of documents in order. If you 
 | Understand how Doris custom resources map to `StatefulSet`, `Service`, PVC, and other resources | [Doris Operator Resource Model](./resource-model) |
 | Understand behavior during creation, scaling, configuration changes, and deletion | [Doris Operator Lifecycle Management](./lifecycle) |
 | Understand status fields and the troubleshooting path | [Doris Operator Status and Troubleshooting](./status-and-troubleshooting) |
+| Upgrade Doris Operator, or return to the previous version | [Upgrade Doris Operator](../upgrade-operator.md) |

@@ -30,17 +30,16 @@ Server Version: v1.35.8
 ```
 
 - `current-context` must be the target cluster. All subsequent commands run in this context, so make sure you do not install into the wrong cluster.
-- `Server Version` is the Kubernetes version. Doris Operator requires Kubernetes 1.19 or later. This documentation uses Kubernetes v1.35.8 as an example.
+- `Server Version` is the Kubernetes version. Doris Operator requires Kubernetes 1.23 or later, and OpenShift 4.11 or later. This documentation uses Kubernetes v1.35.8 as an example.
 
-Installing Doris Operator creates cluster-scoped resources such as CRDs, ClusterRoles, ClusterRoleBindings, and webhook configurations. Run the following commands to check the permissions of the current account:
+Installing Doris Operator creates cluster-scoped resources such as CRDs, ClusterRoles, and ClusterRoleBindings. Run the following commands to check the permissions of the current account:
 
 ```shell
 kubectl auth can-i create customresourcedefinitions --all-namespaces
 kubectl auth can-i create clusterrolebindings --all-namespaces
-kubectl auth can-i create validatingwebhookconfigurations --all-namespaces
 ```
 
-All three commands should return `yes`. If any of them returns `no`, ask the cluster administrator to install the CRDs and the Operator.
+Both commands should return `yes`. If one of them returns `no`, ask the cluster administrator to install the CRDs and the Operator.
 
 ## 2. Check node architecture and allocatable resources
 
@@ -55,7 +54,7 @@ NAME                           ARCH    CPU   MEMORY
 doris-k8s-docs-control-plane   arm64   18    28690160Ki
 ```
 
-- `ARCH` is the node architecture. The Doris 4.1.5, Doris Operator 26.0.1, and FoundationDB 7.3.69 images used in the examples are all available for `linux/amd64` and `linux/arm64`.
+- `ARCH` is the node architecture. The Doris 4.1.5, Doris Operator 27.0.0, and FoundationDB 7.3.69 images used in the examples are all available for `linux/amd64` and `linux/arm64`.
 - `CPU` and `MEMORY` are the allocatable resources of the node. The sum of all Pod `requests` cannot exceed the allocatable resources of the nodes; otherwise, Pods stay `Pending`. Other running workloads also consume resources. Check `Allocated resources` with `kubectl describe nodes`.
 
 The quick-start tutorials request the following resources:
@@ -93,7 +92,7 @@ The nodes must be able to pull the following images. All of them are hosted on D
 
 | Image | Purpose | Publisher |
 | --- | --- | --- |
-| `apache/doris:operator-26.0.1` | Doris Operator | Apache Doris |
+| `apache/doris:operator-27.0.0` | Doris Operator | Apache Doris |
 | `apache/doris:fe-4.1.5`, `apache/doris:be-4.1.5` | FE and BE, required by both modes | Apache Doris |
 | `apache/doris:ms-4.1.5` | MetaService, compute-storage decoupled only | Apache Doris |
 | `velodb/fdb-kubernetes-operator:v2.35.0`, `velodb/fdb-kubernetes-monitor:7.3.69` | FoundationDB on Kubernetes, compute-storage decoupled only | VeloDB |

@@ -68,12 +68,12 @@ spec:
 
 | 组件 | 主要关注点 |
 | --- | --- |
-| FE | Follower 和 Observer 角色可能影响元数据多数派 |
-| BE | 需要关注副本迁移和数据可用性 |
+| FE | Operator 会先从 Doris 中移除 Observer，再停止它的 Pod。Operator 不会移除 Follower，因为 Doris 需要半数以上的 Follower 存活 |
+| BE | Operator 不会迁移数据，请先在 Doris 中下线该 BE |
 | CN | 不持有数据副本，但会影响计算能力和缓存 |
 | Broker | 需要确认外部访问任务是否仍依赖该组件 |
 
-对 FE 而言，副本数不能低于选举节点要求。该模式下的缩容应结合 Doris 集群拓扑和 Doris 层风险单独评估。
+具体步骤参见[节点缩容](../integrated-storage-compute/cluster-operation.md#节点缩容)。以上行为适用于 Doris Operator 27.0.0 及以后的版本。
 
 ### 存算分离集群
 
@@ -81,12 +81,10 @@ spec:
 
 | 配置 | 行为 |
 | --- | --- |
-| `enableDecommission: true` | 缩容前先执行 decommission，并等待安全下线 |
-| `enableDecommission: false` | 直接 drop 对应节点 |
+| `enableDecommission: true` | 要移除的节点先把工作交接给留下的节点，然后再下线 |
+| `enableDecommission: false` | 节点逐个完成正在执行的任务，然后下线 |
 
-![ComputeGroup scale-in flow](/images/doris-operator/mermaid/13-lifecycle-computegroup-scale-in.jpg)
-
-执行缩容前，建议先确认当前数据分布和业务流量。
+执行缩容前，建议先确认当前数据分布和业务流量。具体步骤参见[调整计算容量](../separating-storage-compute/config-cg.md#scaling-compute-groups)。
 
 ## 配置变更
 
@@ -117,7 +115,7 @@ spec:
 - 在业务低峰期执行。
 - 先确认集群没有未恢复故障。
 - 确认客户端具备重试能力。
-- 升级顺序遵循 Doris 版本升级文档。
+- 升级顺序遵循 Doris 版本升级文档。如果同时修改 BE 和 FE 的镜像，Doris Operator 27.0.0 及以后的版本会等所有 BE 都运行新镜像并就绪后，再更新 FE。
 
 ## 删除集群
 

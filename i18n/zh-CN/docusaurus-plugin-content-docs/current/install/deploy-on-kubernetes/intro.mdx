@@ -51,11 +51,13 @@ Apache Doris 在 Kubernetes 上由 Doris Operator 管理。首次部署按以下
 
 | 组件 | 版本 | 镜像或文件来源 |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | 镜像 `apache/doris:operator-26.0.1`；CRD 与部署清单来自 [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) 的 `26.0.1` tag |
+| Doris Operator | 27.0.0 | 镜像 `apache/doris:operator-27.0.0`；CRD 与部署清单来自 [apache/doris-operator](https://github.com/apache/doris-operator/tree/27.0.0) 的 `27.0.0` tag |
 | Doris（FE、BE、MS） | 4.1.5 | [Apache Doris 官方镜像仓库](https://hub.docker.com/r/apache/doris) |
 | FoundationDB Operator（仅存算分离） | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`，由 VeloDB 发布 |
 | FoundationDB（仅存算分离） | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`，由 VeloDB 发布 |
 | Kubernetes | v1.35.8 | kind 单节点集群，arm64 |
+
+如果 Kubernetes 集群中已经运行旧版本的 Doris Operator，请先[升级 Operator](upgrade-operator.md)。
 
 以上 Doris、Doris Operator 和 FoundationDB 镜像均提供 `linux/amd64` 和 `linux/arm64` 版本。使用其他 Doris 版本时，FE、BE 和 MS 必须使用同一版本；存算分离还要确认 MetaService 内置的 FoundationDB 客户端与 FoundationDB 版本兼容。
 

@@ -97,7 +97,25 @@ Common phases include:
 | `yellow` | Cluster is partially available but not fully ready |
 | `red` | Core components are unavailable or too few ComputeGroups are available |
 
-ComputeGroup phases can include `Ready`, `Reconciling`, `Scaling`, `Decommissioning`, `ScaleDownFailed`, and `Suspended`.
+ComputeGroup phases can include `Ready`, `Reconciling`, `Scaling`, `Decommissioning`, `GracefulRolling`, `ScaleDownFailed`, and `Suspended`. `GracefulRolling` means that the nodes are being replaced one after the other, for example after a change of the image.
+
+## The Reconciled condition {#reconciled}
+
+With Doris Operator 27.0.0 and later, both kinds of clusters have a `Reconciled` condition. It is `True` when the Operator has applied the whole resource. If it is `False`, its message names what the Operator is waiting for, or what you have to correct. The Operator goes on by itself as soon as the cause is gone.
+
+```shell
+kubectl get dcr,ddc -A \
+  -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,RECONCILED:.status.conditions[?(@.type=="Reconciled")].status,MESSAGE:.status.conditions[?(@.type=="Reconciled")].message'
+```
+
+For example, a cluster whose BE has just been created waits for FE:
+
+```text
+NAMESPACE   NAME                  RECONCILED   MESSAGE
+doris       doriscluster-sample   False        spec.beSpec: waiting for a ready address on FE Service doris/doriscluster-sample-fe-service
+```
+
+A `DorisDisaggregatedCluster` also has the condition `RolloutComplete`. It is `True` when all Pods run the newest settings.
 
 ## Recommended troubleshooting path
 
@@ -257,7 +275,44 @@ kubectl describe ddc ${cluster_name} -n ${namespace}
 kubectl logs deployment/${operator_deployment_name} -n ${operator_namespace}
 ```
 
+With Doris Operator 27.0.0 and later, the message of the [`Reconciled` condition](#reconciled) says what the scale-in is waiting for:
+
+| The message contains | What to do |
+| --- | --- |
+| `cannot ask Doris about its backends` | Correct the management credentials or the connection to FE. The message has the answer of Doris. No BE has stopped. |
+| `the FE does not list any of them yet` | Wait about ten seconds. If the message stays, restart the Pods of the ComputeGroup, so that the BEs join Doris. |
+| `needs a running backend to take over the work` | Repair the Pod that the message names, for example by giving the ComputeGroup more memory. |
+| `has not decommissioned a backend` | Read the answer of Doris in the message, such as a missing privilege. The Operator sends the statement again. |
+| `still moves the work of a backend` | Wait. The message says how many tablets are left, or that earlier loads have not ended. |
+| `does not report the end of a decommission` | The BE has no tablets left. If no load writes to it any more, run the `DROPP` statement in the message. |
+
 You may also need to inspect Doris-side node and ComputeGroup status.
+
+## Check a cluster with dorisctl {#dorisctl}
+
+`dorisctl` is the command-line tool of Doris Operator. `dorisctl preflight` checks the YAML file of a cluster before you deploy it, for example whether its settings fit together and whether Kubernetes admits its Pods. `dorisctl get node` shows an FE or BE of a running cluster.
+
+Each [release](https://github.com/apache/doris-operator/releases) of Doris Operator from 27.0.0 on includes `dorisctl` for Linux and for macOS 13 or later. Use the version of your Operator:
+
+```shell
+VERSION=27.0.0
+PLATFORM=linux-amd64  # or linux-arm64, darwin-amd64, darwin-arm64
+ARCHIVE="dorisctl-${VERSION}-${PLATFORM}"
+BASE_URL="https://github.com/apache/doris-operator/releases/download/${VERSION}"
+curl -fL -O "${BASE_URL}/${ARCHIVE}.tar.gz" -O "${BASE_URL}/${ARCHIVE}.tar.gz.sha512"
+sha512sum --check "${ARCHIVE}.tar.gz.sha512"  # on older macOS: shasum -a 512 --check
+tar -xzf "${ARCHIVE}.tar.gz"
+export PATH="$PWD/${ARCHIVE}:$PATH"
+dorisctl --version
+```
+
+Install the Operator and create the namespace of the cluster first. Then check the file. The Operator runs in the namespace `doris` in this example:
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris
+```
+
+For all options and for the meaning of the results, see [Using dorisctl](https://github.com/apache/doris-operator/blob/27.0.0/doc/dorisctl_usage.md).
 
 ## Operator logs
 

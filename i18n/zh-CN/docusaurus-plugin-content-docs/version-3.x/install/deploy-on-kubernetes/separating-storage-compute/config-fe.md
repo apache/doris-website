@@ -224,7 +224,7 @@ mysql -h ac4828493dgrftb884g67wg4tb68gyut-1137856348.us-east-1.elb.amazonaws.com
 ```
 
 ## 持久化存储
-[默认部署](https://github.com/apache/doris-operator/blob/master/doc/examples/disaggregated/cluster/ddc-sample.yaml)中，FE 服务使用 Kubernetes 的 [EmptyDir](https://kubernetes.io/zh-cn/docs/concepts/storage/volumes/#emptydir) 作为元数据存储模式。由于 `EmptyDir` 模式是非持久化存储模式，服务重启后元数据会丢失。
+没有配置持久化存储时，FE 将元数据保存在 Kubernetes 的 [EmptyDir](https://kubernetes.io/zh-cn/docs/concepts/storage/volumes/#emptydir) 卷中。该卷随 Pod 一起删除，因此 Pod 重建后元数据会丢失。
 为了保证 FE 元数据在重启后不丢失，需要配置持久化存储。
 ### 使用存储模板自动生成
 使用存储模板对日志和元数据进行持久化配置，示例如下：

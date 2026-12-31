@@ -36,7 +36,7 @@
 
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | 镜像 `apache/doris:operator-26.0.1` |
+| Doris Operator | 27.0.0 | 镜像 `apache/doris:operator-27.0.0` |
 | Doris FE、MS、BE | 4.1.5 | 三者必须使用同一版本。MS 镜像内置 FoundationDB 7.1 和 7.3 客户端 |
 | FoundationDB Operator | v2.35.0 | 镜像 `velodb/fdb-kubernetes-operator:v2.35.0` |
 | FoundationDB | 7.3.69 | 镜像 `velodb/fdb-kubernetes-monitor:7.3.69` |
@@ -241,12 +241,12 @@ fdb_single:CkSr0MxcWyVky600RxkO7zXqwuTK1TcM@fdb-single-log-57659.fdb-single.fdb-
 
 ## 第 2 步：部署 Doris Operator
 
-本步骤以 Doris Operator 26.0.1 为例介绍 Doris Operator 的安装。命名空间的分工如下：`fdb-system` 存放 FDB 资源，`doris` 存放 Doris Operator 和 Doris 集群。Doris Operator 的 ClusterRole 具有读取所有命名空间 ConfigMap 的权限，因此可以跨命名空间读取 `fdb-system` 中的 FDB 连接信息。
+本步骤以 Doris Operator 27.0.0 为例，介绍如何用 YAML 安装 Doris Operator。也可以[使用 Helm 安装](../integrated-storage-compute/install-doris-operator.md#install-with-helm)。如果 Kubernetes 集群中已经运行旧版本，请改为[升级 Operator](../upgrade-operator.md)。命名空间的分工如下：`fdb-system` 存放 FDB 资源，`doris` 存放 Doris Operator 和 Doris 集群。Doris Operator 的 ClusterRole 具有读取所有命名空间 ConfigMap 的权限，因此可以跨命名空间读取 `fdb-system` 中的 FDB 连接信息。
 
 ### 1. 安装 CRD
 
 ```shell
-DORIS_OPERATOR_VERSION=26.0.1
+DORIS_OPERATOR_VERSION=27.0.0
 kubectl apply --server-side -f https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/crd/bases/crds.yaml
 kubectl wait --for=condition=Established --timeout=60s \
   crd/dorisclusters.doris.selectdb.com \
@@ -258,6 +258,7 @@ kubectl wait --for=condition=Established --timeout=60s \
 ```text
 customresourcedefinition.apiextensions.k8s.io/dorisclusters.doris.selectdb.com serverside-applied
 customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggregated.cluster.doris.com serverside-applied
+customresourcedefinition.apiextensions.k8s.io/dorisscaletargets.autoscaling.doris.apache.org serverside-applied
 customresourcedefinition.apiextensions.k8s.io/dorisclusters.doris.selectdb.com condition met
 customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggregated.cluster.doris.com condition met
 ```
@@ -266,36 +267,27 @@ customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggr
 
 ### 2. 部署 Operator
 
-下载存算分离使用的部署清单，并将镜像固定为 `apache/doris:operator-26.0.1`：
+应用同一版本的部署清单：
 
 ```shell
-curl -fsSL -o doris-operator.yaml \
-  https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/operator/disaggregated-operator.yaml
-sed -i.bak "s#apache/doris:operator-latest#apache/doris:operator-${DORIS_OPERATOR_VERSION}#" doris-operator.yaml
-grep 'image:' doris-operator.yaml
-kubectl apply -f doris-operator.yaml
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/operator/disaggregated-operator.yaml
 kubectl -n doris rollout status deployment/doris-operator --timeout=300s
 ```
 
 期望输出：
 
 ```text
-          image: apache/doris:operator-26.0.1
 namespace/doris created
 role.rbac.authorization.k8s.io/leader-election-role created
 rolebinding.rbac.authorization.k8s.io/leader-election-rolebinding created
 clusterrole.rbac.authorization.k8s.io/doris-operator created
 clusterrolebinding.rbac.authorization.k8s.io/doris-operator-rolebinding created
 serviceaccount/doris-operator created
-validatingwebhookconfiguration.admissionregistration.k8s.io/doris-operator-validate-webhook created
-mutatingwebhookconfiguration.admissionregistration.k8s.io/doris-operator-mutate-webhook created
-secret/doris-operator-secret-cert created
-service/doris-operator-service created
 deployment.apps/doris-operator created
 deployment "doris-operator" successfully rolled out
 ```
 
-`disaggregated-operator.yaml` 在存算一体使用的 `operator.yaml` 基础上，增加了存算分离控制器所需的 Pod `update`、`delete` 和 `pods/exec` 权限。如果之前已经按存算一体教程安装了 Operator，执行上述命令时输出中会出现 `configured` 和 `unchanged`：已有的同名资源会被原地更新，Operator 不会重启，已部署的存算一体集群不受影响。详见[在同一集群中同时运行两种模式](../integrated-storage-compute/install-doris-operator.md#run-both-modes)。
+在 27.0.0 中，`disaggregated-operator.yaml` 与存算一体教程使用的 `operator.yaml` 内容相同。如果之前已经按该教程安装了 Operator，执行上述命令时输出中会出现 `unchanged`，Operator 不会重启，已部署的集群不受影响。详见[在同一集群中同时运行两种模式](../integrated-storage-compute/install-doris-operator.md#run-both-modes)。
 
 ## 第 3 步：部署存算分离集群
 

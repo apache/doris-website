@@ -89,7 +89,7 @@ spec:
 
 ## 场景 3：限制计算组的计算资源
 
-存算分离[默认部署样例](https://github.com/apache/doris-operator/blob/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml)中，没有对 BE 服务使用的计算资源做限制。`DorisDisaggregatedCluster` 使用 Kubernetes 的 [resources.requests 和 resources.limits](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits) 指定 CPU 和内存资源。
+存算分离[默认部署样例](https://github.com/apache/doris-operator/blob/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml)中，没有对 BE 服务使用的计算资源做限制。`DorisDisaggregatedCluster` 使用 Kubernetes 的 [resources.requests 和 resources.limits](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits) 指定 CPU 和内存资源。
 
 例如，配置名称为 `cg1` 的计算组 BE 可使用 8c 8Gi 的资源：
 
@@ -338,7 +338,7 @@ spec:
 
 通过修改 `DorisDisaggregatedCluster` 资源扩缩容计算组。`replicas` 表示 BE 节点数，不是对象存储中数据的副本数。增大该值会增加计算容量，减小该值会移除 BE 节点及其本地缓存。
 
-以下流程以 [Doris Operator 26.0.1](https://github.com/apache/doris-operator/tree/26.0.1) 为依据。请使用同一发行版本的 CRD 和 Operator 镜像。缩容行为也取决于 BE 镜像，不能假定所有镜像都支持优雅退出。
+以下流程适用于 [Doris Operator 27.0.0](https://github.com/apache/doris-operator/tree/27.0.0) 及以后的版本。请使用同一发行版本的 CRD 和 Operator 镜像。
 
 ### 7.1 准备并检查集群
 
@@ -392,8 +392,10 @@ spec:
 
 | 取值 | 减小计算组 `replicas` 时的行为 |
 | --- | --- |
-| `true` | 先提交 Doris BE 退役操作，退役期间保持 StatefulSet 原有副本数。待选中节点退役完成后，从 Doris 移除节点并缩减 StatefulSet。 |
-| `false` | 不执行退役步骤，直接从 Doris 移除选中的 BE。Operator 26.0.1 在 BE 镜像支持时会先使用优雅缩容流程，否则回退到直接移除流程。 |
+| `true` | 要移除的 BE 先把工作交接给留下的 BE：Doris 迁移它们的 tablet，并等待之前开始的导入结束。然后 Operator 从 Doris 中移除这些 BE，再缩减 StatefulSet。BE 空闲时，整个过程约 90 秒。 |
+| `false` | BE 逐个完成正在执行的任务，然后停止，并从 Doris 中移除。BE 镜像需要支持该流程，`apache/doris:be-4.1.5` 支持。对于其他镜像，Operator 会记录 `GracefulActionDisabled` 事件，并直接从 Doris 中移除 BE。 |
+
+将 `replicas` 设为 0 时，没有 BE 留下来接手工作，因此按 `false` 的方式移除。
 
 例如，通过退役流程将 `cg1` 从 3 个节点缩减为 2 个，在完整清单中进行如下修改并应用：
 
@@ -413,10 +415,12 @@ kubectl describe ddc test-disaggregated-cluster -n doris
 kubectl get sts,pods,pvc -n doris
 ```
 
-在 Doris 中执行 `SHOW BACKENDS;`。Operator 的退役检查会等待选中 BE 的 `SystemDecommissioned = true` 且 `TabletNum = 0`，或节点已经被移除。期间计算组可能保持 `Decommissioning` 状态。只有就绪 Pod 数量和 Doris 中的 BE 成员均符合目标，才表示缩容完成。
+在 Doris 中执行 `SHOW BACKENDS;`。正在交接工作的 BE 显示 `SystemDecommissioned = true`，完成后从列表中消失。在此之前，计算组处于 `Decommissioning` 状态，[`Reconciled` 状态](../doris-operator/status-and-troubleshooting.md#reconciled)的 message 会说明 Operator 正在等待什么。只有就绪 Pod 数量和 Doris 中的 BE 成员均符合目标，才表示缩容完成。
+
+Doris 无法撤销退役。如果在此期间把 `replicas` 改回去，已经开始退役的 BE 会先离开，然后 Operator 再添加新的 BE。
 
 :::caution 缩容时的本地存储
-Operator 26.0.1 在 StatefulSet 缩容后会删除被移除 Pod 序号对应的 PVC。底层 PV 的回收策略决定存储的后续处理。将缓存、日志或 Stream Load 暂存数据持久化，并不保证这些卷会在缩容后保留。移除 BE 前，请完成依赖该节点的导入任务，并保存所需日志。再次扩容不保证恢复原有本地数据。
+默认情况下，被移除的 BE 的 PVC 会保留，再次扩容后，相同序号的 BE 会继续使用它们。不再需要时，请自行删除。如果计算组的持久卷设置了 `provisioner: operator`，Operator 会在 Pod 停止后删除对应的 PVC，存储的后续处理由 PV 的回收策略决定。因此，移除 BE 前，请完成依赖该节点的导入任务，并保存所需日志。
 :::
 
 ### 7.4 新增或移除整个计算组
@@ -439,7 +443,7 @@ spec:
 移除计算组前，先将其查询和导入迁移到其他可用计算组，并更新引用该组的用户默认值或应用配置。仅从完整清单中删除该组条目并应用。Operator 先从 Doris 元数据中移除该组 BE，再移除其管理的 Service 和 StatefulSet。
 
 :::caution 移除整个组与减少组内节点不同
-Operator 26.0.1 在移除整个 `computeGroups` 条目时使用 BE 直接移除流程，即使 `enableDecommission` 为 `true` 也是如此。不要通过删除条目来请求逐步退役。删除后检查是否有残留 PVC，并按保留策略处理，不能假定其清理行为与已有组内的缩容相同。
+移除整个 `computeGroups` 条目时，即使 `enableDecommission` 为 `true`，BE 也不会交接工作，因为该组没有 BE 留下。PVC 的处理与缩容相同：默认保留，只有设置了 `provisioner: operator` 的会被删除。
 :::
 
 ### 7.5 调整资源和其他组件
@@ -465,7 +469,7 @@ Operator 26.0.1 在移除整个 `computeGroups` 条目时使用 BE 直接移除�
 Doris Operator 会配置 BE 的 `preStop` hook。Doris 4.1.5 原始镜像中的 hook 调用 `stop_be.sh --grace`；BE 通过心跳上报 shutdown 状态，并等待正在运行的查询退出。重启前：
 
 1. 确认计算组内其他 BE 健康且有足够容量。
-2. 检查生成的 Pod 的 `terminationGracePeriodSeconds`，使其覆盖查询等待、退出后的延迟及执行开销。Doris 4.1.5 默认 `grace_shutdown_wait_seconds=120`、`grace_shutdown_post_delay_seconds=30`。Operator 26.0.1 默认给 BE Pod 设置 200 秒宽限期，但在 `be.conf` 中显式设置 `grace_shutdown_wait_seconds` 也会改变生成的 Pod 值，应同时检查两处设置。
+2. 检查生成的 Pod 的 `terminationGracePeriodSeconds`，使其覆盖查询等待、退出后的延迟及执行开销。Doris 4.1.5 默认 `grace_shutdown_wait_seconds=120`、`grace_shutdown_post_delay_seconds=30`。Operator 27.0.0 及以后的版本将 BE Pod 的宽限期设为 `be.conf` 中这两项之和再加 50 秒，且不少于 200 秒。
 3. 正常删除 Pod 以执行 `preStop`，不要强制删除：
 
    ```shell
@@ -474,4 +478,4 @@ Doris Operator 会配置 BE 的 `preStop` hook。Doris 4.1.5 原始镜像中的 
 
 4. 等待替换 Pod 变为 Ready，并通过 `SHOW BACKENDS` 确认 BE 存活且 shutdown 状态已清除。验证查询和导入正常后，再重启另一个 BE。
 
-Operator 26.0.1 另有两阶段优雅滚动流程，需要兼容的 BE 镜像。Doris 4.1.5 原始镜像不满足该流程的兼容性检查，因此仅升级 Operator 无法让该镜像启用新流程；已有的 `preStop` hook 仍是其优雅停止机制。优雅停止可以减少影响，但无法保护节点突然丢失或被强制终止时正在运行的查询。
+修改计算组的镜像或设置时，Operator 27.0.0 及以后的版本会逐个替换 BE：每个 BE 先完成正在执行的任务，新的 BE 在 Doris 中存活后，再替换下一个。BE 镜像需要支持该流程，`apache/doris:be-4.1.5` 支持。优雅停止可以减少影响，但无法保护节点突然丢失或被强制终止时正在运行的查询。

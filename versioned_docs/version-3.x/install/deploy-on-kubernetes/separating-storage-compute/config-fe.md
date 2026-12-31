@@ -229,7 +229,7 @@ mysql -h ac4828493dgrftb884g67wg4tb68gyut-1137856348.us-east-1.elb.amazonaws.com
 ```
 
 ## Persistent Storage
-In the default deployment, the FE service uses Kubernetes [EmptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir) as its metadata storage mode. Since EmptyDir is non-persistent, metadata will be lost after a service restart. To ensure that FE metadata is preserved after restarts, persistent storage must be configured.
+Without persistent storage, FE keeps its metadata in a Kubernetes [EmptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir) volume. This volume is deleted together with the Pod, so metadata is lost when the Pod is recreated. To preserve the FE metadata, persistent storage must be configured.
 
 ### Automatically Generating Persistent Storage Using a Storage Template
 Configure persistent storage for logs and metadata using a storage template, as shown below:

@@ -30,17 +30,16 @@ Server Version: v1.35.8
 ```
 
 - `current-context` 应为目标集群。后续命令都在这个 context 下执行，请勿在错误的集群上安装。
-- `Server Version` 为 Kubernetes 版本。Doris Operator 要求 Kubernetes 1.19 及以上；本系列文档以 Kubernetes v1.35.8 为例。
+- `Server Version` 为 Kubernetes 版本。Doris Operator 要求 Kubernetes 1.23 及以上，OpenShift 4.11 及以上；本系列文档以 Kubernetes v1.35.8 为例。
 
-安装 Doris Operator 需要创建 CRD、ClusterRole、ClusterRoleBinding 和 Webhook 配置等集群级资源。执行以下命令检查当前账号的权限：
+安装 Doris Operator 需要创建 CRD、ClusterRole 和 ClusterRoleBinding 等集群级资源。执行以下命令检查当前账号的权限：
 
 ```shell
 kubectl auth can-i create customresourcedefinitions --all-namespaces
 kubectl auth can-i create clusterrolebindings --all-namespaces
-kubectl auth can-i create validatingwebhookconfigurations --all-namespaces
 ```
 
-三条命令都应返回 `yes`。任一命令返回 `no` 时，请由集群管理员安装 CRD 和 Operator。
+两条命令都应返回 `yes`。任一命令返回 `no` 时，请由集群管理员安装 CRD 和 Operator。
 
 ## 2. 确认节点架构和可调度资源
 
@@ -55,7 +54,7 @@ NAME                           ARCH    CPU   MEMORY
 doris-k8s-docs-control-plane   arm64   18    28690160Ki
 ```
 
-- `ARCH` 为节点架构。文档示例使用的 Doris 4.1.5、Doris Operator 26.0.1 和 FoundationDB 7.3.69 镜像都提供 `linux/amd64` 和 `linux/arm64` 版本。
+- `ARCH` 为节点架构。文档示例使用的 Doris 4.1.5、Doris Operator 27.0.0 和 FoundationDB 7.3.69 镜像都提供 `linux/amd64` 和 `linux/arm64` 版本。
 - `CPU` 和 `MEMORY` 为节点可分配资源。所有 Pod 的 `requests` 之和不能超过节点可分配资源，否则 Pod 会处于 `Pending`。已运行的其他工作负载也会占用资源，可以通过 `kubectl describe nodes` 查看 `Allocated resources`。
 
 快速入门教程中的资源申请如下：
@@ -93,7 +92,7 @@ standard (default)   rancher.io/local-path   Delete          WaitForFirstConsume
 
 | 镜像 | 用途 | 发布方 |
 | --- | --- | --- |
-| `apache/doris:operator-26.0.1` | Doris Operator | Apache Doris |
+| `apache/doris:operator-27.0.0` | Doris Operator | Apache Doris |
 | `apache/doris:fe-4.1.5`、`apache/doris:be-4.1.5` | FE、BE，两种模式都需要 | Apache Doris |
 | `apache/doris:ms-4.1.5` | MetaService，仅存算分离需要 | Apache Doris |
 | `velodb/fdb-kubernetes-operator:v2.35.0`、`velodb/fdb-kubernetes-monitor:7.3.69` | 在 Kubernetes 上部署 FoundationDB，仅存算分离需要 | VeloDB |

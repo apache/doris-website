@@ -41,7 +41,7 @@ SHOW BACKENDS;
 - **使用固定 Pod IP**：早期文档为 Pod 重启后 IP 不变的 Kubernetes 集群介绍过 IP 模式：FE 在 `fe.conf` 中设置 `enable_fqdn_mode = false`，BE、CN 和 Broker 设置环境变量 `HOST_TYPE=IP`。
 - **`fe.conf` 没有设置 `enable_fqdn_mode = true`**：使用 Doris Operator 26.0.1 及更早版本时，已发布的 FE 镜像会原样使用 ConfigMap 中的 `fe.conf`，因此该文件没有设置 `enable_fqdn_mode = true` 时，FE 会以 IP 模式启动。集群可以正常运行，直到第一个 Pod 的 IP 发生变化。
 
-26.0.1 之后发布的 Doris Operator 会为运行在 IP 模式下的集群记录原因为 `IPModeDeprecated` 的 Warning 事件：
+Doris Operator 27.0.0 及以后的版本会为运行在 IP 模式下的集群记录原因为 `IPModeDeprecated` 的 Warning 事件：
 
 ```shell
 kubectl -n doris get events --field-selector involvedObject.name=doriscluster-sample,reason=IPModeDeprecated
@@ -62,7 +62,7 @@ kubectl -n doris get events --field-selector involvedObject.name=doriscluster-sa
 
 迁移过程中，Operator 不能重启 Pod：完成第 2 步后，Operator 会为了应用新的 `fe.conf` 重启所有 FE，而仍以 IP 登记的 FE 将无法启动。
 
-- 使用 26.0.1 之后发布的 Doris Operator 时，暂停该集群的调和：
+- 使用 Doris Operator 27.0.0 及以后的版本时，暂停该集群的调和：
 
   ```shell
   kubectl -n doris annotate doriscluster doriscluster-sample apache.org.doris/reconcile-paused=true

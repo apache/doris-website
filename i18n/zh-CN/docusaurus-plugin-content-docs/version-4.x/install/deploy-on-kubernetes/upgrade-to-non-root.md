@@ -10,6 +10,10 @@
 
 从 4.1.6（4.1 系列）和 4.2.0（4.2 系列）开始，Doris 为 FE、BE 和 MetaService（MS）同时提供 [Ubuntu 26.04 和 Red Hat UBI 9 两种镜像](intro.mdx#choose-image)。两种镜像默认都以非 root 用户 `doris`（UID/GID `10001:10001`）运行。
 
+:::tip Doris Operator 27.0.0 及以后的版本
+如果先[升级 Operator](upgrade-operator.md)，则不需要执行本页的步骤。将组件从 root 镜像换成非 root 镜像时，27.0.0 及以后的版本会在 Doris 启动前，自动让新用户可以访问 PVC 上已有的文件。具体行为，以及使用共享卷、NFS 或限制了 Pod 权限的命名空间时需要做的准备，参见 [Non-root images and existing volumes](https://github.com/apache/doris-operator/blob/27.0.0/doc/non-root-runtime.md#installation-and-upgrade)。
+:::
+
 **使用 Doris Operator 26.0.1 的集群无需先升级 Operator。** 从旧版 root 镜像升级前，请先检查以下两项。
 
 - **旧数据能否写入。** 换镜像不会改变已有文件的属主。例如，旧 FE 创建的 `process.lock` 属于 `root:root`、权限为 `0644`，用户 `doris` 能读却不能写，FE 启动时会报权限错误。

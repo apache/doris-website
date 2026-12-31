@@ -10,6 +10,10 @@
 
 Starting with 4.1.6 in the 4.1 series and 4.2.0 in the 4.2 series, Doris offers [Ubuntu 26.04 and Red Hat UBI 9 images](intro.mdx#choose-image) for FE, BE, and MetaService (MS). Both variants run as the non-root user `doris` (UID/GID `10001:10001`) by default.
 
+:::tip Doris Operator 27.0.0 and later
+You do not need the steps on this page if you [upgrade the Operator](upgrade-operator.md) first. When you change the image of a component from a root image to a non-root image, Operator 27.0.0 and later make the existing files on its PVCs accessible to the new user before Doris starts. [Non-root images and existing volumes](https://github.com/apache/doris-operator/blob/27.0.0/doc/non-root-runtime.md#installation-and-upgrade) describes this, and what to prepare for shared volumes, NFS, and namespaces with restricted Pod security.
+:::
+
 **If you use Doris Operator 26.0.1, you can keep that version.** Before switching from images that run as root, check two things.
 
 - **Can Doris write to existing files?** Replacing an image leaves file ownership unchanged. For example, an FE that ran as root may have created `process.lock` with owner `root:root` and mode `0644`. The `doris` user can read that file but cannot write to it, so the FE fails to start.
