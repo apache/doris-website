@@ -1,8 +1,9 @@
 ---
 {
-    "title": "Cluster Upgrade",
+    "title": "Doris 4.x Cluster Upgrade",
+    "sidebar_label": "Cluster Upgrade",
     "language": "en",
-    "description": "Apache Doris cluster rolling upgrade guide: version compatibility rules, metadata compatibility testing, BE/FE node upgrade steps, and common troubleshooting.",
+    "description": "Compare Apache Doris releases, check for missing fixes across branches, test metadata compatibility, and verify a rolling upgrade of BE and FE nodes.",
     "keywords": [
         "Doris upgrade",
         "Doris rolling upgrade",
@@ -20,121 +21,102 @@
 }
 ---
 
-Apache Doris supports rolling upgrades by progressively replacing the binaries on FE and BE nodes, which minimizes downtime and keeps the cluster available during the upgrade. This document is for cluster administrators and covers version compatibility rules, the metadata compatibility test procedure, and the detailed upgrade steps.
+These rolling upgrade steps apply to integrated storage and compute clusters. For compute-storage decoupled clusters, review version compatibility here, then follow the [decoupled cluster upgrade guide](../../compute-storage-decoupled/upgrade.md).
 
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenarios: Cluster upgrade / Version iteration / Rolling upgrade -->
 
-## Applicable Scenarios
-
-| Scenario | Applicable | Notes |
-| --- | --- | --- |
-| Patch-version upgrade within the same minor version (for example, 2.1.3 to 2.1.7) | Yes | Rolling upgrade can be applied directly |
-| Minor-version upgrade across minor versions (for example, 3.0 to 3.3) | Yes, step by step | Upgrade in sequence: 3.0 to 3.1, 3.1 to 3.2, 3.2 to 3.3 |
-| Major-version upgrade (for example, 2.x to 3.x) | Yes, step by step | Directly upgrading across major versions is not recommended; upgrade minor version by minor version |
-| Upgrade of a single-FE cluster | Yes, after compatibility testing | Scale out to a 3-FE high-availability deployment first, or run a metadata compatibility test before upgrading |
-| Upgrade across versions where metadata may be incompatible | Yes, after compatibility testing | Metadata compatibility must be verified before the upgrade |
-
-## Prerequisites
-
-Before performing the upgrade, confirm the following:
-
-- You have read the Release Notes of the target version and understand the behavioral changes and compatibility between versions.
-- Data is stored with 3 replicas, so that an upgrade failure does not cause data loss.
-- Client tasks have retry logic in place (see "Upgrade Considerations" below).
-- A development machine or BE node is available for the metadata compatibility test.
-- The installation package of the target version has been downloaded and extracted (in the steps below, `${DORIS_NEW_HOME}` refers to the new version's root directory, and `${DORIS_OLD_HOME}` refers to the root directory of the old version running in production).
+[Choose a path](#applicable-scenarios) → [Check critical fixes](#cross-branch-fixes) → [Check workloads](#workload-checks) → [Prepare](#prerequisites) → [Test metadata](#metadata-compatibility-test) → [Upgrade nodes](#upgrade-steps) → [Verify](#verify-upgrade)
 
 ## Version Compatibility
 
-A Doris version number has three digits. The first digit is the major milestone version, the second digit is the feature version, and the third digit is the bug-fix version. No new features are released in third-digit versions. Take Doris 2.1.3 as an example:
+Run `SELECT @@version_comment;` to check your current version. Doris generally uses `X.Y.Z` for the major, minor, and patch versions. **Changing either `X` or `Y` means switching branches.** See the [versioning rules](https://doris.apache.org/community/release-and-verify/release-versioning).
 
-| Position | Example value | Meaning |
+### Choose an Upgrade Path {#applicable-scenarios}
+
+| Upgrade type | Recommended path | Which [release notes](https://doris.apache.org/releases/core/) to read |
 | --- | --- | --- |
-| First digit | 2 | The 2nd milestone version |
-| Second digit | 1 | The feature version under that milestone |
-| Third digit | 3 | The 3rd bug-fix version under that feature version |
+| Same branch, patch change only | Upgrade directly to the target patch | Review releases after your current version through the target, including skipped patches. Patches can also change features and defaults. |
+| New minor version | Upgrade one minor version at a time | For each branch you enter, review its first release and all patches through the release you plan to install. Also [check existing fixes](#cross-branch-fixes). |
+| New major version | First move to the latest minor version of your current major release | In addition to the cross-branch checks, look for changes to data formats, metadata migrations, and downgrade restrictions. |
 
-Follow these rules when upgrading:
+Back up your data before switching branches. Even if the target release can read your existing data and metadata, you may be unable to downgrade directly.
 
-| Upgrade type | Cross-version supported | Recommended path |
-| --- | --- | --- |
-| Third-digit version (same second-digit version) | Supported | Upgrade directly, for example 2.1.3 to 2.1.7 |
-| Second-digit version | Cross-version not recommended | Upgrade second-digit version by second-digit version, for example 3.0 to 3.1 to 3.2 to 3.3 |
-| First-digit version | Cross-version not recommended | First upgrade to the latest second-digit version under the same first-digit version, then upgrade across the major version |
+### Can Switching Branches Reintroduce a Bug? {#cross-branch-fixes}
 
-For detailed version information, see [Versioning rules](https://doris.apache.org/community/release-and-verify/release-versioning).
+:::caution A higher version number does not guarantee that a fix is included
 
-## Upgrade Considerations
+Doris branches have independent release schedules. Suppose a bug affects both branches and your current branch ships a fix after the target version was released. If you upgrade from the patched version to that target, the bug will recur under the same conditions.
+
+:::
+
+1. **Identify the fixes your workloads rely on.** Check production incident records and your current branch's release notes for symptoms, issue numbers, or PRs. If the target shipped earlier, start with fixes delivered on your current branch after that date.
+2. **Check the exact target release.** Find the first release with the fix on the target branch. Check the release notes and, if needed, the code at the target release tag. Neither a later release date nor a merged PR guarantees that the target package includes the fix. If the release notes omit the issue, treat the fix as unconfirmed until you verify it.
+3. **Test the target package.** Repeat the steps that originally triggered the bug in a test environment and compare the result with the expected behavior. If a critical fix is missing or still unconfirmed, defer the upgrade until you identify a release that includes it.
+
+### Check Risks for Your Workloads {#workload-checks}
+
+| What might change | How to check before upgrading |
+| --- | --- |
+| Node startup | Compare your settings with the target [FE configuration](../config/fe-config.md) and [BE configuration](../config/be-config.md). Check removed settings, defaults, and custom startup options. |
+| Mixed-version execution | Check that every old and new BE supports the current [`be_exec_version`](../config/fe-config.md#be_exec_version). Wait until all participating nodes support a new format before enabling it. |
+| Data loss or interrupted loads | Test overwrites on a scratch table with a subset of partitions and with empty input. Check whether load jobs pause, skip a change, or fail when the source schema changes. |
+| Queries and clients | Compare row counts, column types, NULLs, ordering, and precision on identical data. Check that the target supports the SQL syntax and interfaces your scripts use. |
+| Accounts and scripts | Test logins, loads, and administrative tasks with the roles your applications use. Check visible objects and permitted operations with a restricted account. |
+
+See the target branch’s [release notes](https://doris.apache.org/releases/core/) for specific changes. For older settings and data, see the [migration reference for earlier releases](#per-version-upgrade-notes).
+
+## Pre-upgrade Checks {#prerequisites}
 
 <!-- Knowledge type: Pre-operation check -->
 <!-- Applicable scenarios: Pre-upgrade preparation -->
 
-Pay attention to the following three items before upgrading:
+- **Cluster and backups**. Check node health and versions with `SHOW FRONTENDS;` and `SHOW BACKENDS;`. Confirm that data has three replicas and back up the Master FE metadata. Use at least three FEs in production for high availability.
+- **Compatibility**. Prepare a development machine or BE node for the [metadata compatibility test](#metadata-compatibility-test). The test must pass if you have a single FE or suspect a metadata incompatibility. Test critical queries, load jobs, and required fixes on the target version.
+- **Client retries**. Configure retries for queries and Stream Load to handle node restarts. Routine Load, the Flink Doris Connector, and the Spark Doris Connector have built-in retries.
+- **Installation package**. Download and extract the target release. `${DORIS_NEW_HOME}` is the root of the new package and `${DORIS_OLD_HOME}` is the production installation root. Both contain `fe/` and `be/`.
 
-| Consideration | How to handle |
-| --- | --- |
-| Behavioral changes between versions | Read the Release Notes of the target version before upgrading and confirm whether there are incompatible behavioral changes |
-| Client task retries | Nodes are restarted in sequence during the upgrade, so retry logic must be added for Stream Load and query tasks. Routine Load, the Flink Doris Connector, and the Spark Doris Connector have built-in retries, so no extra handling is required |
-| Replica repair and balance | Replica repair and balance must be disabled before the upgrade. Whether the upgrade succeeds or not, they must be re-enabled after the upgrade is complete |
+### Upgrade Considerations
 
-:::caution Note
-
-A Doris upgrade only requires replacing the `/bin` and `/lib` directories under the FE directory and the `/bin` and `/lib` directories under the BE directory.
-
-In versions 2.0.2 and later, a `custom_lib/` directory has been added under both the FE and BE deployment paths (create it manually if it does not exist). It is used to store user-defined third-party jar files (such as `hadoop-lzo-*.jar` and `orai18n.jar`). This directory does not need to be replaced during the upgrade.
-
-:::
+Follow the [upgrade steps](#upgrade-steps) to back up and replace `bin/` and `lib/` on each FE and BE. On each FE, also back up and replace the default certificate directory. Keep your custom settings and certificates. Leave the `custom_lib/` directory containing third-party JARs intact. Restore replica repair and balancing when maintenance ends, even if you stop the upgrade early.
 
 ## Metadata Compatibility Test
 
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenarios: Pre-upgrade verification / Metadata compatibility -->
 
-The metadata compatibility test verifies before the upgrade that the new version can load the existing metadata correctly, which prevents data loss from an upgrade failure. It is recommended to run this test before every upgrade.
+Before each upgrade, we recommend testing whether an FE from the target release can load a copy of the Master FE metadata. If the load fails, investigate before upgrading production.
 
-:::caution Note
+:::caution Use an isolated test environment
 
-In production, it is recommended to keep 3 or more FE nodes in a high-availability configuration. If there is only 1 FE node, the metadata compatibility test must be run before the upgrade. Metadata compatibility is critical: if an upgrade fails because of metadata incompatibility, data loss is possible.
-
-Also note the following:
-
-- It is recommended to run the metadata compatibility test on a development machine or a BE node, and to avoid running it on an FE node.
-- If the test can only be run on an FE node, choose a non-Master node and stop its original FE process first.
+The [`--metadata_failure_recovery`](../config/fe-config.md#metadata_failure_recovery) flag resets the BDB JE replication group. Use a separate test installation and a copy of the metadata. Ensure the test FE cannot connect to the production cluster. Never run these steps against the production metadata directory.
 
 :::
 
 ### 1. Back Up Metadata
 
-Before starting the upgrade, back up the metadata of the Master FE node.
-
-The Master FE node can be identified by the `IsMaster` column in `show frontends`. The FE metadata can be backed up hot, without stopping the FE process. By default, the FE metadata is stored in the `fe/doris-meta` directory; the metadata directory can also be confirmed through the `meta_dir` parameter in `fe.conf`.
+Run `SHOW FRONTENDS;` and locate the FE with `IsMaster=true`. Back up its metadata directory. Check `meta_dir` in `fe.conf` for the actual location, which defaults to `fe/doris-meta`. You can leave the FE running during the backup.
 
 ### 2. Modify the FE Configuration File for Testing
 
 Edit `fe.conf` in the test environment:
 
 ```shell
-vi ${DORIS_NEW_HOME}/conf/fe.conf
+vi ${DORIS_NEW_HOME}/fe/conf/fe.conf
 ```
 
-Set all ports to values different from the production ones, and also modify the `clusterId` parameter:
+Use different ports and a different `cluster_id` from production. Check that `meta_dir` points to the test directory. This example uses the default `${DORIS_NEW_HOME}/fe/doris-meta`.
 
 ```text
-...
-## modify port
 http_port = 18030
 rpc_port = 19020
 query_port = 19030
 arrow_flight_sql_port = 19040
 edit_log_port = 19010
-
-## modify clusterIP
-clusterId=<a_new_clusterID, such as 123456>
-...
+cluster_id = 123456
 ```
 
-Example ports for the test environment:
+The following table explains the test settings.
 
 | Parameter | Example value | Description |
 | --- | --- | --- |
@@ -143,36 +125,36 @@ Example ports for the test environment:
 | `query_port` | 19030 | FE MySQL protocol query port |
 | `arrow_flight_sql_port` | 19040 | Arrow Flight SQL port |
 | `edit_log_port` | 19010 | FE BDBJE communication port |
-| `clusterId` | 123456 | Test cluster ID, must differ from production |
+| `cluster_id` | 123456 | Test cluster ID, must differ from production |
 
 ### 3. Copy the Master FE Metadata
 
-Copy the backed-up Master FE metadata to the new compatibility-test environment:
+Set `${META_BACKUP}` to the backup directory containing `image/` and `bdb/` on the test machine. Copy the backup to an empty test metadata directory.
 
 ```shell
-cp ${DORIS_OLD_HOME}/fe/doris-meta/* ${DORIS_NEW_HOME}/fe/doris-meta
+mkdir -p "${DORIS_NEW_HOME:?}/fe/doris-meta"
+cp -R "${META_BACKUP:?}/." "${DORIS_NEW_HOME:?}/fe/doris-meta/"
 ```
 
-### 4. Modify the cluster\_id in the Metadata VERSION File
+### 4. Update the VERSION File in the Test Copy {#4-modify-the-cluster_id-in-the-metadata-version-file}
 
-Modify the `cluster_id` in the `VERSION` file under the copied metadata directory to the new cluster ID, for example 123456 as in the example above:
+Edit `image/VERSION` in the test copy and set the existing `clusterId` to `123456`. This value must match `cluster_id` in the test `fe.conf`.
 
 ```shell
 vi ${DORIS_NEW_HOME}/fe/doris-meta/image/VERSION
-clusterId=123456
 ```
 
 ### 5. Start the FE Process in the Test Environment
 
 ```shell
-sh ${DORIS_NEW_HOME}/bin/start_fe.sh --daemon --metadata_failure_recovery
+sh ${DORIS_NEW_HOME}/fe/bin/start_fe.sh --daemon --metadata_failure_recovery
 ```
 
 In versions before 2.0.2, add `metadata_failure_recovery=true` to `fe.conf` first, then start the FE process:
 
 ```shell
-echo "metadata_failure_recovery=true" >> ${DORIS_NEW_HOME}/conf/fe.conf
-sh ${DORIS_NEW_HOME}/bin/start_fe.sh --daemon
+echo "metadata_failure_recovery=true" >> ${DORIS_NEW_HOME}/fe/conf/fe.conf
+sh ${DORIS_NEW_HOME}/fe/bin/start_fe.sh --daemon
 ```
 
 ### 6. Verify That the FE Started Successfully
@@ -180,30 +162,25 @@ sh ${DORIS_NEW_HOME}/bin/start_fe.sh --daemon
 Connect to the test FE through a MySQL client, using `query_port` 19030 from the example above:
 
 ```shell
-mysql -uroot -P19030 -h127.0.0.1
+mysql -uroot -p -P19030 -h127.0.0.1
 ```
 
-If the connection succeeds, the new version can load the current metadata correctly, and the metadata compatibility test passes.
+Run `SHOW DATABASES;` and confirm that the databases from the backup are present. Passing this test establishes that the target FE can load the metadata. Verify [cross-branch fixes](#cross-branch-fixes) and critical workloads on a test cluster as well.
 
 ## Upgrade Flow Overview
 
-The full upgrade flow is as follows, and the steps must be executed strictly in order:
-
-1. Disable replica repair and balance.
-2. Upgrade the BE nodes (a multi-replica cluster can use a canary upgrade).
-3. Upgrade the FE nodes (upgrade Observer/Follower nodes first, and the Master last).
-4. Re-enable replica repair and balance.
-
-The overall principle is **upgrade BE first, then upgrade FE**. When upgrading FE, **upgrade the Observer FE and Follower FE nodes first, and upgrade the Master FE node last**.
+Disable replica repair and balancing → upgrade **BEs** → upgrade **Observer and Follower FEs** → upgrade the **Master FE last** → restore replica repair and balancing. Verify each node before proceeding to the next.
 
 ## Upgrade Steps
+
+Complete the [pre-upgrade checks](#prerequisites). If you switch branches, [check that the target contains critical fixes](#cross-branch-fixes).
 
 ### Step 1: Disable Replica Repair and Balance
 
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenarios: Pre-upgrade preparation -->
 
-Nodes are restarted during the upgrade, which may trigger unnecessary cluster balancing and replica repair. Disable the following three configurations first:
+Restarting nodes can trigger unnecessary replica balancing and repair. Set all three options to `true` to suspend these operations during the upgrade.
 
 ```sql
 admin set frontend config("disable_balance" = "true");
@@ -211,9 +188,7 @@ admin set frontend config("disable_colocate_balance" = "true");
 admin set frontend config("disable_tablet_scheduler" = "true");
 ```
 
-The configurations involved are:
-
-| Configuration | Value before upgrade | Effect |
+| Configuration | Value during upgrade | Effect |
 | --- | --- | --- |
 | `disable_balance` | `true` | Disables replica balancing, preventing replica migration triggered by node restarts |
 | `disable_colocate_balance` | `true` | Disables replica balancing for Colocate Join tables |
@@ -224,9 +199,11 @@ The configurations involved are:
 <!-- Knowledge type: Procedure -->
 <!-- Applicable scenarios: BE rolling upgrade -->
 
-:::info Note
+:::caution Check the execution versions supported by old and new BEs
 
-To ensure data safety, store data with 3 replicas to avoid data loss caused by upgrade mis-operations or failures.
+**Before stopping the first BE**, run `SHOW FRONTEND CONFIG LIKE "be_exec_version";` on the Master FE. Compare `Value` with the [execution version ranges](../config/fe-config.md#be_exec_version) supported by the old and new BEs. A newer release can have a lower maximum execution version.
+
+If the current value falls outside the common range, [adjust the FE configuration](../../sql-manual/sql-statements/cluster-management/instance-management/SET-FRONTEND-CONFIG.md) and verify the change. Stop the rollout if the ranges do not overlap. Recheck after a Master FE change or restart.
 
 :::
 
@@ -332,12 +309,50 @@ admin set frontend config("disable_colocate_balance" = "false");
 admin set frontend config("disable_tablet_scheduler" = "false");
 ```
 
-## Per-Version Upgrade Notes
+## Verify the Upgrade {#verify-upgrade}
 
-<!-- Knowledge type: Behavior description -->
-<!-- Applicable scenarios: Cross-version upgrade / Confirming post-upgrade behavior changes -->
+1. Run `SHOW BACKENDS;` and `SHOW FRONTENDS;`. Confirm that every node reports `Alive=true` and the target `Version`.
+2. Verify that all three settings in the previous step are back to `false`. Check replica health and look for load jobs that keep failing or have paused unexpectedly.
+3. Recheck critical query results, logins, and privileges with the same data and accounts. After switching branches, rerun the [regression tests for required fixes](#cross-branch-fixes).
 
-This section records behavior changes that need extra attention when upgrading to a specific version. Beyond this section, always read the target version's release notes for the complete list of changes.
+## FAQ
+
+<!-- Knowledge type: Troubleshooting -->
+<!-- Applicable scenarios: Upgrade failure / Exception handling -->
+
+### Q: After the upgrade, a BE / FE node shows `Alive` as `false` and `Version` is still the old version. What should I do?
+
+The process did not start, or the new version failed to start. Check the `be.log` / `fe.log` error logs and confirm that `/bin` and `/lib` were replaced correctly.
+
+### Q: After the upgrade, the FE fails to start with a metadata incompatibility error. What should I do?
+
+Pause the rollout and preserve the FE logs and pre-upgrade metadata backup. Repeat the [metadata compatibility test](#metadata-compatibility-test) in isolation. Across major or minor versions, do not assume an older FE can read metadata written by the new version.
+
+### Q: After the upgrade, jar files in `custom_lib/` are missing. What happened?
+
+Check whether the upgrade overwrote `custom_lib/`. Restore missing JARs from backup and preserve this directory during upgrades.
+
+### Q: Stream Load tasks fail during the upgrade. Why?
+
+Node restarts interrupt client connections. Add retry logic on the client side. Routine Load and the Flink/Spark Doris Connectors have built-in retries.
+
+### Q: After the upgrade, the replica count is abnormal or replica migration happens frequently. What is wrong?
+
+Check `disable_balance`, `disable_colocate_balance`, and `disable_tablet_scheduler`. All three should be `true` during the upgrade and `false` after maintenance.
+
+### Q: Why did a minor version upgrade fail or bring back a fixed bug? {#q-a-cross-minor-version-upgrade-failed-why}
+
+Check the [upgrade path](#applicable-scenarios) and FE and BE logs. If all nodes started but a previous bug has returned, [check whether the target release contains the fix](#cross-branch-fixes).
+
+### Q: A single-FE cluster upgrade failed and metadata was lost. What should I do?
+
+Stop the rollout, preserve the remaining metadata and logs, and check the pre-upgrade backup. A single-FE cluster must pass the [metadata compatibility test](#metadata-compatibility-test) before upgrading. Use at least three FEs for production.
+
+## Migration Reference for Earlier Releases {#per-version-upgrade-notes}
+
+These notes cover selected migration steps and behavior changes in earlier releases. Each section may use a different baseline. For other releases, consult the [release notes](https://doris.apache.org/releases/core/). When switching branches, also [check the fixes your workloads rely on](#cross-branch-fixes).
+
+<!-- Document release-specific changes in the corresponding release notes. Update the general instructions when the upgrade procedure changes. -->
 
 ### Session variable migration when upgrading from 3.x to 4.0
 
@@ -539,15 +554,11 @@ These changes are relative to 4.1.5. Before upgrading, check local login scripts
 
 If you [bind an account to an authentication integration](../../sql-manual/sql-statements/account-management/ALTER-USER.md) after upgrading, use [SHOW CREATE USER](../../sql-manual/sql-statements/account-management/SHOW-CREATE-USER.md) to record the binding before rolling back the FEs. Back up the integration settings and verify that an administrator can log in to the older version.
 
-:::caution Differences from 4.2.0
-
-In 4.2.0, the maximum BE execution version is 14 and `skip_localhost_auth_check` still defaults to `true`. Version 4.1.6 supports [dropping inverted index files by partition](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md). Version 4.2.0 does not. Check the features and settings your workloads depend on before switching versions.
-
-:::
-
 ### Upgrading to 4.2.0
 
-These changes are relative to 4.1.5. Before upgrading, review Iceberg overwrite jobs, workflows that use BE-local files, and S3 endpoints without a scheme. During a rolling upgrade, wait until all participating nodes support the new formats before using SNII, UUID, or TIMESTAMP_NS. If you are upgrading from a version earlier than 4.1.5, review the sections through 4.1.5. If you are running 4.1.6, check the [differences from 4.2.0](#upgrading-to-416) first.
+These changes are relative to 4.1.5. When switching branches, [check existing fixes](#cross-branch-fixes) first. In 4.2.0, [`skip_localhost_auth_check`](../config/fe-config.md#skip_localhost_auth_check) defaults to `true` and [dropping inverted index files by partition](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md) is unsupported. Flight SQL clients should also check [`GetCatalogs` visibility and ordering](../../connection-integration/arrow-flight-sql.md#authentication-and-metadata-visibility).
+
+**Before upgrading**, review Iceberg overwrite jobs, workflows that use BE-local files, and S3 endpoints without a scheme. **During the rolling upgrade**, wait until all participating nodes support the new formats before using SNII, UUID, or TIMESTAMP_NS.
 
 #### Removed or disabled interfaces and syntax
 
@@ -579,43 +590,10 @@ These changes are relative to 4.1.5. Before upgrading, review Iceberg overwrite 
 | Change | Affected scope | What to do |
 | --- | --- | --- |
 | S3 endpoints without a scheme default to HTTPS | FEs, BEs, Meta Service, and HTTP-only object storage | Review `s3_client_http_scheme` in `fe.conf`, `be.conf`, and `doris_cloud.conf`. Specify the [endpoint scheme](../../lakehouse/storages/s3.md) and verify certificate trust and connectivity. |
-| Maximum BE execution version increased from 13 to 14 | Clusters that pin `be_exec_version` | After upgrading the BEs, check that the execution version is at least 14 before using [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md). |
+| The maximum BE execution version is 14 | Rolling upgrades and clusters that pin `be_exec_version` | Check the [execution versions supported by old and new BEs](../config/fe-config.md#be_exec_version) before upgrading. 4.2.0 does not support [MAP_AGG](../../sql-manual/sql-functions/aggregate-functions/map-agg.md) with IP keys. Verify that the execution version reaches 14 before using [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md). |
 | Paimon dependency upgraded to 2.1.0 and Hive Catalog Shade to 4.1.0 | Deployments with manually replaced connector JARs | Use dependencies that match the distribution and check custom classpaths. Review [restricted parameters](../../lakehouse/catalogs/jdbc-mysql-catalog.md) in MySQL JDBC URLs. |
 | Additional privilege checks for remote CDC drivers and explicit Group Commit loads | Accounts using HTTP or HTTPS driver URLs or batch loading | Use preinstalled drivers for non-admin accounts. Check that [Stream Load](../../data-operate/import/import-way/stream-load-manual.md) accounts have LOAD on the target table. |
 | In compute-storage decoupled mode, colocate consistent hashing defaults to off and load commits notify BEs by default | Custom bucket placement and Merge-on-Write ingestion | Review [FE](../config/fe-config.md#enable_cloud_colocate_consistent_hash) and [BE](../config/be-config.md#enable_cloud_make_rs_visible_on_be) settings. `cloud_mow_sync_rowsets_when_load_txn_begin` defaults to off. |
 | File Cache no longer dumps the LRU tail by default. Merge-on-Write tables no longer promote rowsets based solely on version span by default | Clusters that depend on cache order after restarts or previous compaction policies | Review `file_cache_background_lru_dump_tail_record_num` and `compaction_promotion_version_count`. Monitor cache hit rates and [compaction](../trouble-shooting/compaction.md) load. |
 | The new VARIANT key encoding requires support on all nodes | Internal tables with [variant_escape_dots_in_keys](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct) | Leave the setting off during the rolling upgrade. Upgrade every FE and BE and, in compute-storage decoupled mode, the Meta Service. Enable `enable_variant_v2` before `enable_variant_escape_dots_in_keys`. Downgrades are unsupported after creating tables with the new encoding. |
 | GCS defaults to ADC when no keys or other credentials are specified | GCS access without explicit credentials | Make sure the nodes can obtain Application Default Credentials. Specify `gs.credential_provider_type=ANONYMOUS` for public objects. Storage vaults do not support anonymous access. See [GCP IAM](../../lakehouse/storages/gcs.md#gcp-iam). |
-
-## FAQ
-
-<!-- Knowledge type: Troubleshooting -->
-<!-- Applicable scenarios: Upgrade failure / Exception handling -->
-
-### Q: After the upgrade, a BE / FE node shows `Alive` as `false` and `Version` is still the old version. What should I do?
-
-The process did not start, or the new version failed to start. Check the `be.log` / `fe.log` error logs and confirm that `/bin` and `/lib` were replaced correctly.
-
-### Q: After the upgrade, the FE fails to start with a metadata incompatibility error. What should I do?
-
-The cross-version jump was too large, or the metadata compatibility test was not run. Roll back to the old version, run the test following the "Metadata Compatibility Test" procedure in this document, and upgrade step by step if necessary.
-
-### Q: After the upgrade, jar files in `custom_lib/` are missing. What happened?
-
-`custom_lib/` was overwritten by mistake. Only replace `/bin` and `/lib`; `custom_lib/` must not be replaced.
-
-### Q: Stream Load tasks fail during the upgrade. Why?
-
-Node restarts interrupt client connections. Add retry logic on the client side. Routine Load and the Flink/Spark Doris Connectors have built-in retries.
-
-### Q: After the upgrade, the replica count is abnormal or replica migration happens frequently. What is wrong?
-
-`disable_balance` / `disable_tablet_scheduler` were not disabled, or they were not re-enabled after the upgrade. Verify the enable/disable flow of these configurations: disable them before the upgrade and re-enable them after.
-
-### Q: A cross-minor-version upgrade failed. Why?
-
-The versions were not upgraded in sequence. Roll back and follow a step-by-step path such as `3.0 to 3.1 to 3.2 to 3.3`.
-
-### Q: A single-FE cluster upgrade failed and metadata was lost. What should I do?
-
-The metadata compatibility test was not run. Before upgrading, scale out to a 3-FE high-availability deployment, or run the metadata compatibility test on a development machine or BE node.

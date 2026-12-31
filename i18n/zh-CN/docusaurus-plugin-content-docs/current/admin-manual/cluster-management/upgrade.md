@@ -1,8 +1,9 @@
 ---
 {
-    "title": "集群升级",
+    "title": "集群滚动升级",
+    "sidebar_label": "集群升级",
     "language": "zh-CN",
-    "description": "Apache Doris 集群滚动升级指南：版本兼容性规则、元数据兼容性测试、BE/FE 节点升级步骤与常见问题处理。",
+    "description": "按当前版本和目标版本查找 Apache Doris 升级风险，核对跨分支修复、配置和行为差异，并按步骤完成元数据兼容性测试、BE 和 FE 滚动升级、业务验证和常见故障排查。",
     "keywords": [
         "Doris 升级",
         "Doris 滚动升级",
@@ -20,121 +21,102 @@
 }
 ---
 
-Apache Doris 提供滚动升级能力，在升级过程中逐步替换 FE 与 BE 节点的二进制文件，最大限度减少停机时间，确保集群在升级期间保持可用。本文面向集群管理员，介绍版本兼容性规则、元数据兼容性测试方法以及具体的升级操作步骤。
+本文介绍存算一体集群的滚动升级。存算分离集群也可以在这里核对版本差异，升级操作请参考[存算分离集群升级指南](../../compute-storage-decoupled/upgrade.md)。
 
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 集群升级 / 版本迭代 / 滚动升级 -->
 
-## 适用场景
-
-| 场景 | 是否适用 | 说明 |
-| --- | --- | --- |
-| 同二位版本内的三位版本升级（如 2.1.3 → 2.1.7） | 适用 | 可直接滚动升级 |
-| 跨二位版本升级（如 3.0 → 3.3） | 适用，需逐级 | 需按 3.0 → 3.1 → 3.2 → 3.3 依次升级 |
-| 跨一位版本升级（如 2.x → 3.x） | 适用，需逐级 | 不建议直接跨大版本，需按二位版本依次升级 |
-| 单 FE 节点集群升级 | 适用，需先做兼容性测试 | 强烈建议先扩容至 3 FE 高可用，或先做元数据兼容性测试 |
-| 元数据可能不兼容的版本升级 | 适用，需先做兼容性测试 | 升级前必须验证元数据兼容性 |
-
-## 前置条件
-
-在执行升级前，请确认满足以下条件：
-
-- 已阅读目标版本的 Release Note，确认版本间的行为变更与兼容性。
-- 数据已使用 3 副本存储，避免升级失败导致数据丢失。
-- 客户端任务已添加重试机制（详见下文「升级注意事项」）。
-- 已准备一台开发机或 BE 节点用于元数据兼容性测试。
-- 已下载并解压目标版本的 Doris 安装包（下文以 `${DORIS_NEW_HOME}` 表示新版本根目录，`${DORIS_OLD_HOME}` 表示线上运行的旧版本根目录）。
+[选择升级路径](#适用场景) → [核对关键修复](#cross-branch-fixes) → [核对业务风险](#workload-checks) → [升级前检查](#前置条件) → [元数据兼容性测试](#元数据兼容性测试) → [滚动升级](#升级步骤) → [升级后验证](#verify-upgrade)
 
 ## 版本兼容性说明
 
-Doris 版本号由三位组成，第一位表示重大里程碑版本，第二位表示功能版本，第三位表示 bug 修复，三位版本中不发布新功能。以 Doris 2.1.3 为例：
+执行 `SELECT @@version_comment;` 查看当前版本。Doris 通常使用 `X.Y.Z` 表示主版本、次版本和补丁版本。**只要 `X` 或 `Y` 不同，就是跨分支升级。** 详见[版本规则](https://doris.apache.org/zh-CN/community/release-and-verify/release-versioning)。
 
-| 位次 | 示例值 | 含义 |
+### 选择升级路径 {#适用场景}
+
+| 升级类型 | 推荐路径 | 需要查阅的[发行说明](https://doris.apache.org/zh-CN/releases/core/) |
 | --- | --- | --- |
-| 第一位 | 2 | 第 2 个里程碑版本 |
-| 第二位 | 1 | 该里程碑下的功能版本 |
-| 第三位 | 3 | 该功能版本下的第 3 个 bug fix 版本 |
+| 同一分支，只有补丁版本变化 | 可以直接升级到目标补丁版本 | 从当前版本之后到目标版本为止的变更，包括跳过的补丁。补丁也可能包含功能和默认值调整。 |
+| 跨次版本 | 建议逐个次版本升级 | 每个途经分支的首个版本，以及该分支上截至所选版本的补丁。另需[核对已有修复](#cross-branch-fixes)。 |
+| 跨主版本 | 建议先升到当前主版本下的最新次版本，再跨主版本升级 | 除上述跨分支检查外，重点查找数据格式、元数据迁移和降级限制。 |
 
-升级时遵循以下规则：
+跨分支前先备份数据。目标版本能读取现有数据和元数据，并不保证升级后能直接降级。
 
-| 升级类型 | 是否支持跨版本 | 推荐路径 |
-| --- | --- | --- |
-| 三位版本（二位版本相同） | 支持 | 可直接升级，如 2.1.3 → 2.1.7 |
-| 二位版本 | 不建议跨版本 | 按二位版本号依次升级，如 3.0 → 3.1 → 3.2 → 3.3 |
-| 一位版本 | 不建议跨版本 | 先升至同一位的最新二位版本，再跨大版本升级 |
+### 跨分支升级后，已修复的问题会重现吗？ {#cross-branch-fixes}
 
-详细版本说明可参考 [版本规则](https://doris.apache.org/zh-CN/community/release-and-verify/release-versioning)。
+:::caution 版本号更高，仍可能缺少当前版本的修复
 
-## 升级注意事项
+Doris 各分支独立发布。假设两个分支都存在同一个问题，当前分支在目标版本发布后才发布修复补丁。此时从已修复的版本升级到该目标版本，在相同条件下问题就会重现。
+
+:::
+
+1. **列出业务依赖的修复。** 从生产故障记录和当前分支的发行说明中找出相关问题，记下症状、Issue 或 PR 编号。若目标版本发布更早，优先检查此后当前分支交付的修复。
+2. **确认目标发布包包含修复。** 在目标分支的发行说明中查找首次包含该修复的版本，必要时核对目标版本的 Git 标签对应的代码。仅凭发布时间更晚或 PR 已合入分支，无法确认目标发布包包含修复。发行说明未提及时，先按“待确认”处理。
+3. **用目标发布包验证。** 在测试环境重跑原问题的复现步骤，确认结果符合预期。关键修复缺失或仍无法确认时，暂缓升级，选择已确认包含修复的版本。
+
+### 按业务核对升级风险 {#workload-checks}
+
+| 关注点 | 升级前怎么验证 |
+| --- | --- |
+| 节点能否启动 | 对照目标版本的 [FE 配置](../config/fe-config.md)和 [BE 配置](../config/be-config.md)，检查已移除的参数、默认值和自定义启动选项。 |
+| 新旧节点能否混用 | 检查 [`be_exec_version`](../config/fe-config.md#be_exec_version) 是否在所有新旧 BE 共同支持的范围内。等相关节点全部支持后再启用新格式。 |
+| 写入会不会丢数据 | 在测试表上用部分分区和空输入验证覆盖写入范围。检查导入任务遇到表结构变化时会暂停、跳过还是报错。 |
+| 查询和客户端结果是否变化 | 在相同数据上对比关键查询的行数、列类型、NULL 值、排序和精度。检查脚本依赖的 SQL 语法和接口是否仍受支持。 |
+| 账号和脚本能否正常运行 | 用实际业务角色测试登录、导入和运维操作。再用受限账号验证可见的对象和允许的操作。 |
+
+具体变更请查看目标分支的[发行说明](https://doris.apache.org/zh-CN/releases/core/)。涉及旧配置或历史数据时，可查阅[历史版本迁移参考](#各版本升级注意事项)。
+
+## 升级前检查 {#前置条件}
 
 <!-- 知识类型: 操作前检查 -->
 <!-- 适用场景: 升级前准备 -->
 
-升级前请重点关注以下三项内容：
+- **集群与备份**。用 `SHOW FRONTENDS;` 和 `SHOW BACKENDS;` 检查节点状态和版本，确认数据有 3 副本，备份 Master FE 元数据。生产环境建议部署至少 3 个 FE。
+- **兼容性**。准备开发机或 BE 节点进行[元数据兼容性测试](#元数据兼容性测试)。单 FE 集群或元数据可能不兼容时，必须先通过测试。用目标版本验证关键查询、导入任务和依赖的修复。
+- **客户端重试**。为查询和 Stream Load 配置重试，避免节点重启导致任务中断。Routine Load、Flink Doris Connector 和 Spark Doris Connector 已内置重试。
+- **安装包**。下载并解压目标版本。下文用 `${DORIS_NEW_HOME}` 表示新安装包根目录，`${DORIS_OLD_HOME}` 表示线上安装根目录，两者都包含 `fe/` 和 `be/`。
 
-| 注意事项 | 处理方式 |
-| --- | --- |
-| 版本间行为变更 | 升级前查看目标版本的 Release Note，确认是否存在不兼容的行为变更 |
-| 客户端任务重试 | 升级过程中节点会依次重启，需为 Stream Load 与查询任务添加重试机制；Routine Load、Flink Doris Connector、Spark Doris Connector 已内置重试，无需额外处理 |
-| 副本修复与均衡 | 升级前需关闭副本修复与均衡功能；无论升级成功与否，升级完成后都必须重新打开 |
+### 升级注意事项
 
-:::caution 注意
-
-Doris 升级只需要替换 FE 目录下的 `/bin`、`/lib` 以及 BE 目录下的 `/bin`、`/lib`。
-
-在 2.0.2 及之后的版本，FE 和 BE 部署路径下新增了 `custom_lib/` 目录（如没有可以手动创建），用于存放用户自定义的第三方 jar 包（如 `hadoop-lzo-*.jar`、`orai18n.jar` 等）。该目录在升级时无需替换。
-
-:::
+按[升级步骤](#升级步骤)备份和替换 FE、BE 的 `bin/`、`lib/` 及 FE 默认的证书目录。保留自定义配置和证书，不要覆盖存放第三方 JAR 包的 `custom_lib/` 目录。无论升级成功还是中止，结束维护时都要恢复副本修复与均衡功能。
 
 ## 元数据兼容性测试
 
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 升级前验证 / 元数据兼容性 -->
 
-元数据兼容性测试用于在升级前验证新版本能否正常加载现有元数据，防止升级失败导致数据丢失。建议每次升级前都执行该测试。
+建议每次升级前，都用目标版本的 FE 加载 Master FE 的元数据副本。加载失败时，暂停升级并排查原因。
 
-:::caution 注意
+:::caution 仅在隔离的测试环境中操作
 
-在生产环境中，建议保持 3 个以上的 FE 节点做高可用配置。如果只有 1 个 FE 节点，必须先做元数据兼容性测试，再进行升级操作。元数据兼容性非常重要，如果因为元数据不兼容导致升级失败，可能会导致数据丢失。
-
-测试时还需注意：
-
-- 建议在开发机或 BE 节点上做元数据兼容性测试，尽量避免在 FE 节点上做兼容性测试。
-- 如果只能在 FE 节点上做兼容性测试，建议选择非 Master 节点，并停止原有 FE 进程。
+下文的 [`--metadata_failure_recovery`](../config/fe-config.md#metadata_failure_recovery) 会重置 BDB JE 复制组。请使用独立的测试安装包和元数据副本，确保测试 FE 不能连接生产集群。不要在生产元数据目录上执行这些操作。
 
 :::
 
 ### 1. 备份元数据信息
 
-在开始升级工作前，需要备份 Master FE 节点的元数据信息。
-
-通过 `show frontends` 中的 `IsMaster` 列可以判断 Master FE 节点。备份 FE 元信息时无需停止 FE 节点，可以直接热备份。默认情况下，FE 元数据位于 `fe/doris-meta` 目录下，也可通过 `fe.conf` 中的 `meta_dir` 参数确认元数据目录。
+执行 `SHOW FRONTENDS;`，找到 `IsMaster` 为 `true` 的 FE，备份该节点的元数据目录。默认路径是 `fe/doris-meta`，实际位置以 `fe.conf` 中的 `meta_dir` 为准。备份时无需停止 FE。
 
 ### 2. 修改测试用的 FE 配置文件
 
 编辑测试环境的 `fe.conf`：
 
 ```shell
-vi ${DORIS_NEW_HOME}/conf/fe.conf
+vi ${DORIS_NEW_HOME}/fe/conf/fe.conf
 ```
 
-将所有端口设置为与线上不同，同时修改 `clusterId` 参数：
+为测试 FE 分配与生产环境不同的端口和 `cluster_id`。确认 `meta_dir` 指向测试目录。以下示例使用默认目录 `${DORIS_NEW_HOME}/fe/doris-meta`。
 
 ```text
-...
-## modify port
 http_port = 18030
 rpc_port = 19020
 query_port = 19030
 arrow_flight_sql_port = 19040
 edit_log_port = 19010
-
-## modify clusterIP
-clusterId=<a_new_clusterID, such as 123456>
-...
+cluster_id = 123456
 ```
 
-测试环境端口示例如下：
+各配置项的用途如下。
 
 | 参数 | 示例值 | 说明 |
 | --- | --- | --- |
@@ -143,36 +125,36 @@ clusterId=<a_new_clusterID, such as 123456>
 | `query_port` | 19030 | FE MySQL 协议查询端口 |
 | `arrow_flight_sql_port` | 19040 | Arrow Flight SQL 端口 |
 | `edit_log_port` | 19010 | FE BDBJE 通信端口 |
-| `clusterId` | 123456 | 测试集群 ID，需与线上不同 |
+| `cluster_id` | 123456 | 测试集群 ID，需与线上不同 |
 
 ### 3. 拷贝 Master FE 元数据
 
-将备份的 Master FE 元数据拷贝到新的兼容性测试环境中：
+将 `${META_BACKUP}` 设为测试机上包含 `image/` 和 `bdb/` 的备份目录。将备份复制到空的测试元数据目录。
 
 ```shell
-cp ${DORIS_OLD_HOME}/fe/doris-meta/* ${DORIS_NEW_HOME}/fe/doris-meta
+mkdir -p "${DORIS_NEW_HOME:?}/fe/doris-meta"
+cp -R "${META_BACKUP:?}/." "${DORIS_NEW_HOME:?}/fe/doris-meta/"
 ```
 
-### 4. 修改元数据 VERSION 文件中的 cluster\_id
+### 4. 修改测试副本的 VERSION 文件 {#4-修改元数据-version-文件中的-cluster_id}
 
-将拷贝后的元数据目录中 `VERSION` 文件的 `cluster_id` 修改为新的 cluster ID，例如上例中的 123456：
+编辑测试副本中的 `image/VERSION`，将已有的 `clusterId` 改为 `123456`。这个值必须与测试用 `fe.conf` 中的 `cluster_id` 相同。
 
 ```shell
 vi ${DORIS_NEW_HOME}/fe/doris-meta/image/VERSION
-clusterId=123456
 ```
 
 ### 5. 在测试环境中启动 FE 进程
 
 ```shell
-sh ${DORIS_NEW_HOME}/bin/start_fe.sh --daemon --metadata_failure_recovery
+sh ${DORIS_NEW_HOME}/fe/bin/start_fe.sh --daemon --metadata_failure_recovery
 ```
 
 在 2.0.2 之前的版本，需要先在 `fe.conf` 中加入 `metadata_failure_recovery=true`，再启动 FE 进程：
 
 ```shell
-echo "metadata_failure_recovery=true" >> ${DORIS_NEW_HOME}/conf/fe.conf
-sh ${DORIS_NEW_HOME}/bin/start_fe.sh --daemon
+echo "metadata_failure_recovery=true" >> ${DORIS_NEW_HOME}/fe/conf/fe.conf
+sh ${DORIS_NEW_HOME}/fe/bin/start_fe.sh --daemon
 ```
 
 ### 6. 验证 FE 启动成功
@@ -180,30 +162,25 @@ sh ${DORIS_NEW_HOME}/bin/start_fe.sh --daemon
 通过 MySQL 客户端连接测试 FE，使用上例中的 `query_port` 为 19030：
 
 ```shell
-mysql -uroot -P19030 -h127.0.0.1
+mysql -uroot -p -P19030 -h127.0.0.1
 ```
 
-若能成功连接，则说明新版本可以正常加载当前的元数据，元数据兼容性测试通过。
+连接成功后执行 `SHOW DATABASES;`，确认能看到备份中的数据库。测试通过只说明目标 FE 能加载元数据。还需在测试集群验证[跨分支修复](#cross-branch-fixes)和关键业务。
 
 ## 升级流程总览
 
-完整升级流程如下，需严格按顺序执行：
-
-1. 关闭副本修复与均衡功能。
-2. 升级 BE 节点（多副本集群可灰度升级）。
-3. 升级 FE 节点（先升级 Observer/Follower，再升级 Master）。
-4. 打开副本修复与均衡功能。
-
-整体原则是 **先升级 BE，再升级 FE**；在升级 FE 时，**先升级 Observer FE 与 Follower FE 节点，最后升级 Master FE 节点**。
+关闭副本修复与均衡 → 逐台升级 **BE** → 逐台升级 **Observer 和 Follower FE** → 最后升级 **Master FE** → 恢复副本修复与均衡。每台节点验证通过后再升级下一台。
 
 ## 升级步骤
+
+开始前先完成[升级前检查](#前置条件)。跨分支升级还要确认[关键修复是否保留](#cross-branch-fixes)。
 
 ### 第 1 步：关闭副本修复与均衡功能
 
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: 升级前准备 -->
 
-升级过程中会有节点重启，可能触发不必要的集群均衡和副本修复逻辑，需先关闭以下三项配置：
+节点重启可能触发不必要的副本均衡和修复。升级前将以下三项配置设为 `true`，暂停这些操作。
 
 ```sql
 admin set frontend config("disable_balance" = "true");
@@ -211,9 +188,7 @@ admin set frontend config("disable_colocate_balance" = "true");
 admin set frontend config("disable_tablet_scheduler" = "true");
 ```
 
-涉及的配置项含义如下：
-
-| 配置项 | 升级前值 | 作用 |
+| 配置项 | 升级期间的值 | 作用 |
 | --- | --- | --- |
 | `disable_balance` | `true` | 关闭副本均衡，避免节点重启触发副本迁移 |
 | `disable_colocate_balance` | `true` | 关闭 Colocate Join 表的副本均衡 |
@@ -224,9 +199,11 @@ admin set frontend config("disable_tablet_scheduler" = "true");
 <!-- 知识类型: 操作步骤 -->
 <!-- 适用场景: BE 滚动升级 -->
 
-:::info 备注
+:::caution 先检查新旧 BE 支持的执行版本
 
-为了保证您的数据安全，请使用 3 副本存储数据，以避免升级误操作或失败导致的数据丢失问题。
+**停止第一台 BE 前**，在 Master FE 上执行 `SHOW FRONTEND CONFIG LIKE "be_exec_version";`。将 `Value` 与新旧 BE 支持的[执行版本范围](../config/fe-config.md#be_exec_version)比较。即使目标版本号更高，它支持的执行版本上限也可能更低。
+
+如果当前值不在共同范围内，先[调整 FE 配置](../../sql-manual/sql-statements/cluster-management/instance-management/SET-FRONTEND-CONFIG.md)并确认生效。若没有共同支持的值，暂停滚动升级。Master FE 切换或重启后请重新检查。
 
 :::
 
@@ -332,12 +309,50 @@ admin set frontend config("disable_colocate_balance" = "false");
 admin set frontend config("disable_tablet_scheduler" = "false");
 ```
 
-## 各版本升级注意事项
+## 升级后验证 {#verify-upgrade}
 
-<!-- 知识类型: 行为说明 -->
-<!-- 适用场景: 跨版本升级 / 升级后行为变更确认 -->
+1. 执行 `SHOW BACKENDS;` 和 `SHOW FRONTENDS;`。确认所有节点的 `Alive` 为 `true`，`Version` 为目标版本。
+2. 确认上一步的三项配置均已恢复为 `false`。检查副本状态和导入任务，确认没有持续失败或意外暂停的任务。
+3. 用相同的数据和账号复查关键查询的结果、登录和权限。跨分支升级还要重跑[升级前确认过的修复用例](#cross-branch-fixes)。
 
-本节记录升级到特定版本时需要额外关注的行为变更。除本节内容外，仍需查阅目标版本的 Release Note 确认完整的变更列表。
+## 常见问题
+
+<!-- 知识类型: 故障排查 -->
+<!-- 适用场景: 升级失败 / 异常处理 -->
+
+### Q: 升级后 BE / FE 节点 `Alive` 为 `false`，`Version` 仍是旧版本？
+
+进程未拉起或新版本启动失败。检查 `be.log` / `fe.log` 错误日志，确认 `/bin`、`/lib` 是否替换正确。
+
+### Q: 升级后 FE 启动失败，提示元数据不兼容？
+
+暂停后续节点升级，保留 FE 日志和升级前的元数据备份。在隔离环境中按[元数据兼容性测试](#元数据兼容性测试)复现问题。跨主版本或次版本时，不要假定旧版 FE 可以加载新版写入的元数据。
+
+### Q: 升级后 `custom_lib/` 中的 jar 包丢失？
+
+检查 `custom_lib/` 是否被覆盖。从备份恢复缺失的 JAR 包。升级时请保留该目录。
+
+### Q: 升级期间 Stream Load 任务失败？
+
+节点重启导致客户端连接中断。在客户端增加重试机制；Routine Load、Flink/Spark Doris Connector 已内置重试。
+
+### Q: 升级后副本数异常或副本迁移频繁？
+
+检查 `disable_balance`、`disable_colocate_balance` 和 `disable_tablet_scheduler`。升级期间这三项应为 `true`，升级结束后应恢复为 `false`。
+
+### Q: 跨次版本升级失败或已修复的问题再次出现？ {#q-跨二位版本升级失败}
+
+检查[升级路径](#适用场景)和 FE、BE 错误日志。若节点均已启动但原有问题再次出现，请[确认目标发布包是否包含该修复](#cross-branch-fixes)。
+
+### Q: 单 FE 集群升级失败导致元数据丢失？
+
+停止升级并保留现有元数据和日志，检查升级前的备份。单 FE 集群升级前必须通过[元数据兼容性测试](#元数据兼容性测试)。生产环境建议扩容至至少 3 个 FE。
+
+## 历史版本迁移参考 {#各版本升级注意事项}
+
+以下内容保留了部分历史版本的迁移步骤和行为变化。各节的对比基准可能不同。其他版本请查阅对应的[发行说明](https://doris.apache.org/zh-CN/releases/core/)，跨分支时另请[核对业务依赖的修复](#cross-branch-fixes)。
+
+<!-- 新版本的具体变更记录在对应的发行说明中。正文保留通用的检查方法和升级步骤。 -->
 
 ### 从 3.x 升级到 4.0 时的会话变量迁移
 
@@ -537,15 +552,11 @@ ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应
 
 如果升级后为账号[绑定了认证集成](../../sql-manual/sql-statements/account-management/ALTER-USER.md)，回退到旧版 FE 前，请先用 [SHOW CREATE USER](../../sql-manual/sql-statements/account-management/SHOW-CREATE-USER.md) 保存绑定关系，备份集成配置，并确认有可在旧版本登录的管理账号。
 
-:::caution 与 4.2.0 的差异
-
-4.2.0 的最高 BE 执行版本为 14，`skip_localhost_auth_check` 默认值仍为 `true`。4.1.6 支持[按分区删除倒排索引文件](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)，4.2.0 不支持此操作。规划版本切换时，请逐项核对所用功能和配置。
-
-:::
-
 ### 升级到 4.2.0
 
-以下变更以 4.1.5 为对比基准。升级前优先检查 Iceberg 覆盖写入、依赖 BE 本地文件的任务和未指定协议的 S3 Endpoint。滚动升级期间，请等所有参与执行的节点都支持新格式后，再使用 SNII、UUID 或 TIMESTAMP_NS。若从 4.1.5 之前的版本升级，还要逐项核对到 4.1.5 为止的各节。若已运行 4.1.6，请先核对[与 4.2.0 的差异](#升级到-416)。
+以下变更以 4.1.5 为基准。跨分支时请先[核对已有修复](#cross-branch-fixes)。4.2.0 的 [`skip_localhost_auth_check`](../config/fe-config.md#skip_localhost_auth_check) 默认值为 `true`，不支持[按分区删除倒排索引文件](../../sql-manual/sql-statements/table-and-view/index/DROP-INDEX.md)。使用 Flight SQL 的客户端还需核对 [`GetCatalogs` 的可见性和排序](../../connection-integration/arrow-flight-sql.md#认证与元数据可见性)。
+
+**升级前**检查 Iceberg 覆盖写入、依赖 BE 本地文件的任务和未指定协议的 S3 Endpoint。**滚动升级期间**，等所有参与执行的节点都支持新格式后，再使用 SNII、UUID 或 TIMESTAMP_NS。
 
 本节只说明升级到 4.2.0 时的变化。当前开发版有以下区别：
 
@@ -583,43 +594,10 @@ ORC 文件将 `--format` 改为 `orc`。工具需要 Python 3.8+ 和支持相应
 | 变更 | 影响范围 | 处理方法 |
 | --- | --- | --- |
 | 未指定协议的 S3 Endpoint 默认使用 HTTPS | FE、BE、Meta Service 以及只提供 HTTP 的自建对象存储 | 检查 `fe.conf`、`be.conf` 和 `doris_cloud.conf` 的 `s3_client_http_scheme`。优先明确填写 [Endpoint 协议](../../lakehouse/storages/s3.md)，验证证书和读写连通性 |
-| BE 执行版本上限从 13 提升到 14 | 手动固定 `be_exec_version` 的集群 | 完成 BE 升级后确认执行版本至少为 14，再使用 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) |
+| BE 执行版本上限为 14 | 滚动升级和手动固定 `be_exec_version` 的集群 | 升级前检查[新旧 BE 支持的执行版本](../config/fe-config.md#be_exec_version)。4.2.0 不支持以 IP 地址为键的 [MAP_AGG](../../sql-manual/sql-functions/aggregate-functions/map-agg.md)。使用 [TIMESTAMP_NS](../../sql-manual/basic-element/sql-data-types/date-time/TIMESTAMP-NS.md) 前确认执行版本已达到 14。 |
 | Paimon 依赖更新为 2.1.0，Hive Catalog Shade 依赖更新为 4.1.0 | 自行替换过连接器 JAR 的部署 | 采用与发行包匹配的依赖，核对自定义类路径。MySQL JDBC URL 还须检查[受限参数](../../lakehouse/catalogs/jdbc-mysql-catalog.md) |
 | 远程 CDC 驱动下载和显式 Group Commit 导入增加权限检查 | 使用 HTTP/HTTPS 驱动地址或批量导入的账号 | 普通账号改用预装驱动，确认 [Stream Load](../../data-operate/import/import-way/stream-load-manual.md) 账号有目标表的 LOAD 权限 |
 | 存算分离下 Colocate 一致性哈希默认关闭，导入提交后默认通知 BE | 自定义分桶放置和 Merge-on-Write 写入路径 | 核对 [FE 配置](../config/fe-config.md#enable_cloud_colocate_consistent_hash) 和 [BE 配置](../config/be-config.md#enable_cloud_make_rs_visible_on_be)。`cloud_mow_sync_rowsets_when_load_txn_begin` 默认关闭 |
 | File Cache 默认不再转储 LRU 尾部，MOW 表不再仅按版本跨度提升 Rowset | 依赖重启后缓存顺序或旧 Compaction 策略的集群 | 复核 `file_cache_background_lru_dump_tail_record_num` 和 `compaction_promotion_version_count`，观察缓存命中率及 [Compaction](../trouble-shooting/compaction.md) 负载 |
 | 新的 VARIANT 键名编码需要所有节点支持 | 使用 [variant_escape_dots_in_keys](../../sql-manual/basic-element/sql-data-types/semi-structured/VARIANT.md#keep-dotted-keys-distinct) 的内表 | 滚动升级期间保持开关关闭。全部 FE、BE 和存算分离的 Meta Service 升级完成后，先启用 `enable_variant_v2` 再启用 `enable_variant_escape_dots_in_keys`。创建新编码表后不能降级 |
 | GCS 在未指定密钥或其他认证方式时默认使用 ADC | 未显式提供凭据的 GCS 访问 | 确认访问节点可获取应用默认凭据。读取公开对象时显式指定 `gs.credential_provider_type=ANONYMOUS`。Storage Vault 不支持匿名访问，见 [GCP IAM](../../lakehouse/storages/gcs.md#gcp-iam) |
-
-## 常见问题
-
-<!-- 知识类型: 故障排查 -->
-<!-- 适用场景: 升级失败 / 异常处理 -->
-
-### Q: 升级后 BE / FE 节点 `Alive` 为 `false`，`Version` 仍是旧版本？
-
-进程未拉起或新版本启动失败。检查 `be.log` / `fe.log` 错误日志，确认 `/bin`、`/lib` 是否替换正确。
-
-### Q: 升级后 FE 启动失败，提示元数据不兼容？
-
-跨版本过大或未做元数据兼容性测试。回滚到旧版本，按本文「元数据兼容性测试」流程先做测试，必要时逐级升级。
-
-### Q: 升级后 `custom_lib/` 中的 jar 包丢失？
-
-误将 `custom_lib/` 覆盖。仅替换 `/bin` 和 `/lib`，`custom_lib/` 不应替换。
-
-### Q: 升级期间 Stream Load 任务失败？
-
-节点重启导致客户端连接中断。在客户端增加重试机制；Routine Load、Flink/Spark Doris Connector 已内置重试。
-
-### Q: 升级后副本数异常或副本迁移频繁？
-
-未关闭 `disable_balance` / `disable_tablet_scheduler`，或升级后忘记重新打开。确认四个配置项的开关流程，升级前关闭、升级完成后重新打开。
-
-### Q: 跨二位版本升级失败？
-
-未按版本依次升级。回滚后按 `3.0 → 3.1 → 3.2 → 3.3` 等依次升级路径执行。
-
-### Q: 单 FE 集群升级失败导致元数据丢失？
-
-未做元数据兼容性测试。升级前扩容至 3 FE 高可用，或在开发机/BE 节点上做元数据兼容性测试。
