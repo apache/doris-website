@@ -239,17 +239,9 @@ export function NavbarNext(): JSX.Element {
         communityReportHref,
     );
     const homeHref = '/';
-    const closeLanguageMenu = () => {
+    const closePreferences = () => {
         const details = navbarRef.current?.querySelector<HTMLDetailsElement>('.navbar-next__actions > .language-menu');
         if (details) details.open = false;
-    };
-    const closeThemeMenu = () => {
-        const details = navbarRef.current?.querySelector<HTMLDetailsElement>('.navbar-next__actions > .brand-theme-switcher');
-        if (details) details.open = false;
-    };
-    const closePreferences = () => {
-        closeLanguageMenu();
-        closeThemeMenu();
     };
     const isCurrentLink = (href: string, external?: boolean): boolean =>
         !external && normalizePath(href) === currentPath;
@@ -435,18 +427,7 @@ export function NavbarNext(): JSX.Element {
                             <GithubIcon />
                         </span>
                     </Link>
-                    <BrandThemeSwitcher
-                        onOpen={() => {
-                            setActiveDropdown(null);
-                            closeLanguageMenu();
-                        }}
-                    />
-                    <LanguageMenu
-                        onOpen={() => {
-                            setActiveDropdown(null);
-                            closeThemeMenu();
-                        }}
-                    />
+                    <LanguageMenu appearance onOpen={() => setActiveDropdown(null)} />
                     <Link to="/download" className="navbar-next__cta">
                         {translate({ id: 'homepage.navbar.033', message: 'DOWNLOAD' })}
                     </Link>

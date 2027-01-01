@@ -396,7 +396,8 @@ const config = {
             onInlineAuthors: 'ignore',
         }],
         SKIP_BLOG ? null : recentBlogsPlugin,
-        'docusaurus-plugin-sass',
+        // A BOM from a compressed Sass module becomes part of its first selector when CSS is concatenated.
+        ['docusaurus-plugin-sass', { sassOptions: { charset: false } }],
         require.resolve('./config/matomo-plugin/index.cjs'),
         // Use custom blog plugin
         versionsPlugin,

@@ -27,6 +27,17 @@ const { people, shareKey, portrait, members, ids, firstGit, firstMember } = requ
 const { emitArtwork, route } = require('./build.cjs');
 const root = path.resolve(__dirname, '../../..');
 
+test('compressed Awards CSS has no leading BOM before bundling', async () => {
+    const { loadSiteConfig } = require('@docusaurus/core/lib/server/config.js');
+    const { siteConfig } = await loadSiteConfig({ siteDir: root });
+    const sassPlugin = siteConfig.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'docusaurus-plugin-sass');
+    const { css } = require('sass').compile(path.join(__dirname, 'awards.scss'), {
+        style: 'compressed',
+        ...sassPlugin?.[1].sassOptions,
+    });
+    assert.equal(css.startsWith('\uFEFF'), false);
+});
+
 test('only the default locale emits the English campaign', () => {
     const context = {
         siteDir: root,
