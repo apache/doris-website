@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
-    "sourceCommit": "a32cf544bac0a12940fdbd9e8ccd5e689b5d9084",
-    "sourceHash": "f77c9bdb018a0c1e7f061e75417aaf6dc472acb6b16e68c890f2be03218d72e4",
-    "sourceTechnicalHash": "d6c4003b442a318aac8c1dee58276d79816eb4defb76945e290fda69237ec2c7",
-    "targetHash": "0c8659c769efd052d91be2f2324c8e0b7c8b92ce5da8cdbdd738cbbb3a3bdac2",
+    "sourceCommit": "d9d4a466168ae9c75fbeca1871d7d493e04d8ef6",
+    "sourceHash": "8642d3c5adc0fb1a1b80c64f57376674660a42346704cb58e1e2bea9201c39a2",
+    "sourceTechnicalHash": "f1c916f62f3bde25697560964ef714a413ace25066aff3a6c6aa3e492bf3e8b1",
+    "targetHash": "9cda8a00516bcf0afbf665b0f74e29e5a0d2a60e45d12b0277d9799af9471a8d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-10T15:01:16.623Z",
+    "translatedAt": "2027-01-01T03:34:44.922Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "chinese-reference-changed",
+      "previousSourceHash": "f77c9bdb018a0c1e7f061e75417aaf6dc472acb6b16e68c890f2be03218d72e4",
+      "previousTargetHash": "0c8659c769efd052d91be2f2324c8e0b7c8b92ce5da8cdbdd738cbbb3a3bdac2",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 31,
+        "ratio": 0.03225806451612903
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "f77c9bdb018a0c1e7f061e75417aaf6dc472acb6b16e68c890f2be03218d72e4",
-      "targetHash": "0c8659c769efd052d91be2f2324c8e0b7c8b92ce5da8cdbdd738cbbb3a3bdac2",
+      "sourceHash": "8642d3c5adc0fb1a1b80c64f57376674660a42346704cb58e1e2bea9201c39a2",
+      "targetHash": "9cda8a00516bcf0afbf665b0f74e29e5a0d2a60e45d12b0277d9799af9471a8d",
       "warnings": [],
       "history": [
         {
@@ -35,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
-        "blob": "8646a0bd91ac6ff960c2a98ba6248940ca308dd4"
+        "blob": "b41504914e5ca8a6942d77ae5685d8aaf71cf0ab"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/integrated-storage-compute/intro.mdx",
-        "blob": "fc8790245c21f099aeb9deef2638e6e29a8b6a59"
+        "blob": "c1dbf8281fe2e53779bf5ae26f0482d7e7416a50"
       }
     }
   }

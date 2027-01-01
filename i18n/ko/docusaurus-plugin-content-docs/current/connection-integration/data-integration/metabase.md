@@ -36,10 +36,10 @@ Metabase는 데이터 분석, 데이터 시각화, 대화형 대시보드, 데�
 
 | 항목 | 요구 사항 |
 |------|------|
-| Metabase | Metabase `0.59.6.3` 이상을 다운로드하여 설치합니다. 설치 방법은 [Metabase 설치 문서](https://www.metabase.com/docs/latest/installation-and-operation/installing-metabase)를 참조하세요. |
+| Metabase | Metabase `0.59.6.3` 이상을 다운로드하여 설치합니다. 설치 방법은 [Metabase installation documentation](https://www.metabase.com/docs/latest/installation-and-operation/installing-metabase)을 참조하세요. |
 | Java | Metabase를 실행하려면 Java 21이 필요합니다. |
-| Apache Doris | 접근 가능한 Apache Doris 클러스터를 준비합니다. |
-| Doris 드라이버 | [Metabase Doris Driver](https://github.com/velodb/metabase-doris-driver/releases/tag/v1.0.0)를 다운로드합니다. |
+| Apache Doris | 접속 가능한 Apache Doris 클러스터를 준비합니다. |
+| Doris 드라이버 | [Metabase Doris Driver](https://github.com/velodb-dev/metabase-doris-driver/releases/tag/v1.0.0)를 다운로드합니다. |
 
 ### 드라이버 다운로드 및 검증 {#download-and-verify-the-driver}
 
@@ -50,8 +50,8 @@ Metabase Doris Driver는 타사에서 제공하고 유지 관리합니다. Apach
 릴리스 JAR 및 체크섬 파일을 다운로드합니다.
 
 ```bash
-curl -LO https://github.com/velodb/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar
-curl -LO https://github.com/velodb/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar.sha256
+curl -LO https://github.com/velodb-dev/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar
+curl -LO https://github.com/velodb-dev/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar.sha256
 sha256sum -c doris.metabase-driver-v1.0.0.jar.sha256
 ```
 
