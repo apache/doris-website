@@ -36,10 +36,10 @@ Metabase — это инструмент бизнес-аналитики с от
 
 | Компонент | Требование |
 |------|------|
-| Metabase | Скачайте и установите Metabase `0.59.6.3` или более поздней версии. Инструкции по установке см. в [документации по установке Metabase](https://www.metabase.com/docs/latest/installation-and-operation/installing-metabase) |
+| Metabase | Скачайте и установите Metabase версии `0.59.6.3` или новее. Инструкции по установке см. в [документации по установке Metabase](https://www.metabase.com/docs/latest/installation-and-operation/installing-metabase) |
 | Java | Для запуска Metabase требуется Java 21 |
 | Apache Doris | Подготовьте доступный кластер Apache Doris |
-| Драйвер Doris | Скачайте [Metabase Doris Driver](https://github.com/velodb/metabase-doris-driver/releases/tag/v1.0.0) |
+| Драйвер Doris | Скачайте [Metabase Doris Driver](https://github.com/velodb-dev/metabase-doris-driver/releases/tag/v1.0.0) |
 
 ### Скачивание и проверка драйвера {#download-and-verify-the-driver}
 
@@ -50,8 +50,8 @@ Metabase Doris Driver предоставляется и поддерживает
 Скачайте JAR-файл релиза и файл с его контрольной суммой:
 
 ```bash
-curl -LO https://github.com/velodb/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar
-curl -LO https://github.com/velodb/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar.sha256
+curl -LO https://github.com/velodb-dev/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar
+curl -LO https://github.com/velodb-dev/metabase-doris-driver/releases/download/v1.0.0/doris.metabase-driver-v1.0.0.jar.sha256
 sha256sum -c doris.metabase-driver-v1.0.0.jar.sha256
 ```
 

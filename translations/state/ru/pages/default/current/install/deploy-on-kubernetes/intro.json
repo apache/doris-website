@@ -8,29 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/intro.mdx",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
-    "sourceCommit": "300ae35b8b40e08b172722c6bca6a45bee3cbcf4",
-    "sourceHash": "33bcbefeea7f129893b6bebf328cc36ea3d68c3b52cc221b0673a5419e9f1f2b",
-    "sourceTechnicalHash": "c9ecd853da5e48717617e3acdd789ef9d97b8703aaa4892ac106947222638faf",
-    "targetHash": "cbf8e2c7c5eddba1711cf4307e9f78528aefc8da023ccc7dcb2792b9757484f5",
+    "sourceCommit": "f1e2ed3ca7708bc9a2b20558d5e8b9d4eb14d903",
+    "sourceHash": "a0011251c3f6426447b4cd83b144bb7a779974202376069c0939d5fdf5c534bc",
+    "sourceTechnicalHash": "e5ce88036fd4e379abdaf1944c4369004b48b60f026611b7737ecca5061c4b1f",
+    "targetHash": "c269bde604dbab51427844324946a27e84f92ca62ad60e9e3c24fcf0ea2f89d0",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-12-30T03:13:30.581Z",
+    "translatedAt": "2027-01-01T16:19:17.263Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "previousSourceHash": "b1500c6b0555d37f5d9f4654d3bcefa1d634a08324e03e616c58766d26737648",
-      "previousTargetHash": "0cbc4fd9001e99f0dcb1598f4554512cd4400dc58654f29a26e520dbf34e1fd0",
+      "previousSourceHash": "33bcbefeea7f129893b6bebf328cc36ea3d68c3b52cc221b0673a5419e9f1f2b",
+      "previousTargetHash": "cbf8e2c7c5eddba1711cf4307e9f78528aefc8da023ccc7dcb2792b9757484f5",
       "mode": "incremental",
       "reason": "source-change-within-50-percent",
       "sourceChange": {
-        "changedLines": 15,
-        "totalLines": 65,
-        "ratio": 0.23076923076923078
+        "changedLines": 2,
+        "totalLines": 66,
+        "ratio": 0.030303030303030304
       },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "33bcbefeea7f129893b6bebf328cc36ea3d68c3b52cc221b0673a5419e9f1f2b",
-      "targetHash": "cbf8e2c7c5eddba1711cf4307e9f78528aefc8da023ccc7dcb2792b9757484f5",
+      "sourceHash": "a0011251c3f6426447b4cd83b144bb7a779974202376069c0939d5fdf5c534bc",
+      "targetHash": "c269bde604dbab51427844324946a27e84f92ca62ad60e9e3c24fcf0ea2f89d0",
       "warnings": [],
       "history": [
         {
@@ -42,11 +42,11 @@
     "sourceRevisions": {
       "en": {
         "path": "docs/install/deploy-on-kubernetes/intro.mdx",
-        "blob": "f5ab6346379d7edaa21ae9cf0abcb53eda8c8d10"
+        "blob": "e17ace34a0b32db1cad841e7bdc3db0ae00900d4"
       },
       "zh-CN": {
         "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/intro.mdx",
-        "blob": "1288ce00b2e8630f63a1d6f8e6b203caedb51778"
+        "blob": "651687b9c96fd015d39b2ecc4f3e9535aaaaad74"
       }
     }
   }

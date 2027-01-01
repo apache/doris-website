@@ -49,13 +49,15 @@ import GettingStartedCard from '@site/src/components/getting-started-card/gettin
 
 Команды, конфигурации YAML и примеры вывода в руководствах по развёртыванию основаны на указанных ниже версиях.
 
-| Компонент | Версия | Источник образа или файлов |
+| Компонент | Версия | Образ или источник файлов |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | Образ `apache/doris:operator-26.0.1`. Определения пользовательских ресурсов (CRD) и манифесты развёртывания взяты из версии с тегом `26.0.1` в репозитории [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) |
+| Doris Operator | 27.0.0 | Образ `apache/doris:operator-27.0.0`. CRD и манифесты развёртывания взяты из тега `27.0.0` репозитория [apache/doris-operator](https://github.com/apache/doris-operator/tree/27.0.0) |
 | Doris (FE, BE, MS) | 4.1.5 | [Официальный репозиторий образов Apache Doris](https://hub.docker.com/r/apache/doris) |
-| FoundationDB Operator (только для режима с разделением хранения и вычислений) | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`, образ опубликован VeloDB |
-| FoundationDB (только для режима с разделением хранения и вычислений) | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`, образ опубликован VeloDB |
-| Kubernetes | v1.35.8 | Одноузловой кластер kind, arm64 |
+| FoundationDB Operator (только для режима с разделением вычислений и хранения) | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`, опубликован VeloDB |
+| FoundationDB (только для режима с разделением вычислений и хранения) | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`, опубликован VeloDB |
+| Kubernetes | v1.35.8 | Кластер kind с одним узлом, arm64 |
+
+Если в вашем кластере Kubernetes уже работает более ранняя версия Doris Operator, сначала [обновите её](upgrade-operator.md).
 
 Все перечисленные образы Doris, Doris Operator и FoundationDB доступны для `linux/amd64` и `linux/arm64`. Если вы используете другую версию Doris, у FE, BE и MS должна быть одна и та же версия. В режиме с разделением хранения и вычислений также убедитесь, что встроенный в MetaService клиент FoundationDB совместим с вашей версией FoundationDB.
 

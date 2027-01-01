@@ -30,7 +30,7 @@
 
 :::caution
 
-`dbt-for-apache-doris` предоставляется и поддерживается VeloDB. Он не входит в проект Apache Doris, не выпускается и не одобряется сообществом Apache Doris. Оцените адаптер перед использованием в промышленной среде, проверьте целостность пакета и сведения о его выпуске, а также соблюдайте лицензию стороннего проекта. О проблемах с адаптером сообщайте в [проект `dbt-for-apache-doris`](https://github.com/velodb/dbt-for-apache-doris/issues).
+Адаптер `dbt-for-apache-doris` предоставляет и поддерживает компания VeloDB. Адаптер не входит в проект Apache Doris, а сообщество Apache Doris не выпускает и не одобряет его. Прежде чем использовать адаптер в промышленной среде, оцените его, проверьте целостность пакета и сведения о выпуске. Соблюдайте условия лицензии стороннего проекта. О проблемах с адаптером сообщайте в [проект `dbt-for-apache-doris`](https://github.com/velodb-dev/dbt-for-apache-doris/issues).
 
 :::
 
@@ -48,15 +48,15 @@
 
 | Версия |
 | --- |
-| [1.1.1](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1) |
-| [1.1.0](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.0) |
+| [1.1.1](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1) |
+| [1.1.0](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.0) |
 
 <!-- Knowledge Type: Operational Steps -->
 <!-- Use Case: Adapter installation / Installation verification -->
 
 ## Установка {#installation}
 
-В следующих командах в качестве примера установки используется опубликованный [выпуск `v1.1.1`](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1). Чтобы установить другой выпуск, замените версию в спецификации пакета для `pip`.
+В следующих командах показано, как установить опубликованный [выпуск `v1.1.1`](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1). Чтобы установить другой выпуск, замените версию в спецификации пакета для `pip`.
 
 Установите адаптер из PyPI в изолированной среде Python:
 
@@ -295,7 +295,7 @@ select cast(1 as int) as id
 
 Адаптер отклоняет объявления `constraints` на уровне модели или столбцов до записи в целевой объект типа Table, View, Incremental или MV. Контракты моделей по-прежнему проверяют имена и типы столбцов. Для проверки данных после записи используйте `data_tests`, например `not_null`; такие тесты не создают ограничений, обеспечиваемых базой данных.
 
-[Пять запускаемых демонстрационных проектов Doris](https://github.com/velodb/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos) охватывают модели, тесты, источники в других базах данных, инкрементальную обработку, снимки и асинхронные материализованные представления. По умолчанию в демонстрационной среде используется `dbt-for-apache-doris==1.1.1`.
+В [пяти демонстрационных проектах Doris, которые можно запустить](https://github.com/velodb-dev/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos), показано, как работать с моделями, тестами, источниками в других базах данных, инкрементальной обработкой, снимками и асинхронными материализованными представлениями. По умолчанию в демонстрационной среде используется `dbt-for-apache-doris==1.1.1`.
 
 <!-- Knowledge Type: Capability Reference / Configuration Parameters / Architecture Decision -->
 <!-- Use Case: Materialization selection / Incremental processing / Materialized views -->
