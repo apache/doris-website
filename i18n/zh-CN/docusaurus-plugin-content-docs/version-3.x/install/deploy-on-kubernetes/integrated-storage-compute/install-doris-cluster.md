@@ -13,10 +13,10 @@
 ## 第 1 步：下载 Doris 部署模板
 
 ```shell
-curl -O https://raw.githubusercontent.com/apache/doris-operator/26.0.1/doc/examples/doriscluster-sample.yaml
+curl -O https://raw.githubusercontent.com/apache/doris-operator/27.0.0/doc/examples/doriscluster-sample.yaml
 ```
 
-模板使用 Doris 2.1.8 的镜像。部署前，请将 `feSpec` 和 `beSpec` 中的 `image` 改为要部署的 Doris 版本。
+模板使用 Doris 4.1.6 的镜像。部署前，请将 `feSpec` 和 `beSpec` 中的 `image` 改为要部署的 Doris 版本。每个 FE 和 BE 都将数据保存在持久卷中。如果 Kubernetes 集群没有默认 StorageClass，请在模板中设置 `storageClassName`。
 
 ## 第 2 步：安装自定义部署模板
 

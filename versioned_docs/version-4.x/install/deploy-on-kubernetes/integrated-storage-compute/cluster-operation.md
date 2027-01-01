@@ -121,15 +121,72 @@ All K8s operations are performed by modifying resources to a final state, with t
 
 ### Node Scale-In
 
-For node scale-in, Doris-Operator currently does not provide good support for safe node decommissioning. You can still reduce the replicas attribute of cluster components to reduce the number of FE or BE nodes. This directly stops the node to take it offline. The current version of Doris-Operator does not implement [decommission](../../../sql-manual/sql-statements/cluster-management/instance-management/DECOMMISSION-BACKEND) for safe replica migration before going offline. This may cause some issues. Note the following:
+:::caution Caution
+**Decommission a BE in Doris before you reduce `spec.beSpec.replicas`.** Doris Operator does not move data. It stops all BEs above the new number at the same time. If the BEs have persistent volumes, data that only the stopped BEs hold is unavailable until you set the previous number again. Without persistent volumes, this data is lost.
+:::
 
-- Taking a BE node offline rashly when a table has only a single replica will definitely result in data loss. Avoid this operation as much as possible.
+To remove nodes, reduce the `replicas` field of the component. The Pods with the highest ordinals stop first. For example, `doriscluster-sample-be-3` stops if you go from four BEs to three.
 
-- Avoid arbitrarily taking FE Follower nodes offline, as it may cause metadata corruption and affect the service.
+| Component | What to do |
+| --- | --- |
+| BE | Decommission the BEs first. See [Scale in BE](#scale-in-be). |
+| CN | Reduce `replicas`. A CN that only computes holds no data, but its cache of remote data is lost, so queries can be slower for a while. If `NodeRole` in `SHOW BACKENDS` is `mix` instead of `computation`, the CN also stores data. Then decommission it first, like a BE. |
+| FE | The role of the FE decides. See [Scale in FE](#scale-in-fe). |
+| Broker | Reduce `replicas`. |
 
-- FE Observer type nodes can be taken offline arbitrarily without risk.
+#### Scale in BE {#scale-in-be}
 
-- CN nodes do not hold data replicas and can be taken offline arbitrarily. However, this will lose the remote data cache on that CN node, causing some performance regression for data queries in the short term.
+The following example goes from four BEs to three:
+
+1. Check that all BEs are alive, that the BEs that stay have enough disk space, and that all replicas are healthy. They are healthy if `HealthyNum` equals `TabletNum` in the `Total` row of the second statement.
+
+   ```sql
+   SHOW BACKENDS;
+   SHOW PROC '/cluster_health/tablet_health';
+   ```
+
+2. Decommission the BE with the highest ordinal. Use its `Host` and `HeartbeatPort` from `SHOW BACKENDS`. To remove several BEs, take the highest ordinals, and separate the addresses with commas.
+
+   ```sql
+   ALTER SYSTEM DECOMMISSION BACKEND "doriscluster-sample-be-3.doriscluster-sample-be-internal.doris.svc.cluster.local:9050";
+   ```
+
+3. Repeat `SHOW BACKENDS` until the BE is no longer in the list. Its `TabletNum` shows how many tablets Doris still has to move. Do not stop the BE during this time.
+
+4. Then reduce `replicas` at once. If the BE restarts before that, it joins Doris again and gets data again.
+
+   ```shell
+   kubectl --namespace doris patch doriscluster doriscluster-sample --type merge --patch '{"spec":{"beSpec":{"replicas":3}}}'
+   ```
+
+The PVCs of the removed BEs stay. Delete them when you are sure that you do not need them any more.
+
+- **Going from three BEs to fewer:** Doris refuses to decommission a BE if the BEs that stay cannot hold all replicas of a table. This always happens here, because internal tables of Doris have three replicas as soon as a cluster has three BEs. Lower the replicas first, as described in [Keep fewer than three BEs](https://github.com/apache/doris-operator/blob/27.0.0/doc/operation/scale_up_down.md#keep-fewer-than-three-bes).
+- **If you reduced `replicas` too early:** Set the previous number again, and do not delete any PVC. BEs with persistent volumes return with their data.
+
+#### Scale in FE {#scale-in-fe}
+
+This section applies to Doris Operator 27.0.0 and later. The `Role` in `SHOW FRONTENDS` decides what happens when you reduce `spec.feSpec.replicas`:
+
+- **`OBSERVER`:** The Operator removes the FE from Doris, deletes its PVCs, and stops its Pod. Do not drop the FE yourself.
+- **`FOLLOWER`:** The Operator changes nothing, and the [`Reconciled` condition](../doris-operator/status-and-troubleshooting.md#reconciled) says why. Doris works only while more than half of its Followers are alive. You therefore have to remove a Follower from Doris before its Pod stops.
+
+To remove Followers, first check in `SHOW FRONTENDS` that all FEs are alive, and find the master (`IsMaster`). Keep an odd number of Followers, such as one or three. If the master is one of the FEs that stay, go on as follows. The example goes from three Followers to one, and `fe-0` is the master:
+
+1. Drop the FEs that have to stop. Use their `Host` and `EditLogPort` from `SHOW FRONTENDS`.
+
+   ```sql
+   ALTER SYSTEM DROP FOLLOWER "doriscluster-sample-fe-2.doriscluster-sample-fe-internal.doris.svc.cluster.local:9010";
+   ALTER SYSTEM DROP FOLLOWER "doriscluster-sample-fe-1.doriscluster-sample-fe-internal.doris.svc.cluster.local:9010";
+   ```
+
+2. Set `replicas` and `electionNumber` to the new number in one step. The Operator deletes the PVCs of the dropped FEs and stops their Pods. The FEs that stay restart one after the other. If only one FE stays, Doris is unavailable while it restarts.
+
+   ```shell
+   kubectl --namespace doris patch doriscluster doriscluster-sample --type merge --patch '{"spec":{"feSpec":{"replicas":1,"electionNumber":1}}}'
+   ```
+
+If the master is one of the FEs that have to stop, follow [Remove voting FEs](https://github.com/apache/doris-operator/blob/27.0.0/doc/operation/scale_up_down.md#remove-voting-fes).
 
 ## Upgrade Doris Cluster
 
@@ -165,7 +222,7 @@ The order of node types during the upgrade process is as follows. Skip a type if
   cn/be -> fe -> broker
 ```
 
-It is recommended to modify the `image` of the corresponding cluster component in sequence, then apply the configuration. Wait until the components of the current type are fully upgraded and the status is restored to normal before performing the rolling upgrade of the next type of nodes.
+It is recommended to modify the `image` of the corresponding cluster component in sequence, then apply the configuration. Wait until the components of the current type are fully upgraded and the status is restored to normal before performing the rolling upgrade of the next type of nodes. If you change the images of BE and FE at the same time, Doris Operator 27.0.0 and later update FE only after all BEs run the new image and are ready.
 
 #### Upgrade BE
 

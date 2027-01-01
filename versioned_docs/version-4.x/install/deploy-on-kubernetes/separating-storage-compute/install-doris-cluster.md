@@ -36,7 +36,7 @@ This document uses the following versions as examples:
 
 | Component | Version | Description |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | Image `apache/doris:operator-26.0.1` |
+| Doris Operator | 27.0.0 | Image `apache/doris:operator-27.0.0` |
 | Doris FE, MS, BE | 4.1.5 | All three must use the same version. The MS image includes FoundationDB 7.1 and 7.3 clients |
 | FoundationDB Operator | v2.35.0 | Image `velodb/fdb-kubernetes-operator:v2.35.0` |
 | FoundationDB | 7.3.69 | Image `velodb/fdb-kubernetes-monitor:7.3.69` |
@@ -241,12 +241,12 @@ If an FDB cluster already exists, or if you deployed FDB on machines as describe
 
 ## Step 2: Deploy Doris Operator
 
-This step uses Doris Operator 26.0.1 as an example to describe how to install Doris Operator. The namespaces are used as follows: `fdb-system` holds the FDB resources, and `doris` holds Doris Operator and the Doris cluster. The ClusterRole of Doris Operator can read ConfigMaps in all namespaces, so the Operator can read the FDB connection information in `fdb-system` across namespaces.
+This step uses Doris Operator 27.0.0 as an example to describe how to install Doris Operator with YAML manifests. You can also [install it with Helm](../integrated-storage-compute/install-doris-operator.md#install-with-helm). If an earlier version already runs in the Kubernetes cluster, [upgrade it](../upgrade-operator.md) instead. The namespaces are used as follows: `fdb-system` holds the FDB resources, and `doris` holds Doris Operator and the Doris cluster. The ClusterRole of Doris Operator can read ConfigMaps in all namespaces, so the Operator can read the FDB connection information in `fdb-system` across namespaces.
 
 ### 1. Install the CRDs
 
 ```shell
-DORIS_OPERATOR_VERSION=26.0.1
+DORIS_OPERATOR_VERSION=27.0.0
 kubectl apply --server-side -f https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/crd/bases/crds.yaml
 kubectl wait --for=condition=Established --timeout=60s \
   crd/dorisclusters.doris.selectdb.com \
@@ -258,6 +258,7 @@ Expected output:
 ```text
 customresourcedefinition.apiextensions.k8s.io/dorisclusters.doris.selectdb.com serverside-applied
 customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggregated.cluster.doris.com serverside-applied
+customresourcedefinition.apiextensions.k8s.io/dorisscaletargets.autoscaling.doris.apache.org serverside-applied
 customresourcedefinition.apiextensions.k8s.io/dorisclusters.doris.selectdb.com condition met
 customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggregated.cluster.doris.com condition met
 ```
@@ -266,36 +267,27 @@ customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggr
 
 ### 2. Deploy the Operator
 
-Download the deployment manifest for the compute-storage decoupled mode and pin its image to `apache/doris:operator-26.0.1`:
+Apply the deployment manifest of the same version:
 
 ```shell
-curl -fsSL -o doris-operator.yaml \
-  https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/operator/disaggregated-operator.yaml
-sed -i.bak "s#apache/doris:operator-latest#apache/doris:operator-${DORIS_OPERATOR_VERSION}#" doris-operator.yaml
-grep 'image:' doris-operator.yaml
-kubectl apply -f doris-operator.yaml
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/operator/disaggregated-operator.yaml
 kubectl -n doris rollout status deployment/doris-operator --timeout=300s
 ```
 
 Expected output:
 
 ```text
-          image: apache/doris:operator-26.0.1
 namespace/doris created
 role.rbac.authorization.k8s.io/leader-election-role created
 rolebinding.rbac.authorization.k8s.io/leader-election-rolebinding created
 clusterrole.rbac.authorization.k8s.io/doris-operator created
 clusterrolebinding.rbac.authorization.k8s.io/doris-operator-rolebinding created
 serviceaccount/doris-operator created
-validatingwebhookconfiguration.admissionregistration.k8s.io/doris-operator-validate-webhook created
-mutatingwebhookconfiguration.admissionregistration.k8s.io/doris-operator-mutate-webhook created
-secret/doris-operator-secret-cert created
-service/doris-operator-service created
 deployment.apps/doris-operator created
 deployment "doris-operator" successfully rolled out
 ```
 
-Compared with `operator.yaml` used by the integrated storage and compute mode, `disaggregated-operator.yaml` additionally grants the Pod `update` and `delete` permissions and the `pods/exec` permission required by the compute-storage decoupled controller. If you have already installed the Operator by following the integrated storage and compute tutorial, the output of these commands contains `configured` and `unchanged`: the existing resources with the same names are updated in place, the Operator is not restarted, and the deployed integrated storage and compute clusters are not affected. For details, see [Run both modes in one cluster](../integrated-storage-compute/install-doris-operator.md#run-both-modes).
+In version 27.0.0, `disaggregated-operator.yaml` has the same content as `operator.yaml`, which the integrated storage and compute tutorial uses. If you have already installed the Operator by following that tutorial, the output of these commands contains `unchanged`, the Operator is not restarted, and the deployed clusters are not affected. For details, see [Run both modes in one cluster](../integrated-storage-compute/install-doris-operator.md#run-both-modes).
 
 ## Step 3: Deploy the compute-storage decoupled cluster
 

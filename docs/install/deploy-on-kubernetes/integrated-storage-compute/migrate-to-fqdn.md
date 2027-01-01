@@ -41,7 +41,7 @@ A cluster ends up in IP mode in one of these ways:
 - **Static Pod IPs**: earlier documentation described IP mode for Kubernetes clusters that keep Pod IPs after a restart. FE sets `enable_fqdn_mode = false` in `fe.conf`, and BE, CN, and Broker set the environment variable `HOST_TYPE=IP`.
 - **`fe.conf` without `enable_fqdn_mode = true`**: with Doris Operator 26.0.1 and earlier, the released FE images use a `fe.conf` from a ConfigMap as it is, so FE starts in IP mode when that file does not set `enable_fqdn_mode = true`. The cluster works until the first Pod gets a new IP.
 
-Doris Operator releases after 26.0.1 record a Warning event with reason `IPModeDeprecated` for a cluster that runs in IP mode:
+Doris Operator 27.0.0 and later record a Warning event with reason `IPModeDeprecated` for a cluster that runs in IP mode:
 
 ```shell
 kubectl -n doris get events --field-selector involvedObject.name=doriscluster-sample,reason=IPModeDeprecated
@@ -62,7 +62,7 @@ From Step 2 until its turn in Step 3, an FE that restarts for any reason starts 
 
 The Operator must not restart Pods during the migration: after Step 2, it would restart every FE to apply the new `fe.conf`, and FEs that are still registered by IP would not start.
 
-- With a Doris Operator release later than 26.0.1, pause the reconciliation of the cluster:
+- With Doris Operator 27.0.0 and later, pause the reconciliation of the cluster:
 
   ```shell
   kubectl -n doris annotate doriscluster doriscluster-sample apache.org.doris/reconcile-paused=true

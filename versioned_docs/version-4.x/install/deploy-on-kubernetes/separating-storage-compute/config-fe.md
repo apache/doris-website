@@ -29,7 +29,7 @@ In storage-compute separation mode, FE (Frontend) is mainly responsible for quer
 
 ## Configure compute resources
 
-In the [deployment example](https://github.com/apache/doris-operator/blob/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml) provided by the Doris-Operator repository, FE has no resource limits by default. For production environments, it is recommended to explicitly configure FE compute resources via Kubernetes [requests and limits](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
+In the [deployment example](https://github.com/apache/doris-operator/blob/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml) provided by the Doris-Operator repository, FE has no resource limits by default. For production environments, it is recommended to explicitly configure FE compute resources via Kubernetes [requests and limits](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
 
 The following example allocates 8c8Gi of compute resources to FE:
 
@@ -75,7 +75,7 @@ spec:
 
 :::tip Tip
 
-After a storage-compute separation cluster is deployed, `electionNumber` cannot be modified. Plan the number of Followers before deployment.
+An FE gets its role when it joins the cluster. Changing `electionNumber` later does not change the role of an FE that has already joined, so plan the number of Followers before deployment. If you have to change it afterwards, follow [Change the role of an FE](https://github.com/apache/doris-operator/blob/27.0.0/doc/operation/scale_up_down.md#change-the-role-of-an-fe).
 
 :::
 
@@ -336,7 +336,7 @@ mysql -h ac4828493dgrftb884g67wg4tb68gyut-1137856348.us-east-1.elb.amazonaws.com
 
 ## Persistent storage
 
-In the [default deployment](https://github.com/apache/doris-operator/blob/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml), the FE service uses Kubernetes [EmptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir) as the metadata storage mode. Because `EmptyDir` is a non-persistent storage mode, **metadata is lost after the service restarts**.
+Without persistent storage, FE keeps its metadata in a Kubernetes [EmptyDir](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir) volume. This volume is deleted together with the Pod, so **metadata is lost when the Pod is recreated**. The [deployment example](https://github.com/apache/doris-operator/blob/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml) therefore configures a persistent volume for the metadata.
 
 To ensure FE metadata is not lost after a restart, configure persistent storage for FE. Doris Operator provides the following three options. Choose one based on your needs:
 

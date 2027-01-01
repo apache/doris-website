@@ -120,15 +120,13 @@ K8s 所有运维操作通过修改资源为最终状态，由 Operator 服务自
 
 ### 节点缩容
 
-关于节点缩容问题，Doris-Operator 目前并不能很好的支持节点安全下线，在这里仍能够通过减少集群组件的 replicas 属性来实现减少 FE 或 BE 的目的，这里是直接 stop 节点来实现节点下线，当前版本的 Doris-Operator 并未能实现 [decommission](../../../sql-manual/sql-statements/cluster-management/instance-management/DECOMMISSION-BACKEND) 安全转移副本后下线。由此可能引发一些问题及其注意事项如下
+缩容通过减少对应组件的 `replicas` 实现，序号最大的 Pod 最先停止。
 
-- 表存在单副本情况下贸然下线 BE 节点，一定会有数据丢失，尽可能避免此操作。
+- **BE**：请先在 Doris 中下线 BE，再减少 `replicas`。Doris Operator 不会迁移数据，它会同时停止超出新数量的所有 BE。
+- **FE**：缩容方法取决于 FE 的角色。只有半数以上的 Follower 存活时，Doris 才能工作。
+- **CN**：可以直接减少 `replicas`，但会丢失该 CN 缓存的远端数据，查询可能在一段时间内变慢。
 
-- FE Follower 节点尽量避免随意下线，可能带来元数据损坏影响服务。
-
-- FE Observer 类型节点可以随意下线，并无风险。
-
-- CN 节点不持有数据副本，可以随意下线，但因此会损失存在于该 CN 节点的远端数据缓存，导致数据查询短时间内存在一定的性能回退。
+具体步骤参见 4.x 文档中的[节点缩容](https://doris.apache.org/zh-CN/docs/4.x/install/deploy-on-kubernetes/integrated-storage-compute/cluster-operation#节点缩容)，这些步骤同样适用于 Doris 3.x。
 
 ## 升级 Doris 集群
 

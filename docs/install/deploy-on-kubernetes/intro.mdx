@@ -51,11 +51,13 @@ The commands, YAML, and sample output in the deployment tutorials use the follow
 
 | Component | Version | Image or file source |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | Image `apache/doris:operator-26.0.1`; the CRDs and deployment manifests come from the `26.0.1` tag of [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) |
+| Doris Operator | 27.0.0 | Image `apache/doris:operator-27.0.0`; the CRDs and deployment manifests come from the `27.0.0` tag of [apache/doris-operator](https://github.com/apache/doris-operator/tree/27.0.0) |
 | Doris (FE, BE, MS) | 4.1.5 | [Official Apache Doris image repository](https://hub.docker.com/r/apache/doris) |
 | FoundationDB Operator (compute-storage decoupled only) | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`, published by VeloDB |
 | FoundationDB (compute-storage decoupled only) | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`, published by VeloDB |
 | Kubernetes | v1.35.8 | Single-node kind cluster, arm64 |
+
+If an earlier version of Doris Operator already runs in your Kubernetes cluster, [upgrade it](upgrade-operator.md) first.
 
 All of the Doris, Doris Operator, and FoundationDB images above are available for `linux/amd64` and `linux/arm64`. When you use another Doris version, FE, BE, and MS must use the same version. For the compute-storage decoupled mode, also make sure that the FoundationDB client built into MetaService is compatible with your FoundationDB version.
 

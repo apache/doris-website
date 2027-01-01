@@ -29,7 +29,7 @@ FE（Frontend）在存算分离模式下主要负责查询解析和规划等相�
 
 ## 配置计算资源
 
-Doris-Operator 仓库提供的[部署样例](https://github.com/apache/doris-operator/blob/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml)中，FE 默认不限制资源使用。生产环境建议通过 Kubernetes 的 [requests 和 limits](https://kubernetes.io/zh-cn/docs/concepts/configuration/manage-resources-containers/) 显式配置 FE 的计算资源。
+Doris-Operator 仓库提供的[部署样例](https://github.com/apache/doris-operator/blob/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml)中，FE 默认不限制资源使用。生产环境建议通过 Kubernetes 的 [requests 和 limits](https://kubernetes.io/zh-cn/docs/concepts/configuration/manage-resources-containers/) 显式配置 FE 的计算资源。
 
 为 FE 分配 8c8Gi 计算资源的配置示例如下：
 
@@ -75,7 +75,7 @@ spec:
 
 :::tip 提示
 
-存算分离集群部署后，`electionNumber` 不允许修改，请在部署前规划好 Follower 数量。
+FE 的角色在加入集群时确定。之后修改 `electionNumber` 不会改变已加入的 FE 的角色，因此请在部署前规划好 Follower 数量。如果部署后必须调整，请按 [Change the role of an FE](https://github.com/apache/doris-operator/blob/27.0.0/doc/operation/scale_up_down.md#change-the-role-of-an-fe) 操作。
 
 :::
 
@@ -336,7 +336,7 @@ mysql -h ac4828493dgrftb884g67wg4tb68gyut-1137856348.us-east-1.elb.amazonaws.com
 
 ## 持久化存储
 
-[默认部署](https://github.com/apache/doris-operator/blob/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml)中，FE 服务使用 Kubernetes 的 [EmptyDir](https://kubernetes.io/zh-cn/docs/concepts/storage/volumes/#emptydir) 作为元数据存储模式。由于 `EmptyDir` 是非持久化存储模式，**服务重启后元数据会丢失**。
+没有配置持久化存储时，FE 将元数据保存在 Kubernetes 的 [EmptyDir](https://kubernetes.io/zh-cn/docs/concepts/storage/volumes/#emptydir) 卷中。该卷随 Pod 一起删除，因此 **Pod 重建后元数据会丢失**。为此，[部署样例](https://github.com/apache/doris-operator/blob/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml)为元数据配置了持久卷。
 
 为保证 FE 元数据在重启后不丢失，需要为 FE 配置持久化存储。Doris Operator 提供以下三种方案，可根据使用需求选择：
 

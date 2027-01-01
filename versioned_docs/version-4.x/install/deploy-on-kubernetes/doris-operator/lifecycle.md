@@ -68,12 +68,12 @@ Scale-in risks differ by component:
 
 | Component | Main concern |
 | --- | --- |
-| FE | Follower and Observer roles can affect metadata quorum |
-| BE | Replica migration and data availability must be considered |
+| FE | The Operator removes Observers from Doris before it stops them. It does not remove Followers, because Doris needs more than half of them |
+| BE | The Operator does not move data. Decommission the BE in Doris first |
 | CN | No data replicas, but scale-in affects compute capacity and cache |
 | Broker | Check whether external access tasks still depend on it |
 
-For FE, the replica count cannot be lower than the number of election nodes. For scale-in in this mode, evaluate cluster topology and Doris-level risk separately.
+For the steps, see [Node Scale-In](../integrated-storage-compute/cluster-operation.md#node-scale-in). This behavior applies to Doris Operator 27.0.0 and later.
 
 ### Compute-storage decoupled clusters
 
@@ -81,12 +81,10 @@ When scaling in a ComputeGroup, Doris metadata-level actions may be required. Th
 
 | Configuration | Behavior |
 | --- | --- |
-| `enableDecommission: true` | Run decommission before scale-in and wait for safe removal |
-| `enableDecommission: false` | Directly drop the corresponding node |
+| `enableDecommission: true` | The nodes hand their work over to the nodes that stay before they are removed |
+| `enableDecommission: false` | One node after the other finishes its running work and is removed |
 
-![ComputeGroup scale-in flow](/images/doris-operator/mermaid/13-lifecycle-computegroup-scale-in.jpg)
-
-Before scaling in, confirm current data distribution and business traffic.
+Before scaling in, confirm current data distribution and business traffic. For the steps, see [Scale Compute Capacity](../separating-storage-compute/config-cg.md#scaling-compute-groups).
 
 ## Configuration changes
 
@@ -117,7 +115,7 @@ Recommended practice:
 - Perform the update during off-peak hours.
 - Make sure the cluster has no unresolved failures first.
 - Confirm client retry behavior.
-- Follow Doris version upgrade documentation for upgrade order.
+- Follow Doris version upgrade documentation for upgrade order. If you change the images of BE and FE at the same time, Doris Operator 27.0.0 and later update FE only after all BEs run the new image and are ready.
 
 ## Cluster deletion
 

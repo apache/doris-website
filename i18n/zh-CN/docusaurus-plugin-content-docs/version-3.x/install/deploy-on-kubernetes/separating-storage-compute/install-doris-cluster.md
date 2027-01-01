@@ -22,17 +22,14 @@
 ## 第 2 步：部署 Doris Operator
 ### 1. 下发资源定义
 ```shell
-kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/crds.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/apache/doris-operator/27.0.0/config/crd/bases/crds.yaml
 ```
-如果已经部署过非存算分离集群请用如下命令下发资源定义：
-```yaml
-kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/disaggregated.cluster.doris.com_dorisdisaggregatedclusters.yaml
-```
+如果已经用 Doris Operator 27.0.0 部署过非存算分离集群，可以重复执行该命令。如果 Kubernetes 集群中运行的是旧版本的 Operator，请改为[升级 Operator](https://doris.apache.org/zh-CN/docs/4.x/install/deploy-on-kubernetes/upgrade-operator)。27.0.0 要求 Kubernetes 1.23 及以上。
 
 ### 2. 部署 Operator 及 RBAC 规则
 执行如下命令部署 Doris Operator 及其依赖的 RBAC 规则：
 ```shell
-kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/operator/disaggregated-operator.yaml
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/27.0.0/config/operator/disaggregated-operator.yaml
 ```
 部署后可通过以下命令检查 Operator Pod 状态：
 ```shell
@@ -45,8 +42,9 @@ doris-operator-6b97df65c4-xwvw8   1/1     Running   0          19s
 ### 1. 下载部署样例
 从 Doris Operator 仓库下载默认部署样例：
 ```shell
-curl -O https://raw.githubusercontent.com/apache/doris-operator/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml
+curl -O https://raw.githubusercontent.com/apache/doris-operator/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml
 ```
+样例使用 Doris 4.1.6 的镜像。部署前，请将所有 `image` 改为要部署的 Doris 版本。FE 将元数据保存在持久卷中。如果 Kubernetes 集群没有默认 StorageClass，请在样例中设置 `storageClassName`。
 
 ### 2. 配置 FoundationDB 访问信息
 Doris 存算分离版本使用 FDB 存储元数据，在 `DorisDisaggregatedCluster` 的 `spec.metaService.fdb` 中提供两种配置方式：

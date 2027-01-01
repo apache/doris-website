@@ -2,19 +2,21 @@
 {
     "title": "01 Deploy Doris Operator",
     "language": "en",
-    "description": "Use Doris Operator 26.0.1 as an example to install Apache Doris Operator on Kubernetes: install the CRDs with server-side apply, pin the Operator image version, wait for the controller to become ready, and run integrated storage and compute and compute-storage decoupled clusters in the same Kubernetes cluster.",
-    "keywords": ["Doris Operator", "Kubernetes", "K8s", "CRD", "Operator deployment", "integrated storage and compute", "server-side apply"]
+    "description": "Use Doris Operator 27.0.0 as an example to install Apache Doris Operator on Kubernetes with YAML manifests or Helm: install the CRDs with server-side apply, deploy the Operator, wait for the controller to become ready, and run integrated storage and compute and compute-storage decoupled clusters in the same Kubernetes cluster.",
+    "keywords": ["Doris Operator", "Kubernetes", "K8s", "CRD", "Operator deployment", "Helm", "integrated storage and compute", "server-side apply"]
 }
 ---
 
-This page uses Doris Operator 26.0.1 as an example to describe how to install Doris Operator in three steps: install the CRDs, deploy the Operator, and wait for the Operator to become ready. The Operator and the Doris clusters created later are in the `doris` namespace. Before you start, complete the [preparation checks](../doris-operator/preparation.mdx).
+This page uses Doris Operator 27.0.0 as an example to describe how to install Doris Operator in three steps: install the CRDs, deploy the Operator, and wait for the Operator to become ready. You can also [install it with Helm](#install-with-helm). The Operator and the Doris clusters created later are in the `doris` namespace. Before you start, complete the [preparation checks](../doris-operator/preparation.mdx).
 
-The commands on this page can be run repeatedly. The CRDs, the deployment manifest, and the Operator image use the same version, so you do not pick up unreleased changes from the `master` branch or the `latest` image.
+If an earlier version of Doris Operator already runs in this Kubernetes cluster, follow [Upgrade Doris Operator](../upgrade-operator.md) instead.
+
+The commands on this page can be run repeatedly. The CRDs, the deployment manifest, and the Operator image use the same version, so you do not pick up unreleased changes from the `master` branch.
 
 ## Step 1: Install the CRDs
 
 ```shell
-DORIS_OPERATOR_VERSION=26.0.1
+DORIS_OPERATOR_VERSION=27.0.0
 kubectl apply --server-side -f https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/crd/bases/crds.yaml
 kubectl wait --for=condition=Established --timeout=60s \
   crd/dorisclusters.doris.selectdb.com \
@@ -26,36 +28,20 @@ Expected output:
 ```text
 customresourcedefinition.apiextensions.k8s.io/dorisclusters.doris.selectdb.com serverside-applied
 customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggregated.cluster.doris.com serverside-applied
+customresourcedefinition.apiextensions.k8s.io/dorisscaletargets.autoscaling.doris.apache.org serverside-applied
 customresourcedefinition.apiextensions.k8s.io/dorisclusters.doris.selectdb.com condition met
 customresourcedefinition.apiextensions.k8s.io/dorisdisaggregatedclusters.disaggregated.cluster.doris.com condition met
 ```
 
-`crds.yaml` contains both `DorisCluster` for the integrated storage and compute mode and `DorisDisaggregatedCluster` for the compute-storage decoupled mode. The CRD file is larger than 1 MB, so `--server-side` is required: a regular `kubectl apply` fails because the `last-applied-configuration` annotation exceeds the size limit, and `kubectl create` fails with `AlreadyExists` when it is run again.
+`crds.yaml` contains `DorisCluster` for the integrated storage and compute mode, `DorisDisaggregatedCluster` for the compute-storage decoupled mode, and `DorisScaleTarget`, which the Operator uses for autoscaling. The CRD file is larger than 1 MB, so `--server-side` is required: a regular `kubectl apply` fails because the `last-applied-configuration` annotation exceeds the size limit, and `kubectl create` fails with `AlreadyExists` when it is run again.
 
 ## Step 2: Deploy the Operator
 
-Download the deployment manifest of the same version and pin its image to `apache/doris:operator-26.0.1`:
+Apply the deployment manifest of the same version:
 
 ```shell
-DORIS_OPERATOR_VERSION=26.0.1
-curl -fsSL -o doris-operator.yaml \
-  https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/operator/operator.yaml
-sed -i.bak "s#apache/doris:operator-latest#apache/doris:operator-${DORIS_OPERATOR_VERSION}#" doris-operator.yaml
-grep 'image:' doris-operator.yaml
-```
-
-Expected output:
-
-```text
-          image: apache/doris:operator-26.0.1
-```
-
-The deployment manifest in the `26.0.1` tag still references `apache/doris:operator-latest`, so the `sed` command replaces it with the pinned version. The `-i.bak` form works on both Linux and macOS, and keeps the original file as `doris-operator.yaml.bak`.
-
-After confirming the image version, deploy the Operator:
-
-```shell
-kubectl apply -f doris-operator.yaml
+DORIS_OPERATOR_VERSION=27.0.0
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/${DORIS_OPERATOR_VERSION}/config/operator/operator.yaml
 ```
 
 Expected output:
@@ -67,18 +53,12 @@ rolebinding.rbac.authorization.k8s.io/leader-election-rolebinding created
 clusterrole.rbac.authorization.k8s.io/doris-operator created
 clusterrolebinding.rbac.authorization.k8s.io/doris-operator-rolebinding created
 serviceaccount/doris-operator created
-validatingwebhookconfiguration.admissionregistration.k8s.io/doris-operator-validate-webhook created
-mutatingwebhookconfiguration.admissionregistration.k8s.io/doris-operator-mutate-webhook created
-secret/doris-operator-secret-cert created
-service/doris-operator-service created
 deployment.apps/doris-operator created
 ```
 
-The manifest creates the `doris` namespace, where the Doris cluster is deployed later as well. When you run the command again, `created` in the output changes to `unchanged` or `configured`.
+The manifest uses the image `apache/doris:operator-27.0.0`. If the nodes pull images from a private registry, download the manifest first and change its `image` before you apply it.
 
-:::tip Tip
-If you also plan to deploy a compute-storage decoupled cluster in the same Kubernetes cluster, use `disaggregated-operator.yaml` instead of `operator.yaml`. For details, see [Run both modes in one cluster](#run-both-modes).
-:::
+The manifest creates the `doris` namespace, where the Doris cluster is deployed later as well. When you run the command again, `created` in the output changes to `unchanged` or `configured`.
 
 ## Step 3: Wait for the Operator to become ready
 
@@ -110,11 +90,25 @@ kubectl -n doris logs deployment/doris-operator -c dorisoperator --tail=100
 | `ImagePullBackOff` or `ErrImagePull` | The nodes cannot reach Docker Hub, or the image name is wrong. Check the Events in the `describe` output for the specific error |
 | `CrashLoopBackOff` | Check the Operator logs. A common cause is that the CRDs are missing or do not match the Operator version; run Step 1 again |
 
+## Install with Helm {#install-with-helm}
+
+Instead of the three steps above, you can install the Operator with Helm 3.11.3 or later. The chart also installs the CRDs:
+
+```shell
+helm repo add doris https://doris.apache.org/charts --force-update
+helm repo update doris
+helm install operator doris/doris-operator --version 27.0.0 -n doris --create-namespace
+kubectl -n doris rollout status deployment/doris-operator --timeout=300s
+```
+
+The Helm repository of Apache Doris has the charts from 27.0.0 on. The charts up to 25.8.0 came from another repository. If you have added that one with the name `doris`, `--force-update` replaces it.
+
+To use your own settings, such as the image repository of a private registry, add `-f values.yaml`. `helm show values doris/doris-operator --version 27.0.0` lists the settings.
+
+There are also charts for the clusters: [`doris/doris`](https://github.com/apache/doris-operator/blob/27.0.0/helm-charts/doris/README.md) for the integrated storage and compute mode, and [`doris/doris-disaggregated`](https://github.com/apache/doris-operator/blob/27.0.0/helm-charts/doris-disaggregated/README.md) for the compute-storage decoupled mode. Set the image tags of your Doris version in their values, because their default versions are older.
+
 ## Run both modes in one cluster {#run-both-modes}
 
-Integrated storage and compute clusters and compute-storage decoupled clusters can run in the same Kubernetes cluster and share one set of CRDs and one Operator:
+Integrated storage and compute clusters and compute-storage decoupled clusters can run in the same Kubernetes cluster and share one set of CRDs and one Operator. `crds.yaml` contains the CRDs of both modes, and the Operator starts the controllers for both modes.
 
-- **CRDs**: `crds.yaml` already contains the CRDs of both modes, so you only need to install it once. The CRD installation command in the compute-storage decoupled tutorial is the same as Step 1 and can be run again without errors.
-- **Operator**: `operator.yaml` and `disaggregated-operator.yaml` create the same set of resources (the `doris-operator` Deployment and ServiceAccount in the `doris` namespace, the cluster-scoped `doris-operator` ClusterRole, and so on). Both start the controllers for both modes. The difference is that `disaggregated-operator.yaml` additionally grants the `update` and `delete` permissions on Pods and the `create` permission on `pods/exec`, which the compute-storage decoupled controller uses.
-
-To run both modes, download `disaggregated-operator.yaml` and pin its image in the same way as Step 2, then run `kubectl apply`. It updates the existing resources with the same names in place, and the deployed clusters are not affected. After that, do not apply `operator.yaml` to the cluster again; otherwise, the additional permissions are removed.
+In version 27.0.0, `operator.yaml` and `disaggregated-operator.yaml` have the same content, so you can use either of them. In version 26.0.1 and earlier, only `disaggregated-operator.yaml` grants the permissions that the compute-storage decoupled controller needs.

@@ -97,7 +97,25 @@ kubectl get event -n ${namespace} --sort-by=.lastTimestamp
 | `yellow` | 集群部分可用，但尚未完全就绪 |
 | `red` | 核心组件不可用，或可用 ComputeGroup 数量不足 |
 
-ComputeGroup 的 phase 可能包括 `Ready`、`Reconciling`、`Scaling`、`Decommissioning`、`ScaleDownFailed`、`Suspended`。
+ComputeGroup 的 phase 可能包括 `Ready`、`Reconciling`、`Scaling`、`Decommissioning`、`GracefulRolling`、`ScaleDownFailed`、`Suspended`。其中 `GracefulRolling` 表示正在逐个替换节点，例如修改镜像之后。
+
+## Reconciled 状态 {#reconciled}
+
+在 Doris Operator 27.0.0 及以后的版本中，两种集群资源都有名为 `Reconciled` 的 condition。它为 `True` 时，表示 Operator 已经完成资源中定义的全部内容；为 `False` 时，它的 message 会说明 Operator 正在等待什么，或者需要您修改什么。原因消除后，Operator 会自动继续。
+
+```shell
+kubectl get dcr,ddc -A \
+  -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,RECONCILED:.status.conditions[?(@.type=="Reconciled")].status,MESSAGE:.status.conditions[?(@.type=="Reconciled")].message'
+```
+
+例如，刚创建的集群中，BE 需要等待 FE：
+
+```text
+NAMESPACE   NAME                  RECONCILED   MESSAGE
+doris       doriscluster-sample   False        spec.beSpec: waiting for a ready address on FE Service doris/doriscluster-sample-fe-service
+```
+
+`DorisDisaggregatedCluster` 还有名为 `RolloutComplete` 的 condition，为 `True` 时表示所有 Pod 都已使用最新的设置。
 
 ## 推荐排障路径
 
@@ -218,7 +236,44 @@ kubectl describe ddc ${cluster_name} -n ${namespace}
 kubectl logs deployment/${operator_deployment_name} -n ${operator_namespace}
 ```
 
+在 Doris Operator 27.0.0 及以后的版本中，[`Reconciled` 状态](#reconciled)的 message 会说明缩容正在等待什么：
+
+| message 中包含 | 处理方法 |
+| --- | --- |
+| `cannot ask Doris about its backends` | 修正管理凭证，或恢复与 FE 的连接。message 中有 Doris 返回的错误。此时还没有停止任何 BE。 |
+| `the FE does not list any of them yet` | 等待大约 10 秒。如果仍是这条 message，请重启该 ComputeGroup 的 Pod，让 BE 加入 Doris。 |
+| `needs a running backend to take over the work` | 修复 message 中提到的 Pod，例如为该 ComputeGroup 分配更多内存。 |
+| `has not decommissioned a backend` | 查看 message 中 Doris 返回的错误，例如缺少权限。Operator 会重新发送该语句。 |
+| `still moves the work of a backend` | 等待即可。message 会说明还剩多少 tablet，或者之前的导入尚未结束。 |
+| `does not report the end of a decommission` | 该 BE 上已经没有 tablet。如果没有导入再写入该 BE，请执行 message 中的 `DROPP` 语句。 |
+
 必要时还需要进入 Doris 查看对应节点和 ComputeGroup 的状态。
+
+## 使用 dorisctl 检查集群 {#dorisctl}
+
+`dorisctl` 是 Doris Operator 的命令行工具。`dorisctl preflight` 在部署前检查集群的 YAML 文件，例如各项设置能否配合使用，Kubernetes 是否允许创建它的 Pod。`dorisctl get node` 查看运行中集群的 FE 或 BE。
+
+从 27.0.0 开始，Doris Operator 的每个[发行版本](https://github.com/apache/doris-operator/releases)都提供 Linux 和 macOS 13 及以上系统的 `dorisctl`。请使用与 Operator 相同的版本：
+
+```shell
+VERSION=27.0.0
+PLATFORM=linux-amd64  # 或 linux-arm64、darwin-amd64、darwin-arm64
+ARCHIVE="dorisctl-${VERSION}-${PLATFORM}"
+BASE_URL="https://github.com/apache/doris-operator/releases/download/${VERSION}"
+curl -fL -O "${BASE_URL}/${ARCHIVE}.tar.gz" -O "${BASE_URL}/${ARCHIVE}.tar.gz.sha512"
+sha512sum --check "${ARCHIVE}.tar.gz.sha512"  # 较早的 macOS：shasum -a 512 --check
+tar -xzf "${ARCHIVE}.tar.gz"
+export PATH="$PWD/${ARCHIVE}:$PATH"
+dorisctl --version
+```
+
+请先安装 Operator 并创建集群所在的命名空间，再检查文件。以下示例中，Operator 运行在 `doris` 命名空间：
+
+```shell
+dorisctl preflight -f cluster.yaml --operator-namespace doris
+```
+
+全部参数和检查结果的含义，参见 [Using dorisctl](https://github.com/apache/doris-operator/blob/27.0.0/doc/dorisctl_usage.md)。
 
 ## Operator 日志
 

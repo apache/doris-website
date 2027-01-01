@@ -6,17 +6,19 @@
 }
 ---
 
-Deploying the Doris Operator involves three steps: install the CustomResourceDefinitions, deploy the Operator service, verify the deployment status.
+Deploying the Doris Operator involves three steps: install the CustomResourceDefinitions, deploy the Operator service, verify the deployment status. You can also [install it with Helm](https://doris.apache.org/docs/4.x/install/deploy-on-kubernetes/integrated-storage-compute/install-doris-operator#install-with-helm).
+
+Doris Operator 27.0.0 requires Kubernetes 1.23 or later. If an earlier version of the Operator already runs in the Kubernetes cluster, [upgrade it](https://doris.apache.org/docs/4.x/install/deploy-on-kubernetes/upgrade-operator) instead.
 
 ## Step 1: Install CustomResourceDefinitions
 Add the custom resource (CRD) of Doris Operator using the following command:
 ```shell
-kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/crds.yaml
+kubectl apply --server-side -f https://raw.githubusercontent.com/apache/doris-operator/27.0.0/config/crd/bases/crds.yaml
 ```
 ## Step 2: Install Doris Operator and RBAC rules
 Install Doris Operator using the following command:
 ```shell
-kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/operator/operator.yaml
+kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/27.0.0/config/operator/operator.yaml
 ```
 Expected output:
 ```shell

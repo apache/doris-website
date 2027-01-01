@@ -105,3 +105,4 @@ Doris Operator 面向 Doris 集群资源和生命周期管理，不替代 Doris 
 | 理解 Doris 自定义资源与 `StatefulSet`、`Service`、PVC 等资源的映射关系 | [Doris Operator 资源模型](./resource-model) |
 | 理解创建、扩缩容、配置变更和删除时的行为 | [Doris Operator 生命周期管理](./lifecycle) |
 | 查看状态字段和排障路径 | [Doris Operator 状态与排障](./status-and-troubleshooting) |
+| 升级 Doris Operator，或退回上一个版本 | [升级 Doris Operator](../upgrade-operator.md) |

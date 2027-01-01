@@ -27,15 +27,12 @@ Before installing FDB, check the client library included in your MetaService bui
 ## Step 2: Deploying the Doris Operator
 1. Create the resource definitions:
     ```shell
-    kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/crds.yaml
+    kubectl apply --server-side -f https://raw.githubusercontent.com/apache/doris-operator/27.0.0/config/crd/bases/crds.yaml
     ```
-    If a non-decoupled cluster has already been deployed, use the following command to create the CRD definitions:
-    ```yaml
-    kubectl create -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/crd/bases/disaggregated.cluster.doris.com_dorisdisaggregatedclusters.yaml
-    ```
+    If you have already deployed a non-decoupled cluster with Doris Operator 27.0.0, you can run this command again. If an earlier version of the Operator runs in the Kubernetes cluster, [upgrade it](https://doris.apache.org/docs/4.x/install/deploy-on-kubernetes/upgrade-operator) instead. Version 27.0.0 requires Kubernetes 1.23 or later.
 2. Deploy the Doris Operator and its associated RBAC rules:
     ```shell
-    kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/26.0.1/config/operator/disaggregated-operator.yaml
+    kubectl apply -f https://raw.githubusercontent.com/apache/doris-operator/27.0.0/config/operator/disaggregated-operator.yaml
     ```
     After deployment, verify the status of the Operator Pod using:
     ```shell
@@ -47,8 +44,9 @@ Before installing FDB, check the client library included in your MetaService bui
 ## Step 3: Deploy the compute-storage decoupled cluster
 1. Download the Deployment Sample:
     ```shell
-    curl -O https://raw.githubusercontent.com/apache/doris-operator/26.0.1/doc/examples/disaggregated/cluster/ddc-sample.yaml
+    curl -O https://raw.githubusercontent.com/apache/doris-operator/27.0.0/doc/examples/disaggregated/cluster/ddc-sample.yaml
     ```
+    The sample uses Doris 4.1.6 images. Before you deploy, set every `image` to your Doris version. FE stores its metadata in a persistent volume. If the Kubernetes cluster has no default StorageClass, set `storageClassName` in the sample.
 
 2. Configure FoundationDB access information.
     The compute-storage decoupled version of Doris uses FoundationDB to store metadata. The access details for FoundationDB can be provided in the DorisDisaggregatedCluster under `spec.metaService.fdb` in one of two ways: by directly specifying the access address or by using a ConfigMap that includes the access information.

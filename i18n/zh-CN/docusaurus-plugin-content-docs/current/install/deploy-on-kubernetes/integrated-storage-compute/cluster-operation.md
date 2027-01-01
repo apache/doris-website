@@ -121,15 +121,72 @@ K8s 所有运维操作通过修改资源为最终状态，由 Operator 服务自
 
 ### 节点缩容
 
-关于节点缩容问题，Doris-Operator 目前并不能很好的支持节点安全下线，在这里仍能够通过减少集群组件的 replicas 属性来实现减少 FE 或 BE 的目的，这里是直接 stop 节点来实现节点下线，当前版本的 Doris-Operator 并未能实现 [decommission](../../../sql-manual/sql-statements/cluster-management/instance-management/DECOMMISSION-BACKEND) 安全转移副本后下线。由此可能引发一些问题及其注意事项如下
+:::caution 注意
+**请先在 Doris 中下线 BE，再减少 `spec.beSpec.replicas`。** Doris Operator 不会迁移数据，它会同时停止超出新数量的所有 BE。如果 BE 使用持久卷，只存在于这些 BE 上的数据会不可用，直到您把数量改回原值。如果没有使用持久卷，这些数据会丢失。
+:::
 
-- 表存在单副本情况下贸然下线 BE 节点，一定会有数据丢失，尽可能避免此操作。
+缩容通过减少对应组件的 `replicas` 实现，序号最大的 Pod 最先停止。例如，将 BE 从 4 个减为 3 个时，停止的是 `doriscluster-sample-be-3`。
 
-- FE Follower 节点尽量避免随意下线，可能带来元数据损坏影响服务。
+| 组件 | 缩容方法 |
+| --- | --- |
+| BE | 先在 Doris 中下线。参见 [BE 缩容](#scale-in-be)。 |
+| CN | 直接减少 `replicas`。只用于计算的 CN 不保存数据，但它缓存的远端数据会丢失，查询可能在一段时间内变慢。如果 `SHOW BACKENDS` 中的 `NodeRole` 是 `mix` 而不是 `computation`，说明该 CN 也保存数据，请像 BE 一样先下线。 |
+| FE | 取决于 FE 的角色。参见 [FE 缩容](#scale-in-fe)。 |
+| Broker | 直接减少 `replicas`。 |
 
-- FE Observer 类型节点可以随意下线，并无风险。
+#### BE 缩容 {#scale-in-be}
 
-- CN 节点不持有数据副本，可以随意下线，但因此会损失存在于该 CN 节点的远端数据缓存，导致数据查询短时间内存在一定的性能回退。
+以下示例将 BE 从 4 个减为 3 个：
+
+1. 确认所有 BE 存活，留下的 BE 有足够的磁盘空间，并且所有副本健康。第二条语句的 `Total` 行中，`HealthyNum` 与 `TabletNum` 相等即为健康。
+
+   ```sql
+   SHOW BACKENDS;
+   SHOW PROC '/cluster_health/tablet_health';
+   ```
+
+2. 下线序号最大的 BE，地址使用 `SHOW BACKENDS` 中的 `Host` 和 `HeartbeatPort`。需要移除多个 BE 时，请选择序号最大的几个，地址之间用逗号分隔。
+
+   ```sql
+   ALTER SYSTEM DECOMMISSION BACKEND "doriscluster-sample-be-3.doriscluster-sample-be-internal.doris.svc.cluster.local:9050";
+   ```
+
+3. 重复执行 `SHOW BACKENDS`，直到列表中不再有这个 BE。`TabletNum` 表示 Doris 还需要迁移多少 tablet。在此期间不要停止该 BE。
+
+4. 随后立即减少 `replicas`。如果该 BE 在此之前重启，它会重新加入 Doris 并再次分到数据。
+
+   ```shell
+   kubectl --namespace doris patch doriscluster doriscluster-sample --type merge --patch '{"spec":{"beSpec":{"replicas":3}}}'
+   ```
+
+被移除的 BE 的 PVC 会保留。确认不再需要后，请自行删除。
+
+- **从 3 个 BE 继续减少：** 如果留下的 BE 放不下某张表的全部副本，Doris 会拒绝下线。这种情况一定会出现，因为集群有 3 个 BE 后，Doris 的内部表就会使用 3 副本。请先按 [Keep fewer than three BEs](https://github.com/apache/doris-operator/blob/27.0.0/doc/operation/scale_up_down.md#keep-fewer-than-three-bes) 降低副本数。
+- **过早减少了 `replicas`：** 请改回原来的数量，并且不要删除任何 PVC。使用持久卷的 BE 会带着数据恢复。
+
+#### FE 缩容 {#scale-in-fe}
+
+本节适用于 Doris Operator 27.0.0 及以后的版本。减少 `spec.feSpec.replicas` 后的行为，取决于 `SHOW FRONTENDS` 中的 `Role`：
+
+- **`OBSERVER`：** Operator 会从 Doris 中移除该 FE，删除它的 PVC，并停止它的 Pod。请不要自行移除该 FE。
+- **`FOLLOWER`：** Operator 不做任何变更，并在 [`Reconciled` 状态](../doris-operator/status-and-troubleshooting.md#reconciled)中说明原因。只有半数以上的 Follower 存活时，Doris 才能工作，因此必须先从 Doris 中移除 Follower，再停止它的 Pod。
+
+移除 Follower 前，请在 `SHOW FRONTENDS` 中确认所有 FE 存活，并找到 Master（`IsMaster`）。请保留奇数个 Follower，例如 1 个或 3 个。如果 Master 在留下的 FE 中，请按以下步骤操作。示例将 Follower 从 3 个减为 1 个，Master 是 `fe-0`：
+
+1. 移除需要停止的 FE，地址使用 `SHOW FRONTENDS` 中的 `Host` 和 `EditLogPort`。
+
+   ```sql
+   ALTER SYSTEM DROP FOLLOWER "doriscluster-sample-fe-2.doriscluster-sample-fe-internal.doris.svc.cluster.local:9010";
+   ALTER SYSTEM DROP FOLLOWER "doriscluster-sample-fe-1.doriscluster-sample-fe-internal.doris.svc.cluster.local:9010";
+   ```
+
+2. 同时将 `replicas` 和 `electionNumber` 改为新的数量。Operator 会删除已移除 FE 的 PVC，并停止它们的 Pod。留下的 FE 会逐个重启。如果只留下 1 个 FE，它重启期间 Doris 不可用。
+
+   ```shell
+   kubectl --namespace doris patch doriscluster doriscluster-sample --type merge --patch '{"spec":{"feSpec":{"replicas":1,"electionNumber":1}}}'
+   ```
+
+如果 Master 在需要停止的 FE 中，请按 [Remove voting FEs](https://github.com/apache/doris-operator/blob/27.0.0/doc/operation/scale_up_down.md#remove-voting-fes) 操作。
 
 ## 升级 Doris 集群
 
@@ -165,7 +222,7 @@ admin set frontend config("disable_tablet_scheduler" = "true");
   cn/be -> fe -> broker
 ```
 
-建议依次修改对应集群组件的 `image` 然后 应用该配置，待当前类型的组件完全升级成功状态恢复正常后，再进行下一个类型节点的滚动升级。
+建议依次修改对应集群组件的 `image` 然后 应用该配置，待当前类型的组件完全升级成功状态恢复正常后，再进行下一个类型节点的滚动升级。如果同时修改 BE 和 FE 的镜像，Doris Operator 27.0.0 及以后的版本会等所有 BE 都运行新镜像并就绪后，再更新 FE。
 
 #### 升级 BE
 
