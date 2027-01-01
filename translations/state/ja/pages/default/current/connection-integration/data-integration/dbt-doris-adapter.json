@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/data-integration/dbt-doris-adapter.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/connection-integration/data-integration/dbt-doris-adapter.md",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "ac6294e703bb2ba08540423fafff061d276fa2be0d626d45eb0b47e7b368c4b4",
-    "sourceTechnicalHash": "698f1cd7707c15efb95a0c79234f5bafe246c050b4ea82c58a672703444381b4",
-    "targetHash": "a31de3b4db8d895b9785e37a2a0e3ec5a6f2c2b091bd648e18745de05827c3ff",
+    "sourceCommit": "d9d4a466168ae9c75fbeca1871d7d493e04d8ef6",
+    "sourceHash": "81c58e66d50cc86d61e565ecd5e4762a95f94aee55db2e46b445377feaafaf6e",
+    "sourceTechnicalHash": "58ae27c8ab476d7063b598773b36ba910459a03d378091e0af997aec98b37ea6",
+    "targetHash": "c5712b991053a8f889ea32afc0dd20ac782da9e3e4dd901363c70af81730f64f",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T12:26:49.465Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2027-01-01T02:25:11.451Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "81c58e66d50cc86d61e565ecd5e4762a95f94aee55db2e46b445377feaafaf6e",
+      "targetHash": "c5712b991053a8f889ea32afc0dd20ac782da9e3e4dd901363c70af81730f64f",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/dbt-doris-adapter.md",
+        "blob": "b9c2f134c347d82a7b3d25d1ef6ddf8dc5b7ed3d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/dbt-doris-adapter.md",
+        "blob": "b9a1bf8c570a193982836adc1ed986f41cf57899"
+      }
+    }
   }
 }

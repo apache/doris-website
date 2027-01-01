@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "pluginId": "default",
+    "version": "current",
+    "docId": "install/deploy-on-kubernetes/doris-operator/intro",
+    "locale": "ja",
+    "sourceLocale": "en",
+    "sourcePath": "docs/install/deploy-on-kubernetes/doris-operator/intro.mdx",
+    "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/doris-operator/intro.mdx",
+    "sourceCommit": "d9d4a466168ae9c75fbeca1871d7d493e04d8ef6",
+    "sourceHash": "fbbe394ea3cf077cd1e656d93201d50f81de1973ae706a97b1882e834504aa24",
+    "sourceTechnicalHash": "dcfccde4c8f241beda76df83318ea363e5c79ba63d76f6fc665a068fd2cca1d3",
+    "targetHash": "45616b359e74e0307cc7ac2807059fab17794634a09db798444625d8b98d7023",
+    "reviewStatus": "machine",
+    "ownership": "machine",
+    "translatedAt": "2027-01-01T02:30:00.013Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "fbbe394ea3cf077cd1e656d93201d50f81de1973ae706a97b1882e834504aa24",
+      "targetHash": "45616b359e74e0307cc7ac2807059fab17794634a09db798444625d8b98d7023",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/doris-operator/intro.mdx",
+        "blob": "f1668f4eb74c22a1f6368dd2e0f6460dcd238ef5"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/doris-operator/intro.mdx",
+        "blob": "afed2a62194bc02ca87b560c2a08d6eddf6321a2"
+      }
+    }
+  }
+}
