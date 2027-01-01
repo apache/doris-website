@@ -78,29 +78,81 @@
     &__reset {
         display: block;
         width: 100%;
-        margin-top: 10px;
+        margin-top: 8px;
         padding: 8px 12px;
-        border: 1px solid var(--brand-border-soft);
-        border-radius: 5px;
+        border: 0;
+        border-top: 1px solid var(--brand-border-soft);
+        border-radius: 0 0 5px 5px;
         background: transparent;
-        color: var(--brand-ink);
-        font: inherit;
+        color: var(--brand-ink-soft);
+        font: 500 12px/1.4 var(--font-mono);
         text-align: left;
         cursor: pointer;
     }
     &__reset:hover {
+        color: var(--brand-ink);
         background: var(--brand-surface-note);
     }
     &__status {
         margin: 8px 8px 0;
         color: var(--brand-ink-soft);
-        font-size: 11px;
+        font-size: 12px;
     }
     &__status:empty {
         display: none;
     }
     &--mobile {
         display: none;
+    }
+    &--inline {
+        width: 100%;
+        color: var(--brand-cream-light);
+
+        .language-menu__heading {
+            padding: 0 0 8px;
+            color: color-mix(in srgb, var(--brand-cream-light) 78%, transparent);
+            font-size: 12px;
+        }
+        .language-menu__links {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        a {
+            min-height: 44px;
+            justify-content: center;
+            padding: 8px 12px;
+            border: 1px solid color-mix(in srgb, var(--brand-cream-light) 18%, transparent);
+            border-radius: 6px;
+            color: var(--brand-cream-light);
+            background: color-mix(in srgb, var(--brand-cream-light) 5%, transparent);
+            text-decoration: none;
+        }
+        a:hover,
+        a[aria-current] {
+            border-color: var(--brand-accent);
+            background: color-mix(in srgb, var(--brand-cream-light) 14%, transparent);
+        }
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid var(--brand-accent);
+            outline-offset: 2px;
+        }
+        small {
+            color: color-mix(in srgb, var(--brand-cream-light) 78%, transparent);
+        }
+        .language-menu__reset {
+            margin-top: 8px;
+            border-top-color: color-mix(in srgb, var(--brand-cream-light) 16%, transparent);
+            color: color-mix(in srgb, var(--brand-cream-light) 80%, transparent);
+        }
+        .language-menu__reset:hover {
+            color: var(--brand-cream-light);
+            background: color-mix(in srgb, var(--brand-cream-light) 10%, transparent);
+        }
+        .language-menu__status {
+            color: var(--brand-accent);
+        }
     }
 }
 .navbar-next .language-menu > summary {

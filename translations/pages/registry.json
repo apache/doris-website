@@ -1920,7 +1920,6 @@
         "landing.CommunityRoadmap.009",
         "landing.CommunityRoadmap.010",
         "landing.CommunityRoadmap.011",
-        "landing.CommunityRoadmap.012",
         "landing.CommunityRoadmap.013",
         "landing.CommunityRoadmap.014",
         "landing.CommunityRoadmap.015",
@@ -1946,8 +1945,8 @@
         "landing.roadmap.data.009",
         "landing.roadmap.data.010",
         "landing.roadmap.data.011",
-        "landing.roadmap.data.012",
-        "landing.roadmap.data.013"
+        "landing.roadmap.data.013",
+        "landing.roadmap.releaseNotes"
       ]
     },
     {

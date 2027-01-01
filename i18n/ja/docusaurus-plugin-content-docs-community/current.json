@@ -3,21 +3,17 @@
     "message": "コミュニティ",
     "description": "The label for version current"
   },
-  "sidebar.community.category.Community": {
-    "message": "コミュニティ",
-    "description": "The label for category Community in sidebar community"
-  },
   "sidebar.community.category.For Contributor": {
     "message": "貢献者向け",
     "description": "The label for category For Contributor in sidebar community"
   },
+  "sidebar.community.category.For Developer": {
+    "message": "開発者向け",
+    "description": "The label for category For Developer in sidebar community"
+  },
   "sidebar.community.category.About the Community": {
     "message": "コミュニティについて",
     "description": "The label for category About the Community in sidebar community"
-  },
-  "sidebar.community.category.How to Contribute": {
-    "message": "貢献する方法",
-    "description": "The label for category How to Contribute in sidebar community"
   },
   "sidebar.community.category.Documentation Contribution": {
     "message": "ドキュメントへの貢献",

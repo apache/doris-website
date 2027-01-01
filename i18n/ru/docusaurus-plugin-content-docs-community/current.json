@@ -3,21 +3,17 @@
     "message": "Сообщество",
     "description": "The label for version current"
   },
-  "sidebar.community.category.Community": {
-    "message": "Сообщество",
-    "description": "The label for category Community in sidebar community"
-  },
   "sidebar.community.category.For Contributor": {
     "message": "Для участников",
     "description": "The label for category For Contributor in sidebar community"
   },
+  "sidebar.community.category.For Developer": {
+    "message": "Для разработчиков",
+    "description": "The label for category For Developer in sidebar community"
+  },
   "sidebar.community.category.About the Community": {
     "message": "О сообществе",
     "description": "The label for category About the Community in sidebar community"
-  },
-  "sidebar.community.category.How to Contribute": {
-    "message": "Как внести вклад",
-    "description": "The label for category How to Contribute in sidebar community"
   },
   "sidebar.community.category.Documentation Contribution": {
     "message": "Работа над документацией",

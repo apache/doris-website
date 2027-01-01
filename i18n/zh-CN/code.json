@@ -161,11 +161,20 @@
     "homepage.navbar.033": {
         "message": "下载"
     },
-    "homepage.navbar.034": {
+    "homepage.navbar.mainLabel": {
+        "message": "主菜单"
+    },
+    "homepage.navbar.closeMenu": {
         "message": "关闭导航菜单"
     },
-    "homepage.navbar.035": {
+    "homepage.navbar.openMenu": {
         "message": "打开导航菜单"
+    },
+    "homepage.navbar.036": {
+        "message": "社区年度表彰"
+    },
+    "homepage.navbar.037": {
+        "message": "年度回顾"
     },
     "homepage.nudge.benefit1": {
         "message": "与 Doris 用户和开发者交流。"
@@ -177,16 +186,16 @@
         "message": "参与社区建设、功能讨论与 PR 审查。"
     },
     "homepage.slackcommunitynudge.004": {
-        "message": "Apache Doris 社区、Summit 与文档资源"
+        "message": "Apache Doris 社区、年度回顾与文档资源"
     },
     "homepage.slackcommunitynudge.005": {
-        "message": "Apache Doris 社区与 Summit 资源"
+        "message": "Apache Doris 社区与年度回顾"
     },
     "homepage.slackcommunitynudge.006": {
-        "message": "关闭社区、Summit 与文档提示"
+        "message": "关闭社区、年度回顾与文档提示"
     },
     "homepage.slackcommunitynudge.007": {
-        "message": "关闭社区与 Summit 提示"
+        "message": "关闭社区与年度回顾提示"
     },
     "homepage.slackcommunitynudge.008": {
         "message": "社区帮助"
@@ -201,10 +210,10 @@
         "message": "加入 Slack"
     },
     "homepage.slackcommunitynudge.013": {
-        "message": "大会已结束"
+        "message": "版本发布与社区活动"
     },
     "homepage.slackcommunitynudge.014": {
-        "message": "精彩回放"
+        "message": "查看回顾"
     },
     "homepage.slackcommunitynudge.015": {
         "message": "发现文档问题？"
@@ -216,7 +225,7 @@
         "message": "反馈文档问题"
     },
     "homepage.nudge.toggleDocs": {
-        "message": "{action}社区、Summit 与文档资源"
+        "message": "{action}社区、年度回顾与文档资源"
     },
     "homepage.slackcommunitynudge.018": {
         "message": "收起"
@@ -225,7 +234,7 @@
         "message": "打开"
     },
     "homepage.nudge.toggle": {
-        "message": "{action}社区与 Summit 资源"
+        "message": "{action}社区与年度回顾"
     },
     "site.footer.1": {
         "message": "基金会"
@@ -10615,12 +10624,8 @@
         "description": "The maintenance window is closing with a final 4.0.x patch release."
     },
     "landing.CommunityRoadmap.011": {
-        "message": "定期维护，约每月发布一个 4.1.x 补丁版本。",
-        "description": "Under regular maintenance, with a 4.1.x patch release roughly every month."
-    },
-    "landing.CommunityRoadmap.012": {
-        "message": "聚焦多模态湖仓和更强搜索能力的功能版本。",
-        "description": "A feature release focused on the multimodal lakehouse and stronger search capabilities."
+        "message": "定期维护，约每月发布一个 {version}.x 补丁版本。",
+        "description": "Under regular maintenance, with a {version}.x patch release roughly every month."
     },
     "landing.CommunityRoadmap.013": {
         "message": "聚焦实时增量计算的功能版本。",
@@ -10842,9 +10847,9 @@
         "message": "规划中",
         "description": "Planned"
     },
-    "landing.roadmap.data.012": {
-        "message": "2026 年 11 月",
-        "description": "Nov 2026"
+    "landing.roadmap.releaseNotes": {
+        "message": "{version} 版本发布说明",
+        "description": "Release notes for {version}"
     },
     "landing.roadmap.data.013": {
         "message": "2027 年 2 月",

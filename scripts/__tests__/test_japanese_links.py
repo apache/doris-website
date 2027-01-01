@@ -111,6 +111,31 @@ class JapaneseLinkResolution(unittest.TestCase):
             self.assertEqual(resolve_internal(str(versioned), '/ja/docs/4.x/reference/topic'), str(other))
             self.assertIsNone(resolve_internal(str(current), '/ja/docs/dev/reference/missing'))
 
+    def test_public_community_pages_require_their_react_components(self):
+        config = Path(__file__).resolve().parents[2] / 'config/community-pages.json'
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'static').mkdir()
+            (root / 'config').mkdir()
+            (root / 'config/community-pages.json').write_bytes(config.read_bytes())
+            base = root / 'blog'
+            base.mkdir()
+            for route, anchor, component in (
+                ('/community/awards/2026', 'contributors', 'src/community-awards/2026/CommunityAwards.tsx'),
+                ('/community/recap/2026', 'community', 'src/community-recap/2026/Recap.tsx'),
+            ):
+                with self.subTest(route=route):
+                    self.assertIsNone(resolve_internal(str(base), route))
+                    target = root / component
+                    target.parent.mkdir(parents=True)
+                    target.touch()
+                    self.assertEqual(resolve_internal(str(base), route), str(target))
+                    self.assertEqual(resolve_internal(str(base), route + '/?view=full#' + anchor), str(target))
+            for route in ('/community/awards/2025/', '/ja/community/awards/2026/',
+                          '/community/recap/2026/a/', '/community/recap/2026/article/'):
+                with self.subTest(route=route):
+                    self.assertIsNone(resolve_internal(str(base), route))
+
     def test_community_fallback_uses_community_plugin(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

@@ -31,7 +31,7 @@ function fixture(kind, singleVersion = false, docsPluginId = 'default', currentL
         '@site/src/utils/locale': {normalizePathname: pathname => pathname.replace(/^\/(en|zh-CN|ja|ko|ru)(?=\/|$)/, '')},
         '@docusaurus/router': {useLocation: () => ({pathname: route(currentLocale),
             search: phase === 'server' ? '' : '?from=search', hash: phase === 'server' ? '' : '#usage'})},
-        '@site/src/utils/localePreference': {clearLocalePreference: () => true},
+        '@site/src/utils/localePreference': {clearLocalePreference: () => true, readLocalePreference: () => undefined},
         '@site/src/components/brand-theme/BrandThemeSwitcher': {BrandThemeSwitcher: () => null},
         '@docusaurus/useIsBrowser': () => phase === 'hydrated',
         '@docusaurus/useBaseUrl': pathname => (currentLocale === 'en' ? '' : '/' + currentLocale) + pathname,

@@ -186,7 +186,7 @@
         }
 
         &--feedback,
-        &--summit {
+        &--recap {
             min-height: 36px;
             border-color: rgb(var(--brand-primary-dark-rgb) / 0.32);
             background: rgba(255, 255, 255, 0.56);
@@ -202,8 +202,9 @@
         }
     }
 
-    &__summit {
+    &__recap {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
@@ -212,13 +213,13 @@
         border-top: 1px solid rgb(var(--brand-primary-dark-rgb) / 0.16);
     }
 
-    &__summit-title {
+    &__recap-title {
         margin: 0 0 4px;
         color: var(--sn-ink);
         @include type.mono-text(14px, 800, 1.25, 0);
     }
 
-    &__summit-meta {
+    &__recap-meta {
         margin: 0;
         color: rgb(var(--brand-ink-rgb) / 0.68);
         @include type.sans-text(12.5px, 400, 1.35);
@@ -346,7 +347,7 @@
             font-size: 12.5px;
         }
 
-        &__summit {
+        &__recap {
             align-items: flex-start;
         }
 

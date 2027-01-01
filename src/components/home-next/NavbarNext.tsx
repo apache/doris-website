@@ -1,17 +1,19 @@
 import { translate } from '@docusaurus/Translate';
+import { useLocation } from '@docusaurus/router';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import React, { JSX, useState, useEffect, useRef } from 'react';
 import Link from '@site/src/components/home-next/LocalizedLink';
+import { annualLinks } from '@site/src/components/community-2026/links';
 import { STAR_COUNT } from '@site/src/constant/github.data';
 import { StarGreenIcon } from '@site/src/components/Icons/star-green-icon';
 import { GithubIcon } from '@site/src/components/Icons/github';
 import { DorisLogoHorizontal } from '@site/src/components/Icons/doris-logo-horizontal';
+import { BrandThemeSwitcher } from '@site/src/components/brand-theme/BrandThemeSwitcher';
 import { localizedAiLabels } from '@site/src/utils/localization';
 import './NavbarNext.scss';
 import { LanguageMenu } from './LanguageMenu';
 
 const GITHUB_REPO = 'apache/doris';
-const DORIS_SUMMIT_URL = 'https://apache-doris-summit.org/';
 
 interface DropdownItem {
     label: string;
@@ -33,7 +35,7 @@ function buildNavItems(
     archivedDocsHref: string,
     releasesHref: string,
     roadmapHref: string,
-    joinCommunityHref: string,
+    contributorGuideHref: string,
     communityReportHref: string,
 ): NavItem[] {
     return [
@@ -107,11 +109,34 @@ function buildNavItems(
                     href: communityReportHref,
                 },
                 { label: translate({ id: 'homepage.navbar.022', message: 'Roadmap' }), href: roadmapHref },
-                { label: translate({ id: 'homepage.navbar.023', message: 'Build with Us' }), href: joinCommunityHref },
+                { label: translate({ id: 'homepage.navbar.023', message: 'Build with Us' }), href: contributorGuideHref },
                 {
                     label: translate({ id: 'homepage.navbar.024', message: 'Join GitHub Discussions' }),
                     href: 'https://github.com/apache/doris/discussions',
                     external: true,
+                },
+            ],
+        },
+        {
+            id: 'doris-2026',
+            label: annualLinks.label,
+            items: [
+                {
+                    label: translate({ id: 'homepage.navbar.036', message: 'Community Awards' }),
+                    href: annualLinks.awards,
+                },
+                {
+                    label: translate({ id: 'homepage.navbar.037', message: 'Year in Review' }),
+                    href: annualLinks.recap,
+                },
+                {
+                    label: 'Doris Summit 2026',
+                    href: annualLinks.summit,
+                    external: true,
+                    ariaLabel: translate({
+                        id: 'homepage.navbar.027',
+                        message: 'Visit Doris Summit 2026 (opens in a new tab)',
+                    }),
                 },
             ],
         },
@@ -161,15 +186,37 @@ function AiIcon(): JSX.Element {
     );
 }
 
+function MenuIcon({ open }: { open: boolean }): JSX.Element {
+    return (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            {open ? (
+                <path d="M6 6l12 12M18 6L6 18" />
+            ) : (
+                <path d="M4 7h16M4 12h16M4 17h16" />
+            )}
+        </svg>
+    );
+}
+
+function normalizePath(path: string): string {
+    return path.replace(/\/+$/, '') || '/';
+}
+
 export function NavbarNext(): JSX.Element {
     const {
         i18n: { currentLocale },
     } = useDocusaurusContext();
+    const { pathname } = useLocation();
+    const currentPath = normalizePath(pathname);
     const starDisplay = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(
         Number(STAR_COUNT) * 1000,
     );
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [mobileSection, setMobileSection] = useState<string | null>(null);
     const navbarRef = useRef<HTMLElement>(null);
+    const barRef = useRef<HTMLDivElement>(null);
+    const menuToggleRef = useRef<HTMLButtonElement>(null);
     const devDocsHref = `/docs/dev/getting-started/what-is-apache-doris`;
     const stableDocsHref = `/docs/4.x/getting-started/what-is-apache-doris`;
     // 3.x uses the legacy slug structure (gettingStarted/ with camelCase).
@@ -177,7 +224,7 @@ export function NavbarNext(): JSX.Element {
     const archivedDocsHref = '/archived-docs';
     const releasesHref = `/releases/all-release`;
     const roadmapHref = `/community/roadmap`;
-    const joinCommunityHref = `/community/join-community`;
+    const contributorGuideHref = '/community/how-to-contribute/contribute-to-doris';
     // The community report is an ordinary page, so a locale that renders the
     // default locale's ordinary pages links to it without a prefix.
     const communityReportHref = `/community-report`;
@@ -188,28 +235,63 @@ export function NavbarNext(): JSX.Element {
         archivedDocsHref,
         releasesHref,
         roadmapHref,
-        joinCommunityHref,
+        contributorGuideHref,
         communityReportHref,
     );
     const homeHref = '/';
-    const closePreferences = () => {
-        const details = navbarRef.current?.querySelector<HTMLDetailsElement>('.language-menu');
+    const closeLanguageMenu = () => {
+        const details = navbarRef.current?.querySelector<HTMLDetailsElement>('.navbar-next__actions > .language-menu');
         if (details) details.open = false;
     };
+    const closeThemeMenu = () => {
+        const details = navbarRef.current?.querySelector<HTMLDetailsElement>('.navbar-next__actions > .brand-theme-switcher');
+        if (details) details.open = false;
+    };
+    const closePreferences = () => {
+        closeLanguageMenu();
+        closeThemeMenu();
+    };
+    const isCurrentLink = (href: string, external?: boolean): boolean =>
+        !external && normalizePath(href) === currentPath;
 
     useEffect(() => {
-        const navbar = navbarRef.current;
-        if (!navbar) return undefined;
+        setMobileOpen(false);
+        setActiveDropdown(null);
+    }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileOpen) return undefined;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setMobileOpen(false);
+                menuToggleRef.current?.focus();
+            }
+        };
+        const mq = window.matchMedia('(min-width: 769px)');
+        const onResize = () => {
+            if (mq.matches) setMobileOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        mq.addEventListener('change', onResize);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            mq.removeEventListener('change', onResize);
+        };
+    }, [mobileOpen]);
+
+    useEffect(() => {
+        const target = barRef.current ?? navbarRef.current;
+        if (!target) return undefined;
 
         const root = document.documentElement;
         const updateNavbarHeight = () => {
-            root.style.setProperty('--navbar-next-height', `${navbar.getBoundingClientRect().height}px`);
+            root.style.setProperty('--navbar-next-height', `${target.getBoundingClientRect().height}px`);
         };
         updateNavbarHeight();
 
         const resizeObserver =
             typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateNavbarHeight) : undefined;
-        resizeObserver?.observe(navbar);
+        resizeObserver?.observe(target);
         window.addEventListener('resize', updateNavbarHeight);
 
         return () => {
@@ -220,82 +302,85 @@ export function NavbarNext(): JSX.Element {
     }, []);
 
     return (
-        <nav ref={navbarRef} lang={currentLocale} className="navbar navbar--fixed-top navbar-next">
-            <div className="navbar-next__inner">
+        <nav
+            ref={navbarRef}
+            lang={currentLocale}
+            aria-label={translate({ id: 'homepage.navbar.mainLabel', message: 'Main' })}
+            className="navbar navbar--fixed-top navbar-next"
+        >
+            <div ref={barRef} className="navbar-next__inner">
                 <Link to={homeHref} className="navbar-next__logo" aria-label="Apache Doris">
                     <DorisLogoHorizontal className="navbar-next__logo-mark" />
                 </Link>
 
                 <div className="navbar-next__nav">
-                    {navItems.map(item => (
-                        <div
-                            key={item.id}
-                            className="navbar-next__item"
-                            onMouseEnter={() => {
-                                if (window.matchMedia('(hover: hover)').matches) {
-                                    closePreferences();
-                                    setActiveDropdown(item.id);
-                                }
-                            }}
-                            onMouseLeave={() => setActiveDropdown(null)}
-                            onBlur={event => {
-                                if (!event.currentTarget.contains(event.relatedTarget as Node)) setActiveDropdown(null);
-                            }}
-                            onKeyDown={event => {
-                                if (event.key === 'Escape') {
-                                    setActiveDropdown(null);
-                                    event.currentTarget.querySelector('button')?.focus();
-                                }
-                            }}
-                        >
-                            <button
-                                className="navbar-next__trigger"
-                                type="button"
-                                aria-expanded={activeDropdown === item.id}
-                                aria-controls={`navbar-dropdown-${item.id}`}
-                                onClick={event => {
-                                    closePreferences();
-                                    setActiveDropdown(current =>
-                                        current === item.id &&
-                                        (event.detail === 0 || !window.matchMedia('(hover: hover)').matches)
-                                            ? null
-                                            : item.id,
-                                    );
+                    {navItems.map(item => {
+                        const hasCurrentChild = item.items.some(sub => isCurrentLink(sub.href, sub.external));
+                        return (
+                            <div
+                                key={item.id}
+                                className="navbar-next__item"
+                                onMouseEnter={() => {
+                                    if (window.matchMedia('(hover: hover)').matches) {
+                                        closePreferences();
+                                        setActiveDropdown(item.id);
+                                    }
+                                }}
+                                onMouseLeave={() => setActiveDropdown(null)}
+                                onBlur={event => {
+                                    if (!event.currentTarget.contains(event.relatedTarget as Node)) setActiveDropdown(null);
+                                }}
+                                onKeyDown={event => {
+                                    if (event.key === 'Escape') {
+                                        setActiveDropdown(null);
+                                        event.currentTarget.querySelector('button')?.focus();
+                                    }
                                 }}
                             >
-                                {item.label}
-                                <ChevronDown />
-                            </button>
-                            <div
-                                id={`navbar-dropdown-${item.id}`}
-                                className={`navbar-next__dropdown${activeDropdown === item.id ? ' navbar-next__dropdown--open' : ''}`}
-                            >
-                                {item.items.map(sub => (
-                                    <Link
-                                        key={sub.label}
-                                        to={sub.href}
-                                        className="navbar-next__dropdown-link"
-                                        aria-label={sub.ariaLabel}
-                                        {...(sub.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                    >
-                                        <span>{sub.label}</span>
-                                    </Link>
-                                ))}
+                                <button
+                                    className={`navbar-next__trigger${hasCurrentChild ? ' navbar-next__trigger--active' : ''}`}
+                                    type="button"
+                                    aria-expanded={activeDropdown === item.id}
+                                    aria-controls={`navbar-dropdown-${item.id}`}
+                                    onClick={event => {
+                                        closePreferences();
+                                        setActiveDropdown(current =>
+                                            current === item.id &&
+                                            (event.detail === 0 || !window.matchMedia('(hover: hover)').matches)
+                                                ? null
+                                                : item.id,
+                                        );
+                                    }}
+                                >
+                                    {item.label}
+                                    <ChevronDown />
+                                </button>
+                                <div
+                                    id={`navbar-dropdown-${item.id}`}
+                                    className={`navbar-next__dropdown${activeDropdown === item.id ? ' navbar-next__dropdown--open' : ''}`}
+                                >
+                                    {item.items.map(sub => {
+                                        const current = isCurrentLink(sub.href, sub.external);
+                                        return (
+                                            <Link
+                                                key={sub.label}
+                                                to={sub.href}
+                                                preserveLocale={item.id === 'doris-2026'}
+                                                className="navbar-next__dropdown-link"
+                                                aria-current={current ? 'page' : undefined}
+                                                aria-label={sub.ariaLabel}
+                                                onClick={() => setActiveDropdown(null)}
+                                                {...(sub.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                            >
+                                                <span>{sub.label}</span>
+                                                {sub.external && <span aria-hidden="true">↗</span>}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    ))}
-                    <a
-                        className="navbar-next__summit"
-                        href={DORIS_SUMMIT_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={translate({
-                            id: 'homepage.navbar.027',
-                            message: 'Visit Doris Summit 2026 (opens in a new tab)',
-                        })}
-                    >
-                        Doris Summit 26
-                    </a>
+                        );
+                    })}
                 </div>
 
                 <div className="navbar-next__actions">
@@ -309,13 +394,10 @@ export function NavbarNext(): JSX.Element {
                         data-kapa-trigger
                         suppressHydrationWarning
                     >
-                        <span className="navbar-next__ask-ai-icon navbar-next__ask-ai-icon--full">
+                        <span className="navbar-next__ask-ai-icon navbar-next__ask-ai-icon--full" aria-hidden="true">
                             <StarGreenIcon />
                         </span>
                         <AiIcon />
-                        {/* static/js/custom-script.js swaps every [data-kapa-label] to a
-                            loading/error text; the compact copy declares short variants so
-                            the one-row phone navbar never has to fit "Loading AI…". */}
                         <span
                             data-kapa-label
                             {...localizedAiLabels()}
@@ -353,10 +435,136 @@ export function NavbarNext(): JSX.Element {
                             <GithubIcon />
                         </span>
                     </Link>
-                    <LanguageMenu appearance onOpen={() => setActiveDropdown(null)} />
+                    <BrandThemeSwitcher
+                        onOpen={() => {
+                            setActiveDropdown(null);
+                            closeLanguageMenu();
+                        }}
+                    />
+                    <LanguageMenu
+                        onOpen={() => {
+                            setActiveDropdown(null);
+                            closeThemeMenu();
+                        }}
+                    />
                     <Link to="/download" className="navbar-next__cta">
                         {translate({ id: 'homepage.navbar.033', message: 'DOWNLOAD' })}
                     </Link>
+                    <button
+                        ref={menuToggleRef}
+                        type="button"
+                        className="navbar-next__menu-toggle"
+                        aria-expanded={mobileOpen}
+                        aria-controls="navbar-mobile-drawer"
+                        aria-label={
+                            mobileOpen
+                                ? translate({ id: 'homepage.navbar.closeMenu', message: 'Close navigation menu' })
+                                : translate({ id: 'homepage.navbar.openMenu', message: 'Open navigation menu' })
+                        }
+                        onClick={() => {
+                            closePreferences();
+                            setActiveDropdown(null);
+                            setMobileOpen(open => !open);
+                        }}
+                    >
+                        <MenuIcon open={mobileOpen} />
+                    </button>
+                </div>
+            </div>
+
+            <div
+                id="navbar-mobile-drawer"
+                className={`navbar-next__drawer${mobileOpen ? ' navbar-next__drawer--open' : ''}`}
+                hidden={!mobileOpen}
+            >
+                <div className="navbar-next__drawer-inner">
+                    <div className="navbar-next__drawer-quick">
+                        <button
+                            type="button"
+                            className="navbar-next__drawer-ask-ai"
+                            aria-label={translate({ id: 'homepage.navbar.029', message: 'Ask Me' })}
+                            aria-busy="false"
+                            aria-disabled="false"
+                            data-kapa-trigger
+                            onClick={() => setMobileOpen(false)}
+                            suppressHydrationWarning
+                        >
+                            <span className="navbar-next__ask-ai-icon" aria-hidden="true">
+                                <StarGreenIcon />
+                            </span>
+                            <span data-kapa-label {...localizedAiLabels()} aria-live="polite" suppressHydrationWarning>
+                                {translate({ id: 'homepage.navbar.029', message: 'Ask Me' })}
+                            </span>
+                        </button>
+                        <Link
+                            to={`https://github.com/${GITHUB_REPO}`}
+                            className="navbar-next__drawer-github"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setMobileOpen(false)}
+                            aria-label={translate(
+                                { id: 'homepage.navbar.starLabel', message: 'Star Apache Doris on GitHub ({stars} stars)' },
+                                { stars: starDisplay },
+                            )}
+                        >
+                            <StarIcon />
+                            <span>Star</span>
+                            <span className="navbar-next__github-count">{starDisplay}</span>
+                            <span className="navbar-next__github-mark" aria-hidden="true">
+                                <GithubIcon />
+                            </span>
+                        </Link>
+                    </div>
+
+                    <div className="navbar-next__drawer-groups">
+                        {navItems.map(item => {
+                            const expanded = mobileSection === item.id;
+                            const hasCurrentChild = item.items.some(sub => isCurrentLink(sub.href, sub.external));
+                            return (
+                                <div key={item.id} className="navbar-next__drawer-group">
+                                    <button
+                                        type="button"
+                                        className={`navbar-next__drawer-trigger${hasCurrentChild ? ' navbar-next__drawer-trigger--active' : ''}`}
+                                        aria-expanded={expanded}
+                                        aria-controls={`navbar-mobile-group-${item.id}`}
+                                        onClick={() => setMobileSection(current => (current === item.id ? null : item.id))}
+                                    >
+                                        <span>{item.label}</span>
+                                        <ChevronDown />
+                                    </button>
+                                    <div
+                                        id={`navbar-mobile-group-${item.id}`}
+                                        className="navbar-next__drawer-links"
+                                        hidden={!expanded}
+                                    >
+                                        {item.items.map(sub => {
+                                            const current = isCurrentLink(sub.href, sub.external);
+                                            return (
+                                                <Link
+                                                    key={sub.label}
+                                                    to={sub.href}
+                                                    preserveLocale={item.id === 'doris-2026'}
+                                                    className="navbar-next__mobile-link"
+                                                    aria-current={current ? 'page' : undefined}
+                                                    aria-label={sub.ariaLabel}
+                                                    onClick={() => setMobileOpen(false)}
+                                                    {...(sub.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                                >
+                                                    <span>{sub.label}</span>
+                                                    {sub.external && <span aria-hidden="true">↗</span>}
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="navbar-next__drawer-prefs">
+                        <LanguageMenu inline onSelect={() => setMobileOpen(false)} />
+                        <BrandThemeSwitcher mobile onSelect={() => setMobileOpen(false)} />
+                    </div>
                 </div>
             </div>
         </nav>

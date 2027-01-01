@@ -230,13 +230,17 @@ test('fallback Chinese benchmark pages still offer English and available transla
     assert.match(html, /aria-current="page"/);
 });
 
-test('shared expanded benchmark navigation retains the site language', () => {
-    for (const locale of ['en', 'zh-CN', 'ja']) {
-        const {NavbarNext} = modules(locale, `/${locale}/docs/4.x/getting-started/what-is-apache-doris/`)
-            ('src/components/home-next/NavbarNext.tsx');
-        const html = renderToStaticMarkup(React.createElement(NavbarNext));
+test('desktop and mobile benchmark links retain the site language', () => {
+    for (const {code: locale} of localeRegistry) {
         const prefix = locale === 'en' ? '' : '/' + locale;
-        assert.equal((html.match(new RegExp('href="' + prefix + '/why-doris/benchmarks/"', 'g')) ?? []).length, 1, locale);
+        const {NavbarNext} = modules(locale, `${prefix}/docs/4.x/getting-started/what-is-apache-doris/`)
+            ('src/components/home-next/NavbarNext.tsx');
+        const $ = require('cheerio').load(renderToStaticMarkup(React.createElement(NavbarNext)));
+        for (const menu of ['.navbar-next__nav', '#navbar-mobile-drawer']) {
+            const links = $(menu).find('a[href$="/why-doris/benchmarks/"]');
+            assert.equal(links.length, 1, `${locale} ${menu}`);
+            assert.equal(links.attr('href'), `${prefix}/why-doris/benchmarks/`, `${locale} ${menu}`);
+        }
     }
 });
 

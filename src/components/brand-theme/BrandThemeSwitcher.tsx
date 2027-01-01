@@ -1,5 +1,5 @@
 import React, { JSX, useEffect, useRef } from 'react';
-import { BRAND_THEMES, useBrandTheme } from './BrandThemeProvider';
+import { BRAND_THEMES, DEFAULT_BRAND_THEME, useBrandTheme } from './BrandThemeProvider';
 import { translate } from '@docusaurus/Translate';
 import './BrandThemeSwitcher.scss';
 
@@ -21,10 +21,12 @@ function PaletteIcon(): JSX.Element {
 export function BrandThemeSwitcher({
     mobile = false,
     inline = false,
+    onOpen,
     onSelect,
 }: {
     mobile?: boolean;
     inline?: boolean;
+    onOpen?: () => void;
     onSelect?: () => void;
 }): JSX.Element {
     const { brandTheme, setBrandTheme } = useBrandTheme();
@@ -51,7 +53,7 @@ export function BrandThemeSwitcher({
         };
     }, [inline]);
 
-    const currentTheme = BRAND_THEMES.find(theme => theme.id === brandTheme) ?? BRAND_THEMES[0];
+    const currentTheme = BRAND_THEMES.find(theme => theme.id === brandTheme) ?? DEFAULT_BRAND_THEME;
 
     const options = (
         <div
@@ -88,16 +90,30 @@ export function BrandThemeSwitcher({
     if (inline) return <div className="brand-theme-switcher brand-theme-switcher--inline">{options}</div>;
 
     return (
-        <details ref={detailsRef} className={`brand-theme-switcher${mobile ? ' brand-theme-switcher--mobile' : ''}`}>
+        <details
+            ref={detailsRef}
+            className={`brand-theme-switcher${mobile ? ' brand-theme-switcher--mobile' : ''}`}
+            onToggle={event => {
+                if (event.currentTarget.open) onOpen?.();
+            }}
+        >
             <summary
                 aria-label={translate(
                     { id: 'homepage.theme.current', message: 'Color theme: {theme}' },
                     { theme: currentTheme.label },
                 )}
-                title={translate({ id: 'homepage.theme.change', message: 'Change color theme' })}
+                title={translate(
+                    { id: 'homepage.theme.current', message: 'Color theme: {theme}' },
+                    { theme: currentTheme.label },
+                )}
             >
                 <PaletteIcon />
-                {mobile && <span>{translate({ id: 'homepage.theme.label', message: 'Color theme' })}</span>}
+                {mobile && (
+                    <>
+                        <span>{translate({ id: 'homepage.theme.label', message: 'Color theme' })}</span>
+                        <span className="brand-theme-switcher__current-label">{currentTheme.label}</span>
+                    </>
+                )}
             </summary>
             {options}
         </details>
