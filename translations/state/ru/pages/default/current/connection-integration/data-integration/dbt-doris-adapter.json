@@ -8,23 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/connection-integration/data-integration/dbt-doris-adapter.md",
     "targetPath": "i18n/ru/docusaurus-plugin-content-docs/current/connection-integration/data-integration/dbt-doris-adapter.md",
-    "sourceCommit": "8f714fef54cbb3e1887308cedcfca6982493c347",
-    "sourceHash": "ac6294e703bb2ba08540423fafff061d276fa2be0d626d45eb0b47e7b368c4b4",
-    "sourceTechnicalHash": "698f1cd7707c15efb95a0c79234f5bafe246c050b4ea82c58a672703444381b4",
-    "targetHash": "cc52d1152bce9c1ad9ee2bbb9c9c82cf1c0de3bbef1c641a8889c1ac4349b662",
+    "sourceCommit": "f1e2ed3ca7708bc9a2b20558d5e8b9d4eb14d903",
+    "sourceHash": "81c58e66d50cc86d61e565ecd5e4762a95f94aee55db2e46b445377feaafaf6e",
+    "sourceTechnicalHash": "58ae27c8ab476d7063b598773b36ba910459a03d378091e0af997aec98b37ea6",
+    "targetHash": "5d8f180dc66972479f5a121fa70b7e50a072319add0f4440b91ed8e75ce697ee",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-21T17:04:22.165Z",
+    "translatedAt": "2027-01-01T16:17:12.529Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "ac6294e703bb2ba08540423fafff061d276fa2be0d626d45eb0b47e7b368c4b4",
+      "previousTargetHash": "cc52d1152bce9c1ad9ee2bbb9c9c82cf1c0de3bbef1c641a8889c1ac4349b662",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 5,
+        "totalLines": 586,
+        "ratio": 0.008532423208191127
+      },
       "attempts": 1,
-      "modelCalls": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "ac6294e703bb2ba08540423fafff061d276fa2be0d626d45eb0b47e7b368c4b4",
-      "targetHash": "cc52d1152bce9c1ad9ee2bbb9c9c82cf1c0de3bbef1c641a8889c1ac4349b662",
+      "sourceHash": "81c58e66d50cc86d61e565ecd5e4762a95f94aee55db2e46b445377feaafaf6e",
+      "targetHash": "5d8f180dc66972479f5a121fa70b7e50a072319add0f4440b91ed8e75ce697ee",
       "warnings": [],
       "history": [
         {
@@ -32,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/connection-integration/data-integration/dbt-doris-adapter.md",
+        "blob": "b9c2f134c347d82a7b3d25d1ef6ddf8dc5b7ed3d"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/connection-integration/data-integration/dbt-doris-adapter.md",
+        "blob": "b9a1bf8c570a193982836adc1ed986f41cf57899"
+      }
     }
   }
 }

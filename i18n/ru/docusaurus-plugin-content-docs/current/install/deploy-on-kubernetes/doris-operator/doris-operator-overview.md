@@ -101,7 +101,8 @@ Doris Operator предназначен для управления ресурс
 
 | Цель | Рекомендуемый документ |
 | --- | --- |
-| Понять устройство плоскости управления, плоскости данных и модели Reconcile | [Архитектура Doris Operator](./architecture) |
-| Понять, как пользовательские ресурсы Doris соотносятся с `StatefulSet`, `Service`, PVC и другими ресурсами | [Модель ресурсов Doris Operator](./resource-model) |
-| Понять поведение при создании, масштабировании, изменении конфигурации и удалении | [Управление жизненным циклом Doris Operator](./lifecycle) |
-| Разобраться в полях состояния и порядке диагностики проблем | [Состояние Doris Operator и устранение неполадок](./status-and-troubleshooting) |
+| Понять, как устроены плоскость управления, плоскость данных и модель Reconcile | [Doris Operator Architecture](./architecture) |
+| Понять, как пользовательские ресурсы Doris соотносятся с `StatefulSet`, `Service`, PVC и другими ресурсами | [Doris Operator Resource Model](./resource-model) |
+| Понять, как Doris Operator работает при создании кластера, масштабировании, изменении конфигурации и удалении кластера | [Doris Operator Lifecycle Management](./lifecycle) |
+| Разобраться в полях состояния и порядке диагностики неполадок | [Doris Operator Status and Troubleshooting](./status-and-troubleshooting) |
+| Обновить Doris Operator или вернуться к предыдущей версии | [Upgrade Doris Operator](../upgrade-operator.md) |

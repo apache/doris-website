@@ -37,7 +37,7 @@
 
 ## Версии и источники образов {#versions-and-image-sources}
 
-В этом руководстве используются [примеры развёртывания из репозитория VeloDB FDB Operator](https://github.com/velodb/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb). CRD находятся в каталоге [config/crd/bases](https://github.com/velodb/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/crd/bases) того же репозитория и соответствуют версии оператора v2.35.0. Чтобы при каждой загрузке получать одни и те же файлы, URL в этом руководстве привязаны к коммиту `d062b417991432f511bf907ba8649bf919ebc17d` в ветке `branch-2.35.0`. Совместимость и варианты настройки развёртывания описаны в [руководстве к примерам](https://github.com/velodb/fdb-kubernetes-operator/blob/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb/README.md). В примерах используются следующие образы.
+В этом руководстве используются [примеры развёртывания из репозитория VeloDB FDB Operator](https://github.com/velodb-dev/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb). CRD находятся в каталоге [config/crd/bases](https://github.com/velodb-dev/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/crd/bases) того же репозитория и соответствуют версии оператора v2.35.0. Чтобы при каждой загрузке получать одни и те же файлы, в этом руководстве URL для загрузки привязаны к коммиту `d062b417991432f511bf907ba8649bf919ebc17d` в ветке `branch-2.35.0`. Совместимость и параметры настройки развёртывания описаны в [руководстве к примерам](https://github.com/velodb-dev/fdb-kubernetes-operator/blob/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb/README.md). В таблице приведены образы, которые используются в примерах.
 
 | Компонент | Версия | Образ VeloDB |
 | --- | --- | --- |
@@ -99,8 +99,8 @@ kubectl --kubeconfig "$KUBECONFIG" get storageclass
 
 ```shell
 FDB_REF=d062b417991432f511bf907ba8649bf919ebc17d
-FDB_CRDS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
-FDB_ASSETS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
+FDB_CRDS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
+FDB_ASSETS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
 mkdir -p fdb-install && cd fdb-install
 for resource in clusters backups restores; do
   curl -fSL "$FDB_CRDS/apps.foundationdb.org_foundationdb${resource}.yaml" -o "fdb-${resource}-crd.yaml"
