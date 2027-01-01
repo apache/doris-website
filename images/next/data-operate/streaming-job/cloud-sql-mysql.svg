@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 400" font-family="Arial, sans-serif" fill="#182d48">
+  <title>Cloud SQL for MySQL  /  Binary logging</title>
+  <rect width="100%" height="100%" rx="16" fill="#f1f6fc"/>
+  <text x="34" y="45" font-size="23" font-weight="bold">Cloud SQL for MySQL  /  Binary logging</text>
+  <g transform="translate(24 65)">
+    <rect width="802" height="66" rx="9" fill="white"/>
+    <circle cx="32" cy="33" r="16" fill="#155bd4"/>
+    <text x="32" y="39" text-anchor="middle" fill="white" font-size="17">1</text>
+    <text x="62" y="39" font-size="16" fill="#475d76">Data protection</text>
+    <text x="320" y="39" font-family="monospace" font-size="18">Point-in-time recovery</text>
+    <path d="M617 33h34m-7-7 7 7-7 7" stroke="#7191b5" stroke-width="2" fill="none"/>
+    <rect x="670" y="15" rx="18" width="116" height="36" fill="#daf6ea"/>
+    <text x="728" y="39" font-size="18" font-weight="bold" text-anchor="middle" fill="#086044">Enabled</text>
+  </g>
+  <g transform="translate(24 139)">
+    <rect width="802" height="66" rx="9" fill="white"/>
+    <circle cx="32" cy="33" r="16" fill="#155bd4"/>
+    <text x="32" y="39" text-anchor="middle" fill="white" font-size="17">2</text>
+    <text x="62" y="39" font-size="16" fill="#475d76">SHOW GLOBAL VARIABLES</text>
+    <text x="320" y="39" font-family="monospace" font-size="18">log_bin</text>
+    <path d="M617 33h34m-7-7 7 7-7 7" stroke="#7191b5" stroke-width="2" fill="none"/>
+    <rect x="670" y="15" rx="18" width="116" height="36" fill="#daf6ea"/>
+    <text x="728" y="39" font-size="18" font-weight="bold" text-anchor="middle" fill="#086044">ON</text>
+  </g>
+  <g transform="translate(24 213)">
+    <rect width="802" height="66" rx="9" fill="white"/>
+    <circle cx="32" cy="33" r="16" fill="#155bd4"/>
+    <text x="32" y="39" text-anchor="middle" fill="white" font-size="17">3</text>
+    <text x="62" y="39" font-size="16" fill="#475d76">SHOW GLOBAL VARIABLES</text>
+    <text x="320" y="39" font-family="monospace" font-size="18">binlog_format</text>
+    <path d="M617 33h34m-7-7 7 7-7 7" stroke="#7191b5" stroke-width="2" fill="none"/>
+    <rect x="670" y="15" rx="18" width="116" height="36" fill="#daf6ea"/>
+    <text x="728" y="39" font-size="18" font-weight="bold" text-anchor="middle" fill="#086044">ROW</text>
+  </g>
+  <g transform="translate(24 287)">
+    <rect width="802" height="66" rx="9" fill="white"/>
+    <circle cx="32" cy="33" r="16" fill="#155bd4"/>
+    <text x="32" y="39" text-anchor="middle" fill="white" font-size="17">4</text>
+    <text x="62" y="39" font-size="16" fill="#475d76">Flags  /  SHOW VARIABLES</text>
+    <text x="320" y="39" font-family="monospace" font-size="18">binlog_row_image</text>
+    <path d="M617 33h34m-7-7 7 7-7 7" stroke="#7191b5" stroke-width="2" fill="none"/>
+    <rect x="670" y="15" rx="18" width="116" height="36" fill="#daf6ea"/>
+    <text x="728" y="39" font-size="18" font-weight="bold" text-anchor="middle" fill="#086044">FULL</text>
+  </g>
+</svg>

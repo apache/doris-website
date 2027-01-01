@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdoris_website=self.webpackChunkdoris_website||[]).push([["109437"],{868917(s){s.exports=JSON.parse('{"name":"docusaurus-plugin-content-docs","id":"course"}')}}]);

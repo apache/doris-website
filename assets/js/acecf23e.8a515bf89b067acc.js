@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdoris_website=self.webpackChunkdoris_website||[]).push([["593220"],{101912(s){s.exports=JSON.parse('{"blogBasePath":"/ru/blog","blogTitle":"Apache Doris - Blog | Latest news and events ","authorsListPath":"/ru/blog/authors"}')}}]);

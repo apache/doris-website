@@ -1,0 +1,11 @@
+# BEGIN DORIS PUBLISH OPTIMIZATION
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteOptions IgnoreInherit
+RewriteRule "^(?:Inter-VariableFont_opsz,wght\.woff2)$" "/assets/shared/416b4cd0343c2218a7c0d0282aaf1277.woff2" [R=302,L,NE,E=DORIS_ASSET_REDIRECT:1]
+RewriteRule "^(?:JetBrainsMono-VariableFont_wght\.woff2)$" "/assets/shared/827ad33c05ee42afefdf524666ce2ff4.woff2" [R=302,L,NE,E=DORIS_ASSET_REDIRECT:1]
+RewriteRule "^(?:Inter-VariableFont_opsz,wght\.ttf)$" "/fonts/Inter-VariableFont_opsz\%2Cwght.ttf" [R=302,L,NE,E=DORIS_ASSET_REDIRECT:1]
+RewriteRule "^(?:JetBrainsMono-VariableFont_wght\.ttf)$" "/fonts/JetBrainsMono-VariableFont_wght.ttf" [R=302,L,NE,E=DORIS_ASSET_REDIRECT:1]
+RewriteRule "^(?:NotoSansSC-VariableFont_wght\.ttf)$" "/fonts/NotoSansSC-VariableFont_wght.ttf" [R=302,L,NE,E=DORIS_ASSET_REDIRECT:1]
+</IfModule>
+# END DORIS PUBLISH OPTIMIZATION

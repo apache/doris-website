@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdoris_website=self.webpackChunkdoris_website||[]).push([["881668"],{386569(e,s,r){r.r(s),r.d(s,{default:()=>n});var t=r(474848),u=(r(296540),r(618215)),a=r(734308),c=r(588287),i=r(422831),d=r(729889);function n(e){return(0,t.jsx)(a.e3,{className:(0,u.A)(c.G.wrapper.docsPages),children:(0,t.jsx)(d.A,{children:(0,i.v)(e.route.routes)})})}}}]);
