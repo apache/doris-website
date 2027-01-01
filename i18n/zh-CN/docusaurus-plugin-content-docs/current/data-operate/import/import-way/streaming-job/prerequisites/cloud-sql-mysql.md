@@ -28,6 +28,8 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 | 检查项 | 要求 |
 | --- | --- |
 | Binlog | `log_bin = ON`、`binlog_format = ROW`、`binlog_row_image = FULL` |
+| JSON 部分更新（MySQL 8.0.3 及以上） | `binlog_row_value_options = ''`（空字符串，默认值） |
+| Binlog 事务压缩（MySQL 8.0.20 及以上） | `binlog_transaction_compression = OFF`（默认值） |
 | Binlog 保留时间 | 建议至少 72 小时（3 天），并覆盖预期的最长中断时间和同步延迟 |
 | 同步用户 | 源库的 `SELECT` 权限和全局 `REPLICATION SLAVE`、`REPLICATION CLIENT` 权限 |
 | 源表 | 每张待同步表都有主键 |
@@ -37,15 +39,23 @@ Doris 持续导入为实验性功能，自 Doris 4.1.5 版本起支持。
 
 ## 步骤一：检查 Binlog 配置
 
-新建到主实例的连接，检查全局配置和当前会话的行镜像。若 Binlog 已启用且格式和行镜像符合要求，直接前往步骤三检查保留时间。
+在主实例上检查 Binlog 配置。若当前版本适用的 Binlog 参数均符合清单要求，直接前往步骤三检查保留时间。
 
 ```sql
 SHOW GLOBAL VARIABLES WHERE Variable_name IN (
     'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression',
     'binlog_expire_logs_seconds', 'expire_logs_days'
 );
-SHOW SESSION VARIABLES LIKE 'binlog_row_image';
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris 持续导入不支持 Binlog 中的压缩事务和 JSON 部分更新，可能跳过这些变更而不报错。启用 `PARTIAL_JSON` 后，即使 `binlog_row_image = FULL`，MySQL 也可能只记录 JSON 值中发生变化的部分。
+
+这两个参数的全局值和各写入会话的值都应保持 MySQL 默认值。`SHOW SESSION VARIABLES` 只显示当前连接的设置，请在写入源表的会话中执行。旧版 MySQL 不会返回尚未引入的参数。
 
 ## 步骤二：启用 Binlog
 

@@ -28,6 +28,8 @@ Prepare a Google Cloud SQL for MySQL primary instance for Doris continuous load.
 | Check | Requirement |
 | --- | --- |
 | Binlog | `log_bin = ON`, `binlog_format = ROW`, and `binlog_row_image = FULL` |
+| Partial JSON updates (MySQL 8.0.3 and later) | `binlog_row_value_options = ''` (empty string, default) |
+| Binlog transaction compression (MySQL 8.0.20 and later) | `binlog_transaction_compression = OFF` (default) |
 | Binlog retention | We recommend at least 72 hours (3 days). Allow enough time to cover the longest expected outage plus replication lag. |
 | Sync user | `SELECT` on the source database and global `REPLICATION SLAVE` and `REPLICATION CLIENT` privileges |
 | Source tables | Each table to sync has a primary key |
@@ -37,15 +39,23 @@ For private IP, check routing to the instance. For direct public IP connections,
 
 ## Step 1: Check the Binlog Settings
 
-Open a new connection to the primary and check the global settings and session row image. If binary logging is enabled and the format and row image match the checklist, go to Step 3 to check retention.
+Check the binlog settings on the primary. If all applicable binlog settings match the checklist, go to Step 3 to check retention.
 
 ```sql
 SHOW GLOBAL VARIABLES WHERE Variable_name IN (
     'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression',
     'binlog_expire_logs_seconds', 'expire_logs_days'
 );
-SHOW SESSION VARIABLES LIKE 'binlog_row_image';
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris continuous load may silently skip unsupported binlog events such as compressed transactions and partial JSON updates. With `PARTIAL_JSON` enabled, MySQL can log just the changes to a JSON value even when `binlog_row_image = FULL`.
+
+Keep both options at their MySQL defaults globally and in all writer sessions. Run `SHOW SESSION VARIABLES` on each writer connection to check its settings. Older MySQL versions omit variables they do not support.
 
 ## Step 2: Enable Binary Logging
 

@@ -38,6 +38,8 @@ Before onboarding to Doris, confirm that the Aurora cluster meets the following 
 | Whether Binlog is enabled | `log_bin = ON` | `SHOW VARIABLES LIKE 'log_bin';` |
 | Binlog format | `binlog_format = ROW` | `SHOW VARIABLES LIKE 'binlog_format';` |
 | Binlog row image | `binlog_row_image = FULL` | `SHOW VARIABLES LIKE 'binlog_row_image';` |
+| Partial JSON updates (MySQL 8.0.3 and later) | `binlog_row_value_options = ''` (empty string, default) | `SHOW VARIABLES LIKE 'binlog_row_value_options';` |
+| Binlog transaction compression (MySQL 8.0.20 and later) | `binlog_transaction_compression = OFF` (default) | `SHOW VARIABLES LIKE 'binlog_transaction_compression';` |
 | Sync user | A dedicated account exists with replication privileges | Run `SHOW GRANTS FOR ...;` |
 | Binlog retention period | At least 72 hours | `CALL mysql.rds_show_configuration;` |
 
@@ -48,19 +50,23 @@ If all conditions are met, you can proceed directly to the Doris streaming inges
 Connect to the **Aurora writer instance** and run the following SQL to check the Binlog status:
 
 ```sql
--- Check if binlog is enabled
-SHOW VARIABLES LIKE 'log_bin';
-
--- Check binlog format
-SHOW VARIABLES LIKE 'binlog_format';
-
--- Check binlog row image
-SHOW VARIABLES LIKE 'binlog_row_image';
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+    'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris continuous load may silently skip unsupported binlog events such as compressed transactions and partial JSON updates. With `PARTIAL_JSON` enabled, MySQL can log just the changes to a JSON value even when `binlog_row_image = FULL`.
+
+Keep both options at their MySQL defaults globally and in all writer sessions. Run `SHOW SESSION VARIABLES` on each writer connection to check its settings. Older MySQL versions omit variables they do not support.
 
 Choose your next path based on the results:
 
-- If all three conditions are met (`log_bin = ON`, `binlog_format = ROW`, and `binlog_row_image = FULL`), you can **skip directly to** [Step 4: Create a Sync User](#step-4-create-a-sync-user).
+- If all applicable binlog settings match the checklist, go to [Step 4: Create a Sync User](#step-4-create-a-sync-user).
 - Otherwise, continue with [Step 2](#step-2-configure-the-cluster-parameter-group) to enable Binlog through the cluster parameter group.
 
 ## Step 2: Configure the Cluster Parameter Group
@@ -79,7 +85,7 @@ Steps:
 5. Search for `binlog_row_image` and set the value to `FULL`.
 6. Click **Save Changes** to save.
 
-A summary of the key parameters that need to be modified:
+Use the following settings for the binlog format and row image.
 
 | Parameter | Recommended value | Description |
 | :--- | :--- | :--- |
@@ -99,7 +105,7 @@ The newly created parameter group must be bound to the target cluster, and the w
 Modifying the `binlog_format` parameter requires restarting the Aurora writer instance to take effect. Perform this operation during off-peak hours.
 :::
 
-After the restart, run the SQL from [Step 1](#step-1-check-the-current-binlog-configuration) again to confirm. All three parameters should match the expected values.
+After the restart, run the SQL from [Step 1](#step-1-check-the-current-binlog-configuration) again to confirm. Check all applicable binlog settings against the checklist.
 
 ## Step 4: Create a Sync User
 

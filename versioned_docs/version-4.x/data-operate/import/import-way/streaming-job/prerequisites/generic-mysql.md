@@ -26,6 +26,8 @@ Use this guide to prepare a self-managed MySQL source for Doris continuous load.
 | Check | Requirement |
 | --- | --- |
 | Binary logging | `log_bin = ON`, `binlog_format = ROW`, and `binlog_row_image = FULL` |
+| Partial JSON updates (MySQL 8.0.3 and later) | `binlog_row_value_options = ''` (empty string, default) |
+| Binlog transaction compression (MySQL 8.0.20 and later) | `binlog_transaction_compression = OFF` (default) |
 | Binlog retention | Covers the longest expected interruption and replication lag |
 | Sync user | `SELECT` on the source database and global `REPLICATION SLAVE` and `REPLICATION CLIENT` privileges |
 | Source tables | Each table to sync has a primary key |
@@ -33,16 +35,23 @@ Use this guide to prepare a self-managed MySQL source for Doris continuous load.
 
 ## Step 1: Check the Current Binlog Configuration
 
-Open a new MySQL connection and run the following query.
+Run the following queries on the MySQL source.
 
 ```sql
-SHOW GLOBAL VARIABLES
-WHERE Variable_name IN (
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
     'server_id', 'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression',
     'binlog_expire_logs_seconds', 'expire_logs_days'
 );
-SHOW SESSION VARIABLES WHERE Variable_name IN ('binlog_format', 'binlog_row_image');
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris continuous load may silently skip unsupported binlog events such as compressed transactions and partial JSON updates. With `PARTIAL_JSON` enabled, MySQL can log just the changes to a JSON value even when `binlog_row_image = FULL`.
+
+Keep both options at their MySQL defaults globally and in all writer sessions. Run `SHOW SESSION VARIABLES` on each writer connection to check its settings. Older MySQL versions omit variables they do not support.
 
 Check that `server_id` is nonzero and unique in the replication topology. Both the global and session values should show `ROW` for `binlog_format` and `FULL` for `binlog_row_image`.
 
@@ -58,9 +67,11 @@ binlog_format = ROW
 binlog_row_image = FULL
 ```
 
+If the option file enables `PARTIAL_JSON` or transaction compression, remove those overrides to restore the defaults.
+
 Set the retention period in the same section. For example, to retain logs for three days, use `binlog_expire_logs_seconds = 259200` on MySQL 8.0 and later or `expire_logs_days = 3` on MySQL 5.6 and 5.7. Choose a period that covers the longest expected interruption and replication lag. If MySQL purges a file that contains the saved offset, Doris cannot resume from that offset. See the [MySQL binary log options](https://dev.mysql.com/doc/refman/8.4/en/replication-options-binary-log.html).
 
-Restart MySQL during a maintenance window to apply the option file, then rerun the checks from Step 1. Changes to global `binlog_format` or `binlog_row_image` made at runtime apply to new sessions. Reconnect existing writer sessions when applying those changes without a restart.
+Restart MySQL during a maintenance window to apply the option file, then rerun the checks from Step 1. If you change global settings at runtime, reconnect existing writers and verify their session values.
 
 ## Step 3: Create a Sync User
 

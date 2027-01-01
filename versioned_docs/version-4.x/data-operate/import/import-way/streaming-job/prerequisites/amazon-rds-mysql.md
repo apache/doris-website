@@ -38,6 +38,8 @@ Before you begin, confirm the following conditions:
 | `log_bin` | `ON` | Binlog is enabled |
 | `binlog_format` | `ROW` | Changes are recorded in row mode |
 | `binlog_row_image` | `FULL` | The full row image is recorded |
+| `binlog_row_value_options` | `''` (empty string, default) | Partial JSON updates (MySQL 8.0.3 and later) |
+| `binlog_transaction_compression` | `OFF` (default) | Binlog transaction compression (MySQL 8.0.20 and later) |
 | Sync user | Created | Has `SELECT`, `REPLICATION SLAVE`, and `REPLICATION CLIENT` privileges |
 | Binlog retention | At least 72 hours | Prevents premature log cleanup that could interrupt sync |
 
@@ -50,19 +52,23 @@ If any of the above is not satisfied, follow the steps below to configure them o
 After connecting to the RDS instance, run the following SQL:
 
 ```sql
--- Check if binlog is enabled
-SHOW VARIABLES LIKE 'log_bin';
-
--- Check binlog format
-SHOW VARIABLES LIKE 'binlog_format';
-
--- Check binlog row image
-SHOW VARIABLES LIKE 'binlog_row_image';
+SHOW GLOBAL VARIABLES WHERE Variable_name IN (
+    'log_bin', 'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
+SHOW SESSION VARIABLES WHERE Variable_name IN (
+    'binlog_format', 'binlog_row_image',
+    'binlog_row_value_options', 'binlog_transaction_compression'
+);
 ```
+
+Doris continuous load may silently skip unsupported binlog events such as compressed transactions and partial JSON updates. With `PARTIAL_JSON` enabled, MySQL can log just the changes to a JSON value even when `binlog_row_image = FULL`.
+
+Keep both options at their MySQL defaults globally and in all writer sessions. Run `SHOW SESSION VARIABLES` on each writer connection to check its settings. Older MySQL versions omit variables they do not support.
 
 **How to interpret the results**:
 
--   If `log_bin = ON`, `binlog_format = ROW`, and `binlog_row_image = FULL`, no additional configuration is needed. You can skip directly to [Step 4: Create a Sync User](#step-4-create-a-sync-user).
+-   If all applicable binlog settings match the checklist, go to [Step 4: Create a Sync User](#step-4-create-a-sync-user).
 -   If any of these is not satisfied, continue with Step 2 and Step 3.
 
 ## Step 2: Create and Configure a Parameter Group
@@ -81,7 +87,7 @@ The steps are as follows:
 5.  Likewise, search for `binlog_row_image` and set the value to `FULL`.
 6.  Click **Save Changes** to save.
 
-The parameters that need to be modified are summarized below:
+Use the following settings for the binlog format and row image.
 
 | Parameter | Target value | Purpose |
 | --- | --- | --- |
