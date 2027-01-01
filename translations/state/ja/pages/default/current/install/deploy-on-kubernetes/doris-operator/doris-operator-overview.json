@@ -8,13 +8,39 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
     "targetPath": "i18n/ja/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
-    "sourceCommit": "7ae76ea0087c52fb5cf54c8d641c4edfd16ed1f2",
-    "sourceHash": "6d5d9a2899036320c33448e453b7776b7587affbf1ef82b6f22f13c96fcccd7c",
-    "sourceTechnicalHash": "2249000d9b74e0ce4695f496823c426e8078628d3754668adc14919d420cb80f",
-    "targetHash": "f1063410346078fabc30d2757cd2ab45ecc3b692f88396a24fdb7c49f7d46c5a",
+    "sourceCommit": "d9d4a466168ae9c75fbeca1871d7d493e04d8ef6",
+    "sourceHash": "785246dedfc6c5b0c5f73fefdb94255ebcf0cc57829dad10d1c9f16eb76ebfeb",
+    "sourceTechnicalHash": "3d594674e81b63f808c915a61940198c66249a61f824536bf671310933878878",
+    "targetHash": "522da9343916958c795dec11c509dd54c07c1d5683e60dfc8caeebbcd8acee9d",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-14T11:44:44.431Z",
-    "glossaryVersion": "0"
+    "translatedAt": "2027-01-01T02:29:22.041Z",
+    "glossaryVersion": "1",
+    "generation": {
+      "policy": "whole-document-v1",
+      "mode": "full",
+      "reason": "glossary-version-changed",
+      "attempts": 1,
+      "acceptedWithWarnings": false,
+      "sourceHash": "785246dedfc6c5b0c5f73fefdb94255ebcf0cc57829dad10d1c9f16eb76ebfeb",
+      "targetHash": "522da9343916958c795dec11c509dd54c07c1d5683e60dfc8caeebbcd8acee9d",
+      "warnings": [],
+      "history": [
+        {
+          "attempt": 1,
+          "issues": []
+        }
+      ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
+        "blob": "75b0ff30d7557e9e2c94266f095e292166b572f1"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
+        "blob": "0e9233e588e095f4ff148e8399a0fa9b4883ade0"
+      }
+    }
   }
 }

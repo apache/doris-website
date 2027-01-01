@@ -51,11 +51,13 @@ BE または MS の場合は、例にある `fe-` を `be-` または `ms-` に�
 
 | コンポーネント | バージョン | イメージまたはファイルの取得元 |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | イメージは `apache/doris:operator-26.0.1`。CRD とデプロイ用マニフェストの取得元は、`26.0.1` タグの [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1) です。 |
-| Doris（FE、BE、MS） | 4.1.5 | [Official Apache Doris image repository](https://hub.docker.com/r/apache/doris) |
-| FoundationDB Operator（分離型のみ） | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`（VeloDB が公開） |
-| FoundationDB（分離型のみ） | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`（VeloDB が公開） |
-| Kubernetes | v1.35.8 | kind のシングルノードクラスター（arm64） |
+| Doris Operator | 27.0.0 | イメージは `apache/doris:operator-27.0.0` です。CRD とデプロイマニフェストは、`27.0.0` タグの [apache/doris-operator](https://github.com/apache/doris-operator/tree/27.0.0) から取得します。 |
+| Doris (FE, BE, MS) | 4.1.5 | [Official Apache Doris image repository](https://hub.docker.com/r/apache/doris) |
+| FoundationDB Operator（コンピュートとストレージの分離構成のみ） | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0`（VeloDB が公開） |
+| FoundationDB（コンピュートとストレージの分離構成のみ） | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69`（VeloDB が公開） |
+| Kubernetes | v1.35.8 | 単一ノードの kind クラスター（arm64） |
+
+Kubernetes クラスターですでに旧バージョンの Doris Operator が稼働している場合は、まず [upgrade it](upgrade-operator.md) の手順に従ってアップグレードしてください。
 
 上記の Doris、Doris Operator、FoundationDB のイメージはすべて、`linux/amd64` と `linux/arm64` に対応しています。別のバージョンの Doris を使用する場合は、FE、BE、MS のバージョンをそろえてください。分離型では、MetaService に組み込まれている FoundationDB クライアントが、使用する FoundationDB のバージョンと互換性があることも確認してください。
 
