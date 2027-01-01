@@ -16,6 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+import { canvasBrandColors } from '../../components/community-2026/paintCity';
 import bands from './land.json';
 import places from './places.json';
 
@@ -84,8 +85,8 @@ function prismAtlas(canvas: HTMLCanvasElement, scale: number) {
     atlas.width = tileWidth * levels * scale;
     atlas.height = tileHeight * shades * scale;
     const ctx = atlas.getContext('2d');
-    const css = getComputedStyle(canvas);
-    const token = (name: string) => css.getPropertyValue('--brand-' + name).trim();
+    const token = canvasBrandColors(canvas, ctx);
+    const footer = token('footer');
     const mix = (a: string, b: string, t: number) => {
         const rgb = [1, 3, 5].map(i =>
             Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t),
@@ -116,7 +117,7 @@ function prismAtlas(canvas: HTMLCanvasElement, scale: number) {
               ? mix(token('primary-deep'), main, 0.4 + t)
               : mix(main, token('primary-soft'), (t - 0.48) * 1.85);
         const left = mix(token('primary-darkest'), main, marker ? 0.96 : 0.46 * t + 0.2);
-        const right = mix(token('footer'), main, marker ? 0.72 : 0.25 * t + 0.06);
+        const right = mix(footer, main, marker ? 0.72 : 0.25 * t + 0.06);
         for (let rise = 1; rise < levels; rise++) {
             ctx.save();
             ctx.translate(rise * tileWidth + 5, tone * tileHeight + 5);
@@ -127,7 +128,7 @@ function prismAtlas(canvas: HTMLCanvasElement, scale: number) {
             }
             face(hex, top);
             if (marker) {
-                ctx.strokeStyle = token('footer');
+                ctx.strokeStyle = footer;
                 ctx.lineWidth = 1.25;
                 ctx.stroke();
             }

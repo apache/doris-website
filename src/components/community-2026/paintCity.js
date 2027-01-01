@@ -17,6 +17,24 @@
  * under the License.
  */
 
+/**
+ * Minification can turn six-digit colors into #000 or gold. Canvas serializes
+ * opaque sRGB colors back to #rrggbb for channel mixing and alpha suffixes.
+ * @param {Element} root
+ * @param {CanvasRenderingContext2D} ctx
+ * @returns {(name: string) => string}
+ */
+export function canvasBrandColors(root, ctx) {
+    const css = getComputedStyle(root);
+    return name => {
+        const previous = ctx.fillStyle;
+        ctx.fillStyle = css.getPropertyValue('--brand-' + name).trim();
+        const hex = ctx.fillStyle;
+        ctx.fillStyle = previous;
+        return hex;
+    };
+}
+
 export function paintCity(root, maxRatio = 2) {
     const w = root.clientWidth,
         h = root.clientHeight;
@@ -29,12 +47,6 @@ export function paintCity(root, maxRatio = 2) {
     let seed = 4375;
     const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     const tau = Math.PI * 2;
-    const read = what => getComputedStyle(root).getPropertyValue(what).trim();
-    const dark = read('--brand-primary-darkest'),
-        deep = read('--brand-primary-darker');
-    const acid = read('--brand-primary-glow'),
-        light = read('--brand-primary-muted'),
-        yellow = read('--brand-accent');
     function canvas(name, tall) {
         const el = root.querySelector('[data-art="' + name + '"]');
         el.width = w * ratio;
@@ -45,6 +57,12 @@ export function paintCity(root, maxRatio = 2) {
         return c;
     }
     const sky = canvas('bursts', h);
+    const token = canvasBrandColors(root, sky);
+    const dark = token('primary-darkest'),
+        deep = token('primary-darker'),
+        acid = token('primary-glow'),
+        light = token('primary-muted'),
+        footer = token('footer');
     function dot(c, x, y, size, color, opacity) {
         c.fillStyle = color;
         c.globalAlpha = opacity;
@@ -123,12 +141,12 @@ export function paintCity(root, maxRatio = 2) {
         const H = Math.ceil(Math.min(h * 0.61, 420, 330 * scale * m + 4));
         const ctx = canvas(name, H);
         ctx.translate(0, H - 1);
-        const tint = [deep, dark, read('--brand-footer')][level];
+        const tint = [deep, dark, footer][level];
         const ink = ['#fff8a7', '#ffd264', '#ffe58e'][level];
         const pane = [light, acid, light][level];
         const col = ctx.createLinearGradient(0, -250 * k, 0, 10);
         col.addColorStop(0, [deep, dark, dark][level]);
-        col.addColorStop(1, [dark, dark, read('--brand-footer')][level]);
+        col.addColorStop(1, [dark, dark, footer][level]);
         const backdrop = [0.16, 0.3, 0.6][level];
         function rect(x, y, ww, hh, color = col, alpha = 1) {
             ctx.globalAlpha = alpha;
@@ -279,6 +297,6 @@ export function paintCity(root, maxRatio = 2) {
     ribbon(0.45, 0.9, 0.28, 0.06, [dark, deep, deep, dark, deep], 15);
     ribbon(0.28, 0.87, 0.56, 0.18, ['#b86a0b', '#fff6b6', '#fbc750', '#af640a', '#ffe79e', '#eaa827', '#fff8c0'], 1);
     ribbon(0.37, 0.93, 0.52, 0.31, [dark, deep, dark, deep, dark], 22);
-    ribbon(0.57, 0.3, 1.24, 0.52, [dark, read('--brand-footer'), dark], 12);
+    ribbon(0.57, 0.3, 1.24, 0.52, [dark, footer, dark], 12);
     ribbon(0.79, 0.98, 0.37, 0.68, [deep, dark, dark, deep, dark], 1);
 }

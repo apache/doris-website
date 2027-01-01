@@ -254,13 +254,16 @@ async function verify({site, locale = 'ja', devOnly = false, sourceLocales = [],
             const sample = data.pages.find(page => page.docId === 'getting-started/what-is-apache-doris' && page.version === 'current');
             await open(page, sample.permalink);
             await page.frameLocator('iframe[src^="/animations/what-is-apache-doris-intro.html"]').locator('body').waitFor();
-            const palette = page.locator('.brand-theme-switcher:visible').first();
-            const count = await palette.locator('button').count();
+            const preferences = page.locator('.navbar-next__actions > .language-menu');
+            const options = preferences.locator('[data-brand-theme-option]');
+            const count = await options.count();
+            assert(count > 0, 'Missing color themes in the language menu');
+            assert.equal(await page.locator('.navbar-next__actions > .brand-theme-switcher').count(), 0);
             const seen = new Set();
             for (let i=0;i<count;i++) {
                 await page.setViewportSize({width:1440,height:1000});
-                await palette.locator('summary').click();
-                await palette.locator('button').nth(i).click();
+                await preferences.locator('summary').click();
+                await options.nth(i).click();
                 await page.waitForFunction(() => {
                     const parent=document.documentElement, child=document.querySelector('iframe[src^="/animations/what-is-apache-doris-intro.html"]').contentDocument.documentElement;
                     return child.dataset.brandTheme===parent.dataset.brandTheme && child.style.getPropertyValue('--brand-primary')===getComputedStyle(parent).getPropertyValue('--brand-primary').trim();

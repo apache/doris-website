@@ -19,7 +19,7 @@
 import { mountParallax } from '../../components/community-2026/parallax';
 import { mountSpin } from '../../components/community-2026/spin';
 import { contours } from '../../components/community-2026/doris-mark.cjs';
-import { paintCity } from '../../components/community-2026/paintCity';
+import { canvasBrandColors, paintCity } from '../../components/community-2026/paintCity';
 import places from './places.json';
 
 const tau = Math.PI * 2;
@@ -28,9 +28,8 @@ const radius = 0.322; // Size of the globe, as a share of its canvas
 type Point = [number, number, number];
 type Ink = ReturnType<typeof palette>;
 type Pen = CanvasRenderingContext2D;
-function palette(el: HTMLElement) {
-    const css = getComputedStyle(el);
-    const token = (name: string) => css.getPropertyValue('--brand-' + name).trim();
+function palette(el: HTMLElement, ctx: Pen) {
+    const token = canvasBrandColors(el, ctx);
     return {
         mark: token('doris-mark'),
         accent: token('accent'),
@@ -356,7 +355,7 @@ export function mountCover(root: HTMLElement) {
         if (!n || globe === globeKey) return;
         globeKey = globe;
         if (canvas.width !== n || canvas.height !== n) canvas.width = canvas.height = n;
-        ink = palette(root);
+        ink = palette(root, ctx);
         const r = radius * n;
         foil = metal(ctx, ink, n / 2, n / 2, r);
         // The lighting and the glow of each city marker don't change with rotation.
