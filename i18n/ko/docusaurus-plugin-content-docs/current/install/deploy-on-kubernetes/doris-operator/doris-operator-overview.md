@@ -101,7 +101,8 @@ Doris Operator를 처음 사용한다면 다음 문서들을 순서대로 읽어
 
 | 목표 | 권장 문서 |
 | --- | --- |
-| 컨트롤 플레인, 데이터 플레인, Reconcile 모델 이해 | [Doris Operator 아키텍처](./architecture) |
-| Doris 사용자 정의 리소스가 `StatefulSet`, `Service`, PVC 및 기타 리소스에 어떻게 매핑되는지 이해 | [Doris Operator 리소스 모델](./resource-model) |
-| 생성, 확장 및 축소, 설정 변경, 삭제 시 동작 이해 | [Doris Operator 수명 주기 관리](./lifecycle) |
-| 상태 필드와 문제 해결 절차 이해 | [Doris Operator 상태 및 문제 해결](./status-and-troubleshooting) |
+| 컨트롤 플레인, 데이터 플레인, Reconcile 모델 이해 | [Doris Operator Architecture](./architecture) |
+| Doris 사용자 정의 리소스가 `StatefulSet`, `Service`, PVC 및 기타 리소스에 어떻게 매핑되는지 이해 | [Doris Operator Resource Model](./resource-model) |
+| 생성, 확장 및 축소, 설정 변경, 삭제 시 동작 이해 | [Doris Operator Lifecycle Management](./lifecycle) |
+| 상태 필드와 문제 해결 절차 이해 | [Doris Operator Status and Troubleshooting](./status-and-troubleshooting) |
+| Doris Operator를 업그레이드하거나 이전 버전으로 되돌리기 | [Upgrade Doris Operator](../upgrade-operator.md) |

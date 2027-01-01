@@ -37,7 +37,7 @@ Kubernetes에 FoundationDB를 배포하려면 다음을 준비하세요.
 
 ## 버전과 이미지 출처 {#versions-and-image-sources}
 
-이 가이드에서는 [VeloDB FDB Operator에서 제공하는 배포 예제](https://github.com/velodb/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb)를 사용합니다. CRD는 같은 저장소의 [config/crd/bases](https://github.com/velodb/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/crd/bases) 디렉터리에서 가져오며 Operator v2.35.0에 맞춰져 있습니다. 다운로드할 때마다 같은 내용을 받도록 이 가이드의 다운로드 URL은 커밋 `d062b417991432f511bf907ba8649bf919ebc17d`로 고정되어 있습니다. 이 커밋은 `branch-2.35.0` 브랜치에 있습니다. 호환성 정보와 배포 설정을 사용자 환경에 맞게 조정하는 방법은 [예제 가이드](https://github.com/velodb/fdb-kubernetes-operator/blob/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb/README.md)를 참조하세요. 예제에서는 다음 이미지를 사용합니다.
+이 가이드에서는 [VeloDB FDB Operator에서 제공하는 배포 예제](https://github.com/velodb-dev/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb)를 사용합니다. CRD는 같은 저장소의 [config/crd/bases](https://github.com/velodb-dev/fdb-kubernetes-operator/tree/d062b417991432f511bf907ba8649bf919ebc17d/config/crd/bases) 디렉터리에서 가져오며 Operator v2.35.0에 맞는 버전입니다. 다운로드할 때마다 동일한 내용을 받을 수 있도록 이 가이드의 다운로드 URL은 커밋 `d062b417991432f511bf907ba8649bf919ebc17d`로 고정되어 있습니다. 이 커밋은 `branch-2.35.0` 브랜치에 있습니다. 호환성 정보와 배포 설정을 환경에 맞게 조정하는 방법은 [예제 가이드](https://github.com/velodb-dev/fdb-kubernetes-operator/blob/d062b417991432f511bf907ba8649bf919ebc17d/config/samples/velodb/README.md)를 참조하세요. 예제에서는 다음 이미지를 사용합니다.
 
 | 구성 요소 | 버전 | VeloDB 이미지 |
 | --- | --- | --- |
@@ -99,8 +99,8 @@ FDB CRD나 컨트롤러가 이미 있다면 먼저 재사용할 수 있는지 �
 
 ```shell
 FDB_REF=d062b417991432f511bf907ba8649bf919ebc17d
-FDB_CRDS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
-FDB_ASSETS=https://raw.githubusercontent.com/velodb/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
+FDB_CRDS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/crd/bases
+FDB_ASSETS=https://raw.githubusercontent.com/velodb-dev/fdb-kubernetes-operator/${FDB_REF}/config/samples/velodb
 mkdir -p fdb-install && cd fdb-install
 for resource in clusters backups restores; do
   curl -fSL "$FDB_CRDS/apps.foundationdb.org_foundationdb${resource}.yaml" -o "fdb-${resource}-crd.yaml"

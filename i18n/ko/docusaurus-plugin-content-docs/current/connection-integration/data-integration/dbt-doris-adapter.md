@@ -30,7 +30,7 @@
 
 :::caution
 
-`dbt-for-apache-doris`는 VeloDB에서 제공하고 유지 관리합니다. Apache Doris 프로젝트의 일부가 아니며, Apache Doris 커뮤니티에서 릴리스하거나 보증하지 않습니다. 프로덕션에서 사용하기 전에 어댑터를 평가하고, 패키지의 무결성과 릴리스 정보를 확인하며, 타사 프로젝트의 라이선스를 준수하세요. 어댑터 관련 문제는 [`dbt-for-apache-doris` 프로젝트](https://github.com/velodb/dbt-for-apache-doris/issues)에 보고하세요.
+`dbt-for-apache-doris`는 VeloDB에서 제공하고 유지 관리합니다. Apache Doris 프로젝트의 일부가 아니며, Apache Doris 커뮤니티에서 릴리스하거나 보증하지 않습니다. 프로덕션 환경에서 사용하기 전에 어댑터를 평가하고 패키지의 무결성과 릴리스 정보를 확인하세요. 타사 프로젝트의 라이선스를 준수하세요. 어댑터 관련 문제는 [`dbt-for-apache-doris` 프로젝트](https://github.com/velodb-dev/dbt-for-apache-doris/issues)에 보고하세요.
 
 :::
 
@@ -48,15 +48,15 @@
 
 | 버전 |
 | --- |
-| [1.1.1](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1) |
-| [1.1.0](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.0) |
+| [1.1.1](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1) |
+| [1.1.0](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.0) |
 
 <!-- Knowledge Type: Operational Steps -->
 <!-- Use Case: Adapter installation / Installation verification -->
 
 ## 설치 {#installation}
 
-다음 명령은 공개된 [`v1.1.1` 릴리스](https://github.com/velodb/dbt-for-apache-doris/releases/tag/v1.1.1)를 설치 예제로 사용합니다. 다른 릴리스를 설치하려면 `pip` 요구 사항의 버전을 바꾸세요.
+다음 명령은 공개된 [`v1.1.1` 릴리스](https://github.com/velodb-dev/dbt-for-apache-doris/releases/tag/v1.1.1)를 설치하는 예시입니다. 다른 릴리스를 설치하려면 `pip` 요구 사항에 지정된 버전을 변경하세요.
 
 격리된 Python 환경에서 PyPI의 어댑터를 설치합니다.
 
@@ -295,7 +295,7 @@ Iceberg의 `merge`, `microbatch`, 파티션 Seed 재적재에는 네이티브 Ic
 
 어댑터는 테이블, 뷰, 증분 또는 구체화된 뷰 대상에 쓰기 전에 모델이나 컬럼의 `constraints` 선언을 거부합니다. 모델 계약은 여전히 컬럼 이름과 타입을 검사합니다. 쓰기 후에는 `data_tests`에 `not_null`과 같은 테스트를 사용하여 데이터를 검사하세요. 이러한 테스트는 데이터베이스에서 강제하는 제약 조건을 생성하지 않습니다.
 
-[실행 가능한 다섯 가지 Doris 데모](https://github.com/velodb/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos)는 모델, 테스트, 데이터베이스 간 소스 참조, 증분 처리, Snapshot, 비동기 구체화된 뷰를 다룹니다. 데모 설정의 기본값은 `dbt-for-apache-doris==1.1.1`입니다.
+[실행 가능한 Doris 데모 다섯 가지](https://github.com/velodb-dev/dbt-for-apache-doris/tree/3fb9cc75f9dcdd756b472847728bbdf42fb3b128/examples/doris-demos)는 모델, 테스트, 데이터베이스 간 소스 참조, 증분 처리, 스냅샷, 비동기 구체화된 뷰를 다룹니다. 데모 설정의 기본값은 `dbt-for-apache-doris==1.1.1`입니다.
 
 <!-- Knowledge Type: Capability Reference / Configuration Parameters / Architecture Decision -->
 <!-- Use Case: Materialization selection / Incremental processing / Materialized views -->

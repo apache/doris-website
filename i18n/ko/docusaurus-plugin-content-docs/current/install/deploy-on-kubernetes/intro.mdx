@@ -51,11 +51,13 @@ BE 또는 MS용 이미지를 사용하려면 예제의 `fe-`를 `be-` 또는 `ms
 
 | 구성 요소 | 버전 | 이미지 또는 파일 출처 |
 | --- | --- | --- |
-| Doris Operator | 26.0.1 | 이미지는 `apache/doris:operator-26.0.1`을 사용합니다. CRD와 배포 매니페스트는 `26.0.1` 태그를 기준으로 [apache/doris-operator](https://github.com/apache/doris-operator/tree/26.0.1)에서 가져옵니다. |
-| Doris (FE, BE, MS) | 4.1.5 | [Apache Doris 공식 이미지 저장소](https://hub.docker.com/r/apache/doris) |
-| FoundationDB Operator(컴퓨팅·스토리지 분리 모드 전용) | v2.35.0 | VeloDB에서 배포하는 `velodb/fdb-kubernetes-operator:v2.35.0` |
-| FoundationDB(컴퓨팅·스토리지 분리 모드 전용) | 7.3.69 | VeloDB에서 배포하는 `velodb/fdb-kubernetes-monitor:7.3.69` |
+| Doris Operator | 27.0.0 | 이미지 `apache/doris:operator-27.0.0`. CRD와 배포 매니페스트는 `27.0.0` 태그가 지정된 [apache/doris-operator](https://github.com/apache/doris-operator/tree/27.0.0)에서 가져옵니다. |
+| Doris (FE, BE, MS) | 4.1.5 | [Official Apache Doris image repository](https://hub.docker.com/r/apache/doris) |
+| FoundationDB Operator (컴퓨팅·스토리지 분리 모드 전용) | v2.35.0 | `velodb/fdb-kubernetes-operator:v2.35.0` (VeloDB에서 게시) |
+| FoundationDB (컴퓨팅·스토리지 분리 모드 전용) | 7.3.69 | `velodb/fdb-kubernetes-monitor:7.3.69` (VeloDB에서 게시) |
 | Kubernetes | v1.35.8 | 단일 노드 kind 클러스터, arm64 |
+
+Kubernetes 클러스터에서 이전 버전의 Doris Operator가 이미 실행 중이라면 먼저 [upgrade it](upgrade-operator.md)의 안내에 따라 업그레이드하세요.
 
 위의 Doris, Doris Operator, FoundationDB 이미지는 모두 `linux/amd64`와 `linux/arm64`를 지원합니다. 다른 Doris 버전을 사용할 때는 FE, BE, MS에 모두 동일한 버전을 사용해야 합니다. 스토리지 및 컴퓨팅 분리 모드에서는 MetaService에 내장된 FoundationDB 클라이언트가 사용 중인 FoundationDB 버전과 호환되는지도 확인하세요.
 

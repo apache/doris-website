@@ -8,22 +8,29 @@
     "sourceLocale": "en",
     "sourcePath": "docs/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
     "targetPath": "i18n/ko/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
-    "sourceCommit": "fc42f75f28a60e348a61a8c08f63ed48d4db6be6",
-    "sourceHash": "6d5d9a2899036320c33448e453b7776b7587affbf1ef82b6f22f13c96fcccd7c",
-    "sourceTechnicalHash": "2249000d9b74e0ce4695f496823c426e8078628d3754668adc14919d420cb80f",
-    "targetHash": "fbc689e7a2a75c333f12b49b624f761b68a60c4673c2c3dddcbfdf7d15ed32fa",
+    "sourceCommit": "d9d4a466168ae9c75fbeca1871d7d493e04d8ef6",
+    "sourceHash": "785246dedfc6c5b0c5f73fefdb94255ebcf0cc57829dad10d1c9f16eb76ebfeb",
+    "sourceTechnicalHash": "3d594674e81b63f808c915a61940198c66249a61f824536bf671310933878878",
+    "targetHash": "44070164321fc2ce01aaacd0f44b9236ee1738380e5dd9272ad131b0abd6e676",
     "reviewStatus": "machine",
     "ownership": "machine",
-    "translatedAt": "2026-10-19T03:02:43.920Z",
+    "translatedAt": "2027-01-01T03:34:11.749Z",
     "glossaryVersion": "1",
     "generation": {
       "policy": "whole-document-v1",
-      "mode": "full",
-      "reason": "local-t09-batch",
+      "previousSourceHash": "6d5d9a2899036320c33448e453b7776b7587affbf1ef82b6f22f13c96fcccd7c",
+      "previousTargetHash": "fbc689e7a2a75c333f12b49b624f761b68a60c4673c2c3dddcbfdf7d15ed32fa",
+      "mode": "incremental",
+      "reason": "source-change-within-50-percent",
+      "sourceChange": {
+        "changedLines": 1,
+        "totalLines": 75,
+        "ratio": 0.013333333333333334
+      },
       "attempts": 1,
       "acceptedWithWarnings": false,
-      "sourceHash": "6d5d9a2899036320c33448e453b7776b7587affbf1ef82b6f22f13c96fcccd7c",
-      "targetHash": "fbc689e7a2a75c333f12b49b624f761b68a60c4673c2c3dddcbfdf7d15ed32fa",
+      "sourceHash": "785246dedfc6c5b0c5f73fefdb94255ebcf0cc57829dad10d1c9f16eb76ebfeb",
+      "targetHash": "44070164321fc2ce01aaacd0f44b9236ee1738380e5dd9272ad131b0abd6e676",
       "warnings": [],
       "history": [
         {
@@ -31,6 +38,16 @@
           "issues": []
         }
       ]
+    },
+    "sourceRevisions": {
+      "en": {
+        "path": "docs/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
+        "blob": "75b0ff30d7557e9e2c94266f095e292166b572f1"
+      },
+      "zh-CN": {
+        "path": "i18n/zh-CN/docusaurus-plugin-content-docs/current/install/deploy-on-kubernetes/doris-operator/doris-operator-overview.md",
+        "blob": "0e9233e588e095f4ff148e8399a0fa9b4883ade0"
+      }
     }
   }
 }
