@@ -560,7 +560,26 @@ PROPERTIES
 
 这两种方式均需在 EKS 集群中正确配置 IAM Role 及对应的信任策略和 IAM 策略，具体配置方法请参阅 AWS 官方文档：[Granting AWS Identity and Access Management permissions to workloads on Amazon Elastic Kubernetes Service clusters](https://docs.aws.amazon.com/eks/latest/userguide/service-accounts.html#service-accounts-iam)。
 
-完成 EKS 侧配置后，Doris FE/BE 会自动通过 `AWSCredentialsProviderChain` 获取凭证，无需在 SQL 中显式指定 `access_key` / `secret_key` 或 `role_arn`。
+完成 EKS 侧配置后，无需在 SQL 中指定 `access_key`、`secret_key` 或 `role_arn`，但需要设置 `s3.credentials_provider_type`，让 Doris 使用 Pod 的身份：
+
+| EKS 侧配置 | `s3.credentials_provider_type` |
+| --- | --- |
+| IRSA | `WEB_IDENTITY` |
+| EKS Pod Identity | `CONTAINER`（Doris 4.1.5 或更高版本） |
+
+```sql
+SELECT * FROM S3(
+    "uri" = "s3://<your-bucket>/path/to/test.parquet",
+    "format" = "parquet",
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
+    "s3.region" = "us-east-1",
+    "s3.credentials_provider_type" = "CONTAINER"
+);
+```
+
+存储库（Storage Vault）和备份仓库（Repository）也使用该属性。如果没有设置，Doris 会使用 EC2 节点的 IAM 角色；该角色没有访问权限时，语句会报错 `Status Code: 403` 或 `is not authorized to perform`。
+
+完整步骤参见[不写密钥访问 S3](../../../install/deploy-on-kubernetes/doris-operator/on-aws.md#s3)。
 
 ---
 

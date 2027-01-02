@@ -560,7 +560,26 @@ For Apache Doris running in an Amazon EKS cluster, Amazon EKS provides two main 
 
 Both methods require correctly configuring an IAM Role and its trust policy and IAM policy in the EKS cluster. For detailed configuration steps, see the AWS official document [Granting AWS Identity and Access Management permissions to workloads on Amazon Elastic Kubernetes Service clusters](https://docs.aws.amazon.com/eks/latest/userguide/service-accounts.html#service-accounts-iam).
 
-After the EKS-side configuration is complete, Doris FE/BE automatically obtains credentials through `AWSCredentialsProviderChain`. You do not need to explicitly specify `access_key` / `secret_key` or `role_arn` in SQL.
+After the EKS-side configuration is complete, you do not need `access_key`, `secret_key`, or `role_arn` in SQL. Instead, set `s3.credentials_provider_type`, so that Doris uses the identity of the Pod:
+
+| EKS configuration | `s3.credentials_provider_type` |
+| --- | --- |
+| IRSA | `WEB_IDENTITY` |
+| EKS Pod Identity | `CONTAINER` (Doris 4.1.5 or later) |
+
+```sql
+SELECT * FROM S3(
+    "uri" = "s3://<your-bucket>/path/to/test.parquet",
+    "format" = "parquet",
+    "s3.endpoint" = "https://s3.us-east-1.amazonaws.com",
+    "s3.region" = "us-east-1",
+    "s3.credentials_provider_type" = "CONTAINER"
+);
+```
+
+Storage vaults and repositories take the same property. Without it, Doris uses the IAM role of the EC2 node. If this role has no access to the bucket, the statement fails with `Status Code: 403` or `is not authorized to perform`.
+
+For the complete steps, see [Give Doris access to S3 without keys](../../../install/deploy-on-kubernetes/doris-operator/on-aws.md#s3).
 
 ---
 

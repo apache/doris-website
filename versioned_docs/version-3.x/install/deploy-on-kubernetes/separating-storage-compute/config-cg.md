@@ -135,7 +135,7 @@ spec:
     service:
       type: LoadBalancer
       annotations:
-        service.beta.kubernetes.io/load-balancer-type: "external"
+        service.beta.kubernetes.io/aws-load-balancer-type: "external"
 ```
 
 ## Custom Startup Configuration

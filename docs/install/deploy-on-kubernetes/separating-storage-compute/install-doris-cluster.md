@@ -456,7 +456,7 @@ ERROR 1105 (HY000): errCode = 2, detailMessage = No default storage vault. You c
 
 ### 2. Create the Storage Vault
 
-Replace the placeholders in the following statement with the information collected in [Prepare object storage](../doris-operator/preparation.mdx#object-storage):
+Replace the placeholders in the following statement with the information collected in [Prepare object storage](../doris-operator/preparation.mdx#object-storage). On AWS EKS, you can [use the identity of the Pod instead of an access key](../doris-operator/on-aws.md#s3).
 
 ```sql
 CREATE STORAGE VAULT IF NOT EXISTS s3_vault
