@@ -2,11 +2,16 @@
 {
     "title": "Data Bucketing",
     "language": "en",
+    "mdx": {"format": "mdx"},
     "description": "A partition can further be divided into different data buckets based on business logic. Each bucket will be stored as a physical data tablet."
 }
 ---
 
+import TabletPruning from '@site/src/components/TabletPruning';
+
 A partition can further be divided into different data buckets based on business logic. Each bucket will be stored as a physical data tablet. A reasonable bucket strategy can effectively reduce the amount of data scanned during queries, thereby improving query performance and increasing query concurrency.
+
+The examples use an orders table partitioned by day. The most common query calculates a seller's total sales for a given day.
 
 ## Bucket Methods
 
@@ -14,98 +19,141 @@ Doris supports two bucket methods: Hash Bucketing and Random Bucketing.
 
 ### Hash Bucketing
 
-When creating a table or adding a partition, users need to select one or more columns as the bucket columns and specify the number of buckets. Within the same partition, the system performs a hash calculation based on the bucket key and the number of buckets. Data with the same hash value will be allocated to the same bucket. For example, in the figure below, partition p250102 is divided into three buckets based on the region column, and rows with the same hash value are placed into the same bucket.
+When creating a table, select one or more columns as the bucket key and specify a fixed bucket count or use `BUCKETS AUTO`. Within each partition, Doris uses the hash of the bucket key and the number of buckets to choose a bucket. Rows with the same key always share a bucket. Different keys can also map to the same bucket.
 
-![hash-bucket](/images/table-desigin/hash-bucket.png)
+The diagram shows the eight buckets in the January 2 partition (`p250102`), numbered 0 through 7. With `HASH(seller_id)`, both orders for seller 42 go to bucket 7. A query for that seller on January 2 can skip the other partitions and the other seven buckets in `p250102`.
 
-It is recommended to use Hash Bucketing in the following scenarios:
+<div style={{width: '50%', minWidth: 'min(18rem, 100%)', marginInline: 'auto'}}>
 
-* When the business needs to frequently filter based on a certain field, you can use this field as the bucket key for Hash Bucketing to improve query efficiency.
+![Hash bucketing sends order 1004 for seller 7 to bucket 0 and orders 1002 and 1003 for seller 42 to bucket 7.](/images/table-desigin/hash-bucket-orders.png)
 
-* When the data distribution in the table is relatively uniform, Hash Bucketing is also a suitable choice.
+</div>
 
-The following example shows how to create a table with Hash Bucketing. For detailed syntax, please refer to the CREATE TABLE statement.
+Consider Hash Bucketing in the following scenarios.
+
+* Your queries frequently filter a column by equality. Using that column as the bucket key allows Doris to prune buckets.
+
+* The volume of data per key is relatively uniform within each partition.
+
+The following example shows how to create a table with Hash Bucketing. For syntax, see [CREATE TABLE](../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE.md).
+
+Use an account with privileges to create databases and tables, load data, and run queries in a test environment. The examples use one replica so they can run on a single BE. In production, choose a replica count that meets your reliability requirements.
+
+```sql
+CREATE DATABASE IF NOT EXISTS demo;
+```
 
 ```sql
 CREATE TABLE demo.hash_bucket_tbl(
-    oid         BIGINT,
-    dt          DATE,
-    region      VARCHAR(10),
-    amount      INT
+    dt          DATE NOT NULL,
+    seller_id   BIGINT NOT NULL,
+    order_id    BIGINT NOT NULL,
+    amount      INT NOT NULL
 )
-DUPLICATE KEY(oid)
+DUPLICATE KEY(dt, seller_id, order_id)
 PARTITION BY RANGE(dt) (
-    PARTITION p250101 VALUES LESS THAN("2025-01-01"),
-    PARTITION p250102 VALUES LESS THAN("2025-01-02")
+    PARTITION p250101 VALUES [("2025-01-01"), ("2025-01-02")),
+    PARTITION p250102 VALUES [("2025-01-02"), ("2025-01-03"))
 )
-DISTRIBUTED BY HASH(region) BUCKETS 8;
+DISTRIBUTED BY HASH(seller_id) BUCKETS 8
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO demo.hash_bucket_tbl VALUES
+    ('2025-01-01', 42, 1001,  80),
+    ('2025-01-02', 42, 1002, 120),
+    ('2025-01-02', 42, 1003,  30),
+    ('2025-01-02',  7, 1004,  50);
 ```
 
-In the example, `DISTRIBUTED BY HASH(region)` specifies the creation of Hash Bucketing and selects the `region` column as the bucket key. Meanwhile, `BUCKETS 8` specifies the creation of 8 buckets.
-
+`DISTRIBUTED BY HASH(seller_id)` uses the seller ID as the bucket key. `BUCKETS 8` creates eight buckets **per partition**. Orders 1002 and 1003 both belong to seller 42, so they go to the same bucket in `p250102`.
 
 ### Random Bucketing
 
-In each partition, Random Bucketing randomly distributes data to various buckets without relying on the hash value of a certain field. Random Bucketing ensures uniform data distribution, thus avoiding data skew caused by improper bucket key selection.
+Random Bucketing distributes data within a partition independently of column values. It reduces the risk of skew from frequent keys. A small number of batches or large differences in batch sizes can still result in uneven distribution.
 
-During data import, each batch of a single import job will be randomly written to a tablet, ensuring uniform data distribution. For example, in one operation, eight batches of data are randomly allocated to three buckets under partition `p250102`.
+With standard Random bucketing, a writer selects a Tablet for each batch in each partition. Suppose the same three orders in `p250102` arrive in two batches. Orders 1002 and 1003 for seller 42 can go to different Tablets if they arrive in different batches. The diagram shows one possible way to group the orders and assign the batches to buckets.
 
-![random-bucket](/images/table-desigin/random-bucket.png)
+<div style={{width: '50%', minWidth: 'min(18rem, 100%)', marginInline: 'auto'}}>
 
-When using Random Bucketing, you can enable the single-tablet import mode (set `load_to_single_tablet` to `true`). During large-scale data imports, one batch of data will only be written to one data tablet, helping to improve the concurrency and throughput of data imports, reducing write amplification caused by data imports and Compaction, thereby ensuring cluster stability.
+![Random bucketing example with orders 1004 and 1002 in batch A going to bucket 3 and order 1003 in batch B going to bucket 4.](/images/table-desigin/random-bucket-orders.png)
 
-It is recommended to use Random Bucketing in the following scenarios:
+</div>
 
-* In scenarios of arbitrary dimension analysis, where the business does not frequently filter or join queries based on a specific column, you can choose Random Bucketing.
+For load methods that support `load_to_single_tablet`, set it to `true` to enable single-tablet loading. Each writer selects one tablet per target partition and reuses it across batches. This can reduce write amplification and compaction overhead for small loads.
 
-* When the data distribution of frequently queried columns or combinations of columns is extremely uneven, using Random Bucketing can avoid data skew.
+Consider Random Bucketing in the following scenarios.
 
-* Random Bucketing cannot be pruned based on bucket keys and will scan all data in the hit partition, so it is not recommended for point query scenarios.
+* Your queries analyze multiple dimensions without consistently filtering or joining on a specific column.
 
-* Only DUPLICATE tables can use Random partitioning. UNIQUE and AGGREGATE tables cannot use Random Bucketing.
+* Frequently queried columns or combinations of columns are highly skewed, making it hard to find a suitable bucket key.
 
-The following example shows how to create a table with Random Bucketing. For detailed syntax, please refer to the CREATE TABLE statement:
+Random Bucketing has the following limitations.
+
+* Point queries that rely on bucket pruning are a poor fit. Doris can still prune partitions by date, but it cannot use the seller ID to skip buckets in the selected partitions.
+
+* UNIQUE tables and AGGREGATE tables with `REPLACE` or `REPLACE_IF_NOT_NULL` columns do not support Random Bucketing. AGGREGATE tables that use only `SUM` columns support it.
+
+The following example shows how to create a table with Random Bucketing. For syntax, see [CREATE TABLE](../../sql-manual/sql-statements/table-and-view/table/CREATE-TABLE.md).
 
 ```sql
 CREATE TABLE demo.random_bucket_tbl(
-    oid         BIGINT,
-    dt          DATE,
-    region      VARCHAR(10),
-    amount      INT
+    dt          DATE NOT NULL,
+    seller_id   BIGINT NOT NULL,
+    order_id    BIGINT NOT NULL,
+    amount      INT NOT NULL
 )
-DUPLICATE KEY(oid)
+DUPLICATE KEY(dt, seller_id, order_id)
 PARTITION BY RANGE(dt) (
-    PARTITION p250101 VALUES LESS THAN("2025-01-01"),
-    PARTITION p250102 VALUES LESS THAN("2025-01-02")
+    PARTITION p250101 VALUES [("2025-01-01"), ("2025-01-02")),
+    PARTITION p250102 VALUES [("2025-01-02"), ("2025-01-03"))
 )
-DISTRIBUTED BY RANDOM BUCKETS 8;
+DISTRIBUTED BY RANDOM BUCKETS 8
+PROPERTIES ("replication_num" = "1");
+
+INSERT INTO demo.random_bucket_tbl SELECT * FROM demo.hash_bucket_tbl;
 ```
 
-In the example, the statement `DISTRIBUTED BY RANDOM` specifies the use of Random Bucketing. Creating Random Bucketing does not require selecting a bucket key, and the statement `BUCKETS 8` specifies the creation of 8 buckets.
+`DISTRIBUTED BY RANDOM` requires no bucket key. Both tables have the same partitions, bucket counts, and order data so you can compare how many tablets each query scans.
 
 ## Choosing Bucket Keys
 
 :::tip Note
 
-Only Hash Bucketing requires selecting bucket keys; Random Bucketing does not require selecting bucket keys.
+Only Hash Bucketing requires a bucket key.
 
 :::
 
-Bucket keys can be one or more columns. If it is a DUPLICATE table, any Key column or Value column can be used as the bucket key. If it is an AGGREGATE or UNIQUE table, to ensure gradual aggregation, the bucket column must be a Key column.
+A bucket key can consist of one or more columns. In DUPLICATE tables, you can choose Key or Value columns. In AGGREGATE and UNIQUE tables, choose only Key columns.
 
-Generally, you can choose bucket keys based on the following rules:
+Use the following rules to choose bucket keys.
 
-* **Using Query Filter Conditions:** Using query filter conditions for Hash Bucketing helps data pruning and reduces data scan volume;
+* **Using Query Filter Conditions**. Prefer columns frequently used in equality filters. For sales by seller, `HASH(seller_id)` lets Doris prune buckets by seller ID.
 
-* **Using High Cardinality Columns:** Selecting high cardinality (many unique values) columns for Hash Bucketing helps to evenly distribute data across each bucket;
+* **Using High Cardinality Columns**. Check how frequent the most common values are as well as the number of distinct values. If one seller accounts for 80% of the day's orders, hashing by seller puts all those orders in a single bucket. Adding more buckets cannot split that seller's orders across buckets.
 
-* **High-Concurrency Point Query Scenarios:** It is recommended to select a single column or fewer columns for bucketing. Point queries may only trigger a scan of one bucket, and the probability of different queries triggering scans of different buckets is high, thereby reducing the IO impact between queries.
+* **High-Concurrency Point Query Scenarios**. Choose a key whose complete value is available to the query. With `HASH(order_id)`, an equality filter on the order ID selects one bucket in each matching partition.
 
-* **High-Throughput Query Scenarios:** It is recommended to select multiple columns for bucketing to make data more evenly distributed. If the query conditions cannot include the equality conditions of all bucket keys, it will increase query throughput and reduce the latency of single queries.
+* **High-Throughput Query Scenarios**. Consider a composite key if a single column produces skew. `HASH(seller_id, order_id)` can distribute a large seller's orders across multiple buckets, but filtering only by seller generally prevents bucket pruning.
+
+To calculate total sales for seller 42 on January 2, run the two `SELECT` statements below without `EXPLAIN`. Both should return `150` (`120 + 30`). Then run them with `EXPLAIN` and compare the `partitions` and `tablets` fields in each plan's scan node.
+
+```sql
+EXPLAIN SELECT SUM(amount) FROM demo.hash_bucket_tbl
+WHERE dt = '2025-01-02' AND seller_id = 42;
+
+EXPLAIN SELECT SUM(amount) FROM demo.random_bucket_tbl
+WHERE dt = '2025-01-02' AND seller_id = 42;
+```
+
+Both plans should select only the January 2 partition (`partitions=1/2`). For the Hash table, Doris needs to scan just one of the eight Tablets in that partition (`tablets=1/8`). For the Random table, the plan includes all eight (`tablets=8/8`).
+
+The diagram compares these two tables with two alternative bucket keys. Keep the date and seller filters selected, then select **Order 1002** and watch how the Tablet count changes for the composite key. Clear the date filter to see how many partitions the query accesses. Each cell represents one Tablet. The fraction of Tablets selected does not directly predict query time or bytes read.
+
+<TabletPruning />
 
 ## Choosing the Number of Buckets
 
-In Doris, a bucket is stored as a physical file (tablet). The number of tablets in a table equals `partition_num` (number of partitions) multiplied by `bucket_num` (number of buckets). Once the number of Partitions is specified, it cannot be changed.
+Each bucket in a base table partition corresponds to one data shard (Tablet). Excluding replicas and additional materialized indexes, the total number of Tablets is the sum of the bucket counts across all partitions. If all partitions have the same bucket count, multiply that count by the number of partitions. In this example, each table has 2 partitions with 8 buckets each, for a total of 16 Tablets. Changing the default bucket count leaves existing partitions unchanged.
 
 When determining the number of buckets, you need to consider machine expansion in advance. Starting from version 2.0, Doris supports automatically setting the number of buckets in partitions based on machine resources and cluster information.
 
@@ -115,7 +163,7 @@ You can specify the number of buckets using the `DISTRIBUTED` statement:
 
 ```sql
 -- Set hash bucket num to 8
-DISTRIBUTED BY HASH(region) BUCKETS 8
+DISTRIBUTED BY HASH(seller_id) BUCKETS 8
 
 -- Set random bucket num to 8
 DISTRIBUTED BY RANDOM BUCKETS 8
@@ -123,9 +171,9 @@ DISTRIBUTED BY RANDOM BUCKETS 8
 
 When determining the number of buckets, two principles are usually followed: quantity and size. If there is a conflict between the two, the size principle is prioritized:
 
-* **Size Principle:** Keep each tablet between **1 GB and 20 GB** compressed data (excluding index), or under **10 GB** for Unique Key tables. Too small a tablet may result in poor aggregation effect and increase metadata management pressure; too large a tablet is not conducive to replica migration and supplementation and will increase the cost of retrying Schema Change operations. You can check actual tablet sizes with `SHOW TABLETS FROM your_table`.
+* **Size Principle**. Aim for **1 GB to 20 GB** of compressed data per Tablet, excluding indexes. For Unique Key tables, keep each Tablet at or below **10 GB**. Small Tablets increase metadata overhead and can make aggregation less effective. Large Tablets complicate replica migration and recovery and increase the cost of retrying a failed schema change. With ADMIN privileges, run `SHOW TABLETS FROM demo.hash_bucket_tbl PARTITIONS(p250102);` to compare row counts and data sizes by `TabletId`. Each replica of a Tablet appears in a separate row.
 
-* **Quantity Principle:** Without considering expansion, it is recommended that the number of tablets for a table be slightly more than the number of disks in the entire cluster.
+* **Quantity Principle**. Consider the number of BEs, disks, and partitions that typical queries access to estimate how many Tablets can be read or written in parallel. Too few buckets can limit parallelism. Too many can increase write and management overhead.
 
 :::caution Consider the row count of each MOW tablet
 
@@ -133,71 +181,76 @@ For MOW Unique Key tables, consider the physical row count of each tablet as wel
 
 :::
 
-The bucket count should be a multiple of the number of BEs for even data distribution. Generally, the bucket count per partition should not exceed **128** — if you need more, consider partitioning the table first.
+You can try a multiple of the number of BEs, but this does not guarantee evenly sized buckets. Generally, the bucket count per partition should not exceed **128**. If you need more, consider splitting the data into more partitions first.
 
-For example, assuming there are 10 BE machines with one disk per BE, you can follow the recommendations below for data bucketing:
+Suppose the cluster has 10 BEs with one disk each. The orders table receives about 200 GB of uncompressed data per day. After compression, a single replica of each daily partition occupies about 40 GB, excluding indexes. Divide this size by the number of buckets to compare candidate configurations.
 
-| Partition Size | Recommended Number of Buckets |
-| -------------- | ----------------------------- |
-| < 1 GB         | 1 bucket                      |
-| 1-10 GB        | 10 buckets                    |
-| 10-200 GB      | 10-20 buckets                 |
-| > 200 GB       | Consider partitioning first   |
+| Buckets per Partition | Average Tablet Size |
+|-----------------|-----------------|
+| 8 (this example) | 40 GB ÷ 8 = 5 GB |
+| 10 | 40 GB ÷ 10 = 4 GB |
+| 20 | 40 GB ÷ 20 = 2 GB |
 
-Data sizes refer to compressed data size in Doris. You can check actual sizes with `SHOW TABLETS FROM your_table`.
+All three averages fall within the recommended range. Compare individual Tablet sizes, query latency, and load throughput with your actual data before choosing a bucket count.
 
 :::tip Note
 
-The data volume of the table can be viewed using the `SHOW DATA` command. The result needs to be divided by the number of replicas and the data volume of the table.
+Run `SHOW PARTITIONS FROM demo.hash_bucket_tbl;` to check `DataSize` and `ReplicationNum` for each partition. In integrated storage and compute mode, `DataSize` includes all replicas. If all replicas are present and there are no additional materialized indexes, use `DataSize ÷ ReplicationNum ÷ Buckets` to estimate the average Tablet size. `SHOW DATA` reports table or index sizes, so its output does not give the size of an individual partition.
 
 :::
 
 ### Automatic Bucket Number Setting
 
-The automatic bucket number calculation function will automatically predict the future partition size based on the partition size over a period of time, and determine the number of buckets accordingly.
+`BUCKETS AUTO` determines the bucket count when Doris creates a partition. In Doris 3.x, [dynamic partitioning](./dynamic-partitioning.md) can use historical partition sizes to estimate bucket counts for subsequent partitions. Partitions created by [automatic partitioning](./auto-partitioning.md) and partitions added manually without a distribution clause inherit the table's default bucketing configuration.
 
+To try automatic bucketing, use a new table name in the corresponding `CREATE TABLE` example above. Replace the `DISTRIBUTED BY` and `PROPERTIES` clauses with the matching pair below.
 
 ```sql
 -- Set hash bucket auto
-DISTRIBUTED BY HASH(region) BUCKETS AUTO
-properties("estimate_partition_size" = "20G")
+DISTRIBUTED BY HASH(seller_id) BUCKETS AUTO
+PROPERTIES ("replication_num" = "1", "estimate_partition_size" = "200G")
 
 -- Set random bucket auto
 DISTRIBUTED BY RANDOM BUCKETS AUTO
-properties("estimate_partition_size" = "20G")
+PROPERTIES ("replication_num" = "1", "estimate_partition_size" = "200G")
 ```
 
-When creating buckets, you can adjust the estimated partition size through the `estimate_partition_size` attribute. This parameter is optional, and if not provided, Doris will default to 10GB. Please note that this parameter is not related to the future partition size calculated by the system based on historical partition data. Set `estimate_partition_size` when creating the table; `ALTER TABLE ... SET` cannot change it and returns `You can not modify estimate partition size`.
+The optional string property `estimate_partition_size` specifies the **estimated uncompressed size of one partition**. The example uses `200G` because each daily partition holds 200 GB of uncompressed data. If you provide an estimate, Doris calculates the initial bucket count from the estimate and cluster resources. If you omit it, the initial bucket count defaults to 10 at table creation. The property does not affect subsequent calculations based on historical partition sizes for dynamic partitioning. Set `estimate_partition_size` when creating the table. `ALTER TABLE ... SET` cannot change it and returns `You can not modify estimate partition size`.
 
 ## Maintaining Data Buckets
 
 :::tip Note
 
-Currently, Doris only supports modifying the number of buckets in newly added partitions and does not support the following operations:
-
-1. Modifying the bucketing type
-2. Modifying the bucket key
-3. Modifying the number of buckets for existing buckets
+Use `ADD PARTITION` to set the bucket count for an individual new partition. The bucketing method and bucket key must match the table definition. Data in existing partitions stays in its original buckets.
 
 :::
 
-When creating a table, the number of buckets for each partition is uniformly specified through the `DISTRIBUTED` statement. To cope with data growth or reduction, you can specify the number of buckets for the new partition when dynamically adding partitions. The following example shows how to modify the number of buckets in newly added partitions using the `ALTER TABLE` command:
-
+Suppose you expect daily order volume to double starting January 3. With ALTER privileges on both tables, add a partition with 16 buckets to each table.
 
 ```sql
--- Modify hash bucket table
-ALTER TABLE demo.hash_bucket_tbl 
-ADD PARTITION p250103 VALUES LESS THAN("2025-01-03")
-DISTRIBUTED BY HASH(region) BUCKETS 16;
+ALTER TABLE demo.hash_bucket_tbl
+ADD PARTITION p250103 VALUES [("2025-01-03"), ("2025-01-04"))
+DISTRIBUTED BY HASH(seller_id) BUCKETS 16;
 
--- Modify random bucket table
-ALTER TABLE demo.random_bucket_tbl 
-ADD PARTITION p250103 VALUES LESS THAN("2025-01-03")
+ALTER TABLE demo.random_bucket_tbl
+ADD PARTITION p250103 VALUES [("2025-01-03"), ("2025-01-04"))
 DISTRIBUTED BY RANDOM BUCKETS 16;
 
--- Modify dynamic partition table
-ALTER TABLE demo.dynamic_partition_tbl
-SET ("dynamic_partition.buckets"="16");
+SHOW PARTITIONS FROM demo.hash_bucket_tbl;
+SHOW PARTITIONS FROM demo.random_bucket_tbl;
 ```
 
-After modifying the number of buckets, you can use the SHOW PARTITION command to check the updated number of buckets.
+Check the `PartitionName` and `Buckets` columns. You should see the following values for both tables.
+
+```text
+PartitionName    Buckets
+p250101          8
+p250102          8
+p250103          16
+```
+
+The first two partitions keep 8 buckets each. Each table now has `8 + 8 + 16 = 32` Tablets.
+
+* To change the default bucket count for future partitions, use `ALTER TABLE ... MODIFY DISTRIBUTION` on a partitioned table that does not belong to a Colocate group. If you use [dynamic partitioning](./dynamic-partitioning.md), also check the `dynamic_partition.buckets` setting.
+
+* To change the bucket count of an existing partition, consider rewriting the data in a [temporary partition](../../data-operate/delete/table-temp-partition.md) and replacing the original partition. Before the swap, validate the data and account for any writes received during the rewrite.

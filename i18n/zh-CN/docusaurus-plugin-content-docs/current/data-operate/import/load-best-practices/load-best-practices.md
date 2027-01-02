@@ -116,7 +116,7 @@ Doris 提供多种导入方式，共享相同的核心流程，但针对不同�
 - 集中写入单一 Tablet 减少了小 Segment 文件的生成，避免频繁 Compaction 带来的写放大；
 - 显著提升大规模数据导入的并发度与吞吐量。
 
-详细参考：[Random 分桶](../../../table-design/data-partitioning/data-bucketing#random-分桶)。
+详细参考：[Random 分桶](../../../table-design/data-partitioning/data-bucketing.md#2-random-分桶)。
 
 ### 攒批策略
 
