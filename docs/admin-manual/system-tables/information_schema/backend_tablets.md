@@ -57,6 +57,9 @@ View the information of talbet on Backends.(added by doris 3.0.7)
 | CREATE_TIME        | datetime     | Tablet Create Time               |
 | UPDATE_TIME        | datetime     | Last Tablet Writted Time         |
 | IS_OVERLAP         | bool         | Whether tablets overlap          |
+| COMPRESSION_TYPE   | varchar(256) | The compression codec configured in the tablet schema, such as `ZSTD`, `LZ4` or `ZLIB` |
+
+`COMPRESS_KIND` is not the data compression codec: it shows `COMPRESS_LZ4` regardless of the `compression` table property. To see which codec a tablet is configured with, read `COMPRESSION_TYPE`. Individual data pages may still be stored uncompressed when compression does not save enough space.
 
 ## Data size semantics in compute-storage decoupled mode
 
