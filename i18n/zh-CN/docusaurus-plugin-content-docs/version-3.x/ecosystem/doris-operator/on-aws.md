@@ -8,6 +8,10 @@
 
 ## AWS 容器服务 EKS
 
+:::caution 注意
+本文部分内容已经过时：从 Kubernetes 1.33 起，AWS 不再提供 Amazon Linux 2 镜像；下面的启动脚本在 Amazon Linux 2023 上不起作用；节点也不需要 `AmazonEC2FullAccess` 权限。请改为按照[在 AWS EKS 上部署 Doris 集群](https://doris.apache.org/zh-CN/docs/4.x/install/deploy-on-kubernetes/doris-operator/on-aws)准备 EKS。
+:::
+
 ### 新建集群
 EKS 集群中运行的容器是托管在 EC2 实例上的，需要根据 Doris 的要求对 EC2 实例进行系统级配置。在集群创建时，需要用户确认 EKS 模式，自治模式或普通模式。
 这里推荐不使用自治模式，因为自治模式的计算资源是通过内置节点池来分配和回收资源，在每一次的资源申请或则释放，都会进行现有资源的重新整合，对于 statefulset 这类有状态服务尤其是启动耗时长和 Doris 这种有严格的分布式协同要求的服务，会造成共享节点池的所有服务动荡，直接现象就是，有可能引起整个 Doris 集群的全部节点漂移（这比重启更恐怖，这个过程不会滚动重启，而是之前稳定运行的服务在节点上时，该节点被强制释放，K8s 调度这些 pod 去新的节点）对生产环境有很大的安全隐患。  

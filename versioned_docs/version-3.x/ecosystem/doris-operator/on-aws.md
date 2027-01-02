@@ -8,6 +8,10 @@
 
 ## AWS EKS
 
+:::caution
+Parts of this page are out of date. AWS provides no Amazon Linux 2 images for Kubernetes 1.33 and later, the startup script below does not work on Amazon Linux 2023, and the nodes do not need `AmazonEC2FullAccess`. To prepare EKS, follow [Deploying a Doris Cluster on AWS EKS](https://doris.apache.org/docs/4.x/install/deploy-on-kubernetes/doris-operator/on-aws) instead.
+:::
+
 ### Create a new cluster
 The containers running in the EKS cluster are hosted on EC2 instances, and the EC2 instances need to be configured at the system level according to the requirements of Doris. When creating a cluster, the user needs to confirm the EKS mode, auto mode or non-auto mode.
 It is recommended not to use the autonomous mode here, because the computing resources in the autonomous mode are allocated and recycled through the built-in node pool. At each resource application or release, the existing resources will be reintegrated. For stateful services such as statefulset, especially those that take a long time to start and services with strict distributed collaboration requirements such as Doris, it will cause turbulence in all services in the shared node pool. The direct phenomenon is that it may cause all nodes in the entire Doris cluster to drift (this is more terrifying than restarting. This process will not be a rolling restart, but when the previously stable service is on the node, the node is forced to be released, and K8s schedules these pods to the new node) There are great security risks to the production environment.  

@@ -306,8 +306,10 @@ spec:
         service:
             type: LoadBalancer
             annotations:
-                service.beta.kubernetes.io/load-balancer-type: "external"
+                service.beta.kubernetes.io/aws-load-balancer-type: "external"
 ```
+
+The annotation in the example is for AWS. For the other annotations, and before you make a load balancer public, see [AWS EKS: load balancer](../doris-operator/on-aws.md#load-balancer).
 
 #### Step 2: Get the Service
 

@@ -197,8 +197,10 @@ spec:
     service:
       type: LoadBalancer
       annotations:
-        service.beta.kubernetes.io/load-balancer-type: "external"
+        service.beta.kubernetes.io/aws-load-balancer-type: "external"
 ```
+
+示例中的注解适用于 AWS。其他注解，以及将负载均衡开放到公网之前的注意事项，参见 [AWS EKS 的负载均衡](../doris-operator/on-aws.md#load-balancer)。
 
 ## 场景 5：自定义 BE 启动配置
 

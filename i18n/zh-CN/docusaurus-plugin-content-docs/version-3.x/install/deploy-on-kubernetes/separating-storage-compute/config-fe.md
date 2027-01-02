@@ -201,7 +201,7 @@ spec:
     service:
       type: LoadBalancer
       annotations:
-        service.beta.kubernetes.io/load-balancer-type: "external"
+        service.beta.kubernetes.io/aws-load-balancer-type: "external"
 ```
 
 #### 第 2 步：获取 Service
