@@ -133,7 +133,7 @@ curl -X PUT "localhost:9200/doc/_mapping/_doc?pretty" -H 'Content-Type: applicat
             ]
         }
     }
-}
+}'
 ```
 
 `array_fields`: Used to indicate fields that are array types.
