@@ -16,7 +16,7 @@
 
 `REGEXP_POSITION` returns the position of the first occurrence of a regular expression match in a string. Positions are 1-based and counted in characters (UTF-8 code points), not bytes. Optional `start` and `occurrence` arguments select later matches. If the pattern is not found or `start` is greater than the character length of the string, it returns `-1`. If any argument is `NULL`, the result is `NULL`.
 
-`^` always matches the beginning of the whole string, regardless of `start`.
+`^` always matches the beginning of the whole string, regardless of `start`. By default, `.` does not match a newline character; use `(?s)` in the pattern to enable dot-all matching.
 
 ## Syntax
 
