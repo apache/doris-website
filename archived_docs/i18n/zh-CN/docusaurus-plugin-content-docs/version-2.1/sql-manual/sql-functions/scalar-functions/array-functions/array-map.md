@@ -167,7 +167,7 @@ select *,array_map((x,y)->x>y,c_array1,c_array2) from array_test2 order by id;
 +------+-----------------+-------------------------+----------------------------------------------------------+
 ```
 ```sql
-select array_map(x->cast(x as string), c_array1) from test_array_map_function;
+select c_array1, array_map(x->cast(x as string), c_array1) from test_array_map_function;
 ```
 ```text
 +-----------------+-------------------------------------------------------+
