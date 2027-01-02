@@ -46,7 +46,7 @@ Store audit logs
 | cpu_time_ms       | bigint       | Cumulative CPU time (in milliseconds) consumed by the Backend for statement execution |
 | sql_hash          | varchar(128) | Hash value of the statement                                  |
 | sql_digest        | varchar(128) | Digest (signature) of the statement                          |
-| peak_memory_bytes | bigint       | Peak memory usage of the Backend during statement execution  |
+| peak_memory_bytes | bigint       | Maximum reported query memory tracker peak across participating Backends (in bytes); may include unused memory reservations |
 | workload_group    | text         | Workload Group used for statement execution                  |
 | compute_group                 | string    | In storage and computation decoupled mode, the compute group used by the execution statement. Supported since version 3.0.|
 | stmt              | text         | Statement text                                               |
@@ -60,5 +60,8 @@ Store audit logs
 - `scan_rows`: Indicates the number of rows scanned during query execution. Since Doris is a columnar storage database, it first scans the columns with predicate filters, and then scans other columns based on the filtered results. Therefore, the number of rows scanned for different columns is actually different. In fact, the number of rows scanned for predicate columns is greater than that for non-predicate columns, and this value reflects the number of rows scanned for predicate columns during query execution.
 - `scan_bytes_from_local_storage`: Indicates the size of data read from local disk, which is the size before compression. Data read from Doris' page cache is not counted, while data from the operating system's page cache is included in this statistic.
 - `scan_bytes_from_remote_storage`: Indicates the size of data read from remote storage, which is the size before compression.
+- `peak_memory_bytes`: Records the maximum query memory tracker peak reported across participating Backends (corresponding to `PeakMemoryBytes` in `fe/log/fe.audit.log`). Pipeline task memory reservations are counted in the same query memory tracker as allocations until unused reservations are released when the reservation scope exits; releasing them lowers current usage without lowering the historical peak. Therefore, this metric may include reserved memory that has not yet been allocated, and overlapping reservations from concurrent pipeline tasks can raise the reported peak even when the query plan, data, and actual allocated memory are unchanged.
+  - For example, if two pipeline tasks each reserve `R` bytes and allocate little of it, sequential scopes hold one reservation at a time (about baseline plus `R`), whereas overlapping scopes hold both at once (up to baseline plus `2R`).
+  - Do not interpret `peak_memory_bytes` as process RSS or as a precise allocation-only high-water mark. Because the query tracker peak and the reservation peak are recorded independently and may occur at different times, do not subtract one from the other to estimate actual peak allocations. For query memory analysis, see [Query Memory Analysis](../../trouble-shooting/memory-management/memory-analysis/query-memory-analysis.md).
 
 

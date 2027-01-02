@@ -22,7 +22,11 @@ MemTrackerLimiter Label=query, Type=overview, Limit=-1.00 B(-1 B), Used=83.32 MB
 
 当报错进程内存超限或可用内存不足时，在 `be.INFO` 日志中 `Memory Tracker Summary` 下半部分包含内存使用 TOP 10 的任务（查询/导入/Compaction 等）的 Memory Tracker，格式为 `MemTrackerLimiter Label=Query#Id=xxx, Type=query`，通常在 TOP 10 的任务中就能定位到大内存查询的 QueryID。
 
-历史查询的内存统计结果可以查看`fe/log/fe.audit.log`中每个查询的`peakMemoryBytes`，或者在`be/log/be.INFO`中搜索`Deregister query/load memory tracker, queryId`查看单个 BE 上每个查询的内存峰值。
+历史查询的内存统计结果可以查看`fe/log/fe.audit.log`中每个查询的`PeakMemoryBytes`，或者在`be/log/be.INFO`中搜索`Deregister query/load memory tracker, queryId`查看单个 BE 上每个查询的内存峰值。
+
+注意：`fe/log/fe.audit.log` 中的 `PeakMemoryBytes`（在 [`__internal_schema.audit_log`](../../../system-tables/internal_schema/audit_log.md) 中记录为 `peak_memory_bytes`）表示所有参与执行的 BE 上报的查询内存跟踪器峰值的最大值。由于 Pipeline 任务的内存预留与实际分配共用同一个跟踪器，未使用的预留会在作用域退出时释放，但释放不会降低历史峰值，因此该指标可能包含尚未分配的预留内存。
+
+因此，并发 Pipeline 任务的预留重叠可能导致同一查询计划、数据和实际工作负载下的上报峰值在不同执行之间明显波动，而不代表实际分配内存增加或存在内存泄漏。不要将其理解为进程 RSS 或精确的仅含实际分配的内存高水位线；由于查询跟踪器峰值与预留峰值是独立记录的，可能出现在不同时刻，也不能直接相减来估算实际分配峰值。排查偏高的上报峰值时，不要仅依赖 `PeakMemoryBytes`，还可以结合 Query Profile 中算子级别的 `PeakMemoryUsage`（仅反映各算子自行上报的内存结构，而非查询的全部实际分配）或 Heap Profile（用于查看采样的进程级分配调用栈）进行分析。
 
 ## 使用 Query Profile 分析查询内存使用
 
