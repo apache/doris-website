@@ -84,6 +84,8 @@ spec:
 
 将配置更新到需要部署的 [DorisCluster 资源](install-doris-cluster.md#prepare-doriscluster)中。
 
+从 Doris Operator 26.1.0 开始，新建集群配置了 `feSpec.limits.memory` 时，FE JVM 的初始堆和最大堆默认均为容器内存上限的 80%。配置优先级及存量集群的升级启用步骤见 [FE JVM 堆与 Pod 内存](../separating-storage-compute/config-fe.md#fe-jvm-memory)。
+
 **BE 计算资源设定**
 
 例如将 BE 的计算资源设置为 16c 32Gi，可按以下方式进行配置：
@@ -102,13 +104,13 @@ spec:
 将配置更新到需要部署的 [DorisCluster 资源](install-doris-cluster.md#prepare-doriscluster)中。
 
 :::tip 提示
-- Doris Operator 不会根据内存 `limits` 调整 FE 的 JVM 堆。FE 镜像默认的最大堆为 8GB（`-Xmx8192m -Xms8192m`），FE 的内存 `limits` 需要高于 8Gi，并为 Metaspace、线程栈等非堆内存留出余量。需要更小的内存配额时，请通过 [FE 定制化启动配置](#fe-定制化启动配置)同时调小 `-Xmx` 和 `-Xms`。
+- 在 Doris Operator 26.0.1 及更早版本中（以及升级到 26.1.0 或更高版本后仍保持默认 `legacy` 策略的存量集群），Operator 不会根据内存 `limits` 调整 FE 的 JVM 堆。由于 FE 镜像默认的最大堆为 8GB（`-Xmx8192m -Xms8192m`），FE 的内存 `limits` 需要高于 8Gi 以为 Metaspace、线程栈等非堆内存留出余量；需要更小的内存配额时，请通过 [FE 定制化启动配置](#fe-定制化启动配置)同时调小 `-Xmx` 和 `-Xms`。从 Operator 26.1.0 开始的新建集群自动堆适配说明见 [FE JVM 堆与 Pod 内存](../separating-storage-compute/config-fe.md#fe-jvm-memory)。
 - 快速入门样例的 `requests` 小于 `limits`，便于在资源有限的测试环境中调度。生产环境建议将 `requests` 和 `limits` 设为相同的值，并按业务负载规划资源。
 :::
 
 ## 定制化启动配置
 
-在 Kubernetes 中，Doris 使用 `ConfigMap` 将配置文件和服务分离。默认情况下，服务使用镜像里默认配置作为启动参数。请根据 [FE 配置文档](../../../admin-manual/config/fe-config)和 [BE 配置文档](../../../admin-manual/config/be-config)介绍，预先将定制好的启动参数配置到特定的 `ConfigMap` 中。配置完成后，将其部署到目标[ `DorisCluster` 资源](install-doris-cluster.md#prepare-doriscluster)所在的命名空间中。
+在 Kubernetes 中，Doris 使用 `ConfigMap` 将配置文件和服务分离。默认情况下，服务从镜像加载启动配置。从 Operator 26.1.0 开始，采用自动适配策略且配置了 FE 内存上限时，Operator 会调整镜像默认堆参数。请根据 [FE 配置文档](../../../admin-manual/config/fe-config)和 [BE 配置文档](../../../admin-manual/config/be-config)介绍，预先将定制好的启动参数配置到特定的 `ConfigMap` 中。配置完成后，将其部署到目标[ `DorisCluster` 资源](install-doris-cluster.md#prepare-doriscluster)所在的命名空间中。
 
 ### FE 定制化启动配置
 
@@ -172,6 +174,10 @@ data:
     # qe_slow_log_ms = 5000
     enable_fqdn_mode = true
 ```
+
+:::note 注意
+上方示例中的 `fe.conf` 显式配置了 `JAVA_OPTS_FOR_JDK_17`（将堆固定为 8 GiB），这会优先于并禁用 Doris Operator 26.1.0 及更高版本的 FE JVM 堆自动适配。如需使用自动堆适配，请从 ConfigMap 中省略 `JAVA_OPTS_FOR_JDK_17`。详见 [FE JVM 堆与 Pod 内存](../separating-storage-compute/config-fe.md#fe-jvm-memory)。
+:::
 
 使用 ConfigMap 挂载 FE 启动配置信息时，配置信息对应的 key 必须为 `fe.conf` 。完成配置文件后，通过如下命令部署到 `DorisCluster` 资源将要部署的命名空间。
 
