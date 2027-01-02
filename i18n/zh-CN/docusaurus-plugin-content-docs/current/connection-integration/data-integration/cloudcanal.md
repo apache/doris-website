@@ -2,34 +2,30 @@
 {
     "title": "CloudCanal",
     "language": "zh-CN",
-    "description": "CloudCanal 是一款全自研、可视化、自动化的数据迁移、同步工具，支持 30+ 款流行关系型数据库、实时数仓、消息中间件、缓存数据库和搜索引擎之间的数据互通，具备实时高效、精确互联、稳定可拓展、一站式、混合部署、复杂数据转换等优点。"
+    "description": "CloudCanal 是一款全自研、可视化、自动化的数据迁移、同步工具，支持 60+ 款流行关系型数据库、实时数仓、消息中间件、缓存数据库和搜索引擎之间的数据互通，具备实时高效、精确互联、稳定可拓展、一站式、混合部署、复杂数据转换等优点。"
 }
 ---
 
-CloudCanal 是一款全自研、可视化、自动化的数据迁移、同步工具，支持 30+ 款流行关系型数据库、实时数仓、消息中间件、缓存数据库和搜索引擎之间的数据互通，具备实时高效、精确互联、稳定可拓展、一站式、混合部署、复杂数据转换等优点。
+CloudCanal 是一款全自研、可视化、自动化的数据迁移、同步工具，支持 60+ 款流行关系型数据库、实时数仓、消息中间件、缓存数据库和搜索引擎之间的数据互通，具备实时高效、精确互联、稳定可拓展、一站式、混合部署、复杂数据转换等优点。
 
 ## 功能说明
-CloudCanal 提供可视化的界面，可轻松实现数据的结构迁移、全量迁移、增量同步、校验与订正等，此外还可通过设置参数，完成更多精细化、自定义的数据同步配置。目前支持从以下数据源集成数据到 Doris。
 
-| 源端数据源                     | 结构迁移 | 全量迁移 | 增量同步 | 校验订正 |
-|------------------------------|---------|---------|--------|---------|
-| MySQL/MariaDB/AuroraMySQL    | 支持     | 支持     | 支持   | 支持     |
-| Oracle                       | 支持     | 支持     | 支持   | 支持     |
-| PostgreSQL/AuroraPostgreSQL | 支持     | 支持     | 支持   | 支持     |
-| SQL Server                   | 支持     | 支持     | 支持   | 支持     |
-| Kafka                        | 不支持   | 不支持    | 支持   | 不支持   |
-| AutoMQ                       | 不支持   | 不支持    | 支持   | 不支持   |
-| TiDB                         | 支持     | 支持     | 支持   | 支持     |
-| Hana                         | 支持     | 支持     | 支持   | 支持     |
-| PolarDB-X                    | 支持     | 支持     | 支持   | 支持     |
+CloudCanal 通过可视化界面配置数据迁移与同步任务，核心功能包括结构迁移、全量迁移、增量同步、数据校验与订正，并通过任务参数进行精细化配置。目前 CloudCanal 支持将以下数据源集成到 Doris：
+
+| 数据源类型 | 源端数据源 |
+| --- | --- |
+| 关系型数据库 | MySQL、MariaDB、Oracle、PostgreSQL、SQL Server、SAP HANA、Dameng、KingbaseES、Vastbase G100、openGauss |
+| 云关系型数据库 | Aurora for MySQL、Aurora for PostgreSQL、PolarDB for MySQL、PolarDB for PostgreSQL、GaussDB、TDSQL MySQL、TDSQL-C MySQL、TDSQL PostgreSQL |
+| 分布式关系型数据库 | TiDB、OceanBase（MySQL 模式）、PolarDB-X、Google Cloud Spanner |
+| 分析型数据库 / 数据仓库 | ClickHouse、Greenplum、Doris、SelectDB |
+| 消息中间件 | Kafka、AutoMQ |
 
 :::info
-更多功能及参数设置，请参考 [CloudCanal 数据链路说明](https://www.clougence.com/cc-doc/dataMigrationAndSync/connection/mysql2?target=Doris)。
+数据源版本、数据类型、表模型及参数限制，请参考 [CloudCanal 数据库版本](https://www.clougence.com/docs/dataMigrationAndSync/datasource_version) 和 [CloudCanal 数据链路说明](https://www.clougence.com/docs/dataMigrationAndSync/connection/mysql-to-doris/)，并以实际 CloudCanal 版本和许可证支持范围为准。
 :::
 
-
 ## 下载安装
-请参考 [全新安装 (Docker Linux/MacOS)](https://www.clougence.com/cc-doc/productOP/docker/install_linux_macos)，前往 [CloudCanal 官网](https://www.clougence.com/) 下载安装私有部署版本。
+请参考 [全新安装 (Docker Linux/MacOS)](https://www.clougence.com/docs/productOP/docker/install_all_in_one_docker)，前往 [CloudCanal 官网](https://www.clougence.com/) 下载安装私有部署版本。
 
 ## 使用示例
 以下以 MySQL 为例，演示如何实现 MySQL 到 Doris 的数据迁移同步。
