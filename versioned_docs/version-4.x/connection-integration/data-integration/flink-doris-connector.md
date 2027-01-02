@@ -1134,3 +1134,7 @@ Flink first sends a request to FE. After receiving 307, it sends the request to 
 1. Upgrade to Connector 25.1.0 or above, where the default time has been extended.
 2. Set `auto-redirect=false` to send requests directly to BE (not applicable in some cloud scenarios).
 3. The primary key model can enable batch mode.
+
+**8. How to specify a compute group?**
+
+Flink Doris Connector does not provide a dedicated compute group option. In storage-compute separation mode, set `'sink.properties.compute_group' = 'cluster1'` for Sink writes; the Connector passes `sink.properties.*` options to Stream Load as HTTP headers, and an explicitly specified compute group takes precedence over the user's default compute group. For Source reads or when this property is not set, set the Connector user's default compute group, for example `SET PROPERTY FOR 'user1' 'default_compute_group' = 'cluster1';`, and reconnect. For details, see [Bind a Compute Group](../../data-operate/import/import-way/stream-load-manual.md#bind-a-compute-group) and [Switch Compute Groups](../../admin-manual/workload-management/compute-group.md#switch-compute-groups).

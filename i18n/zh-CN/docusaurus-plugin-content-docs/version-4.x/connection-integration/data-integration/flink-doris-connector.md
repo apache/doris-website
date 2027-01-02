@@ -1134,3 +1134,7 @@ Flink 会先向 FE 请求，收到 307 后会向重定向后的 BE 请求。当 
 1. 升级到 Connector 25.1.0 以上，调长了默认时间。
 2. 修改 `auto-redirect=false`，直接向 BE 发起请求（不适用部分云上场景）。
 3. 主键模型可以开启攒批模式。
+
+**8. 如何指定 Compute Group？**
+
+Flink Doris Connector 没有单独的 Compute Group 参数。在存算分离模式下，Sink 写入可设置 `'sink.properties.compute_group' = 'cluster1'`，Connector 会将 `sink.properties.*` 配置作为 Stream Load 的 HTTP Header 发送，显式指定的 Compute Group 优先于用户默认的 Compute Group。Source 读取或未设置该参数时，可为 Connector 使用的用户设置默认 Compute Group，例如 `SET PROPERTY FOR 'user1' 'default_compute_group' = 'cluster1';`，设置后重新建立连接生效。更多说明见 [绑定 Compute Group](../../data-operate/import/import-way/stream-load-manual.md#绑定-compute-group) 和 [切换 Compute Group](../../admin-manual/workload-management/compute-group.md#切换-compute-group)。

@@ -1148,3 +1148,7 @@ from KAFKA_SOURCE;
 7. **stream load error: HTTP/1.1 307 Temporary Redirect**
    
    Flink 会先向 FE 请求，收到 307 后会向重定向后的 BE 请求。当 FE 在 FullGC/压力大/网络延迟的时候，HttpClient 默认会在一定时间 (3 秒) 没有等到响应会发送数据，由于默认情况下请求体是 InputStream，当收到 307 响应时，数据无法重放，会直接报错。有三种方式可以解决：1.升级到 Connector25.1.0 以上，调长了默认时间；2.修改 auto-redirect=false，直接向 BE 发起请求（不适用部分云上场景）；3.主键模型可以开启攒批模式。
+
+8. **如何指定 Compute Group？**
+
+   Flink Doris Connector 没有单独的 Compute Group 参数。在存算分离模式下，Sink 写入可设置 `'sink.properties.cloud_cluster' = 'cluster1'`，Connector 会将 `sink.properties.*` 配置作为 Stream Load 的 HTTP Header 发送。Source 读取或未指定 Compute Group 时，可为 Connector 使用的用户设置默认 Compute Group，例如 `SET PROPERTY FOR 'user1' 'default_compute_group' = 'cluster1';`，设置后重新建立连接生效。更多说明见 [切换 Compute Group](../admin-manual/workload-management/compute-group.md#切换-compute-group)。
