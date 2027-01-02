@@ -19,6 +19,7 @@ The `SHOW DATA` statement is used to display information about data volume, repl
 
 ```sql
 SHOW DATA [ FROM [<db_name>.]<table_name> ] [ ORDER BY <order_by_clause> ];
+SHOW DATA PROPERTIES ("entire_warehouse" = "true" [ , "db_names" = "<db_list>" ]);
 ```
 
 Where:
@@ -34,7 +35,7 @@ order_by_clause:
 
 > Specifies the name of the table to view. The database name can be included.
 >
-> If this parameter is not specified, it will display data information for all tables in the current database.
+> Without this parameter, `SHOW DATA;` lists tables in the current database, or all databases if none is selected.
 
 **2. `ORDER BY <order_by_clause>`**
 
@@ -44,11 +45,16 @@ order_by_clause:
 >
 > Supports multi-column combination sorting.
 
+**3. `PROPERTIES`**
+
+> Set `"entire_warehouse" = "true"` to show warehouse usage regardless of the current database. Optionally filter by a comma-separated list of database names, for example `"db_names" = "db1,db2"`.
+
 ## Return Values
 
 Depending on different query scenarios, the following result sets are returned:
 
-- When the `FROM` clause is not specified (displaying database-level information):
+- With `"entire_warehouse" = "true"`, `DBName` identifies the database and `DataSize` shows its data size in bytes.
+- For `SHOW DATA;` with no database selected:
 
 | Column Name      | Description                          |
 |------------------|--------------------------------------|
@@ -71,14 +77,19 @@ Depending on different query scenarios, the following result sets are returned:
 
 ## Access Control Requirements
 
-Users executing this SQL command must have at least the following permissions:
+The required privilege depends on the scope of the query:
 
 | Privilege       | Object      | Notes                                         |
 | :-------------- | :---------- | :-------------------------------------------- |
 | SELECT          | Table       | SELECT permission is required for viewing the table. |
+| ADMIN_PRIV | Global | Required for `SHOW DATA;` with no database selected. |
 
 ## Usage Notes
 
+- Since 4.2.1, in compute-storage decoupled mode, two listings include a `__remote_spill__` row and count it in the total, even when usage is zero:
+  - For `SHOW DATA;` with no database selected, read `Size`, not `RemoteSize`.
+  - For `SHOW DATA PROPERTIES ("entire_warehouse" = "true");` without `db_names`, read `DataSize`.
+- The row sums the [remote spill](../../../../admin-manual/workload-management/spill-disk.md#remote-spill-monitoring) object bytes last reported by live BEs, not cumulative query writes. Spill files do not belong to a database. Filtering by `db_names`, listing tables in the current database, or specifying a table omits the row.
 - The data volume statistics include the total data volume of all replicas.
 - The replica count includes all partitions and replicas of all materialized views for the table.
 - When counting rows, it considers the maximum row count among multiple replicas.
@@ -89,20 +100,30 @@ Users executing this SQL command must have at least the following permissions:
 
 ## Examples
 
-- Display data volume information for all databases:
+- Show warehouse usage in compute-storage decoupled mode. This excerpt shows only the relevant columns. Remote spill occupies 1 MiB:
+
+    ```sql
+    SHOW DATA PROPERTIES ("entire_warehouse" = "true");
+    ```
+
+    ```text
+    DBName            DataSize
+    db1               2097152
+    __remote_spill__  1048576
+    total             3145728
+    ```
+
+- As an administrator on the same cluster, list all databases with no database selected. This excerpt shows that remote spill counts toward `Size`, not `RemoteSize`:
 
     ```sql
     SHOW DATA;
     ```
 
-    ```
-    +-------+-----------------------------------+--------+------------+-------------+-------------------+
-    | DbId  | DbName                            | Size   | RemoteSize | RecycleSize | RecycleRemoteSize |
-    +-------+-----------------------------------+--------+------------+-------------+-------------------+
-    | 21009 | db1                               | 0      | 0          | 0           | 0                 |
-    | 22011 | regression_test_inverted_index_p0 | 72764  | 0          | 0           | 0                 |
-    | Total | NULL                              | 118946 | 0          | 0           | 0                 |
-    +-------+-----------------------------------+--------+------------+-------------+-------------------+
+    ```text
+    DbId   DbName            Size     RemoteSize
+    21009  db1               2097152  0
+    NULL   __remote_spill__  1048576  0
+    Total  NULL              3145728  0
     ```
 
 - Display data volume information for all tables in the current database:

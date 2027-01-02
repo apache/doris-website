@@ -3,8 +3,8 @@
     "title": "查询中间结果落盘（Spill to Disk）",
     "sidebar_label": "查询中间结果落盘",
     "language": "zh-CN",
-    "description": "当大查询或 ETL 任务内存不足时，Doris 支持将中间结果写入磁盘继续执行，避免 OOM 报错。本文介绍落盘原理、配置方法与监控手段。",
-    "keywords": ["落盘", "spill disk", "大查询内存不足", "OOM", "内存管理", "workload group", "查询稳定性"]
+    "description": "介绍 Apache Doris 查询落盘的触发条件、BE 和会话配置，以及自 4.2.1 起如何在存算分离模式下将中间结果写入对象存储，并区分查询累计读写量与当前空间占用。",
+    "keywords": ["落盘", "spill disk", "远端落盘", "大查询内存不足", "OOM", "内存管理", "workload group", "查询稳定性"]
 }
 ---
 
@@ -14,7 +14,7 @@
 
 Doris 的计算层基于 MPP 架构，所有计算任务在 BE 节点内存中完成，节点间数据交换也依赖内存，因此内存管理直接影响查询稳定性。随着越来越多的用户将 **ETL 数据加工、多表物化视图处理、复杂 AdHoc 查询** 迁移到 Doris，单节点内存往往无法容纳全部中间状态。
 
-**落盘**（Spill to Disk）通过将聚合中间态、排序临时数据等写入磁盘，让内存受限的查询得以继续执行，带来三方面收益：
+**落盘**是指将聚合中间态、排序临时数据等写入存储，释放内存让查询继续执行。默认的落盘位置是 BE 本地磁盘。自 4.2.1 起，存算分离模式还支持[远端落盘](#remote-spill)，将中间结果写入对象存储。落盘有三方面收益：
 
 | 收益 | 说明 |
 |------|------|
@@ -25,7 +25,7 @@ Doris 的计算层基于 MPP 架构，所有计算任务在 BE 节点内存中�
 目前支持落盘的算子：Hash Join、聚合（Aggregation）、排序（Sort）、CTE。
 
 :::caution 注意
-落盘会产生额外的磁盘 I/O，查询耗时可能显著增加。建议同时调大 Session 变量 `query_timeout`，并为落盘目录单独挂载磁盘或使用 SSD，减少对正常导入和查询的影响。
+落盘会增加 I/O，查询耗时可能显著增加。请按需调大 `query_timeout`。本地落盘建议使用独立磁盘或 SSD；本地空间不足时可考虑远端落盘，但需评估网络延迟、带宽和对象存储费用。
 
 **查询落盘功能默认关闭。**
 :::
@@ -101,7 +101,9 @@ Slot 策略计算的内存预算还会受到 `exec_mem_limit` 限制，不能通
 
 ### 第一步：配置 BE 落盘路径
 
-在 `be.conf` 中添加以下配置，**修改后需重启 BE** 才能生效：
+在各 BE 的 `be.conf` 中选择落盘位置，修改后重启 BE。选择存储位置不会自动开启查询落盘，还需执行第二步。
+
+#### 本地磁盘（默认）
 
 ```properties
 spill_storage_root_path=/mnt/disk1/spilltest/doris/be/storage;/mnt/disk2/doris-spill;/mnt/disk3/doris-spill
@@ -111,13 +113,41 @@ spill_storage_limit=100%
 | 参数 | 说明 |
 |------|------|
 | `spill_storage_root_path` | 落盘文件存储路径，默认与 `storage_root_path` 相同；建议配置独立磁盘路径 |
-| `spill_storage_limit` | 落盘文件最大磁盘占用，支持绝对值（如 `100G`、`1T`）或百分比（默认 `20%`）；若使用独立磁盘，可设为 `100%` |
+| `spill_storage_limit` | 每个本地路径的落盘空间上限，支持绝对值（如 `100G`）或百分比（默认 `20%`）。不限制对象存储用量。 |
+
+#### 远端落盘（自 4.2.1 起） {#remote-spill}
+
+远端落盘仅适用于存算分离（Cloud）模式，目标必须是对象存储，不支持 HDFS。存算一体模式下设置 `spill_storage_type=remote` 会导致 BE 启动失败。
+
+1. 确保各 BE 都能在目标对象存储上读、写、列举和删除落盘对象。已启用 [Storage Vault](../../compute-storage-decoupled/managing-storage-vault.md) 的实例可执行 `SHOW STORAGE VAULTS;`，从有 `USAGE` 权限的 Vault 中选择对象存储类型，记下第二列的数字 ID。
+2. 在目标桶上为 `<Vault 前缀>/spill/` 配置生命周期规则，清理过期对象并中止未完成的分段上传。保留时间应长于最长查询的运行时间，以免误删仍在使用的数据。BE 重启后不会清理崩溃前遗留的远端对象。
+3. 在各 BE 的 `be.conf` 中添加以下配置并重启。将 `123` 替换为实际的 Vault ID，不能使用名称。若需自动选择，请省略 `spill_remote_storage_vault_id` 这一行。以下示例为每个 BE 设置 100 GiB 的远端落盘上限：
+
+```properties
+spill_storage_type=remote
+spill_remote_storage_vault_id=123
+spill_storage_limit_bytes=107374182400
+```
+
+**Vault 选择规则**：未指定 ID 时，BE 为新文件选择数字 ID 最大的对象存储 Vault，选择结果不受默认 Vault 设置影响。未启用 Storage Vault 的实例应省略该项，BE 使用实例最新的对象存储。已有文件仍从原位置读取和删除。
+
+**失败处理**：目标不可用或落盘空间不足时，查询可能失败，不会自动回退到本地磁盘。需要本地文件路径的外部写入器仍使用本地目录。
+
+**可选限制与调优**：
+
+| BE 参数 | 默认值 | 作用 |
+|---|---|---|
+| [`spill_storage_limit_bytes`](../config/be-config.md#spill_storage_limit_bytes) | `0` | 不额外限制字节数。正值分别限制每个本地路径和远端落盘存储。本地仍受 `spill_storage_limit` 约束。 |
+| [`spill_remote_max_inflight_upload_bytes`](../config/be-config.md#spill_remote_max_inflight_upload_bytes) | 256 MiB | 共享上传队列达到此阈值时，落盘写入器等待。这不是内存硬上限。 |
+| [`spill_remote_read_coalesce_bytes`](../config/be-config.md#spill_remote_read_coalesce_bytes) | 8 MiB | 合并读取相邻数据块以减少请求次数。设为 `0` 可关闭合并读取。 |
+
+重启后，管理员可执行 `SHOW BACKEND CONFIG LIKE 'spill_storage_type';`，确认各 BE 的 `Value` 均为 `remote`。如需恢复本地落盘，将 `spill_storage_type` 改为 `local` 并重启 BE。
 
 ### 第二步：配置 FE Session Variable
 
 ```sql
 SET enable_spill = true;
-SET exec_mem_limit = 10g;
+SET exec_mem_limit = '10g';
 SET query_timeout = 3600;
 ```
 
@@ -126,6 +156,27 @@ SET query_timeout = 3600;
 | `enable_spill` | 是否开启落盘，默认 `false`；开启后，内存紧张时自动触发 |
 | `exec_mem_limit` | 单条 Query 最大可用内存 |
 | `query_timeout` | 落盘会增加查询耗时，需相应调大超时时间（单位：秒） |
+
+在同一测试会话中执行以下查询验证落盘，无需建表。`SET_VAR` 只对该语句尝试强制落盘，不建议在生产查询中使用。
+
+```sql
+SET enable_profile = true;
+SELECT /*+ SET_VAR(enable_force_spill=true, spill_min_revocable_mem=1048576) */
+       number % 1000000 AS k, COUNT(*) AS n
+FROM numbers("number" = "2000000")
+GROUP BY k
+ORDER BY k
+LIMIT 3;
+```
+
+```text
+k  n
+0  2
+1  2
+2  2
+```
+
+结果行本身不能证明发生了落盘。请在 [Query Profile](../../query-acceleration/query-profile.md) 中检查 `Spilled: true`；远端落盘成功上传数据后，`SpillRemoteUploadBytes` 大于零。
 
 ### 第三步：配置 Workload Group（可选）
 
@@ -151,24 +202,42 @@ ALTER WORKLOAD GROUP normal PROPERTIES ('slot_memory_policy'='dynamic');
 
 <!-- 知识类型: 监控运维 -->
 
+### 远端落盘的读写量与空间占用 {#remote-spill-monitoring}
+
+自 4.2.1 起，可按以下方式区分查询的累计读写量和对象存储的当前占用：
+
+```sql
+SHOW PROC "/current_queries";
+SHOW DATA PROPERTIES ("entire_warehouse" = "true");
+```
+
+- **单条查询累计读写量**：在查询执行期间，用具有 `ADMIN_PRIV` 或 `NODE_PRIV` 权限的另一会话连接到执行查询的 FE。在[运行中查询](./query-progress-monitor.md)里按 `QueryId` 查找对应行，查看 `SpillWriteBytesToRemoteStorage` 和 `SpillReadBytesFromRemoteStorage`。`backend_active_tasks` 中的落盘列只统计本地磁盘。
+- **当前空间占用**：[SHOW DATA](../../sql-manual/sql-statements/table-and-view/data-and-status-management/SHOW-DATA.md) 的 `__remote_spill__` 行中，`DataSize` 是各存活 BE 最近上报的远端落盘对象字节数之和。它不是累计写入量，也不是云厂商的计费用量。
+
+自 4.2.1 起，本地和远端落盘文件都由后台异步删除，删除失败会重试。关闭写入器仍可能等待上传完成。查询结束后，空间占用可能要等到删除成功并再次上报才会下降。
+
 ### 审计日志
 
-FE Audit Log 中新增了以下字段，用于记录落盘读写量：
+FE 审计日志按查询分别记录本地和远端落盘读写量。FE 等待 BE 最终上报的时间有限，超时后统计可能不完整。以下是远端落盘示例：
 
-```
-SpillWriteBytesToLocalStorage=503412182|SpillReadBytesFromLocalStorage=503412182
+```text
+SpillWriteBytesToLocalStorage=0|SpillReadBytesFromLocalStorage=0|SpillWriteBytesToRemoteStorage=503412182|SpillReadBytesFromRemoteStorage=503412182
 ```
 
 | 字段 | 说明 |
 |------|------|
 | `SpillWriteBytesToLocalStorage` | 落盘期间写入磁盘的数据总量（字节） |
 | `SpillReadBytesFromLocalStorage` | 落盘期间从磁盘读取的数据总量（字节） |
+| `SpillWriteBytesToRemoteStorage` | 查询累计写入远端落盘文件的字节数（自 4.2.1 起） |
+| `SpillReadBytesFromRemoteStorage` | 查询累计从远端落盘文件读取的字节数（自 4.2.1 起） |
+
+启用审计日志入表后，对应列见 [audit_log](../system-tables/internal_schema/audit_log.md)。
 
 ### Query Profile
 
 查询触发落盘后，Profile 中会出现带 `Spill` 前缀的 Counter。以 HashJoin Build HashTable 为例：
 
-```
+```text
 PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec351ms)
       -  Spilled:  true
       -  CloseTime:  528ns
@@ -200,11 +269,18 @@ PARTITIONED_HASH_JOIN_SINK_OPERATOR  (id=4  ,  nereids_id=179):(ExecTime:  6sec3
       -  SpillWriteTime:  5sec549ms
 ```
 
-`Spilled: true` 表示该算子已触发落盘。
+`Spilled: true` 表示该算子已触发落盘。远端落盘还可查看以下算子指标：
+
+| 指标 | 说明 |
+|---|---|
+| `SpillRemoteUploadBytes` | 成功关闭的远端落盘分片文件的总字节数。写入量在上传完成前就可能计入查询统计，因此上传失败时两者可能不同。 |
+| `SpillRemoteUploadTime` | 追加数据和关闭远端文件所用的时间。 |
+| `SpillRemoteUploadWaitTime` | 等待共享上传队列腾出空间的时间。 |
+| `SpillRemoteReadRequests` | 成功的逻辑读取次数，不含存储客户端内部重试。 |
 
 ### 系统表 `backend_active_tasks`
 
-`information_schema.backend_active_tasks` 新增两列，可实时查看进行中查询的落盘数据量：
+使用 `information_schema.backend_active_tasks` 中的以下两列查看运行中查询在各 BE 上的本地落盘读写量：
 
 | 列名 | 说明 |
 |------|------|
@@ -217,7 +293,7 @@ SELECT * FROM information_schema.backend_active_tasks;
 
 示例输出：
 
-```
+```text
 +-------+------------+-------------------+-----------------------------------+--------------+------------------+-----------+------------+----------------------+---------------------------+--------------------+-------------------+------------+------------------------------------+-------------------------------------+
 | BE_ID | FE_HOST    | WORKLOAD_GROUP_ID | QUERY_ID                          | TASK_TIME_MS | TASK_CPU_TIME_MS | SCAN_ROWS | SCAN_BYTES | BE_PEAK_MEMORY_BYTES | CURRENT_USED_MEMORY_BYTES | SHUFFLE_SEND_BYTES | SHUFFLE_SEND_ROWS | QUERY_TYPE | SPILL_WRITE_BYTES_TO_LOCAL_STORAGE | SPILL_READ_BYTES_FROM_LOCAL_STORAGE |
 +-------+------------+-------------------+-----------------------------------+--------------+------------------+-----------+------------+----------------------+---------------------------+--------------------+-------------------+------------+------------------------------------+-------------------------------------+

@@ -364,6 +364,41 @@ Enable this on every BE only after all FEs and BEs have been upgraded to 4.2.1 o
 
 ### Query
 
+#### `spill_storage_type`
+
+* Type: string
+* Default value: `local`
+* Dynamically configurable: No
+* Description: Since 4.2.1, use `local` for local disk or `remote` for object storage (compute-storage decoupled mode only). The value `s3` is not valid. This setting does not replace the session variable `enable_spill`. Before enabling [remote spill](../workload-management/spill-disk.md#remote-spill), configure the bucket lifecycle rules described there.
+
+#### `spill_remote_storage_vault_id`
+
+* Type: string
+* Default value: Empty string
+* Dynamically configurable: No
+* Description: Since 4.2.1, set this to the numeric ID of the object storage vault for remote spill, not its name. If empty, instances with Storage Vaults use the object storage vault with the largest numeric ID. Other instances use their latest object storage.
+
+#### `spill_storage_limit_bytes`
+
+* Type: int64
+* Default value: `0`
+* Dynamically configurable: Yes
+* Description: Since 4.2.1, this limit applies separately to each local spill path and the remote spill store on each BE, not per query or per cluster. Specify a nonnegative number of bytes. `0` disables this additional cap. Local paths remain subject to `spill_storage_limit`. The lower limit applies. Part file footers count toward usage but bypass the check at close, so usage can slightly exceed the limit.
+
+#### `spill_remote_max_inflight_upload_bytes`
+
+* Type: int64
+* Default value: `268435456` (256 MiB)
+* Dynamically configurable: Yes
+* Description: Since 4.2.1, remote spill writers wait when the estimated size of buffers waiting in the BE's shared upload queue reaches this threshold in bytes. Must be positive. It excludes buffers being filled or uploaded, so it is not a hard memory limit.
+
+#### `spill_remote_read_coalesce_bytes`
+
+* Type: int64
+* Default value: `8388608` (8 MiB)
+* Dynamically configurable: Yes
+* Description: Since 4.2.1, this setting limits how many bytes of adjacent spill blocks a remote read can combine. The session variable `spill_buffer_size_bytes` also caps the combined read. Specify a nonnegative value. `0` disables coalescing. A single large block or the offset array in a file footer can require a larger read.
+
 #### `enable_task_executor_in_internal_table`
 
 * Type: bool

@@ -26,7 +26,7 @@ SHOW PROC "/current_queries";
 
 ### Example Output
 
-```
+```text
 *************************** 1. row ***************************
                        QueryId: e00b00b1155d4042-98862b60016a768a
                   ConnectionId: 394
@@ -56,6 +56,8 @@ SpillReadBytesFromLocalStorage: 0.00
                     TotalTasks: 74
                  FinishedTasks: 51
                       Progress: 68%
+ SpillWriteBytesToRemoteStorage: 64.00 MB
+SpillReadBytesFromRemoteStorage: 16.00 MB
 *************************** 2. row ***************************
                        QueryId: e2b8c99658a94743-9ebbf0d036d83295
                   ConnectionId: 9
@@ -82,6 +84,8 @@ SpillReadBytesFromLocalStorage: 0.00
                     TotalTasks: 138
                  FinishedTasks: 65
                       Progress: 47%
+ SpillWriteBytesToRemoteStorage: 0.00
+SpillReadBytesFromRemoteStorage: 0.00
 ```
 
 ### Field Descriptions
@@ -115,17 +119,19 @@ SpillReadBytesFromLocalStorage: 0.00
 | TotalTasks | Total number of pipeline tasks in the query |
 | FinishedTasks | Number of pipeline tasks that have completed |
 | Progress | Query execution progress as a percentage, calculated as `FinishedTasks / TotalTasks` |
+| SpillWriteBytesToRemoteStorage | Cumulative bytes written to remote spill files by the query (since 4.2.1) |
+| SpillReadBytesFromRemoteStorage | Cumulative bytes read from remote spill files by the query (since 4.2.1) |
 
 ## View Running Queries via the REST API
 
 <!-- Knowledge type: Operational steps -->
 
-**Purpose**: Retrieve real-time statistics of running queries programmatically.
+**Purpose**: Retrieve real-time statistics for running queries as an administrator. Set `DORIS_USER` to the administrator username and `FE_URL` to the FE base URL, including the scheme and port.
 
 **Command**:
 
 ```bash
-curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/current_queries
+curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/current_queries"
 ```
 
 **Description**: This endpoint returns the same column data as `SHOW PROC` in JSON format, and the field meanings are identical.
@@ -135,6 +141,8 @@ curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/current_queries
 | Parameter | Type | Description |
 |---|---|---|
 | is_all_node | Boolean (optional) | When set to `true`, returns running queries on all FE nodes. Defaults to `true`. |
+
+Since 4.2.1, the default request (`is_all_node=true`) includes both remote spill columns. In the 4.2 series, use `is_all_node=false&include_remote_spill=true` to include them for a single FE. The optional Boolean `include_remote_spill` defaults to `false`. The development version returns both columns for a single FE without this parameter.
 
 ### Example Response
 
@@ -152,7 +160,8 @@ curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/current_queries
             "ScanBytesFromLocalStorage", "ScanBytesFromRemoteStorage",
             "SpillWriteBytesToLocalStorage", "SpillReadBytesFromLocalStorage",
             "BytesWriteIntoCache",
-            "TotalTasks", "FinishedTasks", "Progress"
+            "TotalTasks", "FinishedTasks", "Progress",
+            "SpillWriteBytesToRemoteStorage", "SpillReadBytesFromRemoteStorage"
         ],
         "rows": [
             [
@@ -165,7 +174,8 @@ curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/current_queries
                 "0.00", "0.00",
                 "0.00", "0.00",
                 "0.00",
-                "1", "1", "100%"
+                "1", "1", "100%",
+                "0.00", "0.00"
             ]
         ]
     },
@@ -189,12 +199,14 @@ SELECT ...;
 **Step 2: Poll the statistics in another session**
 
 ```bash
-curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/statistics/my_trace_id
+curl -u "$DORIS_USER" "$FE_URL/rest/v2/manager/query/statistics/my_trace_id"
 ```
 
-**Description**: Call this endpoint periodically to obtain the latest query progress until the query completes.
+**Description**: Poll this endpoint for current resource usage. To see the percentage of tasks completed, use the `Progress` column of `/current_queries`.
 
 ### Example Response
+
+Since 4.2.1, `spillWriteBytesToRemoteStorage` and `spillReadBytesFromRemoteStorage` report the cumulative bytes the query has written to and read from remote spill files, respectively.
 
 ```json
 {
@@ -204,7 +216,6 @@ curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/statistics/my_trace_id
         "scanRows": 1102562592,
         "scanBytes": 9878424780,
         "returnedRows": 12345,
-        "processRows": 112176670,
         "cpuMs": 53808,
         "maxPeakMemoryBytes": 3355443200,
         "currentUsedMemoryBytes": 2684354560,
@@ -214,10 +225,8 @@ curl http://<fe_ip>:<fe_http_port>/rest/v2/manager/query/statistics/my_trace_id
         "scanBytesFromRemoteStorage": 9878424780,
         "spillWriteBytesToLocalStorage": 0,
         "spillReadBytesFromLocalStorage": 0,
-        "bytesWriteIntoCache": 0,
-        "totalTasksNum": 138,
-        "finishedTasksNum": 65,
-        "progress": "47%"
+        "spillWriteBytesToRemoteStorage": 67108864,
+        "spillReadBytesFromRemoteStorage": 16777216
     },
     "count": 0
 }
